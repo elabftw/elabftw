@@ -21,8 +21,6 @@ use Elabftw\Auth\External;
 use Elabftw\Auth\InitialTeamSelectionRequired;
 use Elabftw\Auth\Ldap;
 use Elabftw\Auth\Local;
-use OneLogin\Saml2\Response as SamlResponse;
-use OneLogin\Saml2\Settings as SamlSettings;
 use Elabftw\Auth\LoginFlow;
 use Elabftw\Auth\LoginHelper;
 use Elabftw\Auth\MfaRateLimiter;
@@ -581,31 +579,12 @@ final class LoginController implements ControllerInterface
             new Idps(new Users()),
         );
 
-        // We first need temporary settings to decode the response and discover
-        // which IdP sent it.
-        $temporarySettings = $IdpsHelper->getSettings();
-
-        $response = new SAMLResponse(
-            new SamlSettings($temporarySettings),
-            $this->Request->request->getString('SAMLResponse'),
-        );
-
-        $issuers = $response->getIssuers();
-        if (empty($issuers)) {
-            throw new ImproperActionException(
-                'Could not find an Issuer in the response sent by the IdP!',
-            );
-        }
-
-        $settings = $IdpsHelper->getSettingsByEntityId($issuers[0]);
-        $idpId = (int) $settings['idp_id'];
-
-        // get expected request and idp from cookie
+        // The IdP is the one the login was started with, not one guessed from the response:
+        // the response is then only parsed (and its assertion decrypted) with that IdP's settings,
+        // and strict mode rejects it if it was issued by another IdP.
         $expectedRequestId = $this->samlRequestState->getRequestId();
-        $expectedIdpId = $this->samlRequestState->getIdpId();
-        if ($idpId !== $expectedIdpId) {
-            throw new UnauthorizedException();
-        }
+        $idpId = $this->samlRequestState->getIdpId();
+        $settings = $IdpsHelper->getSettings($idpId);
 
         $authenticator = new SamlAuth(
             new SamlAuthLib($settings),

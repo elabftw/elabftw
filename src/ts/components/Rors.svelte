@@ -10,14 +10,10 @@
   import { ApiC } from '../api';
   import { relativeMoment } from '../misc';
   import i18next from '../i18n';
+  import { translateRor } from '../rorNames';
+  import type { RorAssociation } from '../rorNames';
 
-  type RorAssociation = {
-    teams_id?: number;
-    ror: string;
-    created_at: string;
-  };
-
-  let { endpoint: rorsEndpoint } = $props<{ endpoint: string }>();
+  let { endpoint: rorsEndpoint, initialRors } = $props<{ endpoint: string, initialRors?: RorAssociation[] }>();
 
   let rors = $state<RorAssociation[]>([]);
   let rorInput = $state('');
@@ -39,24 +35,6 @@
   async function loadRors(): Promise<void> {
     rors = await ApiC.getJson(rorsEndpoint);
     await loadOrganizationNames();
-  }
-
-  async function translateRor(ror: string): Promise<string> {
-    const response = await fetch(`https://api.ror.org/v2/organizations/${encodeURIComponent(ror)}`, {
-      headers: {
-        Accept: 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      return ror;
-    }
-
-    const data = await response.json();
-
-    return data.names?.find((name: { types: string[], value: string }) => name.types.includes('ror_display'))?.value
-      ?? data.names?.[0]?.value
-      ?? ror;
   }
 
   async function loadOrganizationNames(): Promise<void> {
@@ -117,7 +95,13 @@
 
   onMount(async () => {
     try {
-      await loadRors();
+      // when the parent already fetched the associations in a batch request, skip the per-component request
+      if (initialRors) {
+        rors = initialRors;
+        await loadOrganizationNames();
+      } else {
+        await loadRors();
+      }
     } finally {
       isInitialLoading = false;
     }

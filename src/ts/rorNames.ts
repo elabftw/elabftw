@@ -40,7 +40,7 @@ function getDisplayName(organization: RorOrganization): string | undefined {
 
 // ids are full urls in the ROR index, and : and / are reserved characters in the advanced query syntax
 function escapeRorId(ror: string): string {
-  return `https://ror.org/${ror}`.replace(/[:/]/g, '\\$&');
+  return `https://ror.org/${ror}`.replace(/[\\/:]/g, '\\$&');
 }
 
 async function fetchRorNames(rors: string[]): Promise<Map<string, string>> {

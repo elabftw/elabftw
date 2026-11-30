@@ -4794,7 +4794,7 @@ paths:
               schema:
                 type: array
                 items:
-                  oneOf:
+                  anyOf:
                     - $ref: '#/components/schemas/ror'
                     - $ref: '#/components/schemas/team_ror'
         '401':

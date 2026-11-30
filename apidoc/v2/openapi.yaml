@@ -4776,7 +4776,16 @@ paths:
     get:
       tags: ['RORs']
       summary: Read all RORs associated with the instance.
+      description: With `scope=all`, read instead the ROR associations of the instance and of all teams in a single request, where instance associations have a `null` `teams_id`. This requires Sysadmin permissions.
       operationId: read-instance-rors
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          description: Use `all` to get the ROR associations of the instance and of all teams (Sysadmin only).
+          schema:
+            type: string
+            enum: ['all']
       responses:
         '200':
           description: A list of RORs associated with the instance.
@@ -4785,9 +4794,13 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/ror'
+                  oneOf:
+                    - $ref: '#/components/schemas/ror'
+                    - $ref: '#/components/schemas/team_ror'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /instance/rors/{ror}:
     summary: Manage a ROR associated with the instance.
     parameters:

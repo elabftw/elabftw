@@ -21,11 +21,6 @@ use Elabftw\Auth\External;
 use Elabftw\Auth\InitialTeamSelectionRequired;
 use Elabftw\Auth\Ldap;
 use Elabftw\Auth\Local;
-use OneLogin\Saml2\Response as SamlResponse;
-use OneLogin\Saml2\Settings as SamlSettings;
-use OneLogin\Saml2\Utils as SamlUtils;
-use DOMDocument;
-use DOMElement;
 use Elabftw\Auth\LoginFlow;
 use Elabftw\Auth\LoginHelper;
 use Elabftw\Auth\MfaRateLimiter;
@@ -74,8 +69,6 @@ use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 
 use function setcookie;
 use function time;
-use function base64_decode;
-use function trim;
 use function htmlspecialchars;
 use function is_array;
 use function session_get_cookie_params;
@@ -586,16 +579,12 @@ final class LoginController implements ControllerInterface
             new Idps(new Users()),
         );
 
-        $issuer = $this->getSamlResponseIssuer($IdpsHelper);
-        $settings = $IdpsHelper->getSettingsByEntityId($issuer);
-        $idpId = (int) $settings['idp_id'];
-
-        // get expected request and idp from cookie
+        // The IdP is the one the login was started with, not one guessed from the response:
+        // the response is then only parsed (and its assertion decrypted) with that IdP's settings,
+        // and strict mode rejects it if it was issued by another IdP.
         $expectedRequestId = $this->samlRequestState->getRequestId();
-        $expectedIdpId = $this->samlRequestState->getIdpId();
-        if ($idpId !== $expectedIdpId) {
-            throw new UnauthorizedException();
-        }
+        $idpId = $this->samlRequestState->getIdpId();
+        $settings = $IdpsHelper->getSettings($idpId);
 
         $authenticator = new SamlAuth(
             new SamlAuthLib($settings),
@@ -712,40 +701,6 @@ final class LoginController implements ControllerInterface
             // reject any attempt whatsoever if this account is locked for untrusted devices
             throw new InvalidDeviceTokenException();
         }
-    }
-
-    /**
-     * Find which IdP sent the SAML response, so its settings can be used to validate it.
-     * The response is NOT validated here: this only selects the IdP, full (strict) validation happens later.
-     */
-    private function getSamlResponseIssuer(IdpsHelper $IdpsHelper): string
-    {
-        $samlResponse = $this->Request->request->getString('SAMLResponse');
-
-        // The Issuer of the Response element is in cleartext, even when the Assertion is encrypted
-        $dom = new DOMDocument();
-        $xml = base64_decode($samlResponse, true);
-        if ($xml !== false && SamlUtils::loadXML($dom, $xml) !== false) {
-            $issuers = SamlUtils::query($dom, '/samlp:Response/saml:Issuer');
-            $issuerNode = $issuers->item(0);
-            if ($issuers->length === 1 && $issuerNode instanceof DOMElement) {
-                $issuer = trim($issuerNode->textContent);
-                if ($issuer !== '') {
-                    return $issuer;
-                }
-            }
-        }
-
-        // No Issuer on the Response (it is optional): look in the Assertion, which may need to be decrypted.
-        // Strict mode is disabled for this discovery step only: these settings belong to an arbitrary IdP,
-        // and since php-saml 4.5.0 strict mode verifies the Response signature with its cert before decrypting.
-        $temporarySettings = $IdpsHelper->getSettings();
-        $temporarySettings['strict'] = false;
-        $issuers = new SamlResponse(new SamlSettings($temporarySettings), $samlResponse)->getIssuers();
-        if (empty($issuers)) {
-            throw new ImproperActionException('Could not find an Issuer in the response sent by the IdP!');
-        }
-        return (string) $issuers[0];
     }
 
     private function setSamlToken(

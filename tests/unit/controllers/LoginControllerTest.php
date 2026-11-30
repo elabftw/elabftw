@@ -23,6 +23,7 @@ use Elabftw\Auth\SelectableTeam;
 use Elabftw\Auth\SelectableTeams;
 use Elabftw\Auth\TeamRequestRequired;
 use Elabftw\Auth\TeamSelectionRequired;
+use Elabftw\Auth\TosAcceptanceRequired;
 use Elabftw\Auth\UserLoginContext;
 use Elabftw\Elabftw\Authentication;
 use Elabftw\Enums\Action;
@@ -623,6 +624,80 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         self::assertTrue($session->get('renew_password_required'));
         self::assertSame(1, $session->get('auth_userid'));
         self::assertSame(AuthMethod::Local->value, $session->get('auth_method'));
+    }
+
+    public function testTosAcceptanceRequiredStepStoresPendingAuthentication(): void
+    {
+        // isolated storage: a native session would leak the pending state into the next tests
+        $session = new Session(new MockArraySessionStorage());
+        $controller = $this->createController(
+            Request::create('/login.php', 'POST'),
+            session: $session,
+        );
+        $authentication = new Authentication(1, AuthMethod::Saml);
+
+        $response = $this->handleLoginStep(
+            $controller,
+            $this->hydrateLoginStep(
+                TosAcceptanceRequired::class,
+                array('authentication' => $authentication),
+            ),
+        );
+
+        self::assertRedirect($response, '/login.php');
+        self::assertTrue($session->get('tos_acceptance_required'));
+        self::assertSame(1, $session->get('auth_userid'));
+        self::assertSame(AuthMethod::Saml->value, $session->get('auth_method'));
+    }
+
+    public function testTosAcceptanceRequiresPendingState(): void
+    {
+        $request = Request::create('/login.php', 'POST', array(
+            'auth_type' => LoginAction::AcceptTos->value,
+            'accept_tos' => 'on',
+        ));
+        $session = new Session(new MockArraySessionStorage());
+        $this->storePendingAuthentication($session);
+
+        $this->expectException(UnauthorizedException::class);
+
+        $this->createController($request, session: $session)->getResponse();
+    }
+
+    public function testTosAcceptanceRequiresTheCheckbox(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $this->storePendingAuthentication($session);
+        $session->set('tos_acceptance_required', true);
+        $request = Request::create('/login.php', 'POST', array(
+            'auth_type' => LoginAction::AcceptTos->value,
+        ));
+
+        try {
+            $this->createController($request, session: $session)->getResponse();
+            self::fail('Expected the acceptance to be refused without the checkbox.');
+        } catch (ImproperActionException) {
+            // the user stays on the acceptance step
+            self::assertTrue($session->get('tos_acceptance_required'));
+            self::assertSame(1, $session->get('auth_userid'));
+        }
+    }
+
+    public function testTosDeclineAbortsLogin(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $this->storePendingAuthentication($session);
+        $session->set('tos_acceptance_required', true);
+        $request = Request::create('/login.php', 'POST', array(
+            'auth_type' => LoginAction::AcceptTos->value,
+            'Decline' => 'decline',
+        ));
+
+        $response = $this->createController($request, session: $session)->getResponse();
+
+        self::assertRedirect($response, '/login.php');
+        self::assertFalse($session->has('tos_acceptance_required'));
+        self::assertFalse($session->has('auth_userid'));
     }
 
     public function testTeamRequestRequiredStepStoresPendingAuthentication(): void

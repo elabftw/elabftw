@@ -24,7 +24,7 @@
   {# CREATED AT #}
   <td><span class='relative-moment' title='{{ upload.created_at }}'></span></td>
   {# FILESIZE #}
-  <td>{{ upload.filesize|default('0')|formatBytes }}</td>
+  <td data-sort-value='{{ upload.filesize|default('0') }}'>{{ upload.filesize|default('0')|formatBytes }}</td>
   {# ACTIONS #}
   <td>
     <a target='_blank' href='app/download.php?f={{ upload.long_name|e('url') }}&amp;name={{ upload.real_name|e('url') }}&amp;storage={{ upload.storage }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' rel='noopener' title='{{ 'Download'|trans }}' aria-label='{{ 'Download'|trans }}' class='btn btn-ghost'>

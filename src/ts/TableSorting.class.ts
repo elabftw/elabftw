@@ -170,6 +170,8 @@ export default class TableSorting {
     }
 
     const cell = tr.children[idx] as HTMLTableCellElement;
-    return cell.innerText || cell.textContent;
+    // a data-sort-value attribute takes precedence over the displayed text
+    // so cells holding formatted values (e.g. file sizes) sort on the raw number
+    return cell.dataset.sortValue ?? (cell.innerText || cell.textContent);
   }
 }

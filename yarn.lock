@@ -2992,6 +2992,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@opencloning/tg-oss-bio-parsers@npm:^1.0.1":
+  version: 1.0.1
+  resolution: "@opencloning/tg-oss-bio-parsers@npm:1.0.1"
+  dependencies:
+    "@gmod/gff": "npm:^1.2.1"
+    "@opencloning/tg-oss-range-utils": "npm:1.0.0"
+    "@opencloning/tg-oss-sequence-utils": "npm:1.0.0"
+    bufferpack: "npm:^0.0.6"
+    color: "npm:3.2.1"
+    events: "npm:^3.3.0"
+    fast-xml-parser: "npm:^5.12.1"
+    fflate: "npm:^0.8.3"
+    lodash-es: "npm:^4.17.21"
+    validate.io-nonnegative-integer-array: "npm:^1.0.1"
+  checksum: 10c0/adf0fea76b81621a1c7464fab419324f28f7a9c92b207543f5f8956eba032d32eccbbd519eef6d1acb17f0468b4999566d72985fd3a9d69952ef3dcecf5e42c0
+  languageName: node
+  linkType: hard
+
 "@opencloning/tg-oss-file-utils@npm:1.0.0":
   version: 1.0.0
   resolution: "@opencloning/tg-oss-file-utils@npm:1.0.0"
@@ -3406,116 +3424,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@teselagen/bio-parsers@npm:0.4.37":
-  version: 0.4.37
-  resolution: "@teselagen/bio-parsers@npm:0.4.37"
-  dependencies:
-    "@gmod/gff": "npm:^1.2.1"
-    "@teselagen/range-utils": "npm:0.3.20"
-    "@teselagen/sequence-utils": "npm:0.3.42"
-    bufferpack: "npm:^0.0.6"
-    color: "npm:3.2.1"
-    fast-xml-parser: "npm:^4.2.5"
-    fflate: "npm:^0.8.0"
-    lodash-es: "npm:^4.17.21"
-    validate.io-nonnegative-integer-array: "npm:^1.0.1"
-  checksum: 10c0/9855c46da879e8a59c8fb4cd8cb9625a56f103aeb4d88f5a3a8593e3ce664ec3132c068cee83c7c2934c8adb478a624d2884cc1230d4f0dc94ab08369e47c507
-  languageName: node
-  linkType: hard
-
-"@teselagen/bio-parsers@npm:^0.4.38":
-  version: 0.4.38
-  resolution: "@teselagen/bio-parsers@npm:0.4.38"
-  dependencies:
-    "@gmod/gff": "npm:^1.2.1"
-    "@teselagen/range-utils": "npm:0.3.20"
-    "@teselagen/sequence-utils": "npm:0.3.42"
-    bufferpack: "npm:^0.0.6"
-    color: "npm:3.2.1"
-    fast-xml-parser: "npm:^4.2.5"
-    fflate: "npm:^0.8.0"
-    lodash-es: "npm:^4.17.21"
-    validate.io-nonnegative-integer-array: "npm:^1.0.1"
-  checksum: 10c0/1b34a7f7835af4b672a6449d9ef3afad1ca36cbd0a2925825ad88d66f9dba8fcd74fe6953f5f40382a89496863adb73ef8f557dee6b1d9871b2c9ebead6728f3
-  languageName: node
-  linkType: hard
-
-"@teselagen/file-utils@npm:0.3.23":
-  version: 0.3.23
-  resolution: "@teselagen/file-utils@npm:0.3.23"
-  dependencies:
-    buffer: "npm:5.7.1"
-    jszip: "npm:^3.10.1"
-    lodash-es: "npm:^4.17.21"
-    papaparse: "npm:5.3.2"
-  checksum: 10c0/aee8f62226304f7747c5c9bf031f3452b4a4b4103ce686a25f099ba4c89169d4ee2506bd7a9d3834df3f251654333917a4d003a1bc22f13633035e4fdcfd4b88
-  languageName: node
-  linkType: hard
-
-"@teselagen/ove@npm:^0.8.42":
-  version: 0.8.42
-  resolution: "@teselagen/ove@npm:0.8.42"
-  dependencies:
-    "@blueprintjs/core": "npm:3.54.0"
-    "@hello-pangea/dnd": "npm:16.2.0"
-    "@risingstack/react-easy-state": "npm:^6.3.0"
-    "@teselagen/bio-parsers": "npm:0.4.37"
-    "@teselagen/file-utils": "npm:0.3.23"
-    "@teselagen/range-utils": "npm:0.3.20"
-    "@teselagen/react-list": "npm:0.8.18"
-    "@teselagen/sequence-utils": "npm:0.3.42"
-    "@teselagen/ui": "npm:0.10.20"
-    "@use-gesture/react": "npm:10.3.0"
-    classnames: "npm:^2.3.2"
-    clipboard: "npm:^2.0.11"
-    color: "npm:^3.2.1"
-    combokeys: "npm:^3.0.1"
-    copy-to-clipboard: "npm:^3.3.1"
-    deep-equal: "npm:^1.1.1"
-    dom-to-image: "npm:^2.6.0"
-    downloadjs: "npm:^1.4.7"
-    file-saver: "npm:^2.0.5"
-    html2canvas: "npm:^1.4.1"
-    immer: "npm:^9.0.15"
-    is-mobile: "npm:^3.0.0"
-    lodash: "npm:4.17.21"
-    lodash-es: "npm:^4.17.21"
-    node-interval-tree: "npm:^1.3.3"
-    papaparse: "npm:5.3.2"
-    paths-js: "npm:^0.4.11"
-    pluralize: "npm:^7.0.0"
-    popper.js: "npm:^1.16.1"
-    prop-types: "npm:^15.6.2"
-    react: "npm:^18.3.1"
-    react-dom: "npm:^18.3.1"
-    react-draggable: "npm:4.4.5"
-    react-dropzone: "npm:^11.4.2"
-    react-measure: "npm:^2.5.2"
-    react-redux: "npm:^8.0.5"
-    react-sizeme: "npm:^2.6.12"
-    recompose: "npm:react-recompose@0.31.1"
-    redux: "npm:^4.1.2"
-    redux-act: "npm:^1.8.0"
-    redux-form: "npm:^8.3.10"
-    redux-thunk: "npm:2.4.1"
-    reselect: "npm:^4.1.7"
-    shortid: "npm:2.2.16"
-    tg-use-local-storage-state: "npm:^16.0.3"
-    use-debounce: "npm:^8.0.4"
-    validate.io-nonnegative-integer-array: "npm:^1.0.1"
-  checksum: 10c0/e02df47dd4cbf44def235857b9553efbe358bbdd0ce7fcb65113e14492791b09fb2d9f233695550683afb0c344ae78c4e727e23446c4914c57019f43b3e3c49a
-  languageName: node
-  linkType: hard
-
-"@teselagen/range-utils@npm:0.3.20":
-  version: 0.3.20
-  resolution: "@teselagen/range-utils@npm:0.3.20"
-  dependencies:
-    lodash-es: "npm:^4.17.21"
-  checksum: 10c0/3827b680dc971bd9ba5c54886c9be086f2b96e4950f13a17fc1eeceba7b1eb7a1bafcb54e9f424d73ba855a0a6f7504d9939cc795951708073d4b38c165a770c
-  languageName: node
-  linkType: hard
-
 "@teselagen/react-list@npm:0.8.18":
   version: 0.8.18
   resolution: "@teselagen/react-list@npm:0.8.18"
@@ -3538,71 +3446,6 @@ __metadata:
     react: ^15.x.x || ^16.x.x
     react-dom: ^15.x.x || ^16.x.x
   checksum: 10c0/775d29e01a1b41ef754a9e503ff464ca9d50a9d4f96423460d318346fa7f4e473c896773b7e1e5b20905e058ee36eb1a93c92cd9b9100e4ad20bb205bdbe90c8
-  languageName: node
-  linkType: hard
-
-"@teselagen/sequence-utils@npm:0.3.42":
-  version: 0.3.42
-  resolution: "@teselagen/sequence-utils@npm:0.3.42"
-  dependencies:
-    "@teselagen/range-utils": "npm:0.3.20"
-    escape-string-regexp: "npm:5.0.0"
-    jsondiffpatch: "npm:0.7.3"
-    lodash-es: "npm:^4.17.21"
-    shortid: "npm:2.2.16"
-    string-splice: "npm:^1.3.0"
-  checksum: 10c0/248da76e59eea41ccf4c72d2ebc20fb2fe4fe060da3d5838b50eabdf1b5bc391430d5aca4ff0b0e1a8c4322d9e49eabf395ec98a96b55cd4e38e0f7263726c87
-  languageName: node
-  linkType: hard
-
-"@teselagen/ui@npm:0.10.20":
-  version: 0.10.20
-  resolution: "@teselagen/ui@npm:0.10.20"
-  dependencies:
-    "@blueprintjs/core": "npm:3.54.0"
-    "@blueprintjs/datetime": "npm:^3.24.1"
-    "@blueprintjs/icons": "npm:3.33.0"
-    "@blueprintjs/select": "npm:3.18.11"
-    "@dnd-kit/core": "npm:^6.1.0"
-    "@dnd-kit/modifiers": "npm:^7.0.0"
-    "@dnd-kit/sortable": "npm:^8.0.0"
-    "@dnd-kit/utilities": "npm:3.2.2"
-    "@teselagen/file-utils": "npm:0.3.23"
-    "@teselagen/react-table": "npm:6.10.18"
-    classnames: "npm:^2.3.2"
-    color: "npm:^3.2.1"
-    copy-to-clipboard: "npm:^3.3.1"
-    dayjs: "npm:^1.10.4"
-    dom-scroll-into-view: "npm:^2.0.1"
-    downloadjs: "npm:^1.4.7"
-    fuse.js: "npm:^6.6.2"
-    fuzzysearch: "npm:^1.0.3"
-    immer: "npm:^9.0.15"
-    lodash-es: "npm:^4.17.21"
-    math-expression-evaluator: "npm:^1.3.7"
-    mobx: "npm:^6.10.2"
-    nanoid: "npm:^4.0.0"
-    papaparse: "npm:5.3.2"
-    qs: "npm:^6.9.6"
-    react: "npm:^18.3.1"
-    react-color: "npm:^2.19.3"
-    react-dom: "npm:^18.3.1"
-    react-dropzone: "npm:^11.4.2"
-    react-markdown: "npm:9.0.1"
-    react-redux: "npm:^8.0.5"
-    react-rnd: "npm:^10.2.4"
-    react-router-dom: "npm:5"
-    react-transition-group: "npm:^2.4.0"
-    recompose: "npm:react-recompose@0.31.1"
-    redux: "npm:^4.1.2"
-    redux-form: "npm:^8.3.10"
-    remark-gfm: "npm:^4.0.0"
-    reselect: "npm:^4.1.7"
-    tippy.js: "npm:^6.3.7"
-    url-join: "npm:^4.0.1"
-    use-deep-compare-effect: "npm:^1.6.1"
-    write-excel-file: "npm:^1.4.25"
-  checksum: 10c0/5706bb60eda0f58faadca49db1eabb34db651d44ca3500972bff77a4791d36d4b81a30aa2312d4a10e23ff2bf1af3cbdb635ce91c5e2e44edcecbc0b7b64114a
   languageName: node
   linkType: hard
 
@@ -6655,9 +6498,8 @@ __metadata:
     "@mathjax/mathjax-mhchem-font-extension": "npm:^4.1.3"
     "@mathjax/mathjax-newcm-font": "npm:^4.1.3"
     "@mathjax/src": "npm:^4.1.3"
+    "@opencloning/tg-oss-bio-parsers": "npm:^1.0.1"
     "@opencloning/tg-oss-ove": "npm:^1.0.1"
-    "@teselagen/bio-parsers": "npm:^0.4.38"
-    "@teselagen/ove": "npm:^0.8.42"
     "@types/bootstrap": "npm:^5.2.11"
     "@types/dropzone": "npm:^5.7.9"
     "@types/fancybox": "npm:^3.5.7"
@@ -7368,13 +7210,6 @@ __metadata:
     picomatch:
       optional: true
   checksum: 10c0/e345083c4306b3aed6cb8ec551e26c36bab5c511e99ea4576a16750ddc8d3240e63826cc624f5ae17ad4dc82e68a253213b60d556c11bfad064b7607847ed07f
-  languageName: node
-  linkType: hard
-
-"fflate@npm:^0.8.0":
-  version: 0.8.2
-  resolution: "fflate@npm:0.8.2"
-  checksum: 10c0/03448d630c0a583abea594835a9fdb2aaf7d67787055a761515bf4ed862913cfd693b4c4ffd5c3f3b355a70cf1e19033e9ae5aedcca103188aaff91b8bd6e293
   languageName: node
   linkType: hard
 
@@ -8984,17 +8819,6 @@ __metadata:
   bin:
     json5: lib/cli.js
   checksum: 10c0/5a04eed94810fa55c5ea138b2f7a5c12b97c3750bc63d11e511dcecbfef758003861522a070c2272764ee0f4e3e323862f386945aeb5b85b87ee43f084ba586c
-  languageName: node
-  linkType: hard
-
-"jsondiffpatch@npm:0.7.3":
-  version: 0.7.3
-  resolution: "jsondiffpatch@npm:0.7.3"
-  dependencies:
-    "@dmsnell/diff-match-patch": "npm:^1.1.0"
-  bin:
-    jsondiffpatch: bin/jsondiffpatch.js
-  checksum: 10c0/fae49073e5cacef98a4700bf6c46d1a946549bb526597f57ad52a0ca4ac7f510be256386577ff39a966e227f132fc667bef4c547be7b68a69c2a5e7db9cc2d4f
   languageName: node
   linkType: hard
 
@@ -10631,13 +10455,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nanoid@npm:^2.1.0":
-  version: 2.1.11
-  resolution: "nanoid@npm:2.1.11"
-  checksum: 10c0/8640d17698633ff78b2549ec8d5dffd8f56909bad1cf0da08bf3a4012f98553b1b9f2327a2d7fb3613084f33189a8ab4b889eb4c7939f3f9e242d9fd8ff059d5
-  languageName: node
-  linkType: hard
-
 "nanoid@npm:^3.3.11":
   version: 3.3.11
   resolution: "nanoid@npm:3.3.11"
@@ -10662,15 +10479,6 @@ __metadata:
   bin:
     nanoid: bin/nanoid.cjs
   checksum: 10c0/856e8bf3bddb959d65997bd94908be030dbc5e6ed88fb3af2a638e51d1938f4d4f454c7c7231aba340775224f88b8cfd3ce1693c70471bfd05f5b6a2227c0c1e
-  languageName: node
-  linkType: hard
-
-"nanoid@npm:^4.0.0":
-  version: 4.0.2
-  resolution: "nanoid@npm:4.0.2"
-  bin:
-    nanoid: bin/nanoid.js
-  checksum: 10c0/3fec62f422bc4727918eda0e7aa43e9cbb2e759be72813a0587b9dac99727d3c7ad972efce7f4f1d4cb5c7c554136a1ec3b1043d1d91d28d818d6acbe98200e5
   languageName: node
   linkType: hard
 
@@ -13079,15 +12887,6 @@ __metadata:
   version: 3.0.0
   resolution: "shebang-regex@npm:3.0.0"
   checksum: 10c0/1dbed0726dd0e1152a92696c76c7f06084eb32a90f0528d11acd764043aacf76994b2fb30aa1291a21bd019d6699164d048286309a278855ee7bec06cf6fb690
-  languageName: node
-  linkType: hard
-
-"shortid@npm:2.2.16":
-  version: 2.2.16
-  resolution: "shortid@npm:2.2.16"
-  dependencies:
-    nanoid: "npm:^2.1.0"
-  checksum: 10c0/7f389eb96cc11b569ac02655b861290a194f3a5402b3e3c86d21b9d016ac964683bdd6aac03b61fb6ddc5a727641442f56b70266742cf0911eee3bdc61be99eb
   languageName: node
   linkType: hard
 

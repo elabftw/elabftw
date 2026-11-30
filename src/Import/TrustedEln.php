@@ -34,6 +34,9 @@ final class TrustedEln extends Eln
     // CLI imports are not subject to the web interface's archive limits.
     protected bool $enforceLimits = false;
 
+    // a trusted ELN archive keeps its permissions, users included, as on the source instance
+    protected bool $restorePermissions = true;
+
     #[Override]
     protected function getChangelogAuthor(array $action): Users
     {

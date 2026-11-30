@@ -32,6 +32,7 @@ import TomSelectRemoveButton from 'tom-select/dist/esm/plugins/remove_button/plu
 import TomSelectNoBackspaceDelete from 'tom-select/dist/esm/plugins/no_backspace_delete/plugin.js';
 import { mount, unmount } from 'svelte';
 import RorsSv from './components/Rors.svelte';
+import type { RorAssociation } from './rorNames';
 import RegisterForm from './components/RegisterForm.svelte';
 
 // get html of current page reloaded via get
@@ -1495,8 +1496,26 @@ type MountedRors = {
 
 const mountedRors = new WeakMap<HTMLElement, MountedRors>();
 
+function mountRorsComponent(target: HTMLElement, endpoint: string, initialRors?: RorAssociation[]): void {
+  const component = mount(RorsSv, {
+    target,
+    props: {
+      endpoint,
+      initialRors,
+    },
+  });
+
+  mountedRors.set(target, {
+    component,
+    endpoint,
+  });
+}
+
 export function mountRors(options: { force?: boolean } = {}): void {
   const { force = false } = options;
+  // on sysconfig, the instance and teams components get their data from a single batch request instead of one request each
+  // the key is the team id, or null for the instance
+  const batchTargets: Array<{ target: HTMLElement, endpoint: string, key: number | null }> = [];
 
   document.querySelectorAll<HTMLElement>('[data-svelte-component="rors"]').forEach(target => {
     const endpoint = target.dataset.endpoint;
@@ -1516,16 +1535,34 @@ export function mountRors(options: { force?: boolean } = {}): void {
       mountedRors.delete(target);
     }
 
-    const component = mount(RorsSv, {
-      target,
-      props: {
-        endpoint,
-      },
-    });
+    if (target.dataset.batch === 'instance') {
+      batchTargets.push({ target, endpoint, key: null });
+      return;
+    }
+    if (target.dataset.batch === 'team' && target.dataset.teamId) {
+      batchTargets.push({ target, endpoint, key: parseInt(target.dataset.teamId, 10) });
+      return;
+    }
 
-    mountedRors.set(target, {
-      component,
-      endpoint,
+    mountRorsComponent(target, endpoint);
+  });
+
+  if (batchTargets.length === 0) {
+    return;
+  }
+
+  ApiC.getJson<RorAssociation[]>('instance/rors?scope=all').then(allRors => {
+    const rorsByKey = new Map<number | null, RorAssociation[]>();
+    allRors.forEach(row => {
+      const key = row.teams_id === null ? null : Number(row.teams_id);
+      rorsByKey.set(key, [...(rorsByKey.get(key) ?? []), row]);
+    });
+    batchTargets.forEach(({ target, endpoint, key }) => {
+      // a concurrent forced remount may have mounted it already
+      if (mountedRors.has(target)) {
+        return;
+      }
+      mountRorsComponent(target, endpoint, rorsByKey.get(key) ?? []);
     });
   });
 }

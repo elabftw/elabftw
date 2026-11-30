@@ -2974,13 +2974,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@opencloning/tg-oss-bio-parsers@npm:1.0.0":
-  version: 1.0.0
-  resolution: "@opencloning/tg-oss-bio-parsers@npm:1.0.0"
+"@opencloning/tg-oss-bio-parsers@npm:1.0.2":
+  version: 1.0.2
+  resolution: "@opencloning/tg-oss-bio-parsers@npm:1.0.2"
   dependencies:
     "@gmod/gff": "npm:^1.2.1"
-    "@opencloning/tg-oss-range-utils": "npm:1.0.0"
-    "@opencloning/tg-oss-sequence-utils": "npm:1.0.0"
+    "@opencloning/tg-oss-range-utils": "npm:1.0.1"
+    "@opencloning/tg-oss-sequence-utils": "npm:1.0.1"
     bufferpack: "npm:^0.0.6"
     color: "npm:3.2.1"
     events: "npm:^3.3.0"
@@ -2988,7 +2988,7 @@ __metadata:
     fflate: "npm:^0.8.3"
     lodash-es: "npm:^4.17.21"
     validate.io-nonnegative-integer-array: "npm:^1.0.1"
-  checksum: 10c0/d6c6710648d99b78e704ee52fa234c8aa41bfab8f7e02e5ab29275c7ee4709a8c12f5fb56a2ea3c3913c81fd4a7c5eb000d32c45a3b41467d249f8cd6d2092dd
+  checksum: 10c0/47958903cf4cac1b7fa5d436f36b1bd8649eb3aa0885839b3e09c600dea78f2c5dfc0382f693ace065aaa5effcf089518be464c47eee00ec89614fd2c26a7175
   languageName: node
   linkType: hard
 
@@ -3010,29 +3010,29 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@opencloning/tg-oss-file-utils@npm:1.0.0":
-  version: 1.0.0
-  resolution: "@opencloning/tg-oss-file-utils@npm:1.0.0"
+"@opencloning/tg-oss-file-utils@npm:1.0.1":
+  version: 1.0.1
+  resolution: "@opencloning/tg-oss-file-utils@npm:1.0.1"
   dependencies:
     buffer: "npm:5.7.1"
     jszip: "npm:^3.10.1"
     lodash-es: "npm:^4.17.21"
     papaparse: "npm:5.3.2"
-  checksum: 10c0/69793408c71996a723164c16d29171eaf1f8b32848c23168efa12e8d66b709915273c00eb05be84e3b61207ab900c6741551cfa854889d8a0765cfb6045cf9fe
+  checksum: 10c0/59550e300980cecb1d992254ea824c154ad2ab4c33db0a2b232f6a68735f245c189bfe05ee29daab22d940fe17c94a4b28c388a7cf9d1f5948103b1c0884e812
   languageName: node
   linkType: hard
 
-"@opencloning/tg-oss-ove@npm:^1.0.1":
-  version: 1.0.1
-  resolution: "@opencloning/tg-oss-ove@npm:1.0.1"
+"@opencloning/tg-oss-ove@npm:^2.0.2":
+  version: 2.0.2
+  resolution: "@opencloning/tg-oss-ove@npm:2.0.2"
   dependencies:
     "@blueprintjs/core": "npm:3.54.0"
     "@hello-pangea/dnd": "npm:16.2.0"
-    "@opencloning/tg-oss-bio-parsers": "npm:1.0.0"
-    "@opencloning/tg-oss-file-utils": "npm:1.0.0"
-    "@opencloning/tg-oss-range-utils": "npm:1.0.0"
-    "@opencloning/tg-oss-sequence-utils": "npm:1.0.0"
-    "@opencloning/tg-oss-ui": "npm:1.0.0"
+    "@opencloning/tg-oss-bio-parsers": "npm:1.0.2"
+    "@opencloning/tg-oss-file-utils": "npm:1.0.1"
+    "@opencloning/tg-oss-range-utils": "npm:1.0.1"
+    "@opencloning/tg-oss-sequence-utils": "npm:1.0.1"
+    "@opencloning/tg-oss-ui": "npm:1.0.2"
     "@risingstack/react-easy-state": "npm:^6.3.0"
     "@teselagen/react-list": "npm:0.8.18"
     "@use-gesture/react": "npm:10.3.0"
@@ -3073,7 +3073,7 @@ __metadata:
     tg-use-local-storage-state: "npm:^16.0.3"
     use-debounce: "npm:^8.0.4"
     validate.io-nonnegative-integer-array: "npm:^1.0.1"
-  checksum: 10c0/74f7f301fb5ad379f54b89f44bceaa3631bada7682df02d925790439be3a55cf41f6ee10ead37e4873d37f20790c173209305ef8a8e36445a58e65ab8797c65e
+  checksum: 10c0/ca0eac1a1e1f5a179ea0ccdfbf2f9b8351ebfd4514dceeb9eec44a218c7a1356955dde74888bfa338a13fbde34e676322b229032117d4ca4de1fd2976bfbce70
   languageName: node
   linkType: hard
 
@@ -3083,6 +3083,15 @@ __metadata:
   dependencies:
     lodash-es: "npm:^4.17.21"
   checksum: 10c0/9fc82a4e6d8f29c2b3d0a2317a8c21fcf9192c5fda6b62aef45c43f0551ec625a7d2400db67e62121794111d289386bb1243639add3acc732b5e48d8a2cdcfe4
+  languageName: node
+  linkType: hard
+
+"@opencloning/tg-oss-range-utils@npm:1.0.1":
+  version: 1.0.1
+  resolution: "@opencloning/tg-oss-range-utils@npm:1.0.1"
+  dependencies:
+    lodash-es: "npm:^4.17.21"
+  checksum: 10c0/638e83ac87a7ae099ecd30c1be9a0a91f4126f5d1bdf73dbd9d150d84e6e2515832b76e0141343041ff68655872bf2b930e6a137f0e792b8a6b85c0ba787add3
   languageName: node
   linkType: hard
 
@@ -3100,9 +3109,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@opencloning/tg-oss-ui@npm:1.0.0":
-  version: 1.0.0
-  resolution: "@opencloning/tg-oss-ui@npm:1.0.0"
+"@opencloning/tg-oss-sequence-utils@npm:1.0.1":
+  version: 1.0.1
+  resolution: "@opencloning/tg-oss-sequence-utils@npm:1.0.1"
+  dependencies:
+    "@opencloning/tg-oss-range-utils": "npm:1.0.1"
+    escape-string-regexp: "npm:5.0.0"
+    jsondiffpatch: "npm:^0.7.7"
+    lodash-es: "npm:^4.17.21"
+    nanoid: "npm:^5.1.16"
+    string-splice: "npm:^1.3.0"
+  checksum: 10c0/309e3bc80de3150445937ce75731ca0c32811ac49ad1cbaf8881a6689faaaa8ae43c5713337020b035f0a3eabd99d774b377ba2cfff8954cdb0edbd7ccbec238
+  languageName: node
+  linkType: hard
+
+"@opencloning/tg-oss-ui@npm:1.0.2":
+  version: 1.0.2
+  resolution: "@opencloning/tg-oss-ui@npm:1.0.2"
   dependencies:
     "@blueprintjs/core": "npm:3.54.0"
     "@blueprintjs/datetime": "npm:^3.24.1"
@@ -3112,7 +3135,7 @@ __metadata:
     "@dnd-kit/modifiers": "npm:^7.0.0"
     "@dnd-kit/sortable": "npm:^8.0.0"
     "@dnd-kit/utilities": "npm:3.2.2"
-    "@opencloning/tg-oss-file-utils": "npm:1.0.0"
+    "@opencloning/tg-oss-file-utils": "npm:1.0.1"
     "@teselagen/react-table": "npm:6.10.18"
     classnames: "npm:^2.3.2"
     color: "npm:^3.2.1"
@@ -3147,7 +3170,7 @@ __metadata:
     url-join: "npm:^4.0.1"
     use-deep-compare-effect: "npm:^1.6.1"
     write-excel-file: "npm:^1.4.25"
-  checksum: 10c0/701b3c4eefb9a347da30223b53060af608554d6fb6c80f21e9f1bc3c5af47122d793c230cd4ab943511442ae40a2f98dfa9311bc11ad9ebec4f4f4db7baedfc4
+  checksum: 10c0/0f40ad76c1ee0d05ecba7e1fbe8c5f3e1e799809cc7033a8e47b36c73465d0354403474085dd14ba00c3a2e7620896c0e65ffcf9e2216dee48a7782e94abb7d9
   languageName: node
   linkType: hard
 
@@ -6499,7 +6522,7 @@ __metadata:
     "@mathjax/mathjax-newcm-font": "npm:^4.1.3"
     "@mathjax/src": "npm:^4.1.3"
     "@opencloning/tg-oss-bio-parsers": "npm:^1.0.1"
-    "@opencloning/tg-oss-ove": "npm:^1.0.1"
+    "@opencloning/tg-oss-ove": "npm:^2.0.2"
     "@types/bootstrap": "npm:^5.2.11"
     "@types/dropzone": "npm:^5.7.9"
     "@types/fancybox": "npm:^3.5.7"

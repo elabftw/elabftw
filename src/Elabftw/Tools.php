@@ -32,11 +32,9 @@ use function str_split;
 use function trim;
 use function chr;
 use function explode;
-use function floor;
 use function is_array;
 use function ord;
 use function sprintf;
-use function strlen;
 use function vsprintf;
 use function preg_match;
 use function strtolower;
@@ -89,9 +87,17 @@ final class Tools
      */
     public static function formatBytes(int $bytes): string
     {
-        $sizes = array('B', 'KiB', 'MiB', 'GiB', 'TiB');
-        $factor = (int) floor((strlen((string) $bytes) - 1) / 3);
-        return sprintf('%.2f', $bytes / 1024 ** $factor) . ' ' . $sizes[$factor];
+        $value = (float) $bytes;
+        $unit = 'B';
+        // step by 1024 so the unit matches the divisor (KiB, MiB…)
+        foreach (array('KiB', 'MiB', 'GiB', 'TiB', 'PiB') as $nextUnit) {
+            if ($value < 1024.0) {
+                break;
+            }
+            $value /= 1024.0;
+            $unit = $nextUnit;
+        }
+        return sprintf('%.2f %s', $value, $unit);
     }
 
     /**

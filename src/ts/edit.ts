@@ -277,6 +277,8 @@ document.getElementById('filesDiv')?.addEventListener('submit', event => {
       // status of previous file is archived now
       // save because using the old file will not return an id from the db
       updateEntityBody();
+    }).catch(() => {
+      // the error notification was already displayed by ApiC
     });
   }
 });

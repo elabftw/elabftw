@@ -248,10 +248,8 @@ document.getElementById('filesDiv')?.addEventListener('submit', event => {
     // prevent the browser from redirecting us
     formData.set('extraParam', 'noRedirect');
     formData.append('action', Action.Replace);
-    fetch(`api/v2/${entity.type}/${entity.id}/${Model.Upload}/${el.dataset.uploadid}`, {
-      method: 'POST',
-      body: formData,
-    }).then(resp => {
+    // use ApiC so a refused request (e.g. file still referenced in the body) shows its error message to the user
+    ApiC.post(`${entity.type}/${entity.id}/${Model.Upload}/${el.dataset.uploadid}`, formData).then(resp => {
       void reloadUploads();
       // return early if longName is not found in body
       if ((editorCurrentContent.indexOf(searchPrefixSrc + formElement.dataset.longName) === -1)

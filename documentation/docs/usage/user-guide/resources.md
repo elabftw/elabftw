@@ -110,13 +110,14 @@ Team admins do not get the right to approve bookings unless they are selected as
 
 ### Restricting booking days and hours
 
-In the `Modify booking parameters` modal, you can enable `Restrict booking days and hours`, select the days, and set a start and an end time. A booking is then only accepted if it:
+In the `Modify booking parameters` modal, you can enable `Restrict booking days and hours`, select the allowed weekdays, and define a time range.
 
-- is on one of the selected days
-- starts and ends on the same day, between the start and the end time (it may end exactly at the end time)
+Bookings must meet the following conditions:
 
-A recurring booking is only saved if all its occurrences fit. The restriction applies to everyone, including team admins. Existing bookings are not changed.
+- Take place on one of the selected days.
+- Start and end on the same day, within the defined time range (including the exact end time).
 
+Recurring bookings are only accepted if all occurrences meet these conditions. These restrictions apply to all users, including team admins. Existing bookings remain unchanged.
 ## Making a Resource procurable
 
 Resources are not procurable by default. To enable procurement for a resource, you must configure its procurement parameters.

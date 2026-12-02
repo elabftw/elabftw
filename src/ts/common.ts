@@ -818,6 +818,17 @@ function syncBookingApproversState(): void {
   }
 }
 
+function syncBookingHoursState(): void {
+  const inputs = document.querySelectorAll<HTMLInputElement>('#bookingHoursDiv input');
+  const restrict = document.getElementById('restrictBookingHoursSwitch') as HTMLInputElement | null;
+  const bookable = document.getElementById('isBookableSwitch') as HTMLInputElement | null;
+  if (restrict?.checked && bookable?.checked) {
+    inputs.forEach(input => { input.disabled = false; });
+  } else {
+    inputs.forEach(input => { input.disabled = true; });
+  }
+}
+
 // Returns null to keep the stored value, and an empty string to remove the restriction
 function getBookingHours(): string | null {
   const restrict = getInput('restrictBookingHoursSwitch');
@@ -835,6 +846,7 @@ function getBookingHours(): string | null {
 
 $(document).on('shown.bs.modal', '#bookingParamsModal', syncBookingApproversState);
 $(document).on('change', '#requiresApprovalSwitch, #isBookableSwitch', syncBookingApproversState);
+document.getElementById('isBookableSwitch')?.addEventListener('change', syncBookingHoursState);
 
 on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
   e.preventDefault();

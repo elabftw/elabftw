@@ -190,13 +190,13 @@ final class Check
         try {
             $decoded = json_decode($bookingHours, false, self::BOOKING_HOURS_JSON_MAX_DEPTH, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
-            throw new ImproperActionException('The booking hours parameter could not be decoded as JSON.');
+            throw new ImproperActionException(_('The booking hours parameter could not be decoded as JSON.'));
         }
 
         $days = $decoded->days ?? null;
         $isDay = static fn(mixed $day): bool => is_int($day) && $day >= 1 && $day <= 7;
         if (!is_array($days) || !array_all($days, $isDay)) {
-            throw new ImproperActionException('Booking days must be integers from 1 (Monday) to 7 (Sunday).');
+            throw new ImproperActionException(_('Booking days must be integers from 1 (Monday) to 7 (Sunday).'));
         }
         if ($days === array()) {
             throw new ImproperActionException(_('Select at least one day on which the resource can be booked.'));

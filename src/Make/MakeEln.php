@@ -56,6 +56,7 @@ use function date;
 use function explode;
 use function fclose;
 use function fopen;
+use function fwrite;
 use function hash;
 use function hash_file;
 use function implode;
@@ -63,6 +64,8 @@ use function in_array;
 use function is_string;
 use function json_decode;
 use function json_encode;
+use function rewind;
+use function strlen;
 use function random_bytes;
 use function sprintf;
 use function strtr;
@@ -80,6 +83,9 @@ class MakeEln extends AbstractMakeEln
     use TwigTrait;
 
     public const string PERMISSIONS_PROPERTY = 'https://www.elabftw.net/ns#permissions';
+
+    // the importer keeps the original dataset node of an imported entry as an archived upload with this name
+    public const string ARCHIVED_DATASET_NODE = 'dataset-node-from-ro-crate.json';
 
     // permission columns holding a JSON list of teams, teamgroups and users, with the column holding their base
     private const array PERMISSIONS_COLUMNS = array(
@@ -418,8 +424,28 @@ class MakeEln extends AbstractMakeEln
     #[Override]
     protected function addAttachedFiles($filesArr): array
     {
-        foreach ($filesArr as &$file) {
+        foreach ($filesArr as $key => &$file) {
             $storageFs = Storage::from($file['storage'])->getStorage()->getFs();
+            // the original dataset node of an imported entry holds its permissions from the source instance too
+            if (!$this->includePermissions && $this->isArchivedDatasetNode($file)) {
+                $content = $this->stripPermissions($storageFs->read($file['long_name']));
+                if ($content === null) {
+                    $this->logger->warning(sprintf('Skipping upload %s during ELN export: cannot remove its permissions', $file['long_name']));
+                    unset($filesArr[$key]);
+                    continue;
+                }
+                $file['hash'] = hash('sha256', $content);
+                $file['filesize'] = strlen($content);
+                $file['uuid'] = Tools::getUuidv4();
+                $stream = fopen('php://temp', 'r+');
+                if ($stream === false) {
+                    throw new RuntimeException('Cannot open a temporary stream');
+                }
+                fwrite($stream, $content);
+                rewind($stream);
+                $this->addAttachedFileInZip($this->folder . $file['uuid'], $stream);
+                continue;
+            }
             // make sure we have a hash
             if (empty($file['hash'])) {
                 $hasher = new FileHash($storageFs, $file['long_name']);
@@ -429,7 +455,8 @@ class MakeEln extends AbstractMakeEln
             $file['uuid'] = Tools::getUuidv4();
             $this->addAttachedFileInZip($this->folder . $file['uuid'], $storageFs->readStream($file['long_name']));
         }
-        return $filesArr;
+        unset($file);
+        return array_values($filesArr);
     }
 
     protected static function addIfNotEmpty(array $datasetNode, array ...$nameValueArr): array
@@ -744,9 +771,30 @@ class MakeEln extends AbstractMakeEln
         return $permissions;
     }
 
+    private function isArchivedDatasetNode(array $file): bool
+    {
+        return $file['real_name'] === self::ARCHIVED_DATASET_NODE && (int) $file['state'] === State::Archived->value;
+    }
+
+    /**
+     * @return ?string the JSON without the permissions property, or null if it is not a valid dataset node
+     */
+    private function stripPermissions(string $json): ?string
+    {
+        $node = json_decode($json, true, 1024);
+        if (!is_array($node)) {
+            return null;
+        }
+        unset($node[self::PERMISSIONS_PROPERTY]);
+        return json_encode($node, JSON_THROW_ON_ERROR, 1024);
+    }
+
+    /**
+     * The Person node carries the email and affiliations: same rule as the full profile in Users::readOne()
+     */
     private function processPermissionUser(int $userId): ?array
     {
-        if (!$this->canExportUser($userId)) {
+        if (!$this->requester->isAdminOf($userId)) {
             $this->logger->warning(sprintf(
                 'Skipping permissions user: %d during ELN export: insufficient permissions',
                 $userId

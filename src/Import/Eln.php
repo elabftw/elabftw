@@ -111,6 +111,9 @@ class Eln extends AbstractZip
     // restore the permissions stored in the ELN archive instead of the ones given to the constructor
     protected bool $restorePermissions = false;
 
+    // immutability locks the permissions: only a trusted archive can impose it
+    protected bool $restoreImmutability = false;
+
     // archive directory containing ro-crate-metadata.json
     private string $root;
 
@@ -167,6 +170,7 @@ class Eln extends AbstractZip
         protected string $canwrite = AbstractEntity::EMPTY_CAN_JSON,
         private bool $verifyChecksum = true,
         private bool $checksumErrorSkip = false,
+        bool $restorePermissions = false,
     ) {
         parent::__construct(
             $requester,
@@ -174,6 +178,8 @@ class Eln extends AbstractZip
             $fs,
             $logger,
         );
+        // a subclass may restore them already: the parameter can only enable it
+        $this->restorePermissions = $this->restorePermissions || $restorePermissions;
         // we might have been forced to cast to int a null value, so bring it back to null
         if ($this->category === 0) {
             $this->category = null;
@@ -746,11 +752,12 @@ class Eln extends AbstractZip
         $categoryId = $forcedCategory ?? $this->getCategoryIdFromAbout($entityType, $dataset['about'] ?? null);
 
         // CREATE ENTITY
+        // resolved before creation: an archive asking for a base narrower than allowed here must not create anything
         $permissions = $this->restorePermissions ? $this->getArchivedPermissions($dataset) : null;
         // immutability cannot be changed after creation on experiments and resources
         $entityId = $this->Entity->create(
-            canreadIsImmutable: ($permissions['canread']['is_immutable'] ?? false) === true,
-            canwriteIsImmutable: ($permissions['canwrite']['is_immutable'] ?? false) === true,
+            canreadIsImmutable: $this->restoreImmutability && ($permissions['canread']['is_immutable'] ?? false) === true,
+            canwriteIsImmutable: $this->restoreImmutability && ($permissions['canwrite']['is_immutable'] ?? false) === true,
         );
         $this->Entity->setId($entityId);
         $this->logger->debug(sprintf('Created %s with id: %d', $this->Entity->entityType->value, $entityId));
@@ -965,7 +972,7 @@ class Eln extends AbstractZip
         // saved as an archived file, so it doesn't appear in the UI but is still there if needed
         $this->Entity->Uploads->createFromString(
             FileFromString::Json,
-            'dataset-node-from-ro-crate.json',
+            MakeEln::ARCHIVED_DATASET_NODE,
             json_encode($dataset, JSON_THROW_ON_ERROR, 1024),
             State::Archived,
         );
@@ -1027,10 +1034,8 @@ class Eln extends AbstractZip
     }
 
     /**
-     * Recreate named groups, including empty groups, before importing their members.
-     */
-    /**
      * Permissions exported with MakeEln::PERMISSIONS_PROPERTY, or null for an ELN archive without them
+     * Each base is replaced with the one allowed on this instance.
      */
     private function getArchivedPermissions(array $dataset): ?array
     {
@@ -1038,6 +1043,23 @@ class Eln extends AbstractZip
         if (!is_array($permissions)) {
             $this->logger->info(sprintf('No permissions found for %s: using the default ones.', $dataset['@id'] ?? ''));
             return null;
+        }
+        $activeBases = array_keys(BasePermissions::getActiveBase(Config::getConfig()->configArr));
+        foreach (self::PERMISSIONS_COLUMNS as $column) {
+            if (!is_array($permissions[$column] ?? null)) {
+                continue;
+            }
+            $requested = (int) ($permissions[$column]['base'] ?? 0);
+            $base = self::getClosestActiveBase($requested, $activeBases);
+            if ($base->value !== $requested) {
+                $this->logger->warning(sprintf(
+                    'Base permission %s (%d) is not allowed on this instance: using %d instead.',
+                    $column,
+                    $requested,
+                    $base->value,
+                ));
+            }
+            $permissions[$column]['base'] = $base->value;
         }
         return $permissions;
     }
@@ -1050,19 +1072,8 @@ class Eln extends AbstractZip
                 continue;
             }
             $permission = $permissions[$column];
-            $base = self::getClosestActiveBase(
-                (int) ($permission['base'] ?? 0),
-                array_keys(BasePermissions::getActiveBase(Config::getConfig()->configArr)),
-            );
-            if ($base->value !== (int) ($permission['base'] ?? 0)) {
-                $this->logger->warning(sprintf(
-                    'Base permission %s (%d) is not allowed on this instance: using %d instead.',
-                    $column,
-                    (int) ($permission['base'] ?? 0),
-                    $base->value,
-                ));
-            }
-            $this->Entity->update(new EntityParams($column . '_base', $base->value));
+            // already resolved to an active base by getArchivedPermissions()
+            $this->Entity->update(new EntityParams($column . '_base', (int) $permission['base']));
             $this->Entity->update(new EntityParams($column, json_encode(array(
                 'teams' => $this->getPermissionTeams($column, $permission['teams'] ?? array()),
                 'teamgroups' => $this->getPermissionTeamgroups($column, $permission['teamgroups'] ?? array()),
@@ -1073,18 +1084,20 @@ class Eln extends AbstractZip
 
     /**
      * Never give a wider access than the ELN archive: take the closest allowed base below the requested one
-     * If none is allowed below, the most restrictive allowed base is the best we can do.
+     * If none is allowed below, any allowed base would open the entry to more people: refuse the import.
      *
      * @param list<int> $activeBases
      */
     private static function getClosestActiveBase(int $requested, array $activeBases): BasePermissions
     {
-        // the configuration keeps at least one base active, but min() needs the guarantee
-        if ($activeBases === array()) {
-            throw new ImproperActionException('No base permission is allowed on this instance.');
-        }
         $belowOrEqual = array_filter($activeBases, fn(int $base): bool => $base <= $requested);
-        return BasePermissions::from($belowOrEqual === array() ? min($activeBases) : max($belowOrEqual));
+        if ($belowOrEqual === array()) {
+            throw new ImproperActionException(sprintf(
+                _('The archive restricts access to base permission %d, but no base permission as restrictive is allowed on this instance.'),
+                $requested,
+            ));
+        }
+        return BasePermissions::from(max($belowOrEqual));
     }
 
     /**
@@ -1133,6 +1146,9 @@ class Eln extends AbstractZip
         return array_values(array_unique($ids));
     }
 
+    /**
+     * Recreate named groups, including empty groups, before importing their members.
+     */
     private function importGroups(array $dataset): void
     {
         $this->groupIds = array('steps' => array(), 'uploads' => array());

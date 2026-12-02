@@ -251,7 +251,6 @@ final class Apiv2Controller extends AbstractApiController
             $this->reqBody['template'] = $this->Request->request->get('template'); // can be null
             $this->reqBody['canread_base'] = (BasePermissions::tryFrom($this->Request->request->getInt('canread_base')) ?? BasePermissions::Team)->value;
             $this->reqBody['canwrite_base'] = (BasePermissions::tryFrom($this->Request->request->getInt('canwrite_base')) ?? BasePermissions::User)->value;
-            $this->reqBody['restore_permissions'] = $this->Request->request->getBoolean('restore_permissions');
             $this->action = Action::tryFrom($this->Request->request->getString('action')) ?? Action::Create;
         }
 

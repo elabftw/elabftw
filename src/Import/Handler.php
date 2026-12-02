@@ -111,7 +111,6 @@ final class Handler extends AbstractRest
                     category: (int) ($reqBody['category'] ?? 0),
                     canreadBase: $canreadBase,
                     canwriteBase: $canwriteBase,
-                    restorePermissions: (bool) ($reqBody['restore_permissions'] ?? false),
                 );
             case 'csv':
                 $csvTemplate = empty($reqBody['template']) ? null : (int) $reqBody['template'];

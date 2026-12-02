@@ -29,11 +29,9 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Factories\LinksFactory;
 use Elabftw\Hash\FileHash;
-use Elabftw\Make\MakeEln;
 use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\Comments;
 use Elabftw\Models\Compounds;
-use Elabftw\Models\Config;
 use Elabftw\Models\StepGroups;
 use Elabftw\Models\Steps;
 use Elabftw\Models\Reactions;
@@ -59,14 +57,11 @@ use function array_filter;
 use function array_find;
 use function array_intersect_key;
 use function array_is_list;
-use function array_keys;
 use function array_merge;
-use function array_unique;
 use function array_values;
 use function basename;
 use function is_array;
 use function json_decode;
-use function max;
 use function min;
 use function rawurlencode;
 use function sprintf;
@@ -104,15 +99,6 @@ class Eln extends AbstractZip
 
     // from this internal ELN version, reference extra fields point to nodes of the crate instead of database ids
     private const int METADATA_REFERENCES_ELN_VERSION = 109;
-
-    // the column holding the base of each of them is suffixed with _base
-    private const array PERMISSIONS_COLUMNS = array('canread', 'canwrite', 'canread_target', 'canwrite_target', 'canbook');
-
-    // restore the permissions stored in the ELN archive instead of the ones given to the constructor
-    protected bool $restorePermissions = false;
-
-    // immutability locks the permissions: only a trusted archive can impose it
-    protected bool $restoreImmutability = false;
 
     // archive directory containing ro-crate-metadata.json
     private string $root;
@@ -170,7 +156,6 @@ class Eln extends AbstractZip
         protected string $canwrite = AbstractEntity::EMPTY_CAN_JSON,
         private bool $verifyChecksum = true,
         private bool $checksumErrorSkip = false,
-        bool $restorePermissions = false,
     ) {
         parent::__construct(
             $requester,
@@ -178,8 +163,6 @@ class Eln extends AbstractZip
             $fs,
             $logger,
         );
-        // a subclass may restore them already: the parameter can only enable it
-        $this->restorePermissions = $this->restorePermissions || $restorePermissions;
         // we might have been forced to cast to int a null value, so bring it back to null
         if ($this->category === 0) {
             $this->category = null;
@@ -752,13 +735,7 @@ class Eln extends AbstractZip
         $categoryId = $forcedCategory ?? $this->getCategoryIdFromAbout($entityType, $dataset['about'] ?? null);
 
         // CREATE ENTITY
-        // resolved before creation: an archive asking for a base narrower than allowed here must not create anything
-        $permissions = $this->restorePermissions ? $this->getArchivedPermissions($dataset) : null;
-        // immutability cannot be changed after creation on experiments and resources
-        $entityId = $this->Entity->create(
-            canreadIsImmutable: $this->restoreImmutability && ($permissions['canread']['is_immutable'] ?? false) === true,
-            canwriteIsImmutable: $this->restoreImmutability && ($permissions['canwrite']['is_immutable'] ?? false) === true,
-        );
+        $entityId = $this->Entity->create();
         $this->Entity->setId($entityId);
         $this->logger->debug(sprintf('Created %s with id: %d', $this->Entity->entityType->value, $entityId));
         // Groups must exist before steps or files are imported, regardless of JSON property order.
@@ -777,14 +754,10 @@ class Eln extends AbstractZip
         $this->Entity->entityData['canread_is_immutable'] = 0;
         $this->Entity->entityData['canwrite_is_immutable'] = 0;
         // canread and canwrite patch must happen before bodyappend that contains a readOne()
-        if ($permissions === null) {
-            $this->Entity->update(new EntityParams('canread_base', $this->canreadBase->value));
-            $this->Entity->update(new EntityParams('canwrite_base', $this->canwriteBase->value));
-            $this->Entity->update(new EntityParams('canread', $this->canread));
-            $this->Entity->update(new EntityParams('canwrite', $this->canwrite));
-        } else {
-            $this->updatePermissions($permissions);
-        }
+        $this->Entity->update(new EntityParams('canread_base', $this->canreadBase->value));
+        $this->Entity->update(new EntityParams('canwrite_base', $this->canwriteBase->value));
+        $this->Entity->update(new EntityParams('canread', $this->canread));
+        $this->Entity->update(new EntityParams('canwrite', $this->canwrite));
         // content_type
         $contentType = ($dataset['encodingFormat'] ?? 'text/html') === 'text/markdown' ? BodyContentType::Markdown : BodyContentType::Html;
         $this->Entity->update(new EntityParams('content_type', $contentType->value));
@@ -972,7 +945,7 @@ class Eln extends AbstractZip
         // saved as an archived file, so it doesn't appear in the UI but is still there if needed
         $this->Entity->Uploads->createFromString(
             FileFromString::Json,
-            MakeEln::ARCHIVED_DATASET_NODE,
+            'dataset-node-from-ro-crate.json',
             json_encode($dataset, JSON_THROW_ON_ERROR, 1024),
             State::Archived,
         );
@@ -1031,119 +1004,6 @@ class Eln extends AbstractZip
             $entity->update(new ContentParams('locked_at', date('Y-m-d H:i:s', $lockedAt->getTimestamp())));
         }
         return $result;
-    }
-
-    /**
-     * Permissions exported with MakeEln::PERMISSIONS_PROPERTY, or null for an ELN archive without them
-     * Each base is replaced with the one allowed on this instance.
-     */
-    private function getArchivedPermissions(array $dataset): ?array
-    {
-        $permissions = $dataset[MakeEln::PERMISSIONS_PROPERTY]['@value'] ?? null;
-        if (!is_array($permissions)) {
-            $this->logger->info(sprintf('No permissions found for %s: using the default ones.', $dataset['@id'] ?? ''));
-            return null;
-        }
-        $activeBases = array_keys(BasePermissions::getActiveBase(Config::getConfig()->configArr));
-        foreach (self::PERMISSIONS_COLUMNS as $column) {
-            if (!is_array($permissions[$column] ?? null)) {
-                continue;
-            }
-            $requested = (int) ($permissions[$column]['base'] ?? 0);
-            $base = self::getClosestActiveBase($requested, $activeBases);
-            if ($base->value !== $requested) {
-                $this->logger->warning(sprintf(
-                    'Base permission %s (%d) is not allowed on this instance: using %d instead.',
-                    $column,
-                    $requested,
-                    $base->value,
-                ));
-            }
-            $permissions[$column]['base'] = $base->value;
-        }
-        return $permissions;
-    }
-
-    private function updatePermissions(array $permissions): void
-    {
-        foreach (self::PERMISSIONS_COLUMNS as $column) {
-            // an experiment has no target or booking permissions, for instance
-            if (!is_array($permissions[$column] ?? null) || !array_key_exists($column, $this->Entity->entityData)) {
-                continue;
-            }
-            $permission = $permissions[$column];
-            // already resolved to an active base by getArchivedPermissions()
-            $this->Entity->update(new EntityParams($column . '_base', (int) $permission['base']));
-            $this->Entity->update(new EntityParams($column, json_encode(array(
-                'teams' => $this->getPermissionTeams($column, $permission['teams'] ?? array()),
-                'teamgroups' => $this->getPermissionTeamgroups($column, $permission['teamgroups'] ?? array()),
-                'users' => $this->getPermissionUsers($permission['users'] ?? array()),
-            ), JSON_THROW_ON_ERROR)));
-        }
-    }
-
-    /**
-     * Never give a wider access than the ELN archive: take the closest allowed base below the requested one
-     * If none is allowed below, any allowed base would open the entry to more people: refuse the import.
-     *
-     * @param list<int> $activeBases
-     */
-    private static function getClosestActiveBase(int $requested, array $activeBases): BasePermissions
-    {
-        $belowOrEqual = array_filter($activeBases, fn(int $base): bool => $base <= $requested);
-        if ($belowOrEqual === array()) {
-            throw new ImproperActionException(sprintf(
-                _('The archive restricts access to base permission %d, but no base permission as restrictive is allowed on this instance.'),
-                $requested,
-            ));
-        }
-        return BasePermissions::from(max($belowOrEqual));
-    }
-
-    /**
-     * Only the team of the entry can be mapped: it is the team we import into
-     *
-     * @return list<int>
-     */
-    private function getPermissionTeams(string $column, array $teams): array
-    {
-        $ids = array();
-        foreach ($teams as $team) {
-            if (is_array($team) && ($team['is_entity_team'] ?? false) === true) {
-                $ids[] = (int) $this->Entity->Users->team;
-                continue;
-            }
-            $this->logger->warning(sprintf('Team %s cannot be found on this instance: removed from %s.', $team['name'] ?? '', $column));
-        }
-        return array_values(array_unique($ids));
-    }
-
-    /**
-     * Teamgroups are not imported, so they cannot be given access
-     *
-     * @return list<int>
-     */
-    private function getPermissionTeamgroups(string $column, array $teamgroups): array
-    {
-        foreach ($teamgroups as $teamgroup) {
-            $this->logger->warning(sprintf('Teamgroup %s is not imported: removed from %s.', $teamgroup['name'] ?? '', $column));
-        }
-        return array();
-    }
-
-    /**
-     * @return list<int>
-     */
-    private function getPermissionUsers(array $users): array
-    {
-        $ids = array();
-        foreach ($users as $user) {
-            $userid = $this->getMetadataUserReference((string) ($user['@id'] ?? ''));
-            if ($userid !== null && $userid !== self::UNKNOWN_USERID) {
-                $ids[] = $userid;
-            }
-        }
-        return array_values(array_unique($ids));
     }
 
     /**

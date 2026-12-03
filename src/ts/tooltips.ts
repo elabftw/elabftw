@@ -138,6 +138,11 @@ function setupTooltipAccessibility(trigger: HTMLElement): void {
 
   // Keep it open while keyboard-focused or while the bubble is hovered.
   $trigger.on(`hide.bs.tooltip${namespace}`, event => {
+    if (!getTooltipElement(trigger)?.classList.contains('show')) {
+      event.preventDefault();
+      return;
+    }
+  
     const active =
       trigger.matches(':focus-visible') ||
       getTooltipElement(trigger)?.matches(':hover');

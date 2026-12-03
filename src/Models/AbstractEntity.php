@@ -1654,12 +1654,11 @@ abstract class AbstractEntity extends AbstractRest
 
     private function addSimpleQueryBindValues(string $query): void
     {
-        if ($this->hasShortFulltextToken($query)) {
-            $this->extendedValues[] = array(
-                'param' => ':simpleQuery',
-                'value' => '%' . $query . '%',
-            );
-        }
+        // always bound: title and elabid are searched as substrings for every query
+        $this->extendedValues[] = array(
+            'param' => ':simpleQuery',
+            'value' => '%' . $query . '%',
+        );
         if (ctype_digit($query)) {
             $this->extendedValues[] = array(
                 'param' => ':simpleQueryCustomId',
@@ -1713,14 +1712,24 @@ abstract class AbstractEntity extends AbstractRest
             );
         }
 
+        // FULLTEXT only matches whole words or word starts, which is fine for the body but surprising for
+        // short fields like the title or the elabid where users expect "uantum" to find "Quantum" (#7360).
+        // These columns are small, so a substring scan on them stays cheap compared to one on the body.
+        $sql .= sprintf(
+            ' UNION
+            SELECT search_entity.id
+            FROM %1$s AS search_entity
+            WHERE search_entity.title LIKE :simpleQuery
+                OR search_entity.elabid LIKE :simpleQuery',
+            $table,
+        );
+
         if ($this->hasShortFulltextToken($query)) {
             $sql .= sprintf(
                 ' UNION
                 SELECT search_entity.id
                 FROM %1$s AS search_entity
-                WHERE search_entity.title LIKE :simpleQuery
-                    OR search_entity.date LIKE :simpleQuery
-                    OR search_entity.elabid LIKE :simpleQuery
+                WHERE search_entity.date LIKE :simpleQuery
                     OR search_entity.metadata_search LIKE :simpleQuery',
                 $table,
             );

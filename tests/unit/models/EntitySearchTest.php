@@ -135,6 +135,38 @@ class EntitySearchTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    // title and elabid match on a substring, the body only on whole words or word starts (#7360)
+    #[DataProvider('entityTypes')]
+    public function testSubstringSearchOnTitleAndElabid(EntityType $entityType): void
+    {
+        $user = $this->getRandomUserInTeam(1, admin: 1);
+        $Entity = $entityType->toInstance($user);
+        $suffix = bin2hex(random_bytes(8));
+        $id = $Entity->create(title: 'Quantum' . $suffix, body: '<p>Entanglement' . $suffix . '</p>');
+        $Entity->setId($id);
+        $elabid = (string) $Entity->readOne()['elabid'];
+
+        try {
+            $search = static function (string $query) use ($entityType, $user): array {
+                return array_column($entityType->toInstance($user)->readAll(new DisplayParams(
+                    $user,
+                    $entityType,
+                    new InputBag(array('q' => $query, 'scope' => Scope::Everything->value)),
+                )), 'id');
+            };
+            // middle of the title
+            $this->assertContains($id, $search('uantum' . $suffix));
+            // middle of the elabid
+            $this->assertContains($id, $search(substr($elabid, 3, 10)));
+            // start of a word in the body
+            $this->assertContains($id, $search('Entanglement' . substr($suffix, 0, 8)));
+            // middle of a word in the body is not found by the fulltext index
+            $this->assertNotContains($id, $search('ntanglement' . $suffix));
+        } finally {
+            $Entity->destroy();
+        }
+    }
+
     // a CAS number like 81-30-1 must not match an entry with custom_id 81 (#5655)
     #[DataProvider('concreteEntityTypes')]
     public function testCasNumberDoesNotMatchCustomId(EntityType $entityType): void

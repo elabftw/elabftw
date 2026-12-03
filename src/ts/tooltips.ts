@@ -67,6 +67,29 @@ $tooltips.each((_, trigger) => {
     leaveTimer = undefined;
   };
 
+  const hideIfInactive = (): void => {
+    if (
+      !trigger.matches(':hover, :focus-visible') &&
+      !getTooltipElement(trigger)?.matches(':hover')
+    ) {
+      $trigger.tooltip('hide');
+    }
+  };
+
+  const scheduleHide = (): void => {
+    cancelLeave();
+    leaveTimer = window.setTimeout(hideIfInactive, hideDelay);
+  };
+
+  $trigger.on(`mouseenter${namespace}`, cancelLeave);
+
+  // Keeps click-focused triggers active after mouseleave.
+  $trigger.on(`mouseleave${namespace}`, () => {
+    if (trigger.matches(':focus:not(:focus-visible)')) {
+      scheduleHide();
+    }
+  });
+
   $trigger.on(`inserted.bs.tooltip${namespace}`, () => {
     const tip = getTooltipElement(trigger);
     if (!tip) {
@@ -76,19 +99,12 @@ $tooltips.each((_, trigger) => {
     $(tip)
       .off(namespace)
       .on(`mouseenter${namespace}`, cancelLeave)
-      .on(`mouseleave${namespace}`, () => {
-        cancelLeave();
-        leaveTimer = window.setTimeout(() => {
-          if (!trigger.matches(':hover, :focus-within') && !tip.matches(':hover')) {
-            $trigger.tooltip('hide');
-          }
-        }, hideDelay);
-      });
+      .on(`mouseleave${namespace}`, scheduleHide);
   });
 
   $trigger.on(`hide.bs.tooltip${namespace}`, event => {
     const active =
-      trigger.matches(':focus-within') ||
+      trigger.matches(':focus-visible') ||
       getTooltipElement(trigger)?.matches(':hover');
 
     if (!isDismissing && active) {
@@ -98,6 +114,7 @@ $tooltips.each((_, trigger) => {
 
     cancelLeave();
   });
+
 
   $trigger.on(`hidden.bs.tooltip${namespace}`, cancelLeave);
 });

@@ -26,6 +26,8 @@ use GuzzleHttp\Client;
 use Symfony\Component\HttpFoundation\InputBag;
 
 use function array_column;
+use function array_intersect;
+use function array_values;
 use function bin2hex;
 use function json_encode;
 use function random_bytes;
@@ -165,6 +167,42 @@ class EntitySearchTest extends \PHPUnit\Framework\TestCase
             $this->assertNotContains($id, $search('ntanglement' . $suffix));
         } finally {
             $Entity->destroy();
+        }
+    }
+
+    // a simple search orders by how well the title matches, not by last change (#7360)
+    #[DataProvider('entityTypes')]
+    public function testSimpleSearchOrdersByRelevance(EntityType $entityType): void
+    {
+        $user = $this->getRandomUserInTeam(1, admin: 1);
+        $query = 'Quark' . bin2hex(random_bytes(8));
+        // created from best to worst match, so the worst one is the newest and would come first by last change
+        $titles = array(
+            'exact' => $query,
+            'prefix' => $query . ' calibration',
+            'containsShort' => 'Old ' . $query,
+            'containsLong' => 'A much longer title that mentions ' . $query . ' somewhere',
+            'bodyOnly' => 'Unrelated title',
+        );
+        $ids = array();
+        foreach ($titles as $key => $title) {
+            $Entity = $entityType->toInstance($user);
+            $ids[$key] = $Entity->create(title: $title, body: $key === 'bodyOnly' ? '<p>' . $query . '</p>' : null);
+        }
+
+        try {
+            $results = array_column($entityType->toInstance($user)->readAll(new DisplayParams(
+                $user,
+                $entityType,
+                new InputBag(array('q' => strtolower($query), 'scope' => Scope::Everything->value)),
+            )), 'id');
+            $this->assertSame(array_values($ids), array_values(array_intersect($results, $ids)));
+        } finally {
+            foreach ($ids as $id) {
+                $Entity = $entityType->toInstance($user);
+                $Entity->setId($id);
+                $Entity->destroy();
+            }
         }
     }
 

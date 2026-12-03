@@ -405,8 +405,10 @@ abstract class AbstractEntity extends AbstractRest
         $plainQuery = trim($displayParams->getQuery()->getString('q'));
         $extendedQuery = trim($displayParams->getQuery()->getString('extended'));
         $searchJoinSql = '';
+        $orderSql = $displayParams->getSql();
 
         if ($plainQuery !== '' && $extendedQuery === '' && !$this->isAdvancedSearchQuery($plainQuery)) {
+            $orderSql = $this->getRelevanceOrderSql($displayParams);
             $searchJoinSql = $this->getSimpleQueryJoin($plainQuery);
             $this->addSimpleQueryBindValues($plainQuery);
             $extended = false;
@@ -463,7 +465,7 @@ abstract class AbstractEntity extends AbstractRest
             $this->extendedFilter,
             $stateSql,
             'GROUP BY entity.id',
-            $displayParams->getSql(),
+            $orderSql,
         );
 
         $sql .= implode(' ', $sqlArr);
@@ -1663,6 +1665,10 @@ abstract class AbstractEntity extends AbstractRest
             'param' => ':simpleQueryPrefix',
             'value' => $query . '%',
         );
+        $this->extendedValues[] = array(
+            'param' => ':simpleQueryExact',
+            'value' => $query,
+        );
         if (ctype_digit($query)) {
             $this->extendedValues[] = array(
                 'param' => ':simpleQueryCustomId',
@@ -1674,6 +1680,31 @@ abstract class AbstractEntity extends AbstractRest
             'param' => ':simpleQueryFulltext',
             'value' => $this->toBooleanFulltextQuery($query),
         );
+    }
+
+    /**
+     * Order the results of a simple search by how well the title matches, instead of the sort parameter (#7360):
+     * exact title, then title starting with the query, then title containing it, then entries that only match
+     * in the body, elabid or custom fields. Among title matches, shorter titles come first as the query covers
+     * more of them. Remaining ties: newest first. Pinned entries are not moved to the top, as they would push
+     * the best matches down. The collation ignores case and accents, so "quantum" is an exact match for "Quantum".
+     */
+    private function getRelevanceOrderSql(QueryParamsInterface $displayParams): string
+    {
+        $sql = 'ORDER BY
+            CASE
+                WHEN entity.title = :simpleQueryExact THEN 0
+                WHEN entity.title LIKE :simpleQueryPrefix THEN 1
+                WHEN entity.title LIKE :simpleQuery THEN 2
+                ELSE 3
+            END,
+            CASE WHEN entity.title LIKE :simpleQuery THEN CHAR_LENGTH(entity.title) ELSE 0 END,
+            entity.modified_at DESC,
+            entity.id DESC';
+        if ($displayParams->getLimit() > 0) {
+            $sql .= sprintf(' LIMIT %d OFFSET %d', $displayParams->getLimit(), $displayParams->getOffset());
+        }
+        return $sql;
     }
 
     private function isAdvancedSearchQuery(string $query): bool

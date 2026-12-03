@@ -49,6 +49,7 @@ const $body = $(document.body) as BootstrapTooltipCollection;
 const namespace = '.tooltipAccessibility';
 const hideDelay = 100;
 const registrations = new WeakMap<HTMLElement, TooltipRegistration>();
+const originalDescriptions = new WeakMap<HTMLElement, string | null>();
 let isDismissing = false;
 
 function getTooltipInstance(trigger: HTMLElement): BootstrapTooltipInstance | undefined {
@@ -116,6 +117,20 @@ function setupTooltipAccessibility(trigger: HTMLElement): void {
     if (!tip) {
       return;
     }
+    // Keep existing descriptions without repeating the button's accessible name.
+    const original = originalDescriptions.get(trigger) ?? '';
+    const label = trigger.getAttribute('aria-label')?.replace(/\s+/g, ' ').trim();
+    const tooltipText = tip.querySelector('.tooltip-inner')?.textContent
+      ?.replace(/\s+/g, ' ').trim();
+
+    const duplicate = Boolean(label && label === tooltipText);
+    const description = duplicate ? original : `${original} ${tip.id}`.trim();
+
+    if (description) {
+      trigger.setAttribute('aria-describedby', description);
+    } else {
+      trigger.removeAttribute('aria-describedby');
+    }
 
     tip.addEventListener('mouseenter', cancelLeave, {signal: controller.signal});
     tip.addEventListener('mouseleave', scheduleHide, {signal: controller.signal});
@@ -135,7 +150,22 @@ function setupTooltipAccessibility(trigger: HTMLElement): void {
     cancelLeave();
   });
 
-  $trigger.on(`hidden.bs.tooltip${namespace}`, cancelLeave);
+  // Bootstrap removes aria-describedby on hide, so restore the original value.
+  $trigger.on(`hidden.bs.tooltip${namespace}`, () => {
+    cancelLeave();
+  
+    const original = originalDescriptions.get(trigger);
+    if (original === undefined) {
+      return;
+    }
+    if (original === null) {
+      trigger.removeAttribute('aria-describedby');
+    } else {
+      trigger.setAttribute('aria-describedby', original);
+    }
+
+    originalDescriptions.delete(trigger);
+  });
 
   registrations.set(trigger, {
     instance,
@@ -151,6 +181,9 @@ function setupTooltipAccessibility(trigger: HTMLElement): void {
 $body.on(`show.bs.tooltip${namespace}`, event => {
   const target: EventTarget = event.target;
   if (target instanceof HTMLElement && target.matches(tooltipSelector)) {
+    if (!originalDescriptions.has(target)) {
+      originalDescriptions.set(target, target.getAttribute('aria-describedby'));
+    }
     setupTooltipAccessibility(target);
   }
 });

@@ -210,23 +210,22 @@ function dismissTooltips(triggers: readonly HTMLElement[]): void {
   }
 }
 
-let receivedEscape = false;
+// Bootstrap closes modals on Escape, even if the keydown was cancelled.
+// Track the modal so we can prevent its hide event instead.
+let escapeProtectedModal: Element | null = null;
 
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || event.isComposing) {
     return;
   }
 
-  if (event.repeat && receivedEscape) {
-    event.preventDefault();
-    event.stopPropagation();
-    return;
-  }
-
   const target = event.target instanceof Element ? event.target : null;
   const modal = target?.closest('.modal') ?? null;
 
-  // Query the current DOM, not a list captured when the page loaded.
+  // Keep the modal open while Escape is held down, but still allow other widgets to receive the keydown.
+  if (modal && event.repeat && escapeProtectedModal === modal) {
+    return;
+  }
   const visible = Array.from(
     document.querySelectorAll<HTMLElement>(tooltipSelector),
   ).filter(trigger =>
@@ -239,35 +238,40 @@ document.addEventListener('keydown', event => {
   }
 
   if (modal) {
-    receivedEscape = true;
-    event.preventDefault();
-    event.stopPropagation();
+    escapeProtectedModal = modal;
   }
 
   dismissTooltips(visible);
 }, {capture: true});
 
+// Reset the modal tracking when the Escape key is released or the window loses focus.
 document.addEventListener('keyup', event => {
   if (event.key === 'Escape') {
-    receivedEscape = false;
+    escapeProtectedModal = null;
   }
 }, {capture: true});
 
 window.addEventListener('blur', () => {
-  receivedEscape = false;
+  escapeProtectedModal = null;
 });
 
-// Closing a modal also dismisses its tooltips.
+// Cancel the modal hide, not the Escape keydown, so other widgets still receive it.
 $(document).on(`hide.bs.modal${namespace}`, event => {
-  if (event.isDefaultPrevented()) {
-    return;
-  }
-
   const modal: EventTarget = event.target;
   if (!(modal instanceof HTMLElement) || !modal.matches('.modal')) {
     return;
   }
 
+  if (escapeProtectedModal === modal) {
+    event.preventDefault();
+    return;
+  }
+
+  if (event.isDefaultPrevented()) {
+    return;
+  }
+
+  // A normal modal close should also dismiss its tooltips.
   const modalTooltips = Array.from(
     modal.querySelectorAll<HTMLElement>(tooltipSelector),
   );

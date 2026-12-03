@@ -38,12 +38,15 @@ const namespace = '.tooltipAccessibility';
 const hideDelay = 100;
 let isDismissing = false;
 
-function getTooltipElement(trigger: HTMLElement): HTMLElement | null {
-  const ids = trigger.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+interface BootstrapTooltipInstance {
+  getTipElement(): HTMLElement;
+}
 
-  return ids
-    .map(id => document.getElementById(id))
-    .find(element => element?.matches('.tooltip')) ?? null;
+function getTooltipElement(trigger: HTMLElement): HTMLElement | null {
+  const instance = $(trigger).data('bs.tooltip') as BootstrapTooltipInstance | undefined;
+  const tip = instance?.getTipElement();
+
+  return tip?.isConnected ? tip : null;
 }
 
 function dismissTooltips($triggers: JQuery<HTMLElement>): void {

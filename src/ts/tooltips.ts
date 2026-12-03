@@ -9,7 +9,7 @@ import $ from 'jquery';
 import 'bootstrap/js/src/tooltip';
 
 /**
- * Temporary Bootstrap 4 tooltip extension to help meet WCAG 2.2AA
+ * Temporary Bootstrap 4 tooltip extension to help meet WCAG 2.2 AA
  * success criterion 1.4.13: Content on Hover or Focus.
  *
  * After migrating to Bootstrap 6 and verifying tooltip accessibility,
@@ -19,8 +19,11 @@ import 'bootstrap/js/src/tooltip';
  * See https://getbootstrap.com/docs/6.0/components/tooltip/
  */
 
-// jQuery UI also declares .tooltip(), but its options exclude Bootstrap's trigger and delay
+/* Bootstrap 4 types and helpers. */
+
+// jQuery's types don't include Bootstrap's delegated tooltip options.
 interface BootstrapTooltipOptions {
+  selector: string;
   trigger: string;
   delay: {
     show: number;
@@ -32,33 +35,49 @@ type BootstrapTooltipCollection = JQuery<HTMLElement> & {
   tooltip(options: BootstrapTooltipOptions): JQuery<HTMLElement>;
 };
 
-// Use the newer attribute name to simplify migration to Bootstrap 6
-const $tooltips = $('[data-bs-toggle="tooltip"]') as BootstrapTooltipCollection;
-const namespace = '.tooltipAccessibility';
-const hideDelay = 100;
-let isDismissing = false;
-
 interface BootstrapTooltipInstance {
   getTipElement(): HTMLElement;
 }
 
-function getTooltipElement(trigger: HTMLElement): HTMLElement | null {
-  const instance = $(trigger).data('bs.tooltip') as BootstrapTooltipInstance | undefined;
-  const tip = instance?.getTipElement();
+interface TooltipRegistration {
+  instance: BootstrapTooltipInstance;
+  cleanup(): void;
+}
 
+const tooltipSelector = '[data-bs-toggle="tooltip"]';
+const $body = $(document.body) as BootstrapTooltipCollection;
+const namespace = '.tooltipAccessibility';
+const hideDelay = 100;
+const registrations = new WeakMap<HTMLElement, TooltipRegistration>();
+let isDismissing = false;
+
+function getTooltipInstance(trigger: HTMLElement): BootstrapTooltipInstance | undefined {
+  return $(trigger).data('bs.tooltip') as BootstrapTooltipInstance | undefined;
+}
+
+function getTooltipElement(trigger: HTMLElement): HTMLElement | null {
+  const tip = getTooltipInstance(trigger)?.getTipElement();
   return tip?.isConnected ? tip : null;
 }
 
-function dismissTooltips($triggers: JQuery<HTMLElement>): void {
-  isDismissing = true;
-  try {
-    $triggers.tooltip('hide');
-  } finally {
-    isDismissing = false;
-  }
-}
+/* Tooltip interactions and delegated setup. */
 
-$tooltips.each((_, trigger) => {
+// Attach our handlers when Bootstrap first shows each tooltip.
+function setupTooltipAccessibility(trigger: HTMLElement): void {
+  const instance = getTooltipInstance(trigger);
+  if (!instance) {
+    return;
+  }
+
+  const previous = registrations.get(trigger);
+  if (previous?.instance === instance) {
+    return;
+  }
+
+  // Reattach our listeners if Bootstrap replaces an instance on the same button.
+  previous?.cleanup();
+
+  const controller = new AbortController();
   const $trigger = $(trigger);
   let leaveTimer: number | undefined;
 
@@ -81,27 +100,28 @@ $tooltips.each((_, trigger) => {
     leaveTimer = window.setTimeout(hideIfInactive, hideDelay);
   };
 
-  $trigger.on(`mouseenter${namespace}`, cancelLeave);
+  // Allow time to move the pointer from the button onto its tooltip.
+  trigger.addEventListener('mouseenter', cancelLeave, {signal: controller.signal});
 
-  // Keeps click-focused triggers active after mouseleave.
-  $trigger.on(`mouseleave${namespace}`, () => {
+  // A mouse click can leave the button focused after the pointer moves away.
+  trigger.addEventListener('mouseleave', () => {
     if (trigger.matches(':focus:not(:focus-visible)')) {
       scheduleHide();
     }
-  });
+  }, {signal: controller.signal});
 
+  // Bootstrap creates the tooltip bubble when it is first shown.
   $trigger.on(`inserted.bs.tooltip${namespace}`, () => {
     const tip = getTooltipElement(trigger);
     if (!tip) {
       return;
     }
 
-    $(tip)
-      .off(namespace)
-      .on(`mouseenter${namespace}`, cancelLeave)
-      .on(`mouseleave${namespace}`, scheduleHide);
+    tip.addEventListener('mouseenter', cancelLeave, {signal: controller.signal});
+    tip.addEventListener('mouseleave', scheduleHide, {signal: controller.signal});
   });
 
+  // Keep it open while keyboard-focused or while the bubble is hovered.
   $trigger.on(`hide.bs.tooltip${namespace}`, event => {
     const active =
       trigger.matches(':focus-visible') ||
@@ -115,22 +135,55 @@ $tooltips.each((_, trigger) => {
     cancelLeave();
   });
 
-
   $trigger.on(`hidden.bs.tooltip${namespace}`, cancelLeave);
+
+  registrations.set(trigger, {
+    instance,
+    cleanup: () => {
+      cancelLeave();
+      controller.abort();
+      $trigger.off(namespace);
+    },
+  });
+}
+
+// Delegation also works for buttons added after page load.
+$body.on(`show.bs.tooltip${namespace}`, event => {
+  const target: EventTarget = event.target;
+  if (target instanceof HTMLElement && target.matches(tooltipSelector)) {
+    setupTooltipAccessibility(target);
+  }
 });
 
-$tooltips.tooltip({
+// Bootstrap still handles positioning and the initial hover/focus events.
+// Removing a visible trigger still requires Bootstrap's normal cleanup.
+$body.tooltip({
+  selector: tooltipSelector,
   trigger: 'hover focus',
   delay: {show: 0, hide: hideDelay},
 });
 
-// Prevent pressing Escape key from dismissing both the tooltip and its modal in one go
+/* Keyboard and modal dismissal. */
+
+// Allow Escape and modal closing to hide even keyboard-focused tooltips.
+function dismissTooltips(triggers: readonly HTMLElement[]): void {
+  isDismissing = true;
+  try {
+    for (const trigger of triggers) {
+      $(trigger).tooltip('hide');
+    }
+  } finally {
+    isDismissing = false;
+  }
+}
+
 let receivedEscape = false;
 
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || event.isComposing) {
     return;
   }
+
   if (event.repeat && receivedEscape) {
     event.preventDefault();
     event.stopPropagation();
@@ -139,12 +192,16 @@ document.addEventListener('keydown', event => {
 
   const target = event.target instanceof Element ? event.target : null;
   const modal = target?.closest('.modal') ?? null;
-  const $visible = $tooltips.filter((_, trigger) =>
+
+  // Query the current DOM, not a list captured when the page loaded.
+  const visible = Array.from(
+    document.querySelectorAll<HTMLElement>(tooltipSelector),
+  ).filter(trigger =>
     trigger.closest('.modal') === modal &&
     getTooltipElement(trigger)?.classList.contains('show') === true,
   );
 
-  if ($visible.length === 0) {
+  if (visible.length === 0) {
     return;
   }
 
@@ -154,7 +211,7 @@ document.addEventListener('keydown', event => {
     event.stopPropagation();
   }
 
-  dismissTooltips($visible);
+  dismissTooltips(visible);
 }, {capture: true});
 
 document.addEventListener('keyup', event => {
@@ -167,20 +224,19 @@ window.addEventListener('blur', () => {
   receivedEscape = false;
 });
 
+// Closing a modal also dismisses its tooltips.
 $(document).on(`hide.bs.modal${namespace}`, event => {
   if (event.isDefaultPrevented()) {
     return;
   }
 
   const modal: EventTarget = event.target;
-
   if (!(modal instanceof HTMLElement) || !modal.matches('.modal')) {
     return;
   }
 
-  const $modalTooltips = $tooltips.filter((_, trigger) =>
-    trigger.closest('.modal') === modal,
+  const modalTooltips = Array.from(
+    modal.querySelectorAll<HTMLElement>(tooltipSelector),
   );
-
-  dismissTooltips($modalTooltips);
+  dismissTooltips(modalTooltips);
 });

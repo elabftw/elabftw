@@ -1654,10 +1654,14 @@ abstract class AbstractEntity extends AbstractRest
 
     private function addSimpleQueryBindValues(string $query): void
     {
-        // always bound: title and elabid are searched as substrings for every query
+        // always bound: every query searches a substring of the title and a prefix of the elabid
         $this->extendedValues[] = array(
             'param' => ':simpleQuery',
             'value' => '%' . $query . '%',
+        );
+        $this->extendedValues[] = array(
+            'param' => ':simpleQueryPrefix',
+            'value' => $query . '%',
         );
         if (ctype_digit($query)) {
             $this->extendedValues[] = array(
@@ -1713,14 +1717,16 @@ abstract class AbstractEntity extends AbstractRest
         }
 
         // FULLTEXT only matches whole words or word starts, which is fine for the body but surprising for
-        // short fields like the title or the elabid where users expect "uantum" to find "Quantum" (#7360).
-        // These columns are small, so a substring scan on them stays cheap compared to one on the body.
+        // the title, where users expect "uantum" to find "Quantum" (#7360). A leading wildcard can't seek,
+        // so this scans the idx_<table>_title_elabid covering index: a few MB instead of every row with its body.
+        // The elabid only gets a prefix match: a substring LIKE there doubles the scan cost, and pasting the start
+        // of an elabid is how it is searched in practice.
         $sql .= sprintf(
             ' UNION
             SELECT search_entity.id
             FROM %1$s AS search_entity
             WHERE search_entity.title LIKE :simpleQuery
-                OR search_entity.elabid LIKE :simpleQuery',
+                OR search_entity.elabid LIKE :simpleQueryPrefix',
             $table,
         );
 

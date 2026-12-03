@@ -135,9 +135,9 @@ class EntitySearchTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    // title and elabid match on a substring, the body only on whole words or word starts (#7360)
+    // the title matches on a substring, the elabid on a prefix, the body only on whole words or word starts (#7360)
     #[DataProvider('entityTypes')]
-    public function testSubstringSearchOnTitleAndElabid(EntityType $entityType): void
+    public function testSubstringSearchOnTitlePrefixOnElabid(EntityType $entityType): void
     {
         $user = $this->getRandomUserInTeam(1, admin: 1);
         $Entity = $entityType->toInstance($user);
@@ -156,8 +156,9 @@ class EntitySearchTest extends \PHPUnit\Framework\TestCase
             };
             // middle of the title
             $this->assertContains($id, $search('uantum' . $suffix));
-            // middle of the elabid
-            $this->assertContains($id, $search(substr($elabid, 3, 10)));
+            // full elabid and start of the elabid
+            $this->assertContains($id, $search($elabid));
+            $this->assertContains($id, $search(substr($elabid, 0, 15)));
             // start of a word in the body
             $this->assertContains($id, $search('Entanglement' . substr($suffix, 0, 8)));
             // middle of a word in the body is not found by the fulltext index

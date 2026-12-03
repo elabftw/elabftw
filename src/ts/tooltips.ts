@@ -1,4 +1,14 @@
 /**
+ * @author Nicolas CARPi <nico-git@deltablot.email>
+ * @copyright 2012 Nicolas CARPi
+ * @see https://www.elabftw.net Official website
+ * @license AGPL-3.0
+ * @package elabftw
+ */
+import $ from 'jquery';
+import 'bootstrap/js/src/tooltip';
+
+/**
  * Temporary Bootstrap 4 tooltip extension to help meet WCAG 2.2AA
  * success criterion 1.4.13: Content on Hover or Focus.
  *
@@ -8,9 +18,6 @@
  *
  * See https://getbootstrap.com/docs/6.0/components/tooltip/
  */
-import $ from 'jquery';
-import 'bootstrap/js/src/tooltip';
-
 
 // jQuery UI also declares .tooltip(), but its options exclude Bootstrap's trigger and delay
 interface BootstrapTooltipOptions {
@@ -98,13 +105,13 @@ $tooltips.tooltip({
 });
 
 // Prevent pressing Escape key from dismissing both the tooltip and its modal in one go
-let recievedEscape = false;
+let receivedEscape = false;
 
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || event.isComposing) {
     return;
   }
-  if (event.repeat && recievedEscape) {
+  if (event.repeat && receivedEscape) {
     event.preventDefault();
     event.stopPropagation();
     return;
@@ -122,7 +129,7 @@ document.addEventListener('keydown', event => {
   }
 
   if (modal) {
-    recievedEscape = true;
+    receivedEscape = true;
     event.preventDefault();
     event.stopPropagation();
   }
@@ -132,12 +139,12 @@ document.addEventListener('keydown', event => {
 
 document.addEventListener('keyup', event => {
   if (event.key === 'Escape') {
-    recievedEscape = false;
+    receivedEscape = false;
   }
 }, {capture: true});
 
 window.addEventListener('blur', () => {
-  recievedEscape = false;
+  receivedEscape = false;
 });
 
 $(document).on(`hide.bs.modal${namespace}`, event => {
@@ -145,8 +152,14 @@ $(document).on(`hide.bs.modal${namespace}`, event => {
     return;
   }
 
+  const modal: EventTarget = event.target;
+
+  if (!(modal instanceof HTMLElement) || !modal.matches('.modal')) {
+    return;
+  }
+
   const $modalTooltips = $tooltips.filter((_, trigger) =>
-    trigger.closest('.modal') === event.target,
+    trigger.closest('.modal') === modal,
   );
 
   dismissTooltips($modalTooltips);

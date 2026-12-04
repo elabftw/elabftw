@@ -14,7 +14,10 @@ namespace Elabftw\Import;
 
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\ResourceNotFoundException;
+use Elabftw\Models\TeamGroups;
+use Elabftw\Models\Teams;
 use Elabftw\Models\Users\ExistingUser;
+use Elabftw\Models\Users\UltraAdmin;
 use Elabftw\Models\Users\Users;
 use Elabftw\Models\Users\ValidatedUser;
 use Override;
@@ -25,7 +28,7 @@ use function is_array;
 use function is_string;
 
 /**
- * Import a trusted .eln file: the Author will be respected, and users created
+ * Import a trusted .eln file: the Author and the permissions will be respected, and users, teams and groups created
  */
 final class TrustedEln extends Eln
 {
@@ -81,6 +84,30 @@ final class TrustedEln extends Eln
             $this->logger->warning(sprintf('Could not create user %s: %s', $personId, $e->getMessage()));
             return self::UNKNOWN_USERID;
         }
+    }
+
+    #[Override]
+    protected function getTeamId(string $name): int
+    {
+        $Teams = new Teams(new UltraAdmin());
+        return $this->findIdByName($Teams->selectAll(), $name) ?? $Teams->create($name);
+    }
+
+    /**
+     * A missing group is created empty: its members are not exported
+     */
+    #[Override]
+    protected function getTeamgroupId(int $teamId, string $name): int
+    {
+        // TeamGroups creates the group in the team of its user
+        $TeamGroups = new TeamGroups(new UltraAdmin(team: $teamId));
+        return $this->findTeamgroupId($TeamGroups->readAllEverything(), $teamId, $name) ?? $TeamGroups->create($name);
+    }
+
+    #[Override]
+    protected function isImmutable(array $permission): bool
+    {
+        return ($permission['is_immutable'] ?? false) === true;
     }
 
     private function getOrCreateUser(string $personId): Users

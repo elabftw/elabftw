@@ -116,7 +116,7 @@ final class TeamGroups extends AbstractRest
 
     public function readAllEverything(): array
     {
-        $sql = 'SELECT team_groups.id, team_groups.name, teams.name AS team_name
+        $sql = 'SELECT team_groups.id, team_groups.name, team_groups.team, teams.name AS team_name
             FROM team_groups LEFT JOIN teams ON (team_groups.team = teams.id)
             WHERE 1 = 1' . $this->getVisibilitySql() . '
             ORDER BY teams.name, team_groups.name ASC';

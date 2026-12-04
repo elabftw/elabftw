@@ -96,8 +96,9 @@ final class Handler extends AbstractRest
                 throw new UnprocessableContentException('The selected owner must belong to the destination team.');
             }
         }
-        $canreadBase = BasePermissions::tryFrom((int) ($reqBody['canread_base'] ?? BasePermissions::Team->value)) ?? BasePermissions::Team;
-        $canwriteBase = BasePermissions::tryFrom((int) ($reqBody['canwrite_base'] ?? BasePermissions::User->value)) ?? BasePermissions::User;
+        // not sent when the permissions of the .eln are kept
+        $canreadBase = BasePermissions::tryFrom((int) ($reqBody['canread_base'] ?? 0));
+        $canwriteBase = BasePermissions::tryFrom((int) ($reqBody['canwrite_base'] ?? 0));
         switch ($reqBody['file']->getClientOriginalExtension()) {
             case 'eln':
                 return new Eln(
@@ -121,8 +122,8 @@ final class Handler extends AbstractRest
                     logger: $this->logger,
                     entityType: EntityType::tryFrom((string) ($reqBody['entity_type'] ?? '')) ?? EntityType::Items,
                     category: (int) ($reqBody['category'] ?? 0),
-                    canreadBase: $canreadBase,
-                    canwriteBase: $canwriteBase,
+                    canreadBase: $canreadBase ?? BasePermissions::Team,
+                    canwriteBase: $canwriteBase ?? BasePermissions::User,
                     template: $csvTemplate,
                 );
             default:

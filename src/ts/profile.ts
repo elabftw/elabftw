@@ -75,6 +75,19 @@ if (window.location.pathname === '/profile.php') {
     window.location.href = `/api/v2/reports?scope=compounds_history&format=csv&start=${encodeURIComponent(params['start'])}&end=${encodeURIComponent(params['end'])}`;
   });
 
+  // keeping the permissions of a .eln replaces the base permissions selected here: a disabled select is not sent
+  const toggleImportBasePermissions = (): void => {
+    const fileInput = document.getElementById('importFileInput') as HTMLInputElement;
+    const keepPermissions = document.getElementById('importKeepPermissions') as HTMLInputElement;
+    const isKept = Boolean(fileInput.files[0]?.name.endsWith('.eln')) && keepPermissions.checked;
+    const basePermissionsDiv = document.getElementById('importBasePermissionsDiv');
+    basePermissionsDiv.hidden = isKept;
+    basePermissionsDiv.querySelectorAll('select').forEach(select => {
+      select.disabled = isKept;
+    });
+  };
+  document.getElementById('importKeepPermissions')?.addEventListener('change', toggleImportBasePermissions);
+
   document.getElementById('importFileInput')?.addEventListener('change', async function(event) {
     const importOptionsDiv = document.getElementById('importOptionsDiv') as HTMLElement;
     const attachedFile = document.getElementById('attachedFile') as HTMLElement;
@@ -99,6 +112,7 @@ if (window.location.pathname === '/profile.php') {
     const isEln = input.files[0].name.endsWith('.eln');
     document.querySelectorAll('[data-showif="eln"]')
       .forEach((el: HTMLElement) => isEln ? el.removeAttribute('hidden') : el.hidden = true);
+    toggleImportBasePermissions();
     // we want to let the .eln file decide which kind of entry it is by default
     const targetElement = 'entityTypeRadio' + (isEln ? 'None' : 'Experiments');
     const targetRadio = document.getElementById(targetElement) as HTMLInputElement;

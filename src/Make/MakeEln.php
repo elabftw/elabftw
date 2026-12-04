@@ -83,7 +83,7 @@ class MakeEln extends AbstractMakeEln
     public const string PERMISSIONS_PROPERTY = 'https://www.elabftw.net/ns#permissions';
 
     // permission columns holding a JSON list of teams, teamgroups and users. Their base is in the <column>_base column
-    private const array PERMISSIONS_COLUMNS = array('canread', 'canwrite', 'canread_target', 'canwrite_target', 'canbook');
+    public const array PERMISSIONS_COLUMNS = array('canread', 'canwrite', 'canread_target', 'canwrite_target', 'canbook');
 
     private ?array $entityArrSlugs = null;
 

@@ -164,6 +164,81 @@ final class LoginFlowTest extends TestCase
         );
     }
 
+    public function testAcceptTosContinuesWithoutRecordingWhenSettingWasDisabled(): void
+    {
+        $this->replaceMemberships(array(1));
+
+        // the sysadmin turned the setting off while the user was on the acceptance page
+        $step = $this->createFlow()->acceptTos(
+            new Authentication(1, AuthMethod::Saml),
+            hash('sha256', self::TERMS),
+        );
+
+        self::assertInstanceOf(UserLoginContext::class, $step);
+        self::assertNull($this->getAcceptedHash());
+    }
+
+    public function testAcceptTosContinuesWithoutRecordingWhenTermsWereRemoved(): void
+    {
+        $this->replaceMemberships(array(1));
+
+        // the sysadmin emptied the terms while the user was on the acceptance page
+        $step = $this->createFlow(tosEnabled: true, terms: '')->acceptTos(
+            new Authentication(1, AuthMethod::Saml),
+            hash('sha256', self::TERMS),
+        );
+
+        self::assertInstanceOf(UserLoginContext::class, $step);
+        self::assertNull($this->getAcceptedHash());
+    }
+
+    public function testAcceptTosDoesNotRecordTheSameTermsTwice(): void
+    {
+        $this->replaceMemberships(array(1));
+        $hash = hash('sha256', self::TERMS);
+        $flow = $this->createFlow(tosEnabled: true);
+        $flow->acceptTos(new Authentication(1, AuthMethod::Saml), $hash);
+        $count = $this->countTosAuditLogs();
+
+        // e.g. the acceptance form is submitted again from another tab
+        $step = $flow->acceptTos(new Authentication(1, AuthMethod::Saml), $hash);
+
+        self::assertInstanceOf(UserLoginContext::class, $step);
+        self::assertSame($hash, $this->getAcceptedHash());
+        self::assertSame($count, $this->countTosAuditLogs());
+    }
+
+    public function testAcceptTosWithStaleHashRecordsNothing(): void
+    {
+        try {
+            $this->createFlow(tosEnabled: true)->acceptTos(
+                new Authentication(1, AuthMethod::Saml),
+                hash('sha256', '<p>Old terms</p>'),
+            );
+            self::fail('Expected the stale terms to be refused.');
+        } catch (ImproperActionException) {
+            self::assertNull($this->getAcceptedHash());
+        }
+    }
+
+    public function testAcceptTosLeadsToPasswordRenewalForLocalAuthentication(): void
+    {
+        $this->Db->execute(
+            $this->Db->prepare(
+                'UPDATE users SET password_modified_at = DATE_SUB(NOW(), INTERVAL 30 DAY) WHERE userid = 1',
+            ),
+        );
+
+        $step = $this->createFlow(maxPasswordAgeDays: 10, tosEnabled: true)->acceptTos(
+            new Authentication(1, AuthMethod::Local),
+            hash('sha256', self::TERMS),
+        );
+
+        self::assertInstanceOf(PasswordRenewalRequired::class, $step);
+        // the acceptance is recorded before the next step
+        self::assertSame(hash('sha256', self::TERMS), $this->getAcceptedHash());
+    }
+
     public function testAfterPasswordRenewalRequestsTeamWhenNoneIsSelectable(): void
     {
         $this->replaceMemberships(array());
@@ -244,6 +319,24 @@ final class LoginFlowTest extends TestCase
             new UserLoginValidator(),
             new TosAcceptancePolicy($tosEnabled, $terms),
         );
+    }
+
+    private function getAcceptedHash(): ?string
+    {
+        $req = $this->Db->prepare('SELECT tos_accepted_hash FROM users WHERE userid = 1');
+        $this->Db->execute($req);
+        $hash = $req->fetchColumn();
+
+        return $hash === null ? null : (string) $hash;
+    }
+
+    private function countTosAuditLogs(): int
+    {
+        $req = $this->Db->prepare('SELECT COUNT(id) FROM audit_logs WHERE category = :category AND target_userid = 1');
+        $req->bindValue(':category', AuditCategory::TosAccepted->value, PDO::PARAM_INT);
+        $this->Db->execute($req);
+
+        return (int) $req->fetchColumn();
     }
 
     /**

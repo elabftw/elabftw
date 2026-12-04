@@ -425,10 +425,10 @@ teams:
         metadata: |
           {
             "extra_fields": {
-              "Single experiment" : {"type": "experiments", "value": 24},
-              "Multiple experiments": {"type": "experiments", "value_labels": ["MathJax", "Optimization"], "value": [24, 25], "allow_multi_values": true},
-              "Single resource": {"type": "items", "value": 23},
-              "Multiple resources": {"type": "items", "value_labels": ["Antibody", "Plasmid"], "value": [21, 22], "allow_multi_values": true},
+              "Single experiment" : {"type": "experiments", "value": 1},
+              "Multiple experiments": {"type": "experiments", "value_labels": ["MathJax", "Optimization"], "value": [2, 3], "allow_multi_values": true},
+              "Single resource": {"type": "items", "value": 1},
+              "Multiple resources": {"type": "items", "value_labels": ["Antibody", "Plasmid"], "value": [2, 3], "allow_multi_values": true},
               "Single user": {"type": "users", "value": 1},
               "Multiple users": {"type": "users", "value_labels": ["Toto", "Titi"], "value": [1, 2], "allow_multi_values": true},
               "Single compound": {"type": "compounds", "value": 1},
@@ -436,12 +436,12 @@ teams:
             }
           }
         experiments_links:
-          - 24
-          - 25
+          - 1
+          - 2
         items_links:
-          - 23
-          - 21
-          - 22
+          - 1
+          - 2
+          - 3
         compounds_links:
           - 1
           - 2

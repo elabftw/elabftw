@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Elabftw;
 
 use Elabftw\Auth\SelectableTeamsProvider;
+use Elabftw\Auth\TosAcceptancePolicy;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnauthorizedException;
@@ -71,6 +72,21 @@ try {
             'pageTitle' => _('Two Factor Authentication'),
             'mfaQRCodeImageDataUri' => $mfaQRCodeImageDataUri,
             'mfaNewSecret' => $mfaNewSecret,
+        )));
+        $Response->send();
+        exit;
+    }
+
+    // the user is authenticated but must accept the terms of service before being logged in
+    if ($App->Session->has('tos_acceptance_required')) {
+        $tosPolicy = new TosAcceptancePolicy(
+            $App->Config->configArr['tos_acceptance_required'] === '1',
+            $App->Config->configArr['terms_of_service'],
+        );
+        $Response->setContent($App->render('tos-acceptance.html', array(
+            'hideTitle' => true,
+            'pageTitle' => $App->Config->configArr['terms_of_service_name'],
+            'tosHash' => $tosPolicy->getTermsHash(),
         )));
         $Response->send();
         exit;

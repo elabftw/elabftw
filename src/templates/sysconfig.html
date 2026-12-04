@@ -657,6 +657,10 @@
 
   {{ _self.policy('Privacy policy', 'privacy_policy', App.Config.configArr, App.devMode) }}
   {{ _self.policy('Terms of service', 'terms_of_service', App.Config.configArr, App.devMode) }}
+  <h2 class='mb-3 p-2 pl-3 section-title'>{{ 'Terms of service acceptance'|trans }}</h2>
+  <div class='pl-3'>
+    {% include 'binary-setting.html' with {'label': 'Require explicit acceptance of the terms of service'|trans, 'slug': 'tos_acceptance_required', 'help': 'All users, whatever their authentication method, must accept the terms of service before accessing the application, including existing users, at their next login. Modifying the terms of service asks every user to accept them again. Each acceptance is recorded in the audit logs. This has no effect if the terms of service text above is empty.'|trans} %}
+  </div>
   {{ _self.policy('Accessibility statement', 'a11y_statement', App.Config.configArr, App.devMode) }}
   {{ _self.policy('Legal notice', 'legal_notice', App.Config.configArr, App.devMode) }}
 

@@ -404,7 +404,6 @@ final class Uploads extends AbstractRest
         $this->canWriteOrExplode();
         $this->Entity->touch();
         if ($action === Action::Archive) {
-            $this->checkUploadIsNotReferenced();
             return $this->archive();
         }
         unset($params['action']);
@@ -536,13 +535,22 @@ final class Uploads extends AbstractRest
 
     /**
      * Attached files are immutable (change history is kept), so the current
-     * file gets its state changed to "archived" and a new one is added
+     * file gets its state changed to "archived" and a new one is added.
+     * Links to the previous file in the body are pointed to the new one.
      */
     public function replace(CreateUploadParamsInterface $params): int
     {
+        $this->canWriteOrExplode();
         $groupId = $this->uploadData['group_id'] === null ? null : (int) $this->uploadData['group_id'];
-        $this->archive();
-        return $this->create($params, groupId: $groupId);
+        // create the new version first: if it fails, the current file is left untouched
+        $newId = $this->create($params, groupId: $groupId);
+        // set the state explicitly: archive() toggles, and would restore an already archived file
+        if ($this->uploadData['state'] !== State::Archived->value) {
+            $this->update(new UploadParams('state', (string) State::Archived->value));
+        }
+        $this->rewriteBodyReferences(new self($this->Entity, $newId)->uploadData);
+        $this->readOne();
+        return $newId;
     }
 
     // transfer ownership of all uploaded files for an entity, except immutable ones
@@ -554,6 +562,25 @@ final class Uploads extends AbstractRest
         $req->bindParam(':item_id', $this->Entity->id, PDO::PARAM_INT);
         $req->bindValue(':type', $this->Entity->entityType->value);
         return $this->Db->execute($req);
+    }
+
+    /**
+     * After a replace, point the references to the previous file in the body of the entity to its new version
+     */
+    private function rewriteBodyReferences(array $newUpload): void
+    {
+        $body = $this->Entity->entityData['body'] ?? null;
+        if ($body === null || $body === '') {
+            return;
+        }
+        $oldLongName = (string) $this->uploadData['long_name'];
+        $newLongName = (string) $newUpload['long_name'];
+        $newBody = $this->rewriteDownloadLinks($body, $oldLongName, $newLongName, (int) $newUpload['storage']);
+        // other references to the file
+        $newBody = str_replace($oldLongName, $newLongName, $newBody);
+        if ($newBody !== $body) {
+            $this->Entity->patch(Action::Update, array('body' => $newBody));
+        }
     }
 
     /**
@@ -596,7 +623,9 @@ final class Uploads extends AbstractRest
     private function checkUploadIsNotReferenced(): void
     {
         $body = $this->Entity->entityData['body'] ?? '';
-        if (str_contains($body, $this->uploadData['long_name'])) {
+        $longName = (string) $this->uploadData['long_name'];
+        // links inserted from the editor have their name url-encoded (ab%2Fab34[...].ext)
+        if (str_contains($body, $longName) || str_contains($body, rawurlencode($longName))) {
             throw new ImproperActionException(_('Please make sure to remove any reference to this file in the body!'));
         }
     }

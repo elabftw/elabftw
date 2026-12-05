@@ -2949,6 +2949,19 @@ ALTER TABLE `experiments_templates`
 ALTER TABLE `items_types`
   ADD FULLTEXT INDEX `idx_items_types_q` (`title`, `body`, `elabid`, `metadata_search`);
 
+-- covering indexes for the substring search on title and prefix search on elabid
+ALTER TABLE `experiments`
+  ADD INDEX `idx_experiments_title_elabid` (`title`, `elabid`);
+
+ALTER TABLE `items`
+  ADD INDEX `idx_items_title_elabid` (`title`, `elabid`);
+
+ALTER TABLE `experiments_templates`
+  ADD INDEX `idx_experiments_templates_title_elabid` (`title`, `elabid`);
+
+ALTER TABLE `items_types`
+  ADD INDEX `idx_items_types_title_elabid` (`title`, `elabid`);
+
 ALTER TABLE `compounds`
   ADD FULLTEXT INDEX `idx_compounds_q` (
     `cas_number`,

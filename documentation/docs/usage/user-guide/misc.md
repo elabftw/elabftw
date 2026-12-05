@@ -122,31 +122,45 @@ The simple search field searches the following content of experiments and resour
 
 Custom field names, descriptions, available options, and other metadata settings are not searched.
 
-The search uses full-text word matching. Search terms are treated as word prefixes, meaning that a term can only match from the beginning of a word.
+How a search term is matched depends on where it is searched:
 
-For example, searching for:
+- **Title**: the search term can appear anywhere in the title, including in the middle or at the end of a word.
+- **eLabID**: the search term must match the start of the eLabID. Pasting the full eLabID, or only its beginning, finds the entry.
+- **Main text and custom field values**: the search uses full-text word matching, where search terms are treated as word prefixes, meaning that a term can only match from the beginning of a word.
 
-- `chem` will match `chem`, `chemical` and `chemistry`;
-- `micro` will match `microscope`;
-- `scope` will not match `microscope`;
-- `istry` will not match `chemistry`.
+For example, with an experiment titled `Microscope calibration` whose main text mentions `chemistry`, searching for:
 
-The simple search is therefore not a substring search: it cannot find arbitrary sequences of characters located in the middle or at the end of a word.
+- `scope` will match, because `scope` appears in the title;
+- `chem` will match, because a word of the main text begins with `chem`;
+- `istry` will not match, because `istry` is only found in the middle of a word of the main text.
+
+In other words, the title supports substring search, while the main text and custom field values do not: they cannot be searched for arbitrary sequences of characters located in the middle or at the end of a word.
 
 A substring is simply a sequence of characters that appears anywhere inside a word. For example, `scope` is a substring of `microscope`, because the letters scope appear at the end of that word.
 
-This behavior is intentional and is used to improve search performance. Prefix-based full-text searches can use the database full-text index efficiently, whereas arbitrary substring searches generally cannot and would require much more expensive scans of the stored text, especially on installations containing a large number of entries.
+This behavior is intentional and is used to improve search performance. Prefix-based full-text searches can use the database full-text index efficiently, whereas arbitrary substring searches generally cannot and would require much more expensive scans of the stored text, especially on installations containing a large number of entries. Titles are short and indexed separately, so they can be searched for substrings without this cost.
 
-When several words are entered, each word is treated as a search token and all tokens must be present in the matching entry.
+When several words are entered, each word is treated as a search token and, for the main text and custom field values, all tokens must be present in the matching entry. For the title, the search term is matched as a whole, spaces included.
 
 For example:
 
 - cell culture
 
-will search for entries containing a word beginning with cell and a word beginning with culture.
+will search for entries containing a word beginning with cell and a word beginning with culture, as well as entries whose title contains `cell culture`.
+
+#### Order of the results
+
+The results of a simple search are sorted by relevance rather than by the sort order selected on the page:
+
+1. entries whose title is exactly the search term;
+2. entries whose title begins with the search term;
+3. entries whose title contains the search term, shorter titles first;
+4. entries that only match in the main text, eLabID or custom field values.
+
+Within each group, the most recently modified entries come first. Pinned entries are not moved to the top of the results. The comparison with the title ignores case and accents, so `quantum` is an exact match for `Quantum`.
 
 #### Other identifiers
 
 The simple search also recognizes an exact custom ID when the search term corresponds to one.
 
-Very short search terms (one or two characters) receive special handling because they cannot normally be used by the full-text index. In that case, eLabFTW also performs a substring search against the title, date, eLabID, and custom field values.
+Very short search terms (one or two characters) receive special handling because they cannot normally be used by the full-text index. In that case, eLabFTW also performs a substring search against the date and custom field values.

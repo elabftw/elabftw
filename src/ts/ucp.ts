@@ -23,13 +23,24 @@ on('patch-account', () => {
   if (!params['orcid']) {
     params['orcid'] = null;
   }
-  // Don't send token if empty (use the clear button to explicitly remove it)
-  const hasToken = Boolean(params['inveniordm_token']);
-  if (!hasToken) {
-    delete params['inveniordm_token'];
+  ApiC.patch(`${Model.User}/me`, params);
+});
+
+on('save-inveniordm-token', () => {
+  const input = document.getElementById('inveniordm_token') as HTMLInputElement;
+  const token = input.value.trim();
+  if (!token) {
+    input.focus();
+    return;
   }
-  // only a new token changes the form (the input becomes the "Clear" button)
-  ApiC.patch(`${Model.User}/me`, params).then(() => hasToken ? reloadElements(['ucp-account-form']) : undefined);
+  // the input becomes the "Clear" button once a token is set
+  ApiC.patch(`${Model.User}/me`, { inveniordm_token: token })
+    .then(() => reloadElements(['ucp-inveniordm']));
+});
+
+on('clear-inveniordm-token', () => {
+  ApiC.patch(`${Model.User}/me`, { inveniordm_token: '' })
+    .then(() => reloadElements(['ucp-inveniordm']));
 });
 
 on('disable-mfa', () => {

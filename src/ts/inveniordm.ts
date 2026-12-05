@@ -10,7 +10,7 @@
  */
 import { ApiC } from './api';
 import i18next from './i18n';
-import { Action, Model } from './interfaces';
+import { Action } from './interfaces';
 import { rememberLastSelected, selectLastSelected } from './localStorage';
 import { notify } from './notify';
 import { hideModal, showModal } from './common';
@@ -140,9 +140,4 @@ on('open-inveniordm-modal', async () => {
     licenseSelect.innerHTML = `<option disabled selected>${i18next.t('error-fetch-request', { error: 'Licenses' })}</option>`;
     console.error(e);
   }
-});
-
-on('clear-inveniordm-token', () => {
-  ApiC.patch(`${Model.User}/me`, { inveniordm_token: '' })
-    .then(() => reloadElements(['ucp-account-form']));
 });

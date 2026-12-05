@@ -42,7 +42,7 @@ In the Sysadmin panel, section "InvenioRDM repository configuration":
 
 ### Personal token
 
-Each user must create a personal access token in their InvenioRDM profile (Settings → Applications) with the permissions required to create records. Paste it in the User Control Panel, "InvenioRDM API Token". The token is stored encrypted, is never returned by the API and can be removed with the "Clear" button.
+Each user must create a personal access token in InvenioRDM: log in, open the account settings from the user menu at the top right, go to **Applications**, and in the **Personal access tokens** section click **New token**. Give it a name and create it, then copy the token right away. Paste it in Settings, "Integrations" tab, section InvenioRDM, and click "Save". The token is stored encrypted, is never returned by the API and can be removed with the "Clear" button.
 
 ### Exporting
 

@@ -2062,6 +2062,36 @@ input:user-invalid {
   overflow: scroll;
 }
 
+/* the form sits between .modal-content and .modal-body: pass the flex layout through so the footer stays visible */
+#createNewForm {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.create-new-tpl-row {
+  td:first-child {
+    vertical-align: middle;
+    width: 1%;
+  }
+
+  label {
+    cursor: pointer;
+  }
+
+  &:has(.create-new-tpl-radio:checked) {
+    background-color: var(--highlighted);
+
+    td:first-child {
+      box-shadow: inset 4px 0 0 var(--primary);
+    }
+
+    label {
+      font-weight: bold;
+    }
+  }
+}
+
 #metadataDiv {
   textarea,
   input,

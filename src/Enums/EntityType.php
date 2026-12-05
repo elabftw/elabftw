@@ -162,6 +162,17 @@ enum EntityType: string
         };
     }
 
+    // singular label, e.g. for the entity type badge on view/edit pages
+    public function toHumanSingular(): string
+    {
+        return match ($this) {
+            self::Experiments => _('Experiment'),
+            self::Items => _('Resource'),
+            self::Templates => _('Experiment template'),
+            self::ItemsTypes => _('Resource template'),
+        };
+    }
+
     public function toHuman(): string
     {
         return match ($this) {

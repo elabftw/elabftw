@@ -68,6 +68,8 @@ class EnumsTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('templates.php', EntityType::Experiments->toTemplatePage());
         $this->assertSame('experiments-categories.php', EntityType::Experiments->toCategoryPage());
         $this->assertSame('experiments-status.php', EntityType::Experiments->toStatusPage());
+        $this->assertSame('Experiment', EntityType::Experiments->toHumanSingular());
+        $this->assertSame('Resource template', EntityType::ItemsTypes->toHumanSingular());
     }
 
     public function testCurrency(): void

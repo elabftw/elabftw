@@ -32,6 +32,7 @@ import TomSelectRemoveButton from 'tom-select/dist/esm/plugins/remove_button/plu
 import TomSelectNoBackspaceDelete from 'tom-select/dist/esm/plugins/no_backspace_delete/plugin.js';
 import { mount, unmount } from 'svelte';
 import RorsSv from './components/Rors.svelte';
+import type { RorAssociation } from './rorNames';
 import RegisterForm from './components/RegisterForm.svelte';
 
 // get html of current page reloaded via get
@@ -1086,6 +1087,10 @@ export async function saveStringAsFile(filename: string, content: string|Promise
 
 // Shared function to UPDATE ENTITY BODY via save shortcut and/or save button, or autosave
 export async function updateEntityBody(redirect = true): Promise<void> {
+  // the main text can be hidden (hide_main_text): there is no editor on the page, so there is no body to save
+  if (!document.getElementById('entityBodyEditorDiv')) {
+    return;
+  }
   const editor = getEditor();
   const entity = getEntity();
 
@@ -1128,6 +1133,15 @@ export function toggleGrayClasses(classList: DOMTokenList): void {
 export function getNewIdFromPostRequest(response: Response): number {
   const location = response.headers.get('location').split('/');
   return parseInt(location[location.length -1], 10);
+}
+
+// human readable size from a number of bytes, see Tools::formatBytes() for the PHP version
+export function formatBytes(bytes: number): string {
+  const sizes = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+  const factor = bytes > 0
+    ? Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), sizes.length - 1)
+    : 0;
+  return `${(bytes / 1024 ** factor).toFixed(2)} ${sizes[factor]}`;
 }
 
 export function sizeToMb(size: string): number {
@@ -1495,8 +1509,26 @@ type MountedRors = {
 
 const mountedRors = new WeakMap<HTMLElement, MountedRors>();
 
+function mountRorsComponent(target: HTMLElement, endpoint: string, initialRors?: RorAssociation[]): void {
+  const component = mount(RorsSv, {
+    target,
+    props: {
+      endpoint,
+      initialRors,
+    },
+  });
+
+  mountedRors.set(target, {
+    component,
+    endpoint,
+  });
+}
+
 export function mountRors(options: { force?: boolean } = {}): void {
   const { force = false } = options;
+  // on sysconfig, the instance and teams components get their data from a single batch request instead of one request each
+  // the key is the team id, or null for the instance
+  const batchTargets: Array<{ target: HTMLElement, endpoint: string, key: number | null }> = [];
 
   document.querySelectorAll<HTMLElement>('[data-svelte-component="rors"]').forEach(target => {
     const endpoint = target.dataset.endpoint;
@@ -1516,16 +1548,34 @@ export function mountRors(options: { force?: boolean } = {}): void {
       mountedRors.delete(target);
     }
 
-    const component = mount(RorsSv, {
-      target,
-      props: {
-        endpoint,
-      },
-    });
+    if (target.dataset.batch === 'instance') {
+      batchTargets.push({ target, endpoint, key: null });
+      return;
+    }
+    if (target.dataset.batch === 'team' && target.dataset.teamId) {
+      batchTargets.push({ target, endpoint, key: parseInt(target.dataset.teamId, 10) });
+      return;
+    }
 
-    mountedRors.set(target, {
-      component,
-      endpoint,
+    mountRorsComponent(target, endpoint);
+  });
+
+  if (batchTargets.length === 0) {
+    return;
+  }
+
+  ApiC.getJson<RorAssociation[]>('instance/rors?scope=all').then(allRors => {
+    const rorsByKey = new Map<number | null, RorAssociation[]>();
+    allRors.forEach(row => {
+      const key = row.teams_id === null ? null : Number(row.teams_id);
+      rorsByKey.set(key, [...(rorsByKey.get(key) ?? []), row]);
+    });
+    batchTargets.forEach(({ target, endpoint, key }) => {
+      // a concurrent forced remount may have mounted it already
+      if (mountedRors.has(target)) {
+        return;
+      }
+      mountRorsComponent(target, endpoint, rorsByKey.get(key) ?? []);
     });
   });
 }

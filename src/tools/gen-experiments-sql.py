@@ -156,7 +156,7 @@ def main() -> None:
     parser.add_argument('--team', type=int, default=1, help='team id (default 1)')
     parser.add_argument('--batch', type=int, default=200, help='rows per INSERT statement (default 200)')
     parser.add_argument('--seed', type=int, default=42, help='random seed, for reproducible data (default 42)')
-    parser.add_argument('-o', '--output', default='fake-experiments.sql', help='output file (default fake-experiments.sql)')
+    parser.add_argument('-o', '--output', default='generated-experiments.sql', help='output file (default fake-experiments.sql)')
     args = parser.parse_args()
 
     rng = random.Random(args.seed)

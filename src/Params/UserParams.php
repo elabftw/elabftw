@@ -12,6 +12,9 @@ declare(strict_types=1);
 
 namespace Elabftw\Params;
 
+use Defuse\Crypto\Crypto;
+use Defuse\Crypto\Key;
+use Elabftw\Elabftw\Env;
 use Elabftw\Enums\DisplayMode;
 use Elabftw\Enums\Entrypoint;
 use Elabftw\Enums\Language;
@@ -30,6 +33,7 @@ use function mb_substr;
 use function preg_match;
 use function str_replace;
 use function strlen;
+use function _;
 
 final class UserParams extends ContentParams
 {
@@ -107,6 +111,20 @@ final class UserParams extends ContentParams
             UsersColumn::DefaultReadBase->value,
             UsersColumn::DefaultWriteBase->value => $this->getCanBase(),
             UsersColumn::PdfFormat->value => (PdfFormat::tryFrom($this->content) ?? PdfFormat::A4)->value,
+            UsersColumn::InvenioRdmToken->value => (
+                function () {
+                    $val = $this->asString();
+                    if (empty($val)) {
+                        return;
+                    }
+                    $encrypted = Crypto::encrypt($val, Key::loadFromAsciiSafeString(Env::asString('SECRET_KEY')));
+                    // the hex ciphertext is 168 characters plus twice the token length, and the column is VARCHAR(510)
+                    if (strlen($encrypted) > 510) {
+                        throw new ImproperActionException(_('This InvenioRDM token is too long.'));
+                    }
+                    return $encrypted;
+                }
+            )(),
             default => throw new ImproperActionException('Invalid target for user update.'),
         };
     }

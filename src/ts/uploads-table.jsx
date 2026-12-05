@@ -10,6 +10,7 @@
  * Code related to the table of attached files present on the Attachments tab of the profile page
  */
 import {
+  CellStyleModule,
   ClientSideRowModelModule,
   ColumnAutoSizeModule,
   ColumnApiModule,
@@ -45,6 +46,7 @@ const STATE_OPTIONS = [
 
 provideGlobalGridOptions({ theme: 'legacy' });
 ModuleRegistry.registerModules([
+  CellStyleModule, // needed for type: 'rightAligned' which uses colDef.cellClass
   ClientSideRowModelModule,
   ColumnAutoSizeModule,
   ColumnApiModule,

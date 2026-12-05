@@ -1225,10 +1225,6 @@
   <h2 class='mb-3 p-2 pl-3 section-title'>{{ 'Audit Logs'|trans }}</h2>
   <div class='pl-3 mb-5'>
     <p>{{ 'This table lists the most recent events recorded in the application and worth keeping a trace of.'|trans }}</p>
-    {% if App.devMode -%}
-    {# no-redundant-role: 'Redundant role "spinbutton" on <input>' on '#ag-13-input' #}
-    <!-- [html-validate-disable-block prefer-native-element, no-redundant-role, element-permitted-content] -->
-    {%- endif %}
     <div id='audit-logs-table'></div>
   </div>
 </div>

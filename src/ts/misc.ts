@@ -895,11 +895,38 @@ export async function updateCatStat(target: string, entity: Entity, value: strin
   return `${value}|${newEntity.status_color ?? 'bdbdbd'}`;
 }
 
-// used in edit.ts to build search patterns from strings that contain special characters
-// taken from https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions#escaping
-export function escapeRegExp(string: string): string {
-  // $& means the whole matched string
-  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// point the references to a replaced upload to its new version, whatever the order of the parameters in the download link
+// keep in sync with Uploads::rewriteBodyReferences() on the server, which does the same on the stored body
+export function rewriteDownloadLinks(body: string, oldLongName: string, newLongName: string, newStorage: number): string {
+  const decode = (value: string): string => {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  };
+  return body.replace(/(download\.php\?)([^"'\s<>)]+)/g, (match: string, prefix: string, query: string) => {
+    // query separator is "&amp;" in html and "&" in markdown
+    const parts = query.split(/(&amp;|&)/);
+    const isLink = parts.some(part => {
+      const [key, value = ''] = part.split('=', 2);
+      return key === 'f' && decode(value) === oldLongName;
+    });
+    if (!isLink) {
+      return match;
+    }
+    return prefix + parts.map(part => {
+      const [key, value = ''] = part.split('=', 2);
+      if (key === 'f') {
+        // keep the encoding of the original link
+        return `f=${value === oldLongName ? newLongName : encodeURIComponent(newLongName)}`;
+      }
+      if (key === 'storage') {
+        return `storage=${newStorage}`;
+      }
+      return part;
+    }).join('');
+  }).split(oldLongName).join(newLongName);
 }
 
 // used in metadata.ts to normalize field names by removing double quotes and normalizing whitespace

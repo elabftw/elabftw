@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Models\Users;
 
 use Elabftw\AuditEvent\PasswordChanged;
+use Elabftw\AuditEvent\TosAccepted;
 use Elabftw\AuditEvent\UserAttributeChanged;
 use Elabftw\AuditEvent\UserDeleted;
 use Elabftw\AuditEvent\UserRegister;
@@ -1060,6 +1061,21 @@ class Users extends AbstractRest
             }
         }
         return $teamIds;
+    }
+
+    /**
+     * Record that this user explicitly accepted the terms of service identified by this hash.
+     * Not reachable through update(): it is only called by the login flow on the user's own behalf.
+     */
+    public function acceptTos(string $tosHash): void
+    {
+        $sql = 'UPDATE users SET tos_accepted_at = NOW(), tos_accepted_hash = :hash WHERE userid = :userid';
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':hash', $tosHash);
+        $req->bindValue(':userid', $this->getUserid(), PDO::PARAM_INT);
+        $this->Db->execute($req);
+        AuditLogs::create(new TosAccepted($this->getUserid(), $tosHash));
+        $this->readOneFull();
     }
 
     protected static function search(UsersColumn $column, string $term, bool $filterValidated = false): self

@@ -129,6 +129,7 @@ final class Config extends AbstractRest
             ('privacy_policy_name', 'Privacy policy'),
             ('terms_of_service', NULL),
             ('terms_of_service_name', 'Terms of service'),
+            ('tos_acceptance_required', '0'),
             ('a11y_statement', NULL),
             ('a11y_statement_name', 'Accessibility statement'),
             ('legal_notice', NULL),

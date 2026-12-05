@@ -20,11 +20,15 @@ class ToolsTest extends \PHPUnit\Framework\TestCase
 
     public function testFormatBytes(): void
     {
-        $this->assertEquals('0.98 KiB', Tools::formatBytes(1000));
+        $this->assertEquals('0.00 B', Tools::formatBytes(0));
+        $this->assertEquals('1000.00 B', Tools::formatBytes(1000));
+        $this->assertEquals('1.00 KiB', Tools::formatBytes(1024));
+        $this->assertEquals('976.56 KiB', Tools::formatBytes(1000000));
         $this->assertEquals('1.66 KiB', Tools::formatBytes(1699));
         $this->assertEquals('5.08 MiB', Tools::formatBytes(5323423));
         $this->assertEquals('4.96 GiB', Tools::formatBytes(5323423344));
         $this->assertEquals('21.40 TiB', Tools::formatBytes(23534909234464));
+        $this->assertEquals('1.78 PiB', Tools::formatBytes(2000000000000000));
     }
 
     public function testGetExt(): void

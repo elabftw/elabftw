@@ -154,6 +154,7 @@ These projects were created by users of eLabFTW, check them out if interested!
 * [Galaxy integration](https://galaxyproject.org/news/2025-04-02-elabftw-integration/): Bring data to Galaxy straight from the lab.
 * [eLabFTW MCP adapter](https://bitbucket.org/grahampheath/elabftw-mcp): an unofficial MCP server for experiment operations and image attachments through eLabFTW API v2.
 * [elabmcp](https://github.com/tum-research-data-hub/elabmcp): another unofficial MCP server for eLabFTW API v2, also covering items, templates, steps, links and tags.
+* [elabftw-toolkit](https://github.com/jasri-jp/elabftw-toolkit): a Python toolkit for eLabFTW API v2 (create from templates, read/write extra fields, attach files, links, permissions, locks) with dry runs and schema checks, MaiML (JIS K 0200) export, and an MCP server with a read-only mode. Developed at JASRI (SPring-8).
 
 ### Deprecated projects using retired api v1
 * [din14970/elabftwqrprint](https://github.com/din14970/elabftwqrprint): python library to print QR codes from database objects

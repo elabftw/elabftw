@@ -871,9 +871,12 @@ class Users extends AbstractRest
             $EmailValidator->validate();
         }
 
-        // the InvenioRDM token is personal
+        // the InvenioRDM token is personal, and an impersonator must not be able to plant one
         if ($params->getTarget() === UsersColumn::InvenioRdmToken->value) {
             $this->isSelfOrExplode();
+            if ($this->requester->impersonatorId !== null) {
+                throw new ForbiddenException();
+            }
         }
 
         // columns that can only be modified by Sysadmin requester

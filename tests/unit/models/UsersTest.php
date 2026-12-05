@@ -211,6 +211,16 @@ class UsersTest extends \PHPUnit\Framework\TestCase
         $target->update(new UserParams('inveniordm_token', 'sometoken'));
     }
 
+    public function testImpersonatorCannotSetInvenioRdmToken(): void
+    {
+        $user = $this->getRandomUserInTeam(1);
+        $requester = new Users($user->userData['userid'], 1);
+        $requester->impersonatorId = 1;
+        $self = new Users($user->userData['userid'], 1, $requester);
+        $this->expectException(ForbiddenException::class);
+        $self->update(new UserParams('inveniordm_token', 'sometoken'));
+    }
+
     public function testClearInvenioRdmTokenStoresNull(): void
     {
         $user = $this->getRandomUserInTeam(1);

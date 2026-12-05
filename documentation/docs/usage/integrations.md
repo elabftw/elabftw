@@ -46,4 +46,4 @@ Each user must create a personal access token in their InvenioRDM profile (Setti
 
 ### Exporting
 
-Open the export menu of an experiment or resource and choose "Export to InvenioRDM" (the name set by the Sysadmin). Fill in the title, author, date, description, resource type and license, optionally select a community, and submit. eLabFTW creates a draft record, uploads the .eln archive of the entry and adds a link to the draft in the extra fields of the entry. The draft is not published: review and publish it in InvenioRDM.
+Open the export menu of an experiment or resource and choose "Export to InvenioRDM" (the name set by the Sysadmin). Fill in the title, author, date, description, resource type and license, optionally select one of the communities you are a member of, and submit. eLabFTW creates a draft record, uploads the .eln archive of the entry and adds a link to the draft in the extra fields of the entry. If any step fails, the draft is deleted so a retry starts clean. The draft is not published: review and publish it in InvenioRDM. The export is not available while impersonating a user.

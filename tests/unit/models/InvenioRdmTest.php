@@ -17,6 +17,7 @@ use Elabftw\Elabftw\Env;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\InvenioRdmAction;
+use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Users\Users;
 use Elabftw\Services\HttpGetter;
@@ -63,6 +64,8 @@ class InvenioRdmTest extends \PHPUnit\Framework\TestCase
         $invenio = $this->getInvenio(array(new Response(200, array(), json_encode($body) ?: '{}')));
         $q = $invenio->getQueryParams(new InputBag(array('action' => InvenioRdmAction::GetCommunities->value)));
         $this->assertSame($body, $invenio->readAll($q));
+        // only the communities of the user, not every community of the instance
+        $this->assertSame('/api/user/communities', $this->history[0]['request']->getUri()->getPath());
     }
 
     public function testReadAllUnknownActionThrows(): void
@@ -136,6 +139,61 @@ class InvenioRdmTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('PUT', $review->getMethod());
         $this->assertStringEndsWith('records/abc-123/draft/review', (string) $review->getUri());
         $this->assertSame(array('receiver' => array('community' => 'comm-1'), 'type' => 'community-submission'), json_decode((string) $review->getBody(), true));
+    }
+
+    public function testFailedUploadDeletesDraft(): void
+    {
+        $invenio = $this->getInvenio(array(
+            new Response(201, array(), json_encode(array('id' => 'abc-123')) ?: '{}'), // create draft
+            new Response(201), // init file upload
+            new Response(500), // upload content fails
+            new Response(204), // delete draft
+        ));
+        $experiment = $this->getFreshExperiment();
+        try {
+            $invenio->patch(Action::Create, array(
+                'title' => 'Test',
+                'entity' => array('type' => EntityType::Experiments->value, 'id' => $experiment->id),
+            ));
+            $this->fail('Expected an exception');
+        } catch (ImproperActionException $e) {
+            $this->assertStringContainsString('500', $e->getMessage());
+        }
+        $cleanup = $this->history[3]['request'];
+        $this->assertSame('DELETE', $cleanup->getMethod());
+        $this->assertStringEndsWith('records/abc-123/draft', (string) $cleanup->getUri());
+    }
+
+    public function testValidationErrorIsReadable(): void
+    {
+        $body = array(
+            'status' => 400,
+            'message' => 'A validation error occurred.',
+            'errors' => array(array('field' => 'metadata.title', 'messages' => array('Missing data for required field.'))),
+        );
+        $invenio = $this->getInvenio(array(new Response(400, array(), json_encode($body) ?: '{}')));
+        $experiment = $this->getFreshExperiment();
+        $this->expectException(ImproperActionException::class);
+        $this->expectExceptionMessage('metadata.title: Missing data for required field.');
+        $invenio->patch(Action::Create, array('entity' => array('type' => EntityType::Experiments->value, 'id' => $experiment->id)));
+    }
+
+    public function testRejectedTokenIsReported(): void
+    {
+        $invenio = $this->getInvenio(array(new Response(403, array(), '{}')));
+        $q = $invenio->getQueryParams(new InputBag(array('action' => InvenioRdmAction::GetLicenses->value)));
+        $this->expectException(ImproperActionException::class);
+        $this->expectExceptionMessage('API token');
+        $invenio->readAll($q);
+    }
+
+    public function testImpersonatorCannotUseToken(): void
+    {
+        $this->requester->impersonatorId = 2;
+        $invenio = $this->getInvenio(array());
+        $q = $invenio->getQueryParams(new InputBag(array('action' => InvenioRdmAction::GetLicenses->value)));
+        $this->expectException(ForbiddenException::class);
+        $invenio->readAll($q);
     }
 
     public function testListRequestsAskForAllHits(): void

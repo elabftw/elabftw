@@ -21,19 +21,23 @@ use Elabftw\Enums\Action;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\InvenioRdmAction;
 use Elabftw\Enums\Storage;
+use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Factories\CompoundsFactory;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Make\MakeEln;
 use Elabftw\Models\Users\Users;
 use Elabftw\Services\HttpGetter;
+use GuzzleHttp\Exception\RequestException;
 use Override;
+use Throwable;
 use ZipStream\ZipStream;
 
 use function array_column;
 use function date;
 use function fopen;
 use function implode;
+use function is_array;
 use function json_decode;
 use function rtrim;
 use function sprintf;
@@ -70,14 +74,19 @@ final class InvenioRdm extends AbstractRest
     #[Override]
     public function readAll(?QueryParamsInterface $queryParams = null): array
     {
-        return match (InvenioRdmAction::tryFrom($queryParams?->getQuery()->getString('action') ?? '')) {
-            InvenioRdmAction::GetCommunities  => $this->getCommunities(),
-            InvenioRdmAction::GetResourceTypes => $this->getResourceTypes(),
-            InvenioRdmAction::GetLicenses     => $this->getLicenses(),
-            default => throw new ImproperActionException(
+        $action = InvenioRdmAction::tryFrom($queryParams?->getQuery()->getString('action') ?? '')
+            ?? throw new ImproperActionException(
                 sprintf('Unknown "action" value. Expected one of: %s.', implode(', ', array_column(InvenioRdmAction::cases(), 'value')))
-            ),
-        };
+            );
+        try {
+            return match ($action) {
+                InvenioRdmAction::GetCommunities  => $this->getCommunities(),
+                InvenioRdmAction::GetResourceTypes => $this->getResourceTypes(),
+                InvenioRdmAction::GetLicenses     => $this->getLicenses(),
+            };
+        } catch (RequestException $e) {
+            throw $this->toImproperAction($e);
+        }
     }
 
     /**
@@ -93,16 +102,24 @@ final class InvenioRdm extends AbstractRest
             ?? throw new ImproperActionException('Invalid value for entity.type');
         $entity = $entityType->toInstance($this->requester, (int) $params['entity']['id']);
 
+        // fail early on a missing token, before building the archive
+        $this->getBearerToken();
         $metadata = $this->buildMetadata($params, $entity);
-        $recordId = $this->createDraft($metadata);
-        if (!empty($params['community'])) {
-            $this->requestCommunityReview($recordId, (string) $params['community']);
-        }
-
         $filename = sprintf('export-elabftw-%s.eln', date('Y-m-d_H-i-s'));
-        $this->initiateFileUpload($recordId, $filename);
-        $this->uploadFile($recordId, $filename, $entity);
-        $this->commitFile($recordId, $filename);
+        $storage = Storage::EXPORTS->getStorage();
+        // getFs() registers the s3:// stream wrapper, so it must run before the archive is written
+        $fs = $storage->getFs();
+        $tmpFileName = Tools::getUuidv4();
+        try {
+            // build the archive before contacting the repository: a local failure must not leave a draft behind
+            $this->writeEln($entity, $storage->getAbsoluteUri($tmpFileName));
+            $recordId = $this->createDraftWithFile($metadata, $params, $filename, $storage->getAbsoluteUri($tmpFileName));
+        } catch (RequestException $e) {
+            throw $this->toImproperAction($e);
+        } finally {
+            // the adapter is rooted at the storage folder, so it expects the relative key
+            $fs->delete($tmpFileName);
+        }
 
         $draftUrl = sprintf('%suploads/%s', rtrim(str_replace('/api/', '/', $this->host), '/') . '/', $recordId);
         return array('id' => $recordId, 'draftUrl' => $draftUrl);
@@ -121,6 +138,10 @@ final class InvenioRdm extends AbstractRest
     {
         if ($this->bearerToken !== null) {
             return $this->bearerToken;
+        }
+        // the token acts on the user's InvenioRDM account, which an impersonator has no business doing
+        if ($this->requester->impersonatorId !== null) {
+            throw new ForbiddenException(_('The InvenioRDM export is not available while impersonating a user.'));
         }
         $encrypted = $this->requester->userData['inveniordm_token'] ?? '';
         if (empty($encrypted)) {
@@ -160,13 +181,43 @@ final class InvenioRdm extends AbstractRest
         );
     }
 
-    private function uploadFile(string $recordId, string $filename, AbstractEntity $entity): void
+    /**
+     * Once the draft exists, every later failure deletes it, so that a retry does not end up with two drafts
+     */
+    private function createDraftWithFile(array $metadata, array $params, string $filename, string $absolutePath): string
     {
-        $tmpFileName = Tools::getUuidv4();
-        $storage = Storage::EXPORTS->getStorage();
-        $absolutePath = $storage->getAbsoluteUri($tmpFileName);
-        // getFs() registers the s3:// stream wrapper, so it must run before writeToFile()
-        $fs = $storage->getFs();
+        $recordId = $this->createDraft($metadata);
+        try {
+            if (!empty($params['community'])) {
+                $this->requestCommunityReview($recordId, (string) $params['community']);
+            }
+            $this->initiateFileUpload($recordId, $filename);
+            $this->uploadFile($recordId, $filename, $absolutePath);
+            $this->commitFile($recordId, $filename);
+        } catch (Throwable $e) {
+            $this->deleteDraft($recordId);
+            throw $e;
+        }
+        return $recordId;
+    }
+
+    /**
+     * Best effort: the original error is the one worth reporting, so a failed cleanup is only logged
+     */
+    private function deleteDraft(string $recordId): void
+    {
+        try {
+            $this->httpGetter->delete(
+                sprintf('%srecords/%s/draft', $this->host, $recordId),
+                array('headers' => $this->getAuthHeaders()),
+            );
+        } catch (Throwable $e) {
+            App::getDefaultLogger()->warning(sprintf('Could not delete InvenioRDM draft %s after a failed export: %s', $recordId, $e->getMessage()));
+        }
+    }
+
+    private function writeEln(AbstractEntity $entity, string $absolutePath): void
+    {
         $maker = new MakeEln(
             App::getDefaultLogger(),
             new ZipStream(sendHttpHeaders: false),
@@ -177,18 +228,17 @@ final class InvenioRdm extends AbstractRest
             new Users2Rors($this->requester->getUserid(), false),
             CompoundsFactory::getCompounds($this->requester),
         );
+        $maker->writeToFile($absolutePath);
+    }
+
+    private function uploadFile(string $recordId, string $filename, string $absolutePath): void
+    {
         $headers = $this->getAuthHeaders();
         $headers['Content-Type'] = 'application/octet-stream';
-        try {
-            $maker->writeToFile($absolutePath);
-            $this->httpGetter->put(
-                sprintf('%srecords/%s/draft/files/%s/content', $this->host, $recordId, $filename),
-                array('headers' => $headers, 'body' => fopen($absolutePath, 'rb'))
-            );
-        } finally {
-            // the adapter is rooted at the storage folder, so it expects the relative key
-            $fs->delete($tmpFileName);
-        }
+        $this->httpGetter->put(
+            sprintf('%srecords/%s/draft/files/%s/content', $this->host, $recordId, $filename),
+            array('headers' => $headers, 'body' => fopen($absolutePath, 'rb'))
+        );
     }
 
     /**
@@ -217,9 +267,10 @@ final class InvenioRdm extends AbstractRest
         );
     }
 
+    // only the communities the user is a member of: the full list can hold thousands of entries on a large instance
     private function getCommunities(): array
     {
-        return $this->getList('communities');
+        return $this->getList('user/communities');
     }
 
     private function getResourceTypes(): array
@@ -237,6 +288,39 @@ final class InvenioRdm extends AbstractRest
     {
         $res = $this->httpGetter->get(sprintf('%s%s?size=%d', $this->host, $endpoint, self::LIST_SIZE), $this->getAuthHeaders());
         return json_decode($res->getBody()->getContents(), true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Turn an error response from InvenioRDM into a message the user can act on, instead of a generic 500
+     */
+    private function toImproperAction(RequestException $e): ImproperActionException
+    {
+        $response = $e->getResponse();
+        if ($response === null) {
+            return new ImproperActionException(sprintf('Error communicating with InvenioRDM: %s', $e->getMessage()), null, $e);
+        }
+        $status = $response->getStatusCode();
+        if ($status === 401 || $status === 403) {
+            return new ImproperActionException(_('InvenioRDM refused the request: your API token is invalid, expired or lacks the required permissions. Please update it in your user preferences.'), null, $e);
+        }
+        $details = array();
+        $body = json_decode((string) $response->getBody(), true);
+        if (is_array($body)) {
+            if (!empty($body['message'])) {
+                $details[] = (string) $body['message'];
+            }
+            // validation errors come as a list of {field, messages}
+            foreach (is_array($body['errors'] ?? null) ? $body['errors'] : array() as $error) {
+                if (is_array($error) && isset($error['field'])) {
+                    $details[] = sprintf('%s: %s', (string) $error['field'], implode(' ', (array) ($error['messages'] ?? array())));
+                }
+            }
+        }
+        return new ImproperActionException(
+            sprintf('InvenioRDM returned an error (%d). %s', $status, implode(' ', $details)),
+            null,
+            $e,
+        );
     }
 
     private function buildMetadata(array $params, AbstractEntity $entity): array

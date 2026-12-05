@@ -85,17 +85,18 @@ describe('Experiments', () => {
   };
 
   const entityCatStat = (category: string, categoryTarget: string, statusTarget: string) => {
-    // change category
-    cy.get('.malleableCategory').click();
-    cy.get(`select:has(option:selected:contains("${category}"))`).first().select(`${categoryTarget}`);
-    // blur to validate
-    cy.get('body').click(0, 0);
+    // change category: one click to open, one click to select
+    cy.get('[data-cy="category-picker-btn"]').click();
+    cy.get('[data-cy="category-picker-btn"]').parent().find('.ts-dropdown .option.selected').should('contain', category);
+    cy.get('[data-cy="category-picker-btn"]').parent().find('.ts-dropdown .option').contains(categoryTarget).click();
     cy.get('.overlay').first().should('be.visible').should('contain', 'Saved');
-    // change status
-    cy.get('.malleableStatus').click();
-    cy.get('select:has(option:selected:contains("Not set"))').first().select(`${statusTarget}`);
-    cy.get('body').click(0, 0);
+    cy.get('[data-cy="category-picker-btn"]').should('contain', categoryTarget);
+    // change status, using the search input this time
+    cy.get('[data-cy="status-picker-btn"]').click();
+    cy.focused().type(statusTarget);
+    cy.get('[data-cy="status-picker-btn"]').parent().find('.ts-dropdown .option').contains(statusTarget).click();
     cy.get('.overlay').first().should('be.visible').should('contain', 'Saved');
+    cy.get('[data-cy="status-picker-btn"]').should('contain', statusTarget);
   };
 
   it('Create a resource category', () => {

@@ -1218,6 +1218,41 @@ tr.upload-group-drop-target td {
   }
 }
 
+// the button stays visible: only the dropdown of the tom-select (with its search input) shows up under it
+.catstat-picker {
+  position: relative;
+
+  .ts-wrapper {
+    left: 0;
+    position: absolute;
+    top: 100%;
+  }
+
+  .ts-control {
+    display: none;
+  }
+
+  .ts-dropdown {
+    max-width: 400px;
+    min-width: 250px;
+    width: max-content;
+    z-index: 1000;
+
+    .create {
+      color: inherit;
+      cursor: pointer;
+    }
+  }
+
+  // the team settings don't let users create them, see catstat-picker.ts
+  .catstat-create-disabled {
+    color: var(--mediumstrong);
+    cursor: not-allowed;
+    opacity: 0.5;
+    padding: 3px 0.75rem;
+  }
+}
+
 .entity-type-label {
   // experiments and resources each get their own hue, distinct from the primary color used by buttons
   // templates reuse the hue of their entries, paler and with a dashed border, so the pair reads as related

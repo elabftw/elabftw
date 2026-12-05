@@ -22,7 +22,6 @@ enum ApiEndpoint: string
     case Compounds = 'compounds';
     case Config = 'config';
     case Dspace = 'dspace';
-    case InvenioRdm = 'inveniordm';
     case Experiments = 'experiments';
     case ExperimentsTemplates = 'experiments_templates';
     case Export = 'exports';
@@ -36,6 +35,7 @@ enum ApiEndpoint: string
     case Import = 'import';
     case Info = 'info';
     case Instance = 'instance';
+    case InvenioRdm = 'inveniordm';
     case Items = 'items';
     case ItemsTypes = 'items_types';
     case Reports = 'reports';

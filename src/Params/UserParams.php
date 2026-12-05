@@ -33,6 +33,7 @@ use function mb_substr;
 use function preg_match;
 use function str_replace;
 use function strlen;
+use function _;
 
 final class UserParams extends ContentParams
 {
@@ -116,7 +117,12 @@ final class UserParams extends ContentParams
                     if (empty($val)) {
                         return;
                     }
-                    return Crypto::encrypt($val, Key::loadFromAsciiSafeString(Env::asString('SECRET_KEY')));
+                    $encrypted = Crypto::encrypt($val, Key::loadFromAsciiSafeString(Env::asString('SECRET_KEY')));
+                    // the hex ciphertext is 168 characters plus twice the token length, and the column is VARCHAR(510)
+                    if (strlen($encrypted) > 510) {
+                        throw new ImproperActionException(_('This InvenioRDM token is too long.'));
+                    }
+                    return $encrypted;
                 }
             )(),
             default => throw new ImproperActionException('Invalid target for user update.'),

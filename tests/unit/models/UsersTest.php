@@ -37,6 +37,7 @@ use function array_keys;
 use function count;
 use function is_array;
 use function random_bytes;
+use function str_repeat;
 use function strtoupper;
 
 class UsersTest extends \PHPUnit\Framework\TestCase
@@ -219,6 +220,14 @@ class UsersTest extends \PHPUnit\Framework\TestCase
         $self = new Users($user->userData['userid'], 1, $requester);
         $this->expectException(ForbiddenException::class);
         $self->update(new UserParams('inveniordm_token', 'sometoken'));
+    }
+
+    public function testTooLongInvenioRdmTokenThrows(): void
+    {
+        $user = $this->getRandomUserInTeam(1);
+        $self = new Users($user->userData['userid'], 1);
+        $this->expectException(ImproperActionException::class);
+        $self->update(new UserParams('inveniordm_token', str_repeat('a', 200)));
     }
 
     public function testClearInvenioRdmTokenStoresNull(): void

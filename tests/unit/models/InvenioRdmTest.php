@@ -20,6 +20,7 @@ use Elabftw\Enums\InvenioRdmAction;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Users\Users;
+use Elabftw\Params\UserParams;
 use Elabftw\Services\HttpGetter;
 use Elabftw\Traits\TestsUtilsTrait;
 use GuzzleHttp\Client;
@@ -29,6 +30,7 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Symfony\Component\HttpFoundation\InputBag;
 
+use function array_merge;
 use function json_decode;
 use function json_encode;
 
@@ -106,12 +108,7 @@ class InvenioRdmTest extends \PHPUnit\Framework\TestCase
             new Response(200), // commit
         ));
         $experiment = $this->getFreshExperiment();
-        $res = $invenio->patch(Action::Create, array(
-            'title' => 'Test',
-            'resource_type' => 'dataset',
-            'license' => 'cc-by-4.0',
-            'entity' => array('type' => EntityType::Experiments->value, 'id' => $experiment->id),
-        ));
+        $res = $invenio->patch(Action::Create, $this->getValidParams($experiment->id));
         $this->assertSame('abc-123', $res['id']);
         $this->assertSame('https://invenio.example.org/uploads/abc-123', $res['draftUrl']);
     }
@@ -126,11 +123,7 @@ class InvenioRdmTest extends \PHPUnit\Framework\TestCase
             new Response(200), // commit
         ));
         $experiment = $this->getFreshExperiment();
-        $invenio->patch(Action::Create, array(
-            'title' => 'Test',
-            'community' => 'comm-1',
-            'entity' => array('type' => EntityType::Experiments->value, 'id' => $experiment->id),
-        ));
+        $invenio->patch(Action::Create, $this->getValidParams($experiment->id, array('community' => 'comm-1')));
         $draft = json_decode((string) $this->history[0]['request']->getBody(), true);
         $creator = $draft['metadata']['creators'][0]['person_or_org'];
         $this->assertNotEmpty($creator['family_name']);
@@ -151,10 +144,7 @@ class InvenioRdmTest extends \PHPUnit\Framework\TestCase
         ));
         $experiment = $this->getFreshExperiment();
         try {
-            $invenio->patch(Action::Create, array(
-                'title' => 'Test',
-                'entity' => array('type' => EntityType::Experiments->value, 'id' => $experiment->id),
-            ));
+            $invenio->patch(Action::Create, $this->getValidParams($experiment->id));
             $this->fail('Expected an exception');
         } catch (ImproperActionException $e) {
             $this->assertStringContainsString('500', $e->getMessage());
@@ -175,7 +165,7 @@ class InvenioRdmTest extends \PHPUnit\Framework\TestCase
         $experiment = $this->getFreshExperiment();
         $this->expectException(ImproperActionException::class);
         $this->expectExceptionMessage('metadata.title: Missing data for required field.');
-        $invenio->patch(Action::Create, array('entity' => array('type' => EntityType::Experiments->value, 'id' => $experiment->id)));
+        $invenio->patch(Action::Create, $this->getValidParams($experiment->id));
     }
 
     public function testRejectedTokenIsReported(): void
@@ -208,14 +198,70 @@ class InvenioRdmTest extends \PHPUnit\Framework\TestCase
         $invenio = $this->getInvenio(array(new Response(201, array(), '{}')));
         $experiment = $this->getFreshExperiment();
         $this->expectException(ImproperActionException::class);
-        $invenio->patch(Action::Create, array('entity' => array('type' => EntityType::Experiments->value, 'id' => $experiment->id)));
+        $invenio->patch(Action::Create, $this->getValidParams($experiment->id));
     }
 
-    private function getInvenio(array $responses): InvenioRdm
+    public function testPatchWithMissingRequiredFieldThrows(): void
+    {
+        $invenio = $this->getInvenio(array());
+        $experiment = $this->getFreshExperiment();
+        $this->expectException(ImproperActionException::class);
+        $this->expectExceptionMessage('license');
+        $invenio->patch(Action::Create, $this->getValidParams($experiment->id, array('license' => '')));
+    }
+
+    public function testHostWithApiSuffixIsAccepted(): void
+    {
+        $invenio = $this->getInvenio(array(
+            new Response(201, array(), json_encode(array('id' => 'abc-123')) ?: '{}'), // create draft
+            new Response(201), // init file upload
+            new Response(200), // upload content
+            new Response(200), // commit
+        ), 'https://invenio.example.org/api/');
+        $experiment = $this->getFreshExperiment();
+        $res = $invenio->patch(Action::Create, $this->getValidParams($experiment->id));
+        $this->assertSame('https://invenio.example.org/api/records', (string) $this->history[0]['request']->getUri());
+        $this->assertSame('https://invenio.example.org/uploads/abc-123', $res['draftUrl']);
+    }
+
+    public function testCreatorIncludesOrcid(): void
+    {
+        $this->requester->update(new UserParams('orcid', '0000-0002-1825-0097'));
+        $invenio = $this->getInvenio(array(
+            new Response(201, array(), json_encode(array('id' => 'abc-123')) ?: '{}'), // create draft
+            new Response(201), // init file upload
+            new Response(200), // upload content
+            new Response(200), // commit
+        ));
+        $experiment = $this->getFreshExperiment();
+        try {
+            $invenio->patch(Action::Create, $this->getValidParams($experiment->id));
+        } finally {
+            $this->requester->update(new UserParams('orcid', null));
+        }
+        $draft = json_decode((string) $this->history[0]['request']->getBody(), true);
+        $this->assertSame(
+            array(array('scheme' => 'orcid', 'identifier' => '0000-0002-1825-0097')),
+            $draft['metadata']['creators'][0]['person_or_org']['identifiers'],
+        );
+    }
+
+    private function getValidParams(int $id, array $extra = array()): array
+    {
+        return array_merge(array(
+            'title' => 'Test',
+            'description' => 'A description',
+            'resource_type' => 'dataset',
+            'license' => 'cc-by-4.0',
+            'entity' => array('type' => EntityType::Experiments->value, 'id' => $id),
+        ), $extra);
+    }
+
+    private function getInvenio(array $responses, string $host = 'https://invenio.example.org/'): InvenioRdm
     {
         $stack = HandlerStack::create(new MockHandler($responses));
         $stack->push(Middleware::history($this->history));
         $client = new Client(array('handler' => $stack));
-        return new InvenioRdm($this->requester, new HttpGetter($client), 'https://invenio.example.org/');
+        return new InvenioRdm($this->requester, new HttpGetter($client), $host);
     }
 }

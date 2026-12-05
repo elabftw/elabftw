@@ -27,6 +27,7 @@ use Elabftw\Factories\CompoundsFactory;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Make\MakeEln;
 use Elabftw\Models\Users\Users;
+use Elabftw\Params\Guard;
 use Elabftw\Services\HttpGetter;
 use GuzzleHttp\Exception\RequestException;
 use Override;
@@ -39,9 +40,9 @@ use function fopen;
 use function implode;
 use function is_array;
 use function json_decode;
+use function preg_replace;
 use function rtrim;
 use function sprintf;
-use function str_replace;
 use function _;
 
 /**
@@ -52,6 +53,10 @@ final class InvenioRdm extends AbstractRest
 {
     private const int LIST_SIZE = 1000;
 
+    // web root of the instance, used to link to the draft
+    private string $baseUrl;
+
+    // REST API root, with a trailing slash
     private string $host;
 
     private ?string $bearerToken = null;
@@ -62,7 +67,8 @@ final class InvenioRdm extends AbstractRest
         string $host,
     ) {
         parent::__construct();
-        $this->host = $this->normalizeHost($host);
+        $this->baseUrl = $this->normalizeBaseUrl($host);
+        $this->host = $this->baseUrl . '/api/';
     }
 
     #[Override]
@@ -101,10 +107,11 @@ final class InvenioRdm extends AbstractRest
         $entityType = EntityType::tryFrom((string) $params['entity']['type'])
             ?? throw new ImproperActionException('Invalid value for entity.type');
         $entity = $entityType->toInstance($this->requester, (int) $params['entity']['id']);
+        // validates the required fields, before anything is sent to the repository
+        $metadata = $this->buildMetadata($params, $entity);
 
         // fail early on a missing token, before building the archive
         $this->getBearerToken();
-        $metadata = $this->buildMetadata($params, $entity);
         $filename = sprintf('export-elabftw-%s.eln', date('Y-m-d_H-i-s'));
         $storage = Storage::EXPORTS->getStorage();
         // getFs() registers the s3:// stream wrapper, so it must run before the archive is written
@@ -121,17 +128,20 @@ final class InvenioRdm extends AbstractRest
             $fs->delete($tmpFileName);
         }
 
-        $draftUrl = sprintf('%suploads/%s', rtrim(str_replace('/api/', '/', $this->host), '/') . '/', $recordId);
+        $draftUrl = sprintf('%s/uploads/%s', $this->baseUrl, $recordId);
         return array('id' => $recordId, 'draftUrl' => $draftUrl);
     }
 
-    private function normalizeHost(string $host): string
+    /**
+     * The configured host is the web root, but a pasted API URL (ending in /api) is accepted too
+     */
+    private function normalizeBaseUrl(string $host): string
     {
-        $host = rtrim($host, '/');
+        $host = preg_replace('#/api/?$#', '', rtrim($host, '/')) ?? '';
         if ($host === '') {
             throw new ImproperActionException('InvenioRDM host is not configured. Contact your system administrator.');
         }
-        return $host . '/api/';
+        return $host;
     }
 
     private function getBearerToken(): string
@@ -327,23 +337,25 @@ final class InvenioRdm extends AbstractRest
     {
         // personal creators require family_name, so use the owner's structured name rather than the display string
         $owner = new Users((int) $entity->entityData['userid']);
+        $creator = array(
+            'type' => 'personal',
+            'given_name' => (string) $owner->userData['firstname'],
+            'family_name' => (string) $owner->userData['lastname'],
+        );
+        if (!empty($owner->userData['orcid'])) {
+            $creator['identifiers'] = array(array('scheme' => 'orcid', 'identifier' => (string) $owner->userData['orcid']));
+        }
         return array(
             'metadata' => array(
-                'title' => (string) ($params['title'] ?? ''),
+                // the form marks these as required, but the API can be called directly
+                'title' => Guard::getNonEmptyStringValueOfRequiredParam('title', $params),
                 'publication_date' => (string) ($params['date'] ?? date('Y-m-d')),
-                'resource_type' => array('id' => (string) ($params['resource_type'] ?? '')),
-                'creators' => array(
-                    array(
-                        'person_or_org' => array(
-                            'type' => 'personal',
-                            'given_name' => (string) $owner->userData['firstname'],
-                            'family_name' => (string) $owner->userData['lastname'],
-                        ),
-                    ),
-                ),
-                'description' => (string) ($params['description'] ?? ''),
-                'rights' => array(array('id' => (string) ($params['license'] ?? ''))),
+                'resource_type' => array('id' => Guard::getNonEmptyStringValueOfRequiredParam('resource_type', $params)),
+                'creators' => array(array('person_or_org' => $creator)),
+                'description' => Guard::getNonEmptyStringValueOfRequiredParam('description', $params),
+                'rights' => array(array('id' => Guard::getNonEmptyStringValueOfRequiredParam('license', $params))),
             ),
+            // only the draft is created: the user can still restrict access in InvenioRDM before publishing
             'access' => array(
                 'record' => 'public',
                 'files' => 'public',

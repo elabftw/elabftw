@@ -284,7 +284,15 @@ if (navbar) {
 
     window.requestAnimationFrame(() => {
       const currentScroll = Math.max(0, window.scrollY);
-      const shouldHide = currentScroll > 0 && currentScroll > lastScroll;
+      const delta = currentScroll - lastScroll;
+
+      // Ignore small movements until they accumulate, but always show the navbar at the top.
+      if (currentScroll > 0 && Math.abs(delta) < 8) {
+        ticking = false;
+        return;
+      }
+
+      const shouldHide = currentScroll > 0 && delta > 0;
 
       if (shouldHide !== isNavbarHidden) {
         navbar.classList.toggle('hidden', shouldHide);

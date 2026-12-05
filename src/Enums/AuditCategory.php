@@ -23,6 +23,7 @@ enum AuditCategory: int
     case AccountArchived = 22;
     case AccountDeleted = 23;
     case AccountModified = 24;
+    case TosAccepted = 25;
     case PasswordChanged = 30;
     case PasswordResetRequested = 31;
     case Users2TeamsModified = 40;

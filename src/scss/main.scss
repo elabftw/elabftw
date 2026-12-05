@@ -1219,24 +1219,36 @@ tr.upload-group-drop-target td {
 }
 
 .entity-type-label {
-  &[data-entity-type='experiments'] {
-    background-color: var(--lightblue);
-    color: var(--darkblue);
-  }
+  // experiments and resources each get their own hue, distinct from the primary color used by buttons
+  // templates reuse the hue of their entries, paler and with a dashed border, so the pair reads as related
+  --type-bg: var(--superlight);
+  --type-fg: var(--mediumstrong);
 
+  // pull the text toward the strongest color of the theme: the raw dark/light pairs are below 7:1 in some themes
+  // 70% keeps every type, entry or template, at WCAG AAA (7:1 or more) in the light, dark and midnight themes
+  --type-text: color-mix(in srgb, var(--type-fg) 70%, var(--strongest));
+
+  background-color: var(--type-bg);
+  border: 1px solid var(--type-bg);
+  color: var(--type-text);
+
+  &[data-entity-type='experiments'],
   &[data-entity-type='experiments_templates'] {
-    background-color: var(--primary);
-    color: var(--primary-fg);
+    --type-bg: var(--lightblue);
+    --type-fg: var(--darkblue);
   }
 
-  &[data-entity-type='items'] {
-    background-color: var(--superlight);
-    color: var(--mediumstrong);
-  }
-
+  &[data-entity-type='items'],
   &[data-entity-type='items_types'] {
-    background-color: var(--lightgold);
-    color: var(--darkgold);
+    --type-bg: var(--lightgold);
+    --type-fg: var(--darkgold);
+  }
+
+  &[data-entity-type='experiments_templates'],
+  &[data-entity-type='items_types'] {
+    background-color: color-mix(in srgb, var(--type-bg) 40%, var(--white));
+    border-color: var(--type-text);
+    border-style: dashed;
   }
 }
 

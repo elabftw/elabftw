@@ -28,8 +28,10 @@ describe('Template type labels', () => {
       it('shows the type label in view and edit modes', () => {
         for (const mode of ['view', 'edit']) {
           cy.visit(`/${page}?mode=${mode}&id=${templateId}`);
-          cy.get('[data-cy="entity-type-label"]').should('be.visible').and('have.text', label);
+          cy.get('[data-cy="entity-type-label"]').should('be.visible').and('have.text', `${label} #${templateId}`);
         }
+        // the watermark only belongs to the editor, not the view page
+        cy.get('#entityBodyEditorDiv').should('have.attr', 'data-watermark', 'Template');
       });
     });
   });

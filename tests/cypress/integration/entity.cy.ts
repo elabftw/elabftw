@@ -140,7 +140,7 @@ describe('Experiments', () => {
 
   it('Create and edit an experiment', () => {
     cy.createEntity('experiment', 'Cypress created experiment').then(() => {
-      cy.get('[data-cy="entity-type-label"]').should('be.visible').and('have.text', 'Experiment');
+      cy.get('[data-cy="entity-type-label"]').should('be.visible').invoke('text').should('match', /^Experiment #\d+$/);
       entityCatStat('Not set', 'Demo', 'Success');
       entityEdit();
       entityComment();
@@ -153,7 +153,7 @@ describe('Experiments', () => {
 
   it('Create and edit an item', () => {
     cy.createEntity('item', 'Cypress created resource').then(() => {
-      cy.get('[data-cy="entity-type-label"]').should('be.visible').and('have.text', 'Resource');
+      cy.get('[data-cy="entity-type-label"]').should('be.visible').invoke('text').should('match', /^Resource #\d+$/);
       entityCatStat('Not set', 'Justice', 'In stock');
       entityEdit();
       entityComment();

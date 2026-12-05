@@ -7,11 +7,13 @@ size distribution (median ~3 KB, some over 100 KB), dates spread over ten years,
 custom fields in metadata so metadata_search gets filled too.
 
 Usage:
-    python3 gen-experiments-sql.py                                  # 100k rows for user 1 in team 1 -> fake-experiments.sql
+    python3 gen-experiments-sql.py                                  # 100k rows for user 1 in team 1 -> generated-experiments.sql
     python3 gen-experiments-sql.py -n 20000 --userid 1,2,3 --team 1 -o out.sql
 
 Then, from the host:
-    docker exec -i mysql mysql -uelabftw -p elabftw < fake-experiments.sql
+    docker cp generated-experiments.sql mysql:/
+    elabctl mysql
+    MySQL> source /generated-experiments.sql;
 
 The user ids and the team must exist (userid has a foreign key to users).
 To remove the rows again: DELETE FROM experiments WHERE title LIKE '%[fake]';
@@ -156,7 +158,7 @@ def main() -> None:
     parser.add_argument('--team', type=int, default=1, help='team id (default 1)')
     parser.add_argument('--batch', type=int, default=200, help='rows per INSERT statement (default 200)')
     parser.add_argument('--seed', type=int, default=42, help='random seed, for reproducible data (default 42)')
-    parser.add_argument('-o', '--output', default='generated-experiments.sql', help='output file (default fake-experiments.sql)')
+    parser.add_argument('-o', '--output', default='generated-experiments.sql', help='output file (default generated-experiments.sql)')
     args = parser.parse_args()
 
     rng = random.Random(args.seed)

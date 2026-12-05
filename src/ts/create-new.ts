@@ -97,6 +97,7 @@ function setTypeRadio(type: EntityType, scope: string = '') {
     templateToggleBtn.setAttribute('aria-expanded', 'false');
     createNewTemplatesDiv.setAttribute('hidden', 'hidden');
   } else {
+    document.getElementById('tplCreateNewTable').replaceChildren();
     ApiC.getJson(`${templatesEndpoint}/?fastq&scope=${scope}`).then(templates => {
       renderTemplates(templates);
       toggleCategoryList(type);

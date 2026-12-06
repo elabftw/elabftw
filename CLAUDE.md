@@ -82,6 +82,11 @@ Glossary: Experiments, Resources, and their templates are all **Entities**. In c
   - `ImproperActionException` for bad requests, `ForbiddenException` for authorization.
   - Throw as soon as something goes wrong instead of returning `bool`.
   - Don't catch exceptions in models, only in controllers.
+- Request parameters: validate required values in `$params` / `$reqBody` with `Elabftw\Params\Guard`
+  (e.g. `Guard::getNonEmptyStringValueOfRequiredParam()`, `getNonZeroPositiveIntValueOfRequiredParam()`,
+  `ensureRequiredKeysPresent()`) instead of hand-written `isset`/`empty` checks or `?? ''` fallbacks
+  that let a missing value through. Read the value from the Guard call where it is used. If a check you
+  need is missing, add a method to `Guard` rather than validating inline.
 
 ## Tests
 

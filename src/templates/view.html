@@ -237,6 +237,16 @@
 <div class='d-flex flex-column align-items-end'>
   {# SHOW CREATED AT / LAST MOD #}
   <div>{{ 'Created on %s'|trans|format(Entity.entityData.created_at) }}</div>
+  {# ORIGIN: link to the entry this one was created from (template, duplicated entry...) #}
+  {% if Entity.entityData.created_from_id and Entity.entityData.created_from_type %}
+    {% for sourceType in enum_cases('Elabftw\\Enums\\EntityType') %}
+      {% if sourceType.toInt() == Entity.entityData.created_from_type %}
+        <div data-cy='created-from'>{{ 'Created from:'|trans }}
+          <a href='/{{ sourceType.toPage() }}?mode=view&amp;id={{ Entity.entityData.created_from_id }}'>{{ sourceType.toHumanSingular() }} #{{ Entity.entityData.created_from_id }}</a>
+        </div>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
   <div>{{ 'Last modified on %s'|trans|format(Entity.entityData.modified_at) }}</div>
   {# eLabID: add an if because templates don't have one #}
   {% if Entity.entityData.elabid %}

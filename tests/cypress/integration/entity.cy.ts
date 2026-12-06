@@ -99,8 +99,8 @@ describe('Experiments', () => {
     cy.get('[data-cy="status-picker-btn"]').parent().find('.ts-dropdown .option').contains(statusTarget).click();
     cy.get('.overlay').first().should('be.visible').should('contain', 'Saved');
     cy.get('[data-cy="status-picker-btn"]').should('contain', statusTarget);
-    // the dropdown is closed and doesn't keep the focus
-    cy.get('.catstat-picker .ts-dropdown').should('not.be.visible');
+    // the picker is removed once closed and gives the focus back to the button
+    cy.get('.catstat-picker .ts-wrapper').should('not.exist');
     cy.focused().should('have.attr', 'data-cy', 'status-picker-btn');
   };
 

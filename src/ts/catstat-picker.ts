@@ -113,11 +113,42 @@ function renderCreateOption(target: CatStatTarget, canCreate: boolean) {
   };
 }
 
+// the options are fetched once per button, and kept between pickers
+const optionsCache = new WeakMap<HTMLElement, Promise<CatStatOption[]>>();
+
+function getCachedOptions(btn: HTMLElement, endpoint: string): Promise<CatStatOption[]> {
+  if (!optionsCache.has(btn)) {
+    const promise = getOptions(endpoint);
+    // try again on next click if it failed
+    promise.catch(() => optionsCache.delete(btn));
+    optionsCache.set(btn, promise);
+  }
+  return optionsCache.get(btn);
+}
+
+async function saveCatStat(btn: HTMLElement, entity: Entity, value: string, text: string): Promise<void> {
+  const target = btn.dataset.target as CatStatTarget;
+  if (value === (btn.dataset.id ?? '')) {
+    return;
+  }
+  const saved = await updateCatStat(target, entity, value);
+  updateButton(btn, saved, text);
+}
+
+// create the category or status, add it to the list and apply it to the entry
+async function createAndSave(btn: HTMLElement, entity: Entity, endpoint: string, title: string): Promise<void> {
+  const option = await createCatStat(endpoint, title);
+  (await getCachedOptions(btn, endpoint)).push(option);
+  return saveCatStat(btn, entity, option.value, option.text);
+}
+
+// the tom-select only lives while its dropdown is open: it is destroyed on close, so nothing is left behind
+// that could open it again or keep the focus (tom-select ignores blur events when the window has no focus)
 async function createPicker(btn: HTMLElement, entity: Entity): Promise<TomSelect> {
   const target = btn.dataset.target as CatStatTarget;
   const endpoint = getEndpoint(target, entity.type);
   const canCreate = btn.dataset.canCreate === '1';
-  const options = await getOptions(endpoint);
+  const options = await getCachedOptions(btn, endpoint);
   const select = document.createElement('select') as TomSelectElement;
   select.setAttribute('aria-label', i18next.t(target));
   btn.after(select);
@@ -137,12 +168,13 @@ async function createPicker(btn: HTMLElement, entity: Entity): Promise<TomSelect
       option_create: renderCreateOption(target, canCreate),
     },
     // offer to create one only when nothing has exactly this name already
-    create: (input: string, callback: (data?: CatStatOption) => void) => {
-      if (!canCreate) {
-        return callback();
+    create: (input: string, callback: () => void) => {
+      // no option is added to the picker as it is destroyed when closing, which this callback does
+      callback();
+      if (canCreate) {
+        // errors are already shown to the user by the api client
+        createAndSave(btn, entity, endpoint, input.trim()).catch(() => {});
       }
-      // the new option is selected on creation, which triggers onChange and saves it to the entry
-      createCatStat(endpoint, input.trim()).then(callback).catch(() => callback());
     },
     createFilter: (input: string): boolean => {
       const title = input.trim().toLowerCase();
@@ -150,23 +182,24 @@ async function createPicker(btn: HTMLElement, entity: Entity): Promise<TomSelect
     },
     onChange: (rawValue: string | number) => {
       const value = String(rawValue);
-      const previous = btn.dataset.id ?? '';
-      if (value === previous) return;
-      updateCatStat(target, entity, value)
-        .then(saved => updateButton(btn, saved, ts.options[value]?.text ?? ''))
-        // keep the picker in sync with what is actually stored
-        .catch(() => ts.setValue(previous, true));
+      // errors are already shown to the user by the api client, and the button is left as it was
+      saveCatStat(btn, entity, value, ts.options[value]?.text ?? '').catch(() => {});
     },
   });
-  btn.setAttribute('aria-expanded', 'false');
   ts.on('dropdown_open', () => btn.setAttribute('aria-expanded', 'true'));
   ts.on('dropdown_close', () => {
     btn.setAttribute('aria-expanded', 'false');
-    // tom-select gives the focus back to its control, but ours is hidden, so the search input would keep it while invisible
-    // only do it if the focus is still in the picker: when clicking elsewhere, it goes where the user clicked
-    if (document.activeElement === ts.control_input) {
+    // when the focus is still in the picker (option picked, escape key), give it back to the button
+    // when clicking elsewhere, it goes where the user clicked
+    const focusInPicker = ts.dropdown.contains(document.activeElement);
+    if (focusInPicker) {
       btn.focus();
     }
+    // let tom-select finish handling the event that closed it before removing it
+    setTimeout(() => {
+      ts.destroy();
+      select.remove();
+    }, 0);
   });
   appendManageLink(ts, btn, target, canCreate);
   return ts;
@@ -199,7 +232,7 @@ function appendManageLink(ts: TomSelect, btn: HTMLElement, target: CatStatTarget
 }
 
 // avoid creating two pickers if the button is clicked again while the options are loading
-const pending = new WeakMap<HTMLElement, Promise<TomSelect>>();
+const opening = new WeakSet<HTMLElement>();
 // buttons whose picker was closed by the mousedown of the click being handled
 const closedOnMousedown = new WeakSet<HTMLElement>();
 
@@ -207,35 +240,44 @@ export async function toggleCatStatPicker(btn: HTMLElement, entity: Entity): Pro
   if (closedOnMousedown.delete(btn)) {
     return;
   }
-  let ts = getPicker(btn);
-  if (ts?.isOpen) {
-    ts.close();
+  const existing = getPicker(btn);
+  if (existing?.isOpen) {
+    existing.close();
     return;
   }
-  if (!ts) {
-    if (!pending.has(btn)) {
-      pending.set(btn, createPicker(btn, entity).finally(() => pending.delete(btn)));
-    }
-    ts = await pending.get(btn);
+  if (existing || opening.has(btn)) {
+    // closed and about to be destroyed, or still loading
+    return;
   }
-  // render the options right away instead of after the focus event, the search is emptied on close
-  ts.refreshOptions(false);
-  ts.open();
+  opening.add(btn);
+  try {
+    const ts = await createPicker(btn, entity);
+    ts.refreshOptions(false);
+    ts.open();
+  } finally {
+    opening.delete(btn);
+  }
 }
 
-// tom-select closes the dropdown on any mousedown outside of it, so clicking the button of an open picker
-// would close it on mousedown and open it again on click: close it here and ignore the click that follows
-export function closeCatStatPickerOnMousedown(event: MouseEvent): void {
-  const btn = (event.target as HTMLElement).closest<HTMLElement>('[data-action="toggle-catstat-picker"]');
-  if (!btn) {
-    return;
+// close open pickers on mousedown outside of them: tom-select does it too, but not when the window has no focus
+// for the button of an open picker, the click that follows must not open it again, so it is ignored
+export function closeCatStatPickersOnMousedown(event: MouseEvent): void {
+  const target = event.target as HTMLElement;
+  const clickedBtn = target.closest<HTMLElement>('[data-action="toggle-catstat-picker"]');
+  if (clickedBtn) {
+    // a previous mousedown might not have been followed by a click
+    closedOnMousedown.delete(clickedBtn);
   }
-  // a previous mousedown might not have been followed by a click
-  closedOnMousedown.delete(btn);
-  const ts = getPicker(btn);
-  if (ts?.isOpen) {
-    event.preventDefault();
-    closedOnMousedown.add(btn);
+  document.querySelectorAll<TomSelectElement>('.catstat-picker select').forEach(select => {
+    const ts = select.tomselect;
+    if (!ts?.isOpen || ts.dropdown.contains(target)) {
+      return;
+    }
+    const btn = select.parentElement.querySelector<HTMLElement>('[data-action="toggle-catstat-picker"]');
+    if (btn === clickedBtn) {
+      event.preventDefault();
+      closedOnMousedown.add(btn);
+    }
     ts.close();
-  }
+  });
 }

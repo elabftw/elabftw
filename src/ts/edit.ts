@@ -6,9 +6,9 @@
  * @package elabftw
  */
 import {
-  escapeRegExp,
   getNewIdFromPostRequest,
   reloadUploads,
+  rewriteDownloadLinks,
   updateEntityBody,
 } from './misc';
 import { Target, Model, Action } from './interfaces';
@@ -239,46 +239,33 @@ document.getElementById('filesDiv')?.addEventListener('submit', event => {
   if (el.matches('[data-action="replace-uploaded-file"]')) {
     event.preventDefault();
 
-    // we can identify an image by the src attribute in this context
-    const searchPrefixSrc = 'src="app/download.php?f=';
-    const searchPrefixMd = '![image](app/download.php?f=';
-    const formElement = el as HTMLFormElement;
-    const editorCurrentContent = editor.getContent();
-    const formData = new FormData(formElement);
+    const oldLongName = el.dataset.longName;
+    const formData = new FormData(el as HTMLFormElement);
     // prevent the browser from redirecting us
     formData.set('extraParam', 'noRedirect');
     formData.append('action', Action.Replace);
-    fetch(`api/v2/${entity.type}/${entity.id}/${Model.Upload}/${el.dataset.uploadid}`, {
-      method: 'POST',
-      body: formData,
-    }).then(resp => {
-      void reloadUploads();
-      // return early if longName is not found in body
-      if ((editorCurrentContent.indexOf(searchPrefixSrc + formElement.dataset.longName) === -1)
-        && (editorCurrentContent.indexOf(searchPrefixMd + formElement.dataset.longName) === -1)
-      ) {
-        return true;
+    ApiC.post(`${entity.type}/${entity.id}/${Model.Upload}/${el.dataset.uploadid}`, formData).then(resp => {
+      return ApiC.getJson(`${entity.type}/${entity.id}/${Model.Upload}/${getNewIdFromPostRequest(resp)}`);
+    }).then(newUpload => {
+      // the server already pointed the stored body to the new file, but the editor can hold unsaved changes
+      // (including typing done during the upload), so apply the same rewrite to what it holds right now
+      if (!document.getElementById('entityBodyEditorDiv')) {
+        return;
       }
-      // now replace all occurrences of the old file in the body with the long_name of the new file
-      const newId = getNewIdFromPostRequest(resp);
-      // fetch info about the newly created upload
-      return ApiC.getJson(`${entity.type}/${entity.id}/${Model.Upload}/${newId}`);
-    }).then(json => {
-      // use regExp in replace to find all occurrences
-      // images are identified by 'src="app/download.php?f=' (html) and '![image](app/download.php?f=' (md)
-      // '.', '?', '[' and '(' need to be escaped in js regex
-      const editorNewContent = editorCurrentContent.replace(
-        new RegExp(escapeRegExp(searchPrefixSrc + formElement.dataset.longName), 'g'),
-        searchPrefixSrc + json.long_name,
-      ).replace(
-        new RegExp(escapeRegExp(searchPrefixMd + formElement.dataset.longName), 'g'),
-        searchPrefixMd + json.long_name,
-      );
-      editor.replaceContent(editorNewContent);
-
-      // status of previous file is archived now
-      // save because using the old file will not return an id from the db
-      updateEntityBody();
+      const currentContent = editor.getContent();
+      const newContent = rewriteDownloadLinks(currentContent, oldLongName, newUpload.long_name, newUpload.storage);
+      if (newContent !== currentContent) {
+        editor.replaceContent(newContent);
+        return updateEntityBody();
+      }
+    }).catch(error => {
+      // failed requests have a status and ApiC already notified the user about them
+      if (error?.status === undefined) {
+        console.error(error);
+      }
+    }).finally(() => {
+      // refresh the list even on failure, so it shows the actual state of the files
+      void reloadUploads();
     });
   }
 });

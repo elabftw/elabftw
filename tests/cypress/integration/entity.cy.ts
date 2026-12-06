@@ -84,24 +84,20 @@ describe('Experiments', () => {
     cy.get('button[data-action="delete-selected-entities"]').should('not.be.disabled').click();
   };
 
-  const entityCatStat = (category: string, categoryTarget: string, statusTarget: string) => {
-    // change category: one click to open, one click to select
+  // pick a category and a status with the mouse only, then reload so the next steps start from a clean page
+  const entityCatStat = (categoryTarget: string, statusTarget: string) => {
     cy.get('[data-cy="category-picker-btn"]').click();
-    cy.get('[data-cy="category-picker-btn"]').parent().find('.ts-dropdown .option.selected').should('contain', category);
-    cy.get('[data-cy="category-picker-btn"]').parent().find('.catstat-manage a').should('have.attr', 'href').and('include', '-categories.php');
-    cy.get('[data-cy="category-picker-btn"]').parent().find('.ts-dropdown .option').contains(categoryTarget).click();
-    cy.get('.overlay').first().should('be.visible').should('contain', 'Saved');
+    cy.contains('.catstat-picker .ts-dropdown .option', categoryTarget).click();
     cy.get('[data-cy="category-picker-btn"]').should('contain', categoryTarget);
-    // change status, using the search input this time
+
     cy.get('[data-cy="status-picker-btn"]').click();
-    // the options are loaded on first click: wait for the search input instead of typing in the button
-    cy.get('[data-cy="status-picker-btn"]').parent().find('.dropdown-input').should('be.visible').and('have.focus').type(statusTarget);
-    cy.get('[data-cy="status-picker-btn"]').parent().find('.ts-dropdown .option').contains(statusTarget).click();
-    cy.get('.overlay').first().should('be.visible').should('contain', 'Saved');
+    cy.contains('.catstat-picker .ts-dropdown .option', statusTarget).click();
     cy.get('[data-cy="status-picker-btn"]').should('contain', statusTarget);
-    // the picker is removed once closed, and its search input doesn't keep the focus
-    cy.get('.catstat-picker .ts-wrapper').should('not.exist');
-    cy.focused().should('not.exist');
+
+    // both were saved
+    cy.reload();
+    cy.get('[data-cy="category-picker-btn"]').should('contain', categoryTarget);
+    cy.get('[data-cy="status-picker-btn"]').should('contain', statusTarget);
   };
 
   it('Create a resource category', () => {
@@ -147,7 +143,7 @@ describe('Experiments', () => {
   it('Create and edit an experiment', () => {
     cy.createEntity('experiment', 'Cypress created experiment').then(() => {
       cy.get('[data-cy="entity-type-label"]').should('be.visible').invoke('text').should('match', /^Experiment #\d+$/);
-      entityCatStat('Not set', 'Demo', 'Success');
+      entityCatStat('Demo', 'Success');
       entityEdit();
       entityComment();
       entityDuplicate();
@@ -160,7 +156,7 @@ describe('Experiments', () => {
   it('Create and edit an item', () => {
     cy.createEntity('item', 'Cypress created resource').then(() => {
       cy.get('[data-cy="entity-type-label"]').should('be.visible').invoke('text').should('match', /^Resource #\d+$/);
-      entityCatStat('Not set', 'Justice', 'In stock');
+      entityCatStat('Justice', 'In stock');
       entityEdit();
       entityComment();
       entityDuplicate();

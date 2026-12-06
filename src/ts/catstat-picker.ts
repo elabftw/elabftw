@@ -168,13 +168,13 @@ async function createPicker(btn: HTMLElement, entity: Entity): Promise<TomSelect
       option_create: renderCreateOption(target, canCreate),
     },
     // offer to create one only when nothing has exactly this name already
-    create: (input: string, callback: () => void) => {
-      // no option is added to the picker as it is destroyed when closing, which this callback does
-      callback();
+    // returning false adds no option to the picker, as it is destroyed when closing, which tom-select does next
+    create: (input: string): boolean => {
       if (canCreate) {
         // errors are already shown to the user by the api client
         createAndSave(btn, entity, endpoint, input.trim()).catch(() => {});
       }
+      return false;
     },
     createFilter: (input: string): boolean => {
       const title = input.trim().toLowerCase();
@@ -186,14 +186,26 @@ async function createPicker(btn: HTMLElement, entity: Entity): Promise<TomSelect
       saveCatStat(btn, entity, value, ts.options[value]?.text ?? '').catch(() => {});
     },
   });
+  // keyboard users get the focus back on the button, see dropdown_close below
+  let closedWithKeyboard = false;
+  ts.control_input.addEventListener('keydown', (event: KeyboardEvent) => {
+    closedWithKeyboard = event.key === 'Enter' || event.key === 'Escape';
+  });
+  ts.dropdown.addEventListener('mousedown', () => closedWithKeyboard = false);
   ts.on('dropdown_open', () => btn.setAttribute('aria-expanded', 'true'));
   ts.on('dropdown_close', () => {
     btn.setAttribute('aria-expanded', 'false');
-    // when the focus is still in the picker (option picked, escape key), give it back to the button
-    // when clicking elsewhere, it goes where the user clicked
-    const focusInPicker = ts.dropdown.contains(document.activeElement);
-    if (focusInPicker) {
-      btn.focus();
+    // the focus must not stay in the search input, which is about to be removed
+    // when clicking elsewhere, it is already where the user clicked
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && ts.dropdown.contains(active)) {
+      // with the mouse, leave nothing focused, like any click on a non-focusable part of the page
+      // moving the focus to the button made the next click elsewhere in headless browsers lose it
+      if (closedWithKeyboard) {
+        btn.focus();
+      } else {
+        active.blur();
+      }
     }
     // let tom-select finish handling the event that closed it before removing it
     setTimeout(() => {

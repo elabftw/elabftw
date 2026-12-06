@@ -141,6 +141,8 @@ const t = {
     "loading": "Carregando",
     "link-delete-warning": "Excluir este link?",
     "location-name": "Nome do local",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Modificado em",
     "multi-changes-confirm": "Aplicar a {{num, number}} entradas?",

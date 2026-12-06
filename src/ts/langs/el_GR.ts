@@ -141,6 +141,8 @@ const t = {
     "loading": "Φόρτωση",
     "link-delete-warning": "Διαγραφή αυτού του συνδέσμου;",
     "location-name": "Όνομα τοποθεσίας",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Τροποποιήθηκε στις",
     "multi-changes-confirm": "Εφαρμογή σε {{num, number}} καταχωρήσεις;",

@@ -160,18 +160,56 @@ async function createPicker(btn: HTMLElement, entity: Entity): Promise<TomSelect
   });
   btn.setAttribute('aria-expanded', 'false');
   ts.on('dropdown_open', () => btn.setAttribute('aria-expanded', 'true'));
-  ts.on('dropdown_close', () => btn.setAttribute('aria-expanded', 'false'));
+  ts.on('dropdown_close', () => {
+    btn.setAttribute('aria-expanded', 'false');
+    // tom-select gives the focus back to its control, but ours is hidden, so the search input would keep it while invisible
+    // only do it if the focus is still in the picker: when clicking elsewhere, it goes where the user clicked
+    if (document.activeElement === ts.control_input) {
+      btn.focus();
+    }
+  });
+  appendManageLink(ts, btn, target, canCreate);
   return ts;
+}
+
+// link to the page listing all categories or status of the team, at the bottom of the dropdown
+function appendManageLink(ts: TomSelect, btn: HTMLElement, target: CatStatTarget, canManage: boolean): void {
+  const url = btn.dataset.manageUrl;
+  if (!url) {
+    return;
+  }
+  const footer = document.createElement('div');
+  footer.classList.add('catstat-manage');
+  // same restriction as the link in the main menu
+  const link = document.createElement(canManage ? 'a' : 'span');
+  if (link instanceof HTMLAnchorElement) {
+    link.href = url;
+  } else {
+    link.classList.add('catstat-manage-disabled');
+    link.setAttribute('aria-disabled', 'true');
+    link.title = i18next.t('disabled-for-non-admin');
+  }
+  const icon = document.createElement('i');
+  // same icons as in the main menu
+  icon.classList.add('fas', target === 'category' ? 'fa-rectangle-list' : 'fa-list-check', 'fa-fw', 'mr-1');
+  icon.setAttribute('aria-hidden', 'true');
+  link.append(icon, i18next.t(target === 'category' ? 'manage-categories' : 'manage-status'));
+  footer.append(link);
+  ts.dropdown.append(footer);
 }
 
 // avoid creating two pickers if the button is clicked again while the options are loading
 const pending = new WeakMap<HTMLElement, Promise<TomSelect>>();
+// buttons whose picker was closed by the mousedown of the click being handled
+const closedOnMousedown = new WeakSet<HTMLElement>();
 
 export async function toggleCatStatPicker(btn: HTMLElement, entity: Entity): Promise<void> {
+  if (closedOnMousedown.delete(btn)) {
+    return;
+  }
   let ts = getPicker(btn);
   if (ts?.isOpen) {
     ts.close();
-    ts.blur();
     return;
   }
   if (!ts) {
@@ -185,11 +223,19 @@ export async function toggleCatStatPicker(btn: HTMLElement, entity: Entity): Pro
   ts.open();
 }
 
-// clicking the button while the picker is open must not blur its search input,
-// or the blur closes the dropdown and the click opens it right away again
-export function keepCatStatPickerFocus(event: MouseEvent): void {
+// tom-select closes the dropdown on any mousedown outside of it, so clicking the button of an open picker
+// would close it on mousedown and open it again on click: close it here and ignore the click that follows
+export function closeCatStatPickerOnMousedown(event: MouseEvent): void {
   const btn = (event.target as HTMLElement).closest<HTMLElement>('[data-action="toggle-catstat-picker"]');
-  if (btn && getPicker(btn)?.isOpen) {
+  if (!btn) {
+    return;
+  }
+  // a previous mousedown might not have been followed by a click
+  closedOnMousedown.delete(btn);
+  const ts = getPicker(btn);
+  if (ts?.isOpen) {
     event.preventDefault();
+    closedOnMousedown.add(btn);
+    ts.close();
   }
 }

@@ -141,6 +141,8 @@ const t = {
     "loading": "Завантаження",
     "link-delete-warning": "Видалити це посилання?",
     "location-name": "Назва місця розташування",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Змінено",
     "multi-changes-confirm": "Застосувати до {{num, number}} записів?",

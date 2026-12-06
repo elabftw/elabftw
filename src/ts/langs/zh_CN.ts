@@ -141,6 +141,8 @@ const t = {
     "loading": "加载中",
     "link-delete-warning": "删除此链接？",
     "location-name": "地点名称",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "修改于",
     "multi-changes-confirm": "应用到 {{num, number}} 个条目？",

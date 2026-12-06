@@ -141,6 +141,8 @@ const t = {
     "loading": "Ladataan",
     "link-delete-warning": "Poistetaanko tämä linkki?",
     "location-name": "Sijainnin nimi",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Muokattu",
     "multi-changes-confirm": "Käytätkö {{num, number}} merkintään?",

@@ -90,7 +90,7 @@ import { mount } from 'svelte';
 import PrimaryColorPicker from './components/PrimaryColorPicker.svelte';
 import TrainingMode from './components/TrainingMode.svelte';
 import { getContrastResult } from './a11y_utils';
-import { keepCatStatPickerFocus, renderCatStatOption, toggleCatStatPicker } from './catstat-picker';
+import { closeCatStatPickerOnMousedown, renderCatStatOption, toggleCatStatPicker } from './catstat-picker';
 
 export const selectedEntities = writable<string[]>([]);
 
@@ -518,7 +518,7 @@ if (entity.type !== EntityType.Other && (pageMode === 'view' || pageMode === 'ed
 
   // CATEGORY AND STATUS: one click opens the picker, one click on an option saves it
   on('toggle-catstat-picker', (el: HTMLElement) => toggleCatStatPicker(el, entity));
-  container.addEventListener('mousedown', keepCatStatPickerFocus);
+  container.addEventListener('mousedown', closeCatStatPickerOnMousedown);
 }
 
 /**

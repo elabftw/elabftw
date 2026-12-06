@@ -141,6 +141,8 @@ const t = {
     "loading": "Načítání",
     "link-delete-warning": "Smazat tento odkaz?",
     "location-name": "Název lokality",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Změněno",
     "multi-changes-confirm": "Použít na položky {{num, number}}?",

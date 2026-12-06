@@ -141,6 +141,8 @@ const t = {
     "loading": "Laadimine",
     "link-delete-warning": "Kas kustutada see link?",
     "location-name": "Asukoha nimi",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Muudetud",
     "multi-changes-confirm": "Rakenda {{num, number}} kirjele?",

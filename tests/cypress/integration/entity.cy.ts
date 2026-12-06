@@ -88,15 +88,20 @@ describe('Experiments', () => {
     // change category: one click to open, one click to select
     cy.get('[data-cy="category-picker-btn"]').click();
     cy.get('[data-cy="category-picker-btn"]').parent().find('.ts-dropdown .option.selected').should('contain', category);
+    cy.get('[data-cy="category-picker-btn"]').parent().find('.catstat-manage a').should('have.attr', 'href').and('include', '-categories.php');
     cy.get('[data-cy="category-picker-btn"]').parent().find('.ts-dropdown .option').contains(categoryTarget).click();
     cy.get('.overlay').first().should('be.visible').should('contain', 'Saved');
     cy.get('[data-cy="category-picker-btn"]').should('contain', categoryTarget);
     // change status, using the search input this time
     cy.get('[data-cy="status-picker-btn"]').click();
-    cy.focused().type(statusTarget);
+    // the options are loaded on first click: wait for the search input instead of typing in the button
+    cy.get('[data-cy="status-picker-btn"]').parent().find('.dropdown-input').should('be.visible').and('have.focus').type(statusTarget);
     cy.get('[data-cy="status-picker-btn"]').parent().find('.ts-dropdown .option').contains(statusTarget).click();
     cy.get('.overlay').first().should('be.visible').should('contain', 'Saved');
     cy.get('[data-cy="status-picker-btn"]').should('contain', statusTarget);
+    // the dropdown is closed and doesn't keep the focus
+    cy.get('.catstat-picker .ts-dropdown').should('not.be.visible');
+    cy.focused().should('have.attr', 'data-cy', 'status-picker-btn');
   };
 
   it('Create a resource category', () => {

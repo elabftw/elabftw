@@ -141,6 +141,8 @@ const t = {
     "loading": "載入中",
     "link-delete-warning": "是否刪除此連結？",
     "location-name": "地點名稱",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "修改於",
     "multi-changes-confirm": "適用於 {{num, number}} 個條目？",

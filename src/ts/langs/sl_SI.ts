@@ -141,6 +141,8 @@ const t = {
     "loading": "Nalaganje",
     "link-delete-warning": "Želite izbrisati to povezavo?",
     "location-name": "Ime lokacije",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Spremenjeno ob",
     "multi-changes-confirm": "Uporabi za {{num, number}} vnosov?",

@@ -141,6 +141,8 @@ const t = {
     "loading": "Sedang memuat",
     "link-delete-warning": "Hapus tautan ini?",
     "location-name": "Nama lokasi",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Diubah pada",
     "multi-changes-confirm": "Berlaku untuk entri {{num, number}}?",

@@ -141,6 +141,8 @@ const t = {
     "loading": "ローディング中",
     "link-delete-warning": "このリンクを削除しますか？",
     "location-name": "場所名",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "更新日時",
     "multi-changes-confirm": "{{num, number}} 件のエントリーに適用しますか?",

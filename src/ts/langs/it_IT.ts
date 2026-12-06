@@ -141,6 +141,8 @@ const t = {
     "loading": "In caricamento",
     "link-delete-warning": "Eliminare questo collegamento?",
     "location-name": "Nome della posizione",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Modificato alle",
     "multi-changes-confirm": "Si applica a {{num, number}} voci?",

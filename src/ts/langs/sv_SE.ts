@@ -141,6 +141,8 @@ const t = {
     "loading": "Läser in",
     "link-delete-warning": "Ta bort den här länken?",
     "location-name": "Platsnamn",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Ändrad",
     "multi-changes-confirm": "Tillämpa på {{num, number}} poster?",

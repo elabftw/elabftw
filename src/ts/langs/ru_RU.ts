@@ -141,6 +141,8 @@ const t = {
     "loading": "Загрузка",
     "link-delete-warning": "Удалить эту ссылку?",
     "location-name": "Название местоположения",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Изменено",
     "multi-changes-confirm": "Применить к {{num, number}} записям?",

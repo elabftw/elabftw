@@ -141,6 +141,8 @@ const t = {
     "loading": "Laden",
     "link-delete-warning": "Deze link verwijderen?",
     "location-name": "Locatienaam",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Gewijzigd op",
     "multi-changes-confirm": "Toepassen op {{num, number}} inzendingen?",

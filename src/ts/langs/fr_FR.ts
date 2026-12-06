@@ -141,6 +141,8 @@ const t = {
     "loading": "Chargement",
     "link-delete-warning": "Supprimer ce lien ?",
     "location-name": "Nom du lieu",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "Vous pouvez afficher jusqu'à {{max}} champs personnalisés.",
     "modified-at": "Modifié le",
     "multi-changes-confirm": "Appliquer à {{num, number}} entrées ?",

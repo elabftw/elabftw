@@ -141,6 +141,8 @@ const t = {
     "loading": "Yuklanmoqda",
     "link-delete-warning": "Bu havola oʻchirilsinmi?",
     "location-name": "Joy nomi",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "O‘zgartirilgan vaqt",
     "multi-changes-confirm": "{{num, number}} ta yozuvga qoʻllanilsinmi?",

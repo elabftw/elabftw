@@ -141,6 +141,8 @@ const t = {
     "loading": "Carregant",
     "link-delete-warning": "Voleu eliminar aquest enllaç?",
     "location-name": "Nom de la ubicació",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Modificat a",
     "multi-changes-confirm": "Aplicar a {{num, number}} d'entrades?",

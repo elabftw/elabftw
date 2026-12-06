@@ -1245,11 +1245,25 @@ tr.upload-group-drop-target td {
   }
 
   // the team settings don't let users create them, see catstat-picker.ts
-  .catstat-create-disabled {
+  .catstat-create-disabled,
+  .catstat-manage-disabled {
     color: var(--mediumstrong);
     cursor: not-allowed;
     opacity: 0.5;
+  }
+
+  .catstat-create-disabled {
     padding: 3px 0.75rem;
+  }
+
+  .catstat-manage {
+    border-top: 1px solid var(--superlight);
+    padding: 6px 0.75rem;
+
+    a,
+    span {
+      display: block;
+    }
   }
 }
 

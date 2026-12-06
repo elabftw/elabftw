@@ -186,6 +186,8 @@ final class i18n4Js
             'loading' => _('Loading'),
             'link-delete-warning' => _('Delete this link?'),
             'location-name' => _('Location name'),
+            'manage-categories' => _('Manage categories'),
+            'manage-status' => _('Manage status'),
             'max-custom-field-columns' => _('You can display up to {{max}} custom fields.'),
             'modified-at' => _('Modified at'),
             // https://www.i18next.com/translation-function/formatting

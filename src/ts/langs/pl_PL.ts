@@ -141,6 +141,8 @@ const t = {
     "loading": "Wczytywanie",
     "link-delete-warning": "Usunąć ten link?",
     "location-name": "Nazwa lokalizacji",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "Zmodyfikowano",
     "multi-changes-confirm": "Czy zastosować do {{num, number}} wpisów?",

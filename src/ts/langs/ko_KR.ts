@@ -141,6 +141,8 @@ const t = {
     "loading": "불러오는 중",
     "link-delete-warning": "이 링크를 삭제하시겠습니까?",
     "location-name": "위치 이름",
+    "manage-categories": "Manage categories",
+    "manage-status": "Manage status",
     "max-custom-field-columns": "You can display up to {{max}} custom fields.",
     "modified-at": "수정 시각",
     "multi-changes-confirm": "{{num, number}}개의 항목에 적용할까요?",

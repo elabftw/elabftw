@@ -36,8 +36,7 @@
   }
 }
 
-:global(html.dark-mode) .training-halo,
-:global(html.midnight) .training-halo {
+:is(.dark-mode, .midnight) .training-halo {
   --training-halo-rgb: 96 165 250;
 }
 

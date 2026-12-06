@@ -8,8 +8,7 @@
 import $ from 'jquery';
 import { initAutocompletes } from './autocomplete';
 import { ApiC } from './api';
-import { Malle, InputType } from '@deltablot/malle';
-import type { SelectOptions } from '@deltablot/malle';
+import { Malle } from '@deltablot/malle';
 import 'bootstrap/js/src/modal.js';
 import FavTag from './FavTag.class';
 import Heartbeat from './Heartbeat.class';
@@ -38,7 +37,6 @@ import {
   toggleIcon,
   TomSelect,
   updateEntityBody,
-  updateCatStat,
   makeMalleableColumnsGreatAgain,
   mountRors,
   delayConfirmation,
@@ -92,14 +90,7 @@ import { mount } from 'svelte';
 import PrimaryColorPicker from './components/PrimaryColorPicker.svelte';
 import TrainingMode from './components/TrainingMode.svelte';
 import { getContrastResult } from './a11y_utils';
-
-// we need to extend the interface from malle to add more properties
-interface Status extends SelectOptions {
-  id: number;
-  color: string;
-  title: string;
-  is_current_team: number;
-}
+import { closeCatStatPickersOnMousedown, renderCatStatOption, toggleCatStatPicker } from './catstat-picker';
 
 export const selectedEntities = writable<string[]>([]);
 
@@ -316,15 +307,6 @@ if (entityToolbar) {
 const container = document.getElementById('container')!;
 
 // tomSelect with searchable categories in the dropdown for the main Navbar
-const renderNavbarCategory = (
-  data: Record<string, unknown>,
-  escape: (value: string) => string,
-): string => {
-  const rawColor = String(data['color'] ?? '');
-  const color = /^[a-f0-9]{6}$/i.test(rawColor) ? rawColor : 'bdbdbd';
-  return `<div><span class="round-spot mr-1" style="background-color: #${color}"></span>${escape(String(data['text'] ?? ''))}</div>`;
-};
-
 document.querySelectorAll<HTMLSelectElement>('.navbar-category-select').forEach(select => {
   // keep the Bootstrap navbar dropdown open while using TomSelect
   select.closest('.navbar-category-picker')?.addEventListener('click', event => {
@@ -340,7 +322,7 @@ document.querySelectorAll<HTMLSelectElement>('.navbar-category-select').forEach(
       window.location.href = String(value);
     }
   },
-  render: { option: renderNavbarCategory, item: renderNavbarCategory },
+  render: { option: renderCatStatOption, item: renderCatStatOption },
   });
 });
 
@@ -534,102 +516,9 @@ if (entity.type !== EntityType.Other && (pageMode === 'view' || pageMode === 'ed
     tooltip: i18next.t('click-to-edit'),
   }).listen();
 
-  // CATEGORY AND STATUS
-  const notsetOpts = {id: null, title: i18next.t('not-set'), color: 'bdbdbd', is_current_team: 1};
-  let statusEndpoint = `${Model.Team}/current/items_status`;
-  let categoryEndpoint = `${Model.Team}/current/resources_categories`;
-  if (entity.type === EntityType.Experiment || entity.type === EntityType.Template) {
-    categoryEndpoint = `${Model.Team}/current/experiments_categories`;
-    statusEndpoint = `${Model.Team}/current/experiments_status`;
-  }
-
-  // this is a cache for category or status for malle
-  const optionsCache = [];
-  // this promise will fetch the categories or status on click
-  const getCatStatArr = (endpoint: string): Promise<Status[]> => {
-    if (!optionsCache[endpoint]) {
-      optionsCache[endpoint] = ApiC.getJson(`${endpoint}?limit=9000`)
-        .then(json => {
-          const arr = Array.from(json) as Status[];
-          arr.unshift(notsetOpts);
-          return arr as SelectOptions[];
-        });
-    }
-    return optionsCache[endpoint];
-  };
-
-  // Ensure the select opens with the currently displayed category/status selected
-  // for both category & status malleables
-  const selectCurrentCatStatOption = (original: HTMLElement, _: Event, input: HTMLInputElement | HTMLSelectElement): boolean => {
-    const select = input as HTMLSelectElement;
-    const currentId = original.dataset.id?.trim();
-    if (currentId && Array.from(select.options).some(option => option.value === currentId)) {
-      select.value = currentId;
-      return true;
-    }
-    const currentText = original.textContent?.trim() ?? '';
-    for (let i = 0; i < select.options.length; i++) {
-      const option = select.options.item(i);
-      if ((option?.textContent?.trim() ?? '') === currentText) {
-        option.selected = true;
-        select.value = option.value;
-        break;
-      }
-    }
-    return true;
-  };
-
-  const getCurrentTeamCatStatOptions = async (endpoint: string): Promise<Status[]> =>
-    ((await getCatStatArr(endpoint)) as Status[])
-      .filter((catStat: Status) => catStat.is_current_team === 1);
-
-  // MALLEABLE STATUS
-  new Malle({
-    after: (elem: HTMLElement, _: Event, value: string) => {
-      const icon = document.createElement('i');
-      icon.classList.add('fas', 'fa-circle', 'mr-1');
-      const splitValue = value.split('|');
-      icon.style.color = `#${splitValue[1]}`;
-      elem.insertBefore(icon, elem.firstChild);
-      return true;
-    },
-    onEdit: selectCurrentCatStatOption,
-    inputClasses: ['form-control', 'ml-2'],
-    formClasses: ['form-inline'],
-    fun: (value: string, original: HTMLElement) => updateCatStat(original.dataset.target, entity, value).then(color => {
-      original.style.setProperty('--bg', `#${color}`);
-      return color;
-    }),
-    inputType: InputType.Select,
-    selectOptionsValueKey: 'id',
-    selectOptionsTextKey: 'title',
-    selectOptions: () => getCurrentTeamCatStatOptions(statusEndpoint),
-    listenOn: '.malleableStatus',
-    returnedValueIsTrustedHtml: false,
-    tooltip: i18next.t('click-to-edit'),
-  }).listen();
-
-  // MALLEABLE CATEGORY
-  new Malle({
-    after: (elem: HTMLElement, _: Event, value: string) => {
-      const splitValue = value.split('|');
-      elem.dataset.id = splitValue[0];
-      elem.style.setProperty('--bg', `#${splitValue[1]}`);
-      elem.style.setProperty('--fg', `#${splitValue[2] ?? 'ffffff'}`);
-      return true;
-    },
-    onEdit: selectCurrentCatStatOption,
-    inputClasses: ['form-control'],
-    formClasses: ['form-inline'],
-    fun: (value: string, original: HTMLElement) => updateCatStat(original.dataset.target, entity, value),
-    inputType: InputType.Select,
-    selectOptionsValueKey: 'id',
-    selectOptionsTextKey: 'title',
-    selectOptions: () => getCurrentTeamCatStatOptions(categoryEndpoint),
-    listenOn: '.malleableCategory',
-    returnedValueIsTrustedHtml: false,
-    tooltip: i18next.t('click-to-edit'),
-  }).listen();
+  // CATEGORY AND STATUS: one click opens the picker, one click on an option saves it
+  on('toggle-catstat-picker', (el: HTMLElement) => toggleCatStatPicker(el, entity));
+  document.addEventListener('mousedown', closeCatStatPickersOnMousedown);
 }
 
 /**

@@ -25,15 +25,20 @@
   top: 0;
   transform: translate(-50%, -50%);
   width: 44px;
+
+  &.clicked {
+    animation: training-click 260ms ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+      background-color: rgb(255 105 180 / 60%);
+    }
+  }
 }
 
 :global(html.dark-mode) .training-halo,
 :global(html.midnight) .training-halo {
   --training-halo-rgb: 96 165 250;
-}
-
-.training-halo.clicked {
-  animation: training-click 260ms ease-out;
 }
 
 @keyframes training-click {
@@ -50,12 +55,5 @@
   100% {
     background-color: rgb(var(--training-halo-rgb) / 10%);
     transform: translate(-50%, -50%) scale(1.35);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .training-halo.clicked {
-    animation: none;
-    background-color: rgb(255 105 180 / 60%);
   }
 }

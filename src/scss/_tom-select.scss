@@ -8,7 +8,6 @@
  */
 
 @use 'sass:meta';
-@use './variables' as *;
 @include meta.load-css('tom-select/dist/css/tom-select.bootstrap4');
 
 .ts-control .item {
@@ -22,11 +21,11 @@
   .ts-control {
     background-color: var(--mainbackground);
     border: 1px solid var(--secondary-muted);
-  }
 
-  .ts-control input {
-    background-color: var(--mainbackground);
-    color: var(--mediumstrong);
+    input {
+      background-color: var(--mainbackground);
+      color: var(--mediumstrong);
+    }
   }
 
   .ts-dropdown,
@@ -71,7 +70,15 @@
   }
 }
 
+// div containing the selected items from tom-select multi-inputs (permissions modal)
 .ts-wrapper {
+  position: relative; /* see https://tom-select.js.org/plugins/no-backspace-delete/ */
+
+  .ts-control {
+    display: flex;
+    flex-wrap: wrap !important; // override forced default
+  }
+
   // don't block down button
   .ts-control:not(.rtl) {
     padding-right: 2rem !important;
@@ -164,16 +171,6 @@
   .ts-control,
   .ts-wrapper {
     display: none;
-  }
-}
-
-// div containing the selected items from tom-select multi-inputs (permissions modal)
-.ts-wrapper {
-  position: relative; /* see https://tom-select.js.org/plugins/no-backspace-delete/ */
-
-  .ts-control {
-    display: flex;
-    flex-wrap: wrap !important; // override forced default
   }
 }
 

@@ -6,11 +6,52 @@
   --sidebar-width: 248px;
   --sidebar-row-height: 40px;
 
+  // Workspace chrome follows the selected theme without changing the page palette.
+  --sidebar-bg: #f4f6f8;
+  --sidebar-surface: #fff;
+  --sidebar-fg: #344353;
+  --sidebar-icon: #5c6b7a;
+  --sidebar-border: #dfe3e8;
+  --sidebar-hover-bg: color-mix(in srgb, var(--sidebar-fg) 8%, var(--sidebar-bg));
+  --sidebar-active-bg: color-mix(in srgb, var(--primary) 10%, var(--sidebar-bg));
+  --sidebar-active-fg: color-mix(in srgb, var(--sidebar-fg) 75%, var(--primary));
+  --sidebar-panel-bg: color-mix(in srgb, var(--sidebar-fg) 5%, var(--sidebar-bg));
+  --sidebar-shadow: 0 4px 16px rgba(28, 43, 60, 0.16);
+  --sidebar-logo-filter: brightness(0) invert(0.25);
+  --sidebar-compact-logo-filter: var(--sidebar-logo-filter);
+
+  &.dark-mode {
+    --sidebar-bg: #25282d;
+    --sidebar-surface: #30343a;
+    --sidebar-fg: #e0e4e9;
+    --sidebar-icon: #b5bec9;
+    --sidebar-border: #3c4149;
+    --sidebar-active-bg: color-mix(in srgb, var(--primary) 18%, var(--sidebar-bg));
+    --sidebar-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    --sidebar-logo-filter: none;
+    --sidebar-compact-logo-filter: brightness(0) invert(1);
+  }
+
+  &.midnight {
+    --sidebar-bg: #141c29;
+    --sidebar-surface: #1b2535;
+    --sidebar-fg: #dbe4ef;
+    --sidebar-icon: #aab8c9;
+    --sidebar-border: #2d394a;
+    --sidebar-active-bg: color-mix(in srgb, var(--primary) 18%, var(--sidebar-bg));
+    --sidebar-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    --sidebar-logo-filter: none;
+    --sidebar-compact-logo-filter: brightness(0) invert(1);
+  }
+
   #container {
     padding-left: var(--sidebar-width);
   }
 
   #main-navbar {
+    background-color: var(--sidebar-surface);
+    border-bottom: 1px solid var(--sidebar-border);
+    color: var(--sidebar-fg);
     flex-wrap: nowrap;
     min-height: 48px;
     padding: 0 12px;
@@ -21,8 +62,41 @@
       display: none;
     }
 
+    .logo-header {
+      filter: var(--sidebar-logo-filter);
+    }
+
+    .nav-link,
+    .navbar-toggler {
+      border: 0;
+      border-radius: 4px;
+      color: var(--sidebar-icon);
+    }
+
+    .nav-link > i,
+    .navbar-toggler > i,
+    .initials {
+      color: inherit;
+    }
+
+    .nav-link:hover,
+    .navbar-toggler:hover {
+      background: color-mix(in srgb, var(--sidebar-fg) 8%, var(--sidebar-surface));
+      color: var(--sidebar-fg) !important;
+    }
+
+    .nav-link:focus-visible,
+    .navbar-toggler:focus-visible {
+      outline: 2px solid var(--sidebar-fg);
+      outline-offset: -3px;
+    }
+
+    #navbarNotifDropdown.notif-active::after {
+      border-color: var(--sidebar-surface);
+    }
+
     .sidebar-page-title {
-      color: var(--chrome-fg);
+      color: var(--sidebar-fg);
       flex: 0 1 auto;
       font-size: 0.875rem;
       min-width: 0;
@@ -58,8 +132,9 @@
   }
 
   #workspace-sidebar {
-    background: var(--nav-bg);
-    color: var(--chrome-fg);
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--sidebar-border);
+    color: var(--sidebar-fg);
     display: flex;
     flex-direction: column;
     height: 100vh;
@@ -77,7 +152,7 @@
     button,
     a {
       &:focus-visible {
-        outline: 2px solid var(--chrome-fg);
+        outline: 2px solid var(--sidebar-fg);
         outline-offset: -3px;
       }
     }
@@ -90,8 +165,20 @@
       padding: 4px 8px;
     }
 
+    .sidebar-full-logo {
+      filter: var(--sidebar-logo-filter);
+    }
+
     .sidebar-compact-logo {
       display: none;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--sidebar-border);
+      display: flex;
+      flex: 0 0 auto;
+      justify-content: flex-end;
+      padding: 5px 8px;
     }
 
     .sidebar-brand {
@@ -117,6 +204,8 @@
     }
 
     .sidebar-link {
+      --sidebar-link-icon: var(--sidebar-icon);
+
       align-items: center;
       background: transparent;
       border: 0;
@@ -139,24 +228,29 @@
       width: 100%;
 
       > i {
-        color: inherit;
+        color: var(--sidebar-link-icon);
         flex: 0 0 18px;
         font-size: 15px;
       }
 
       &:hover:not(.disabled, :disabled) {
-        background: color-mix(in srgb, var(--chrome-fg) 10%, var(--nav-bg));
+        --sidebar-link-icon: currentColor;
+
+        background: var(--sidebar-hover-bg);
         border-color: transparent !important;
-        color: var(--chrome-fg) !important;
+        color: var(--sidebar-fg) !important;
       }
 
       &.active,
       &[aria-current='page'],
-      &.sidebar-current-group {
-        background: color-mix(in srgb, var(--primary) 18%, var(--nav-bg));
+      &.sidebar-current-group,
+      &:is(.active, [aria-current='page'], .sidebar-current-group):hover {
+        --sidebar-link-icon: currentColor;
+
+        background: var(--sidebar-active-bg);
         background-image: none;
         border-left-color: var(--primary) !important;
-        color: var(--chrome-fg);
+        color: var(--sidebar-active-fg) !important;
         font-weight: 700;
       }
 
@@ -196,7 +290,7 @@
       width: 100%;
 
       .dropdown-divider {
-        border-color: color-mix(in srgb, var(--chrome-fg) 20%, transparent);
+        border-color: var(--sidebar-border);
         margin: 4px 8px;
       }
 
@@ -228,6 +322,8 @@
       margin-bottom: 12px;
 
       > button {
+        --sidebar-link-icon: currentColor;
+
         background: var(--primary) !important;
         border: 0 !important;
         color: var(--primary-fg) !important;
@@ -260,7 +356,7 @@
     .sidebar-pinned,
     .sidebar-quick,
     .sidebar-admin {
-      border-bottom: 1px solid color-mix(in srgb, var(--chrome-fg) 20%, transparent);
+      border-bottom: 1px solid var(--sidebar-border);
       margin-bottom: 8px;
       padding-bottom: 8px;
     }
@@ -268,7 +364,7 @@
     .sidebar-admin,
     .sidebar-quick {
       border-bottom: 0;
-      border-top: 1px solid color-mix(in srgb, var(--chrome-fg) 20%, transparent);
+      border-top: 1px solid var(--sidebar-border);
       margin-top: 8px;
       padding-top: 8px;
     }
@@ -317,13 +413,13 @@
       &:hover,
       &:focus-visible,
       &[aria-pressed='true'] {
-        background: color-mix(in srgb, var(--chrome-fg) 15%, var(--nav-bg));
+        background: var(--sidebar-hover-bg);
       }
     }
 
     // Keep the expand/collapse and mobile close icons readable on the nav background.
     .sidebar-icon-button {
-      color: var(--chrome-fg);
+      color: var(--sidebar-icon);
 
       > i {
         color: inherit;
@@ -333,7 +429,7 @@
     }
 
     .sidebar-pin {
-      color: var(--chrome-fg);
+      color: var(--sidebar-icon);
       opacity: 0;
 
       // Font Awesome icons otherwise inherit the content area's --medium color.
@@ -354,7 +450,7 @@
 
       &:hover,
       &:focus-visible {
-        background: color-mix(in srgb, var(--chrome-fg) 15%, var(--nav-bg));
+        background: var(--sidebar-hover-bg);
         opacity: 1;
       }
     }
@@ -371,13 +467,16 @@
     }
 
     .sidebar-quick > button[aria-expanded='true'] {
-      background: color-mix(in srgb, var(--primary) 18%, var(--nav-bg));
-      border-left-color: var(--primary);
+      --sidebar-link-icon: currentColor;
+
+      background: var(--sidebar-active-bg);
+      border-left-color: var(--primary) !important;
+      color: var(--sidebar-active-fg) !important;
     }
 
     // Utility panels are accordion contents, not a second fixed sidebar.
     .sidebar-inline-panel {
-      background: color-mix(in srgb, var(--chrome-fg) 5%, var(--nav-bg));
+      background: var(--sidebar-panel-bg);
       border-radius: 4px;
       box-shadow: none;
       color: inherit;
@@ -401,13 +500,13 @@
       }
 
       hr {
-        border-color: color-mix(in srgb, var(--chrome-fg) 20%, transparent);
+        border-color: var(--sidebar-border);
         margin: 8px 0;
       }
 
       .list-group-item {
         background: transparent;
-        border-color: color-mix(in srgb, var(--chrome-fg) 20%, transparent);
+        border-color: var(--sidebar-border);
         color: inherit;
         min-width: 0;
         overflow-wrap: anywhere;
@@ -420,7 +519,7 @@
       }
 
       .side-panel-item:hover:not(.selected) {
-        background: color-mix(in srgb, var(--chrome-fg) 10%, var(--nav-bg));
+        background: var(--sidebar-hover-bg);
       }
 
       .side-panel-item.selected {
@@ -499,10 +598,13 @@
 
       .sidebar-brand .sidebar-compact-logo {
         display: block;
-        // The favicon is a dark mark by default, unlike the white header logo.
-        // Recolor the compact mark only, preserving its transparent background.
-        filter: brightness(0) invert(1);
+        filter: var(--sidebar-compact-logo-filter);
         width: 44px;
+      }
+
+      .sidebar-footer {
+        justify-content: center;
+        padding-inline: 4px;
       }
 
       .sidebar-collapse {
@@ -542,10 +644,10 @@
 
       // Fixed positioning escapes the independently scrolling compact rail.
       .sidebar-menu.sidebar-flyout:not([hidden]) {
-        background: var(--nav-bg);
-        border: 1px solid color-mix(in srgb, var(--chrome-fg) 20%, transparent);
+        background: var(--sidebar-surface);
+        border: 1px solid var(--sidebar-border);
         border-radius: 6px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+        box-shadow: var(--sidebar-shadow);
         display: block !important;
         left: var(--flyout-left, var(--sidebar-width)) !important;
         max-height: calc(100vh - 16px);
@@ -561,7 +663,7 @@
       }
 
       .sidebar-menu.sidebar-flyout:not([hidden])::before {
-        color: var(--chrome-fg);
+        color: var(--sidebar-fg);
         content: attr(data-flyout-title);
         display: block;
         font-size: 0.85rem;
@@ -729,7 +831,7 @@
         min-height: 44px;
       }
 
-      .sidebar-collapse,
+      .sidebar-footer,
       .sidebar-resize {
         display: none;
       }

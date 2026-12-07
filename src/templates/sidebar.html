@@ -6,7 +6,6 @@
       <img class='logo-header sidebar-compact-logo' src='/api/v2/instance/branding/{{ constant('Elabftw\\Enums\\Branding::Favicon').value }}?format=binary' alt='' width='40' height='40'>
     </a>
     <button type='button' class='sidebar-close sidebar-icon-button' title='{{ 'Close'|trans }}' aria-label='{{ 'Close'|trans }}'><i class='fas fa-xmark fa-fw' aria-hidden='true'></i></button>
-    <button type='button' class='sidebar-collapse sidebar-icon-button' title='{{ 'Toggle navigation'|trans }}' aria-label='{{ 'Toggle navigation'|trans }}' aria-controls='workspace-sidebar' aria-expanded='true'><i class='fas fa-angles-left fa-fw' aria-hidden='true'></i></button>
   </div>
   <div class='sidebar-scroll'>
     <div class='sidebar-create'>
@@ -56,6 +55,9 @@
       <button type='button' class='btn btn-neutral sidebar-link' id='todolistPanelOpener' data-action='toggle-sidepanel' data-target='todolist' aria-expanded='false' aria-controls='todolistPanel' title='{{ 'Toggle todolist'|trans }}' aria-label='{{ 'Toggle todolist'|trans }}'><i class='fas fa-list-check fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ 'Todolist'|trans }}</span><i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i></button>
       {% include 'todolist-panel.html' %}
     </div>
+  </div>
+  <div class='sidebar-footer'>
+    <button type='button' class='sidebar-collapse sidebar-icon-button' title='{{ 'Toggle navigation'|trans }}' aria-label='{{ 'Toggle navigation'|trans }}' aria-controls='workspace-sidebar' aria-expanded='true'><i class='fas fa-angles-left fa-fw' aria-hidden='true'></i></button>
   </div>
   <div class='sidebar-resize' role='separator' tabindex='0' aria-orientation='vertical' aria-label='{{ 'Resize navigation'|trans }}' aria-controls='workspace-sidebar' aria-valuemin='64' aria-valuemax='360' aria-valuenow='248'></div>
 </nav>

@@ -20,6 +20,23 @@ describe('Workspace sidebar', () => {
     cy.get('#main-navbar a[href="/profile.php"]').should('be.visible');
   });
 
+  it('adapts navigation chrome to all themes and keeps collapse outside the scroll area', () => {
+    for (const [theme, sidebar, topbar] of [
+      ['', 'rgb(244, 246, 248)', 'rgb(255, 255, 255)'],
+      ['dark-mode', 'rgb(37, 40, 45)', 'rgb(48, 52, 58)'],
+      ['midnight', 'rgb(20, 28, 41)', 'rgb(27, 37, 53)'],
+    ]) {
+      cy.document().then(doc => {
+        doc.documentElement.classList.remove('dark-mode', 'midnight');
+        if (theme) doc.documentElement.classList.add(theme);
+      });
+      cy.get('#workspace-sidebar').should('have.css', 'background-color', sidebar);
+      cy.get('#main-navbar').should('have.css', 'background-color', topbar);
+      cy.get('.sidebar-footer .sidebar-collapse').should('be.visible');
+      cy.get('.sidebar-scroll .sidebar-collapse').should('not.exist');
+    }
+  });
+
   it('collapses and expands using the keyboard and remembers the width', () => {
     cy.get('.sidebar-resize').focus().trigger('keydown', { key: 'Home' });
     cy.get('#workspace-sidebar').should('have.class', 'sidebar-compact');

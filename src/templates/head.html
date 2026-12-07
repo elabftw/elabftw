@@ -68,16 +68,9 @@
 
 {# begin main menu #}
 <nav aria-label='{{ 'Main menu'|trans }}' id='main-navbar' class='navbar navbar-expand-xl navbar-dark sticky-navbar'
-  data-sidebar-close='{{ 'Close'|trans }}'
-  data-sidebar-toggle='{{ 'Toggle navigation'|trans }}'
-  data-sidebar-resize='{{ 'Resize navigation'|trans }}'
-  data-sidebar-create='{{ 'Create'|trans }}'
-  data-sidebar-pinned='{{ 'Pinned'|trans }}'
   data-sidebar-pin='{{ 'Pin'|trans }}'
   data-sidebar-unpin='{{ 'Unpin'|trans }}'
-  data-sidebar-empty='{{ 'No pinned links yet.'|trans }}'
-  data-sidebar-favorites='{{ 'Favorite tags'|trans }}'
-  data-sidebar-todo='{{ 'Todolist'|trans }}'>
+  data-sidebar-empty='{{ 'No pinned links yet.'|trans }}'>
     {% if App.Session.has('is_auth') %}
     {# hamburger menu #}
     <button class='navbar-toggler' type='button' data-toggle='collapse' data-target='#main-nav' aria-controls='main-nav' aria-expanded='false' aria-label='{{ 'Toggle navigation'|trans }}'>

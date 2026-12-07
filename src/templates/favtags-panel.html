@@ -1,11 +1,5 @@
-<div class='side-panel{{ sidebarInline|default(false) ? ' sidebar-inline-panel' }}' id='favtagsPanel' hidden>
-  {% if not sidebarInline|default(false) %}
-    <button type='button' data-action='toggle-sidepanel' data-target='favtags' data-purpose='hide' aria-label='{{ 'Close'|trans }}' title='{{ 'Close'|trans }}' class='btn btn-secondary float-right mr-2'><i class='fas fa-xmark'></i></button>
-  {% endif %}
+<div class='side-panel sidebar-inline-panel' id='favtagsPanel' hidden>
   <div class='p-3'>
-    {% if not sidebarInline|default(false) %}
-      <h3 class='mb-3'>{{ 'Favorite tags'|trans }}</h3>
-    {% endif %}
     {% include 'filter-input-snippet.html' with {'target': 'favtagsTagsDiv', 'targetType': 'li'} %}
     <hr>
     <ul id='favtagsTagsDiv' class='list-group d-flex flex-column'>

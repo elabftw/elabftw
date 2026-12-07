@@ -52,9 +52,9 @@
     {% endif %}
     <div class='sidebar-quick' id='sidepanel-buttons'>
       <button type='button' class='btn btn-neutral sidebar-link' id='favtagsPanelOpener' data-action='toggle-sidepanel' data-target='favtags' aria-expanded='false' aria-controls='favtagsPanel' title='{{ 'Toggle favorite tags'|trans }}' aria-label='{{ 'Toggle favorite tags'|trans }}'><i class='fas fa-folder-tree fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ 'Favorite tags'|trans }}</span><i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i></button>
-      {% include 'favtags-panel.html' with {'sidebarInline': true} %}
+      {% include 'favtags-panel.html' %}
       <button type='button' class='btn btn-neutral sidebar-link' id='todolistPanelOpener' data-action='toggle-sidepanel' data-target='todolist' aria-expanded='false' aria-controls='todolistPanel' title='{{ 'Toggle todolist'|trans }}' aria-label='{{ 'Toggle todolist'|trans }}'><i class='fas fa-list-check fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ 'Todolist'|trans }}</span><i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i></button>
-      {% include 'todolist-panel.html' with {'sidebarInline': true} %}
+      {% include 'todolist-panel.html' %}
     </div>
   </div>
   <div class='sidebar-resize' role='separator' tabindex='0' aria-orientation='vertical' aria-label='{{ 'Resize navigation'|trans }}' aria-controls='workspace-sidebar' aria-valuemin='64' aria-valuemax='360' aria-valuenow='248'></div>

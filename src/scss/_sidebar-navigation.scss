@@ -115,8 +115,7 @@
       margin: 4px 0;
     }
 
-    .sidebar-link,
-    .sidebar-menu > .dropdown-item:not(.form-inline, .navbar-category-picker) {
+    .sidebar-link {
       align-items: center;
       background: transparent;
       border: 0;
@@ -553,14 +552,6 @@
     }
   }
 
-  // Retain the overlay fallback only for pages without inline utility panels.
-  .side-panel:not(.sidebar-inline-panel) {
-    left: var(--sidebar-width);
-    max-width: calc(100vw - var(--sidebar-width));
-    width: min(380px, calc(100vw - var(--sidebar-width)));
-    z-index: 110;
-  }
-
   #workspace-drawer:not([open]) {
     display: none;
   }
@@ -687,7 +678,7 @@
       .sidebar-collapse, .sidebar-resize {
         display: none;
       }
-      .sidebar-link, .sidebar-menu > .dropdown-item:not(.form-inline, .navbar-category-picker) {
+      .sidebar-link {
         font-size: 16px;
         min-height: 48px;
       }
@@ -707,11 +698,6 @@
           min-height: 44px;
         }
       }
-    }
-    .side-panel:not(.sidebar-inline-panel) {
-      left: 0;
-      max-width: 100vw;
-      width: min(380px, 100vw);
     }
   }
   html:has(#workspace-drawer[open]) {

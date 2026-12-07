@@ -181,7 +181,6 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     }
   }
   const toggleWidth = () => applyWidth(width === COMPACT ? expandedWidth : COMPACT);
-  collapse.setAttribute('aria-controls', sidebar.id);
   collapse.addEventListener('click', toggleWidth);
   grip.addEventListener('dblclick', toggleWidth);
   grip.addEventListener('keydown', event => {

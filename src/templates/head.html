@@ -33,7 +33,7 @@
   {# see builder.js to see what gets inside these files #}
   {% if App.Session.has('is_auth') and not App.isAnonymous() %}
     {# Reserve the workspace layout before the deferred application bundle runs. #}
-    <script src='/assets/sidebar-bootstrap.bundle.js?v={{ v }}' data-sidebar-user='{{ App.Users.userid|default(-1) }}'></script>
+    <script src='/assets/sidebar-bootstrap.bundle.js?v={{ v }}' data-sidebar-user='{{ App.Users.userid|default(-1) }}' data-sidebar-team='{{ App.Users.userData.team|default(-1) }}'></script>
   {% endif %}
   {# CSS #}
   <link id='main-stylesheet' rel='stylesheet' media='all' href='/assets/main.min.css?v={{ v }}' />
@@ -352,6 +352,10 @@
       <i class='fas fa-list-check'></i>
     </button>
   </div>
+  {% include 'todolist-panel.html' %}
+  {% include 'favtags-panel.html' %}
+  {# The early bootstrap can initialize the complete navigation at this point. #}
+  <div id='workspace-sidebar-ready' hidden></div>
 {% endif %}
 
   {% set pageSupportsWide = scriptName in ['experiments.php', 'database.php', 'templates.php', 'experiments-categories.php', 'experiments-status.php', 'resources-templates.php', 'resources-categories.php', 'resources-status.php'] %}

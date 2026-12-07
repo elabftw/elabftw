@@ -261,7 +261,7 @@ on('delete-selected-entities', async () => {
 // behavior for the login and anonymous navigation.
 const root = document.documentElement;
 const navbar = document.getElementById('main-navbar');
-const hasWorkspaceSidebar = initSidebarNavigation();
+const hasWorkspaceSidebar = core.isAuth && !core.isAnon && initSidebarNavigation(core.currentUserid, core.currentTeam);
 if (!hasWorkspaceSidebar) root.classList.remove('workspace-sidebar-pending');
 
 if (navbar && hasWorkspaceSidebar) {

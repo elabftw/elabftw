@@ -2,7 +2,6 @@
  * @copyright 2026 Deltablot
  * @license AGPL-3.0
  */
-import { core } from './core';
 import { readStorage, writeStorage } from './localStorage';
 
 import { COMPACT, DEFAULT, MIN, MAX, SNAP, readSidebarWidth, sidebarWidthKey } from './sidebar-layout';
@@ -30,7 +29,8 @@ function label(text: string): HTMLElement {
   return el;
 }
 
-export function initSidebarNavigation(): boolean {
+export function initSidebarNavigation(userId: number, teamId: number): boolean {
+  if (document.documentElement.classList.contains('has-workspace-sidebar')) return true;
   const navbar = document.getElementById('main-navbar');
   const container = document.getElementById('container');
   const main = document.getElementById('main-nav');
@@ -38,14 +38,51 @@ export function initSidebarNavigation(): boolean {
   const hamburger = navbar?.querySelector<HTMLButtonElement>('.navbar-toggler');
   const brand = navbar?.querySelector<HTMLAnchorElement>('a:has(.logo-header)');
   // Keep the existing navigation for login and anonymous sessions.
-  if (typeof HTMLDialogElement === 'undefined' || !('showModal' in HTMLDialogElement.prototype) || document.getElementById('workspace-sidebar') || !core.isAuth || core.isAnon || !navbar || !container || !main || !navigation || !hamburger || !brand) return false;
+  if (typeof HTMLDialogElement === 'undefined' || !('showModal' in HTMLDialogElement.prototype) || document.getElementById('workspace-sidebar') || !Number.isSafeInteger(userId) || userId <= 0 || !navbar || !container || !main || !navigation || !hamburger || !brand) return false;
 
   const root = document.documentElement;
   const mobile = window.matchMedia('(max-width: 767.98px)');
-  const storageKey = `persistent_sidebar_${core.currentUserid}_${core.currentTeam}`;
-  const widthKey = sidebarWidthKey(core.currentUserid);
+  const storageKey = `persistent_sidebar_${userId}_${teamId}`;
+  const widthKey = sidebarWidthKey(userId);
   const expandedWidthKey = `${widthKey}_expanded`;
   const strings = navbar.dataset;
+  const disclosureKey = `${storageKey}_disclosures`;
+  const scrollKey = `${storageKey}_scroll`;
+  const openGroups = new Map<string, boolean>();
+  try {
+    const saved: unknown = JSON.parse(readStorage(disclosureKey) ?? '{}');
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+      Object.entries(saved).forEach(([id, open]) => {
+        if (typeof open === 'boolean') openGroups.set(id, open);
+      });
+    }
+  } catch {
+    // Ignore invalid preferences.
+  }
+  function rememberDisclosure(id: string, open: boolean): void {
+    if (id === 'createNewDropdown') return;
+    openGroups.set(id, open);
+    writeStorage(disclosureKey, JSON.stringify(Object.fromEntries(openGroups)));
+  }
+  function scrollStorageKey(): string {
+    return `${scrollKey}_${mobile.matches ? 'mobile' : 'desktop'}`;
+  }
+  function restoreScroll(): void {
+    try {
+      scroll.scrollTop = Number(sessionStorage.getItem(scrollStorageKey())) || 0;
+    } catch {
+      // Storage is optional.
+    }
+  }
+  function rememberScroll(): void {
+    // A closed mobile drawer has no layout and must not overwrite its position.
+    if (mobile.matches && !drawer.open) return;
+    try {
+      sessionStorage.setItem(scrollStorageKey(), String(scroll.scrollTop));
+    } catch {
+      // Storage is optional.
+    }
+  }
   const sidebar = document.createElement('nav');
   sidebar.id = 'workspace-sidebar';
   sidebar.setAttribute('aria-label', navbar.getAttribute('aria-label') ?? '');
@@ -85,7 +122,7 @@ export function initSidebarNavigation(): boolean {
     return value >= MIN && value <= MAX ? value : fallback;
   };
   let expandedWidth = readWidth(expandedWidthKey, DEFAULT);
-  let width = readSidebarWidth(core.currentUserid);
+  let width = readSidebarWidth(userId);
   function applyWidth(next: number, persist = true): void {
     width = next < SNAP ? COMPACT : Math.max(MIN, Math.min(MAX, next));
     if (width !== COMPACT) expandedWidth = width;
@@ -159,6 +196,7 @@ export function initSidebarNavigation(): boolean {
 
   function closeDrawer(restoreFocus = true): void {
     if (!drawer.open) return;
+    rememberScroll();
     drawer.close();
     hamburger.setAttribute('aria-expanded', 'false');
     if (restoreFocus) hamburger.focus();
@@ -168,6 +206,7 @@ export function initSidebarNavigation(): boolean {
     drawer.showModal();
     hamburger.setAttribute('aria-expanded', 'true');
     close.focus();
+    restoreScroll();
   }
   hamburger.removeAttribute('data-toggle');
   hamburger.removeAttribute('data-target');
@@ -228,8 +267,8 @@ export function initSidebarNavigation(): boolean {
     control.classList.toggle('sidebar-current-group', active);
     menu.classList.add('sidebar-menu');
     menu.classList.remove('show');
-    menu.hidden = !active;
-    control.setAttribute('aria-expanded', String(active));
+    menu.hidden = !(openGroups.get(control.id) ?? active);
+    control.setAttribute('aria-expanded', String(!menu.hidden));
     trigger.replaceWith(control);
     control.addEventListener('click', () => {
       if (!mobile.matches && width === COMPACT) {
@@ -239,6 +278,7 @@ export function initSidebarNavigation(): boolean {
         menu.hidden = !menu.hidden;
       }
       control.setAttribute('aria-expanded', String(!menu.hidden));
+      rememberDisclosure(control.id, !menu.hidden);
     });
     return control;
   }
@@ -297,9 +337,9 @@ export function initSidebarNavigation(): boolean {
         link.classList.toggle('active', isCurrent);
         decorateLink(link);
         if (isCurrent) {
-          menu.hidden = false;
           const control = group.querySelector('button');
-          control.setAttribute('aria-expanded', 'true');
+          menu.hidden = !(openGroups.get(control.id) ?? true);
+          control.setAttribute('aria-expanded', String(!menu.hidden));
           control.classList.add('sidebar-current-group');
         }
       });
@@ -384,6 +424,7 @@ export function initSidebarNavigation(): boolean {
       if (!wasPinned) {
         pinnedMenu.hidden = false;
         pinnedToggle.setAttribute('aria-expanded', 'true');
+        rememberDisclosure(pinnedToggle.id, true);
       }
       if (inPinnedMenu) {
         const original = pinButtons.get(key);
@@ -437,7 +478,7 @@ export function initSidebarNavigation(): boolean {
   });
   pins = [...new Set(pins)].filter(key => sources.has(key));
   renderPins();
-  pinnedMenu.hidden = pins.length === 0;
+  pinnedMenu.hidden = !(openGroups.get(pinnedToggle.id) ?? (pins.length > 0));
   pinnedToggle.setAttribute('aria-expanded', String(!pinnedMenu.hidden));
 
   // Keep the admin shortcut selection in sync with the page's existing tabs.
@@ -476,8 +517,27 @@ export function initSidebarNavigation(): boolean {
   pageTitle.className = 'sidebar-page-title';
   pageTitle.textContent = document.title.replace(/ - eLabFTW$/, '');
   navbar.insertBefore(pageTitle, main);
+  // Save the actual initial state too, including groups opened by default on
+  // the current page. The next page should not collapse them just because its
+  // active destination differs. Create is a transient menu, not a preference.
+  sidebar.querySelectorAll<HTMLButtonElement>('.sidebar-disclosure').forEach(control => {
+    if (control.id === 'createNewDropdown') return;
+    const menu = document.getElementById(control.getAttribute('aria-controls') ?? '');
+    if (menu) openGroups.set(control.id, !menu.hidden);
+  });
+  writeStorage(disclosureKey, JSON.stringify(Object.fromEntries(openGroups)));
   root.classList.add('has-workspace-sidebar');
   syncLayout();
   root.classList.remove('workspace-sidebar-pending');
+  // Restore after CSS has been applied, before the next paint. Keep the scroll
+  // per tab so two open eLabFTW tabs do not fight over their positions.
+  if (!mobile.matches) {
+    restoreScroll();
+    const stylesheet = document.getElementById('main-stylesheet') as HTMLLinkElement | null;
+    if (stylesheet && !stylesheet.sheet) {
+      stylesheet.addEventListener('load', restoreScroll, { once: true });
+    }
+  }
+  window.addEventListener('pagehide', rememberScroll);
   return true;
 }

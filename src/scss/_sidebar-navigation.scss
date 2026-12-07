@@ -196,8 +196,17 @@
 
       .dropdown-item.form-inline,
       .navbar-category-picker {
+        background: transparent;
+        color: inherit;
+        cursor: default;
         padding: 4px 6px;
         white-space: normal;
+
+        // These wrappers contain form controls, not navigable menu items.
+        &:hover, &:focus, &:focus-within, &:active {
+          background: transparent;
+          color: inherit;
+        }
       }
 
       .input-group, .ts-wrapper, .ts-control {
@@ -266,17 +275,33 @@
     }
 
     .sidebar-pin {
+      color: var(--chrome-fg);
       opacity: 0;
+
+      // Font Awesome icons otherwise inherit the content area's --medium color.
+      > i {
+        color: inherit;
+        font-size: 14px;
+        line-height: 1;
+      }
+
       &[aria-pressed='true'] {
+        background: transparent;
         opacity: 1;
       }
-      &[aria-pressed='false'] i {
+
+      &[aria-pressed='false'] > i {
         transform: rotate(35deg);
+      }
+
+      &:hover, &:focus-visible {
+        background: color-mix(in srgb, var(--chrome-fg) 15%, var(--nav-bg));
+        opacity: 1;
       }
     }
 
     .sidebar-pin-row:hover .sidebar-pin,
-    .sidebar-pin-row:focus-within .sidebar-pin {
+    .sidebar-pin-row:has(> :focus-visible) .sidebar-pin {
       opacity: 1;
     }
 

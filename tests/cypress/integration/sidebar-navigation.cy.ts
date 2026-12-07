@@ -49,6 +49,30 @@ describe('Workspace sidebar', () => {
     cy.get('#main-nav > .navbar-nav').should('not.exist');
   });
 
+  it('renders the sidebar independently of the deferred main bundle', () => {
+    cy.intercept('GET', '**/assets/main.bundle.js*', {
+      statusCode: 200,
+      headers: { 'content-type': 'application/javascript' },
+      body: '',
+    }).as('mainBundle');
+    cy.reload(true);
+    cy.wait('@mainBundle');
+    cy.get('#workspace-sidebar').should('be.visible');
+    cy.get('html').should('not.have.class', 'workspace-sidebar-pending');
+    cy.get('#navExperimentsDropdown').click().should('have.attr', 'aria-expanded', 'true');
+    cy.get('#navExperimentsDropdown-items a[href="experiments.php?scope=1"]').should('be.visible');
+  });
+
+  it('keeps expanded navigation groups when following links', () => {
+    cy.get('#navExperimentsDropdown').click().should('have.attr', 'aria-expanded', 'true');
+    cy.get('#navResourcesDropdown').click().should('have.attr', 'aria-expanded', 'true');
+    cy.get('.sidebar-navigation a[href="scheduler.php"]').click();
+    cy.location('pathname').should('eq', '/scheduler.php');
+    cy.get('#navExperimentsDropdown').should('have.attr', 'aria-expanded', 'true');
+    cy.get('#navResourcesDropdown').should('have.attr', 'aria-expanded', 'true');
+    cy.get('.sidebar-navigation a[href="scheduler.php"]').should('have.attr', 'aria-current', 'page');
+  });
+
   it('opens todo and favorite tags inline without an overlay', () => {
     cy.get('#todolistPanelOpener').click().should('have.attr', 'aria-expanded', 'true');
     cy.get('#workspace-sidebar #todolistPanel').should('be.visible').and('have.css', 'position', 'static');

@@ -47,7 +47,11 @@ final class MfaRateLimiter
      */
     public function registerFailure(int $userid): bool
     {
-        $this->Db->beginTransaction();
+        // join the transaction of the caller if there is one: it decides when to commit
+        $ownTransaction = !$this->Db->inTransaction();
+        if ($ownTransaction) {
+            $this->Db->beginTransaction();
+        }
 
         try {
             // Keep exactly one rate-limit row per user.
@@ -77,7 +81,9 @@ final class MfaRateLimiter
             $row = $this->Db->fetch($req);
 
             if ($row['is_blocked'] === 1) {
-                $this->Db->commit();
+                if ($ownTransaction) {
+                    $this->Db->commit();
+                }
                 return true;
             }
 
@@ -108,11 +114,15 @@ final class MfaRateLimiter
             $req->bindValue(':userid', $userid, PDO::PARAM_INT);
             $this->Db->execute($req);
 
-            $this->Db->commit();
+            if ($ownTransaction) {
+                $this->Db->commit();
+            }
 
             return $isBlocked;
         } catch (Throwable $e) {
-            $this->Db->rollBack();
+            if ($ownTransaction) {
+                $this->Db->rollBack();
+            }
 
             throw $e;
         }

@@ -12,9 +12,10 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
+use Elabftw\Auth\MfaEnrollment;
 use Elabftw\Auth\SelectableTeamsProvider;
 use Elabftw\Auth\TosAcceptancePolicy;
-use Elabftw\Auth\WebAuthnVerifier;
+use Elabftw\Auth\TotpEnrollmentProof;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnauthorizedException;
@@ -22,7 +23,6 @@ use Elabftw\Models\Idps;
 use Elabftw\Models\Users\Users;
 use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\MfaHelper;
-use Elabftw\Services\WebAuthnHelper;
 use Exception;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -60,46 +60,35 @@ try {
         $userid = $halfLoggedInUser->getUserid();
         $hasTotp = !empty($halfLoggedInUser->userData['mfa_secret']);
         $webAuthnRequired = $App->Session->has('webauthn_required');
-        $WebAuthnCredentials = new WebAuthnCredentials($userid);
-        $WebAuthnHelper = new WebAuthnHelper($App->Session);
-        $credentialIds = $WebAuthnCredentials->getCredentialIds();
 
         $mfaQRCodeImageDataUri = '';
         $mfaNewSecret = '';
-        $webAuthnGetArgs = '';
-        $webAuthnCreateArgs = '';
+        // the options for the key are fetched by the browser when the user clicks the button
+        $webAuthnLogin = false;
+        $webAuthnEnroll = false;
         $showTotp = true;
         $App->Session->remove('mfa_secret');
 
-        if (!empty($credentialIds)) {
-            $webAuthnGetArgs = $WebAuthnHelper->getGetArgs($credentialIds);
+        if (new WebAuthnCredentials($userid)->hasAny()) {
+            $webAuthnLogin = true;
             // users with a key can still use their TOTP, unless a key is required
             $showTotp = $hasTotp && !$webAuthnRequired;
-        } elseif (WebAuthnVerifier::canEnrollDuringLogin(
-            $userid,
-            $WebAuthnCredentials,
-            $App->Session->has(WebAuthnVerifier::TOTP_VERIFIED_KEY),
+        } elseif (new MfaEnrollment($userid)->canEnrollKeyAtLogin(
+            new TotpEnrollmentProof($App->Session)->isValidFor($userid),
         )) {
-            $webAuthnCreateArgs = $WebAuthnHelper->getCreateArgs(
-                $userid,
-                $halfLoggedInUser->userData['email'],
-                $halfLoggedInUser->userData['fullname'],
-                array(),
-            );
+            $webAuthnEnroll = true;
             // without any second factor yet, users can choose between a key and TOTP, unless a key is required
             $showTotp = !$webAuthnRequired;
         }
         // else: a key is required but the user has TOTP only: they must enter their code before enrolling a key
 
-        if ($showTotp) {
-            $App->Session->set('mfa_secret', $halfLoggedInUser->userData['mfa_secret']);
-            // if no secret exists already, we will need to display a qrcode
-            if (!$hasTotp) {
-                $MfaHelper = new MfaHelper();
-                $mfaQRCodeImageDataUri = $MfaHelper->getQRCodeImageAsDataUri($halfLoggedInUser->userData['email']);
-                $mfaNewSecret = $MfaHelper->secret;
-                $App->Session->set('mfa_secret', $mfaNewSecret);
-            }
+        // if no secret exists already, we will need to display a qrcode
+        if ($showTotp && !$hasTotp) {
+            $MfaHelper = new MfaHelper();
+            $mfaQRCodeImageDataUri = $MfaHelper->getQRCodeImageAsDataUri($halfLoggedInUser->userData['email']);
+            $mfaNewSecret = $MfaHelper->secret;
+            // the verifier only saves it if the account still has no second factor
+            $App->Session->set('mfa_secret', $mfaNewSecret);
         }
 
         $Response->setContent($App->render('mfa.html', array(
@@ -110,8 +99,8 @@ try {
             'mfaNewSecret' => $mfaNewSecret,
             'showTotp' => $showTotp,
             'webAuthnRequired' => $webAuthnRequired,
-            'webAuthnGetArgs' => $webAuthnGetArgs,
-            'webAuthnCreateArgs' => $webAuthnCreateArgs,
+            'webAuthnLogin' => $webAuthnLogin,
+            'webAuthnEnroll' => $webAuthnEnroll,
         )));
         $Response->send();
         exit;

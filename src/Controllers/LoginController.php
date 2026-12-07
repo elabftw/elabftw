@@ -32,8 +32,8 @@ use Elabftw\Auth\SamlRequestState;
 use Elabftw\Auth\TeamRequestRequired;
 use Elabftw\Auth\TeamSelectionRequired;
 use Elabftw\Auth\TosAcceptanceRequired;
+use Elabftw\Auth\TotpEnrollmentProof;
 use Elabftw\Auth\UserLoginContext;
-use Elabftw\Auth\WebAuthnVerifier;
 use Elabftw\Elabftw\App;
 use Elabftw\Elabftw\Authentication;
 use Elabftw\Elabftw\Env;
@@ -62,6 +62,7 @@ use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\Filter;
 use Elabftw\Services\TeamsHelper;
 use Elabftw\Services\ResetPasswordKey;
+use Elabftw\Services\WebAuthnHelper;
 use LdapRecord\Connection;
 use LdapRecord\Models\Entry;
 use LogicException;
@@ -194,9 +195,8 @@ final class LoginController implements ControllerInterface
             'mfa_auth_required',
             'mfa_secret',
             'webauthn_required',
-            'webauthn_challenge',
-            'webauthn_ceremony',
-            WebAuthnVerifier::TOTP_VERIFIED_KEY,
+            WebAuthnHelper::SESSION_KEY,
+            TotpEnrollmentProof::SESSION_KEY,
             'renew_password_required',
             'password_renewal_completed',
             'team_selection_required',
@@ -467,13 +467,15 @@ final class LoginController implements ControllerInterface
         );
 
         if ($enrollKeyAfterTotp) {
-            $this->Session->set(WebAuthnVerifier::TOTP_VERIFIED_KEY, true);
+            new TotpEnrollmentProof($this->Session)->grant($authentication->userid);
             return new RedirectResponse('/login.php');
         }
 
         $this->Session->remove('mfa_auth_required');
         $this->Session->remove('webauthn_required');
-        $this->Session->remove(WebAuthnVerifier::TOTP_VERIFIED_KEY);
+        $this->Session->remove(TotpEnrollmentProof::SESSION_KEY);
+        // a ceremony started on the page but not used (e.g. the user typed a TOTP code instead)
+        $this->Session->remove(WebAuthnHelper::SESSION_KEY);
 
         return $this->handleLoginStep(
             $this->loginFlow->afterMfa($authentication),

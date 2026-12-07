@@ -31,7 +31,7 @@ if (window.location.pathname === '/ucp.php') {
   );
 }
 
-if (document.querySelector('[data-webauthn-args]')) {
+if (document.querySelector('[data-webauthn-context]')) {
   void import(
     /* webpackChunkName: 'webauthn' */
     './webauthn'

@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
+use Elabftw\Auth\MfaEnrollment;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Exceptions\DemoModeException;
@@ -69,11 +70,16 @@ try {
     // empty if the form was sent before the browser answered (e.g. before the script was loaded)
     if ($App->Request->request->getString('webauthn_response') !== '') {
         try {
-            new WebAuthnHelper($App->Session)->register(
-                new WebAuthnCredentials($App->Users->getUserid()),
+            $userid = $App->Users->getUserid();
+            $key = new WebAuthnHelper($App->Session)->verifyRegistration(
+                $userid,
                 $App->Request->request->getString('webauthn_response'),
-                $App->Request->request->getString('webauthn_name'),
+                WebAuthnHelper::CONTEXT_SETTINGS,
             );
+            $name = $App->Request->request->getString('webauthn_name');
+            new MfaEnrollment($userid)->addKey(static function () use ($userid, $key, $name): void {
+                new WebAuthnCredentials($userid)->create($key['credentialId'], $key['publicKey'], $key['signCount'], $name);
+            });
             $App->Session->getFlashBag()->add('ok', _('The security key has been registered.'));
         } catch (InvalidWebAuthnResponseException $e) {
             $App->Session->getFlashBag()->add('ko', $e->getMessage());

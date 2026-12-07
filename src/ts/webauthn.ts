@@ -47,11 +47,33 @@ function decodeDescriptors(list?: EncodedCredentialDescriptor[]): PublicKeyCrede
   }));
 }
 
-function getArgs(el: HTMLElement) {
+// a message from the server, already translated
+class OptionsError extends Error {}
+
+interface CeremonyOptions {
+  ceremony: 'get' | 'create';
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  options: { publicKey: any };
+}
+
+// fresh options (and a fresh challenge) for each attempt: an earlier challenge may have been used or expired
+async function fetchOptions(context: string): Promise<CeremonyOptions> {
   if (!window.PublicKeyCredential || !navigator.credentials) {
     throw new Error('webauthn-unsupported');
   }
-  return JSON.parse(el.dataset.webauthnArgs);
+  const response = await fetch('/app/controllers/LoginController.php', {
+    method: 'POST',
+    headers: {
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+    },
+    body: new URLSearchParams({ webauthn_options: '1', context }),
+  });
+  const json = await response.json();
+  if (!response.ok) {
+    throw new OptionsError(json.description);
+  }
+  return json;
 }
 
 function submitResponse(el: HTMLElement, payload: Record<string, string | null>): void {
@@ -63,54 +85,59 @@ function submitResponse(el: HTMLElement, payload: Record<string, string | null>)
 
 function handleError(error: Error): void {
   console.error(error);
+  if (error instanceof OptionsError) {
+    notify.error(error.message);
+    return;
+  }
   notify.error(error.message === 'webauthn-unsupported' ? 'webauthn-unsupported' : 'webauthn-error');
 }
 
-on('webauthn-get', async (el: HTMLElement, event: Event) => {
-  // the button is a submit button (forms need one), but the form is only sent once the authenticator answered
-  event.preventDefault();
-  try {
-    const args = getArgs(el);
-    const publicKey: PublicKeyCredentialRequestOptions = {
-      ...args.publicKey,
-      challenge: fromBase64Url(args.publicKey.challenge),
-      allowCredentials: decodeDescriptors(args.publicKey.allowCredentials),
-    };
-    const credential = await navigator.credentials.get({ publicKey }) as PublicKeyCredential;
-    const response = credential.response as AuthenticatorAssertionResponse;
-    submitResponse(el, {
-      id: toBase64Url(credential.rawId),
-      clientDataJSON: toBase64Url(response.clientDataJSON),
-      authenticatorData: toBase64Url(response.authenticatorData),
-      signature: toBase64Url(response.signature),
-      userHandle: toBase64Url(response.userHandle),
-    });
-  } catch (error) {
-    handleError(error);
-  }
-});
+async function getAssertion(el: HTMLElement, args: CeremonyOptions['options']): Promise<void> {
+  const publicKey: PublicKeyCredentialRequestOptions = {
+    ...args.publicKey,
+    challenge: fromBase64Url(args.publicKey.challenge),
+    allowCredentials: decodeDescriptors(args.publicKey.allowCredentials),
+  };
+  const credential = await navigator.credentials.get({ publicKey }) as PublicKeyCredential;
+  const response = credential.response as AuthenticatorAssertionResponse;
+  submitResponse(el, {
+    id: toBase64Url(credential.rawId),
+    clientDataJSON: toBase64Url(response.clientDataJSON),
+    authenticatorData: toBase64Url(response.authenticatorData),
+    signature: toBase64Url(response.signature),
+    userHandle: toBase64Url(response.userHandle),
+  });
+}
 
-on('webauthn-create', async (el: HTMLElement, event: Event) => {
+async function createCredential(el: HTMLElement, args: CeremonyOptions['options']): Promise<void> {
+  const publicKey: PublicKeyCredentialCreationOptions = {
+    ...args.publicKey,
+    challenge: fromBase64Url(args.publicKey.challenge),
+    user: {
+      ...args.publicKey.user,
+      id: fromBase64Url(args.publicKey.user.id),
+    },
+    excludeCredentials: decodeDescriptors(args.publicKey.excludeCredentials),
+  };
+  const credential = await navigator.credentials.create({ publicKey }) as PublicKeyCredential;
+  const response = credential.response as AuthenticatorAttestationResponse;
+  submitResponse(el, {
+    id: toBase64Url(credential.rawId),
+    clientDataJSON: toBase64Url(response.clientDataJSON),
+    attestationObject: toBase64Url(response.attestationObject),
+  });
+}
+
+on('webauthn-start', async (el: HTMLElement, event: Event) => {
   // the button is a submit button (forms need one), but the form is only sent once the authenticator answered
   event.preventDefault();
   try {
-    const args = getArgs(el);
-    const publicKey: PublicKeyCredentialCreationOptions = {
-      ...args.publicKey,
-      challenge: fromBase64Url(args.publicKey.challenge),
-      user: {
-        ...args.publicKey.user,
-        id: fromBase64Url(args.publicKey.user.id),
-      },
-      excludeCredentials: decodeDescriptors(args.publicKey.excludeCredentials),
-    };
-    const credential = await navigator.credentials.create({ publicKey }) as PublicKeyCredential;
-    const response = credential.response as AuthenticatorAttestationResponse;
-    submitResponse(el, {
-      id: toBase64Url(credential.rawId),
-      clientDataJSON: toBase64Url(response.clientDataJSON),
-      attestationObject: toBase64Url(response.attestationObject),
-    });
+    const { ceremony, options } = await fetchOptions(el.dataset.webauthnContext);
+    if (ceremony === 'get') {
+      await getAssertion(el, options);
+    } else {
+      await createCredential(el, options);
+    }
   } catch (error) {
     handleError(error);
   }

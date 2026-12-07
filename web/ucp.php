@@ -23,7 +23,6 @@ use Elabftw\Models\TeamGroups;
 use Elabftw\Models\TeamTags;
 use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\MfaHelper;
-use Elabftw\Services\WebAuthnHelper;
 use Exception;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -107,14 +106,9 @@ try {
         $mfaQRCodeImageDataUri = $MfaHelper->getQRCodeImageAsDataUri($App->Users->userData['email']);
     }
 
-    // WebAuthn: security keys can be added next to TOTP
+    // WebAuthn: security keys can be added next to TOTP. Registration options are fetched when the user starts it,
+    // because this page is also fetched to refresh parts of it, and that must not replace an active ceremony
     $WebAuthnCredentials = new WebAuthnCredentials($App->Users->getUserid());
-    $webAuthnCreateArgs = new WebAuthnHelper($App->Session)->getCreateArgs(
-        $App->Users->getUserid(),
-        $App->Users->userData['email'],
-        $App->Users->userData['fullname'],
-        $WebAuthnCredentials->getCredentialIds(),
-    );
 
     $template = 'ucp.html';
     $renderArr = array(
@@ -130,7 +124,6 @@ try {
         'metadataGroups' => $metadataGroups,
         'mfaQRCodeImageDataUri' => $mfaQRCodeImageDataUri,
         'mfaNewSecret' => $mfaNewSecret,
-        'webAuthnCreateArgs' => $webAuthnCreateArgs,
         'webAuthnCredentialsArr' => $WebAuthnCredentials->readAll(),
         'notificationsSettings' => $notificationsSettings,
         'pageTitle' => _('Settings'),

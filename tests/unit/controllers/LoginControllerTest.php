@@ -14,9 +14,11 @@ namespace Elabftw\Controllers;
 
 use Elabftw\Auth\AnonymousLoginValidator;
 use Elabftw\Auth\LoginFlow;
-use Elabftw\Auth\MfaRateLimiter;
+use Elabftw\Auth\MfaEnrollment;
 use Elabftw\Auth\MfaPolicy;
+use Elabftw\Auth\MfaRateLimiter;
 use Elabftw\Auth\MfaRequired;
+use Elabftw\Auth\MfaVerifier;
 use Elabftw\Auth\PasswordRenewalPolicy;
 use Elabftw\Auth\PasswordRenewalRequired;
 use Elabftw\Auth\RememberMe;
@@ -28,6 +30,7 @@ use Elabftw\Auth\TeamRequestRequired;
 use Elabftw\Auth\TeamSelectionRequired;
 use Elabftw\Auth\TosAcceptancePolicy;
 use Elabftw\Auth\TosAcceptanceRequired;
+use Elabftw\Auth\TotpEnrollmentProof;
 use Elabftw\Auth\UserLoginContext;
 use Elabftw\Auth\UserLoginValidator;
 use Elabftw\Elabftw\Authentication;
@@ -49,7 +52,9 @@ use Elabftw\Interfaces\MfaVerifierInterface;
 use Elabftw\Interfaces\WebAuthnVerifierInterface;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users\ExistingUser;
+use Elabftw\Models\Users\Users;
 use Elabftw\Models\WebAuthnCredentials;
+use Elabftw\Services\MfaHelper;
 use Elabftw\Traits\TestsUtilsTrait;
 use LogicException;
 use ReflectionClass;
@@ -548,6 +553,52 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    /**
+     * With the real verifier: the TOTP enrollment page of this login was shown before a key was registered elsewhere
+     */
+    public function testStaleTotpEnrollmentCannotCompleteLogin(): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $userid = $this->getUserWithoutSecondFactor(1)->getUserid();
+            $MfaHelper = new MfaHelper();
+
+            $session = new Session(new MockArraySessionStorage());
+            $session->set('mfa_auth_required', true);
+            $session->set('auth_userid', $userid);
+            $session->set('auth_method', AuthMethod::Local->value);
+            $session->set('mfa_secret', $MfaHelper->secret);
+
+            // another session registers a key for this account
+            new MfaEnrollment($userid)->addKey(function () use ($userid): void {
+                new WebAuthnCredentials($userid)->create(random_bytes(32), 'pem', null, 'key');
+            });
+
+            $request = Request::create('/login.php', 'POST', array(
+                'auth_type' => 'mfa',
+                'mfa_code' => $MfaHelper->getCode(),
+            ));
+            $rateLimiter = new MfaRateLimiter();
+
+            try {
+                $this->createController(
+                    $request,
+                    session: $session,
+                    mfaVerifier: new MfaVerifier($session),
+                    mfaRateLimiter: $rateLimiter,
+                )->getResponse();
+                self::fail('The stale enrollment completed the login.');
+            } catch (InvalidMfaCodeException) {
+                self::assertNull(new Users($userid)->userData['mfa_secret']);
+                self::assertTrue($session->has('mfa_auth_required'));
+                self::assertFalse($session->has('is_auth'));
+            }
+        } finally {
+            $Db->rollBack();
+        }
+    }
+
     public function testValidTotpLeadsToKeyEnrollmentWhenSecurityKeyIsRequired(): void
     {
         $Db = Db::getConnection();
@@ -579,7 +630,7 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
             // the login is not complete: a key must be registered first
             self::assertRedirect($response, '/login.php');
             self::assertTrue($session->has('mfa_auth_required'));
-            self::assertTrue($session->get('mfa_totp_verified'));
+            self::assertTrue(new TotpEnrollmentProof($session)->isValidFor(1));
         } finally {
             $Db->rollBack();
         }

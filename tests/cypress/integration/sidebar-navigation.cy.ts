@@ -33,6 +33,27 @@ describe('Workspace sidebar', () => {
     cy.get('#navExperimentsDropdown-items a[href="experiments.php?scope=1"]').should('be.visible');
   });
 
+  it('opens compact flyouts without resizing the sidebar', () => {
+    cy.get('.sidebar-collapse').click();
+    cy.get('#navResourcesDropdown').trigger('pointerenter', { eventConstructor: 'PointerEvent', pointerType: 'mouse' });
+    cy.get('#navResourcesDropdown-items').should('be.visible').and('have.class', 'sidebar-flyout');
+    cy.get('#workspace-sidebar').should('have.class', 'sidebar-compact');
+    cy.get('.sidebar-resize').should('have.attr', 'aria-valuenow', '64');
+    cy.get('#navResourcesDropdown-items a[href="database.php?scope=1"]').should('be.visible');
+    cy.get('#navExperimentsDropdown').trigger('pointerenter', { eventConstructor: 'PointerEvent', pointerType: 'mouse' });
+    cy.get('#navResourcesDropdown-items').should('not.be.visible');
+    cy.get('#navExperimentsDropdown-items').should('be.visible');
+    cy.get('#navExperimentsDropdown').focus().trigger('keydown', { key: 'Escape' });
+    cy.get('#navExperimentsDropdown-items').should('not.be.visible');
+    cy.get('#navExperimentsDropdown').should('be.focused').and('have.attr', 'aria-expanded', 'false');
+    cy.get('#navResourcesDropdown').focus().trigger('keydown', { key: 'ArrowRight' });
+    cy.get('#navResourcesDropdown-items').should('be.visible');
+    cy.get('#navResourcesDropdown-items').find(':focus').should('exist');
+    cy.get('#navResourcesDropdown-items a[href="database.php?scope=1"]').click();
+    cy.location('pathname').should('eq', '/database.php');
+    cy.get('#workspace-sidebar').should('have.class', 'sidebar-compact');
+  });
+
   it('pins a navigation link and remembers it across pages', () => {
     cy.get('.sidebar-navigation a[href="scheduler.php"]').parent().find('.sidebar-pin').focus().click();
     cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('be.visible');

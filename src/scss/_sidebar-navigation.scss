@@ -461,8 +461,54 @@
         justify-content: center;
         padding-inline: 0 !important;
       }
-      .sidebar-chevron, .sidebar-menu, .sidebar-pin, .sidebar-inline-panel {
+      .sidebar-chevron, .sidebar-menu:not(.sidebar-flyout), .sidebar-pin, .sidebar-inline-panel {
         display: none !important;
+      }
+
+      // Fixed positioning escapes the independently scrolling compact rail.
+      .sidebar-menu.sidebar-flyout:not([hidden]) {
+        background: var(--nav-bg);
+        border: 1px solid color-mix(in srgb, var(--chrome-fg) 20%, transparent);
+        border-radius: 6px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
+        display: block !important;
+        left: var(--flyout-left, var(--sidebar-width)) !important;
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 6px;
+        position: fixed !important;
+        top: var(--flyout-top, 8px) !important;
+        width: min(300px, calc(100vw - var(--sidebar-width) - 8px));
+        z-index: 2;
+
+        &::before {
+          color: var(--chrome-fg);
+          content: attr(data-flyout-title);
+          display: block;
+          font-size: .85rem;
+          font-weight: 700;
+          padding: 6px 9px;
+        }
+
+        .sidebar-label {
+          clip-path: none;
+          height: auto;
+          overflow: visible;
+          position: static;
+          white-space: normal;
+          width: auto;
+        }
+
+        .sidebar-link {
+          justify-content: flex-start;
+          padding-inline: 9px !important;
+        }
+
+        .sidebar-pin {
+          display: inline-flex !important;
+        }
       }
     }
   }

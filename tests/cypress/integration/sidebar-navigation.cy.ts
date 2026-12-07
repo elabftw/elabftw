@@ -1,3 +1,5 @@
+const emptyScript = {statusCode: 200, headers: {'content-type': 'application/javascript'}, body: ''};
+
 describe('Workspace sidebar', () => {
   beforeEach(() => {
     cy.viewport(1440, 900);
@@ -9,7 +11,7 @@ describe('Workspace sidebar', () => {
   });
 
   it('keeps the original profile dropdown in the topbar', () => {
-    cy.get('html').should('have.class', 'has-workspace-sidebar').and('not.have.class', 'workspace-sidebar-pending');
+    cy.get('html').should('have.class', 'has-workspace-sidebar');
     cy.get('#workspace-sidebar #navbarDropdown').should('not.exist');
     cy.get('#main-navbar #navbarDropdown').should('be.visible').click();
     cy.get('#main-navbar #navbarDropdown').should('have.attr', 'aria-expanded', 'true');
@@ -62,12 +64,12 @@ describe('Workspace sidebar', () => {
 
   it('collapses and expands using the keyboard and remembers the width', () => {
     cy.get('.sidebar-resize').focus().trigger('keydown', { key: 'Home' });
-    cy.get('#workspace-sidebar').should('have.class', 'sidebar-compact');
+    cy.get('html').should('have.class', 'workspace-sidebar-compact');
     cy.get('.sidebar-resize').should('have.attr', 'aria-valuenow', '64');
     cy.reload();
-    cy.get('#workspace-sidebar').should('have.class', 'sidebar-compact');
+    cy.get('html').should('have.class', 'workspace-sidebar-compact');
     cy.get('.sidebar-collapse').click();
-    cy.get('#workspace-sidebar').should('not.have.class', 'sidebar-compact');
+    cy.get('html').should('not.have.class', 'workspace-sidebar-compact');
     cy.get('#navExperimentsDropdown').click();
     cy.get('#navExperimentsDropdown').should('have.attr', 'aria-expanded', 'true');
     cy.get('#navExperimentsDropdown-items a[href="experiments.php?scope=1"]').should('be.visible');
@@ -77,7 +79,7 @@ describe('Workspace sidebar', () => {
     cy.get('.sidebar-collapse').click();
     cy.get('#navResourcesDropdown').trigger('pointerenter', { eventConstructor: 'PointerEvent', pointerType: 'mouse' });
     cy.get('#navResourcesDropdown-items').should('be.visible').and('have.class', 'sidebar-flyout');
-    cy.get('#workspace-sidebar').should('have.class', 'sidebar-compact');
+    cy.get('html').should('have.class', 'workspace-sidebar-compact');
     cy.get('.sidebar-resize').should('have.attr', 'aria-valuenow', '64');
     cy.get('#navResourcesDropdown-items a[href="database.php?scope=1"]').should('be.visible');
     cy.get('#navExperimentsDropdown').trigger('pointerenter', { eventConstructor: 'PointerEvent', pointerType: 'mouse' });
@@ -91,7 +93,7 @@ describe('Workspace sidebar', () => {
     cy.get('#navResourcesDropdown-items').find(':focus').should('exist');
     cy.get('#navResourcesDropdown-items a[href="database.php?scope=1"]').click();
     cy.location('pathname').should('eq', '/database.php');
-    cy.get('#workspace-sidebar').should('have.class', 'sidebar-compact');
+    cy.get('html').should('have.class', 'workspace-sidebar-compact');
   });
 
   it('pins a navigation link and remembers it across pages', () => {
@@ -126,13 +128,12 @@ describe('Workspace sidebar', () => {
       expect(doc.querySelector('#workspace-sidebar #todolistPanel')).not.to.eq(null);
       expect(doc.querySelector('#main-nav > .navbar-nav')).to.eq(null);
     });
-    cy.get('html').should('not.have.class', 'workspace-sidebar-pending');
     cy.get('#main-nav > .navbar-nav').should('not.exist');
   });
 
   it('shows navigation even without either JavaScript bundle', () => {
-    cy.intercept('GET', '**/assets/sidebar-bootstrap.bundle.js*', {statusCode: 200, headers: {'content-type': 'application/javascript'}, body: ''});
-    cy.intercept('GET', '**/assets/main.bundle.js*', {statusCode: 200, headers: {'content-type': 'application/javascript'}, body: ''});
+    cy.intercept('GET', '**/assets/sidebar-bootstrap.bundle.js*', emptyScript);
+    cy.intercept('GET', '**/assets/main.bundle.js*', emptyScript);
     cy.visit('/experiments.php?scope=1');
     cy.reload(true);
     cy.get('#workspace-sidebar').should('be.visible').and('not.have.attr', 'data-initialized');
@@ -141,15 +142,10 @@ describe('Workspace sidebar', () => {
   });
 
   it('renders the sidebar independently of the deferred main bundle', () => {
-    cy.intercept('GET', '**/assets/main.bundle.js*', {
-      statusCode: 200,
-      headers: { 'content-type': 'application/javascript' },
-      body: '',
-    }).as('mainBundle');
+    cy.intercept('GET', '**/assets/main.bundle.js*', emptyScript).as('mainBundle');
     cy.reload(true);
     cy.wait('@mainBundle');
     cy.get('#workspace-sidebar').should('be.visible');
-    cy.get('html').should('not.have.class', 'workspace-sidebar-pending');
     cy.get('#navExperimentsDropdown').click().should('have.attr', 'aria-expanded', 'true');
     cy.get('#navExperimentsDropdown-items a[href="experiments.php?scope=1"]').should('be.visible');
   });

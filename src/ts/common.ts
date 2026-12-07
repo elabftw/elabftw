@@ -264,15 +264,13 @@ const navbar = document.getElementById('main-navbar');
 const hasWorkspaceSidebar = core.isAuth && !core.isAnon && initSidebarNavigation(core.currentUserid, core.currentTeam);
 
 if (navbar && hasWorkspaceSidebar) {
-  root.style.setProperty('--navbar-height', `${navbar.offsetHeight}px`);
+  // also fires once on observe, which sets the initial height
   new ResizeObserver(() => {
     root.style.setProperty('--navbar-height', `${navbar.offsetHeight}px`);
     const toolbar = document.getElementById('entityToolbar');
     if (toolbar) root.style.setProperty('--step-scroll-offset', `${navbar.offsetHeight + toolbar.offsetHeight}px`);
   }).observe(navbar);
-}
-
-if (navbar && !hasWorkspaceSidebar) {
+} else if (navbar) {
   const navbarHeight = `${navbar.offsetHeight}px`;
   root.style.setProperty('--navbar-height', navbarHeight);
   let lastScroll = Math.max(0, window.scrollY);

@@ -314,21 +314,18 @@
     // Use the same primary button interaction for Create, search and utility forms.
     // The global primary hover swaps to the content background, which can leave
     // sidebar icons unreadable. Keep the configured foreground/background pair.
-    .sidebar-create > button:hover:not(:disabled, .disabled),
-    .btn-primary:hover:not(:disabled, .disabled) {
+    :is(.sidebar-create > button, .btn-primary):hover:not(:disabled, .disabled) {
       background-color: var(--primary) !important;
       border-color: var(--primary) !important;
       box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary-fg) 45%, transparent);
       color: var(--primary-fg) !important;
+
+      :is(.fas, .far, .fa) {
+        color: var(--primary-fg) !important;
+      }
     }
 
-    .sidebar-create > button:hover:not(:disabled, .disabled) :is(.fas, .far, .fa),
-    .btn-primary:hover:not(:disabled, .disabled) :is(.fas, .far, .fa) {
-      color: var(--primary-fg) !important;
-    }
-
-    .sidebar-create > button:focus-visible,
-    .btn-primary:focus-visible {
+    :is(.sidebar-create > button, .btn-primary):focus-visible {
       outline-color: var(--primary-fg);
     }
 
@@ -351,10 +348,10 @@
       > .sidebar-disclosure {
         flex: 1;
       }
-    }
 
-    .sidebar-pinned-header > .sidebar-pin-edit {
-      display: none;
+      > .sidebar-pin-edit {
+        display: none;
+      }
     }
 
     .sidebar-empty {
@@ -406,19 +403,17 @@
         font-size: 14px;
       }
 
+      // The row hover and focus rules below reveal it, with the shared hover background.
       &[aria-pressed='true'] {
-        background: transparent;
         opacity: 1;
+      }
+
+      &[aria-pressed='true']:not(:hover, :focus-visible) {
+        background: transparent;
       }
 
       &[aria-pressed='false'] > i {
         transform: rotate(35deg);
-      }
-
-      &:hover,
-      &:focus-visible {
-        background: var(--sidebar-hover-bg);
-        opacity: 1;
       }
     }
 
@@ -463,18 +458,17 @@
         margin: 8px 0;
       }
 
+      .list-group-item,
+      .side-panel-item {
+        overflow-wrap: anywhere;
+        padding: 6px;
+      }
+
       .list-group-item {
         background: transparent;
         border-color: var(--sidebar-border);
         color: inherit;
         min-width: 0;
-        overflow-wrap: anywhere;
-        padding: 6px;
-      }
-
-      .side-panel-item {
-        overflow-wrap: anywhere;
-        padding: 6px;
       }
 
       .side-panel-item:hover:not(.selected) {
@@ -550,7 +544,7 @@
       }
     }
 
-    &:is(.sidebar-compact, .workspace-sidebar-compact *) {
+    &:is(.workspace-sidebar-compact *) {
       .sidebar-header {
         flex-basis: auto;
         flex-direction: column;

@@ -4,7 +4,41 @@
  */
 import { readStorage, writeStorage } from './localStorage';
 
-import { COMPACT, DEFAULT, MIN, MAX, SNAP, readSidebarWidth, sidebarWidthKey } from './sidebar-layout';
+export const COMPACT = 64;
+const DEFAULT = 248;
+const MIN = 216;
+const MAX = 360;
+const SNAP = 170;
+export const MOBILE_QUERY = '(max-width: 767.98px)';
+
+const widthKey = (userId: number) => `persistent_sidebar_width_${userId}`;
+
+function readWidth(key: string, allowCompact: boolean): number {
+  const value = Number(readStorage(key));
+  return (allowCompact && value === COMPACT) || (value >= MIN && value <= MAX) ? value : DEFAULT;
+}
+
+export const readSidebarWidth = (userId: number) => readWidth(widthKey(userId), true);
+
+function readJson<T>(key: string, fallback: T, valid: (value: unknown) => boolean): T {
+  try {
+    const value: unknown = JSON.parse(readStorage(key) ?? 'null');
+    return valid(value) ? value as T : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+// Storage is optional: the session one keeps the scroll per tab.
+function session(action: () => void): void {
+  try {
+    action();
+  } catch {
+    // nothing to remember it in
+  }
+}
+
+const controlled = (control: Element) => document.getElementById(control.getAttribute('aria-controls') ?? '');
 
 // The server owns the static layout. This module only hydrates interactions.
 export function initSidebarNavigation(userId: number, teamId: number): boolean {
@@ -21,62 +55,33 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   if (!Number.isSafeInteger(userId) || userId <= 0 || !navbar || !container || !hamburger || !sidebar || !scroll || !grip || !collapse || !close || !drawer) return false;
 
   const root = document.documentElement;
-  const mobile = window.matchMedia('(max-width: 767.98px)');
+  const mobile = window.matchMedia(MOBILE_QUERY);
   const storageKey = `persistent_sidebar_${userId}_${teamId}`;
-  const widthKey = sidebarWidthKey(userId);
-  const expandedWidthKey = `${widthKey}_expanded`;
-  const strings = navbar.dataset;
   const disclosureKey = `${storageKey}_disclosures`;
-  const scrollKey = `${storageKey}_scroll`;
-  const openGroups = new Map<string, boolean>();
-  try {
-    const saved: unknown = JSON.parse(readStorage(disclosureKey) ?? '{}');
-    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
-      Object.entries(saved).forEach(([id, open]) => {
-        if (typeof open === 'boolean') openGroups.set(id, open);
-      });
-    }
-  } catch {
-    // Ignore invalid preferences.
-  }
+  const expandedWidthKey = `${widthKey(userId)}_expanded`;
+  const strings = navbar.dataset;
+  const openGroups = new Map<string, boolean>(Object.entries(readJson<Record<string, unknown>>(
+    disclosureKey, {}, saved => !!saved && typeof saved === 'object' && !Array.isArray(saved),
+  )).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean'));
   function rememberDisclosure(id: string, open: boolean): void {
+    // Create is a transient menu, not a preference.
     if (id === 'createNewDropdown') return;
     openGroups.set(id, open);
     writeStorage(disclosureKey, JSON.stringify(Object.fromEntries(openGroups)));
   }
-  function scrollStorageKey(): string {
-    return `${scrollKey}_${mobile.matches ? 'mobile' : 'desktop'}`;
-  }
-  function restoreScroll(): void {
-    try {
-      scroll.scrollTop = Number(sessionStorage.getItem(scrollStorageKey())) || 0;
-    } catch {
-      // Storage is optional.
-    }
-  }
+  const scrollStorageKey = () => `${storageKey}_scroll_${mobile.matches ? 'mobile' : 'desktop'}`;
+  const restoreScroll = () => session(() => { scroll.scrollTop = Number(sessionStorage.getItem(scrollStorageKey())) || 0; });
   function rememberScroll(): void {
     // A closed mobile drawer has no layout and must not overwrite its position.
-    if (mobile.matches && !drawer.open) return;
-    try {
-      sessionStorage.setItem(scrollStorageKey(), String(scroll.scrollTop));
-    } catch {
-      // Storage is optional.
-    }
+    if (!mobile.matches || drawer.open) session(() => sessionStorage.setItem(scrollStorageKey(), String(scroll.scrollTop)));
   }
-  const readWidth = (key: string, fallback: number): number => {
-    const value = Number(readStorage(key));
-    return value >= MIN && value <= MAX ? value : fallback;
-  };
-  let expandedWidth = readWidth(expandedWidthKey, DEFAULT);
+  let expandedWidth = readWidth(expandedWidthKey, false);
   let width = readSidebarWidth(userId);
   // A compact flyout is transient: it must not overwrite the expanded accordion state.
   let flyout: { control: HTMLButtonElement; menu: HTMLElement; wasHidden: boolean } | null = null;
   let flyoutTimer: number | undefined;
   const isCompact = () => width === COMPACT && !mobile.matches;
-
-  function cancelFlyoutClose(): void {
-    window.clearTimeout(flyoutTimer);
-  }
+  const cancelFlyoutClose = () => window.clearTimeout(flyoutTimer);
 
   function closeFlyout(restoreFocus = false): void {
     cancelFlyoutClose();
@@ -96,14 +101,9 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     const { control, menu } = flyout;
     const anchor = control.getBoundingClientRect();
     const bounds = scroll.getBoundingClientRect();
-    if (anchor.bottom <= bounds.top || anchor.top >= bounds.bottom) {
-      closeFlyout();
-      return;
-    }
-    const left = sidebar.getBoundingClientRect().right;
-    const top = Math.max(8, Math.min(anchor.top, window.innerHeight - menu.offsetHeight - 8));
-    menu.style.setProperty('--flyout-left', `${left}px`);
-    menu.style.setProperty('--flyout-top', `${top}px`);
+    if (anchor.bottom <= bounds.top || anchor.top >= bounds.bottom) return closeFlyout();
+    menu.style.setProperty('--flyout-left', `${sidebar.getBoundingClientRect().right}px`);
+    menu.style.setProperty('--flyout-top', `${Math.max(8, Math.min(anchor.top, window.innerHeight - menu.offsetHeight - 8))}px`);
   }
 
   function openFlyout(control: HTMLButtonElement, menu: HTMLElement, focus = false): void {
@@ -131,8 +131,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   }
 
   document.addEventListener('pointerdown', event => {
-    if (!flyout || !(event.target instanceof Node)) return;
-    if (!flyout.control.contains(event.target) && !flyout.menu.contains(event.target)) closeFlyout();
+    if (flyout && event.target instanceof Node && !flyout.control.contains(event.target) && !flyout.menu.contains(event.target)) closeFlyout();
   });
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !flyout || event.defaultPrevented) return;
@@ -147,20 +146,15 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     width = next < SNAP ? COMPACT : Math.max(MIN, Math.min(MAX, next));
     if (width !== COMPACT) expandedWidth = width;
     root.style.setProperty('--sidebar-width', `${width}px`);
-    sidebar.classList.toggle('sidebar-compact', width === COMPACT && !mobile.matches);
     root.classList.toggle('workspace-sidebar-compact', isCompact());
-    sidebar.querySelectorAll<HTMLButtonElement>('.sidebar-disclosure').forEach(control => {
-      const menu = document.getElementById(control.getAttribute('aria-controls') ?? '');
-      if (menu) control.setAttribute('aria-expanded', String(!menu.hidden && (width !== COMPACT || mobile.matches)));
-    });
-    sidebar.querySelectorAll<HTMLButtonElement>('.sidebar-quick > button[aria-controls]').forEach(control => {
-      const panel = document.getElementById(control.getAttribute('aria-controls') ?? '');
-      if (panel) control.setAttribute('aria-expanded', String(!panel.hidden && (width !== COMPACT || mobile.matches)));
+    sidebar.querySelectorAll('.sidebar-disclosure, .sidebar-quick > button[aria-controls]').forEach(control => {
+      const menu = controlled(control);
+      if (menu) control.setAttribute('aria-expanded', String(!menu.hidden && !isCompact()));
     });
     grip.setAttribute('aria-valuenow', String(width));
     collapse.setAttribute('aria-expanded', String(width !== COMPACT));
     if (persist) {
-      writeStorage(widthKey, String(width));
+      writeStorage(widthKey(userId), String(width));
       writeStorage(expandedWidthKey, String(expandedWidth));
     }
   }
@@ -168,14 +162,13 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   collapse.addEventListener('click', toggleWidth);
   grip.addEventListener('dblclick', toggleWidth);
   grip.addEventListener('keydown', event => {
-    let next: number;
-    switch (event.key) {
-    case 'ArrowLeft': next = width <= MIN ? COMPACT : width - 16; break;
-    case 'ArrowRight': next = width === COMPACT ? MIN : width + 16; break;
-    case 'Home': next = COMPACT; break;
-    case 'End': next = MAX; break;
-    default: return;
-    }
+    const next = ({
+      ArrowLeft: width <= MIN ? COMPACT : width - 16,
+      ArrowRight: width === COMPACT ? MIN : width + 16,
+      Home: COMPACT,
+      End: MAX,
+    } as Record<string, number>)[event.key];
+    if (next === undefined) return;
     event.preventDefault();
     applyWidth(next);
   });
@@ -188,18 +181,12 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     root.classList.add('sidebar-resizing');
   });
   grip.addEventListener('pointermove', event => {
-    if (drag?.pointer !== event.pointerId) return;
-    applyWidth(drag.width + event.clientX - drag.start, false);
+    if (drag?.pointer === event.pointerId) applyWidth(drag.width + event.clientX - drag.start, false);
   });
   function endDrag(event: PointerEvent, cancel = false): void {
     if (drag?.pointer !== event.pointerId) return;
-    if (cancel) {
-      expandedWidth = drag.expanded;
-      applyWidth(drag.width, false);
-    } else {
-      if (width === COMPACT) expandedWidth = drag.expanded;
-      applyWidth(width);
-    }
+    if (cancel || width === COMPACT) expandedWidth = drag.expanded;
+    applyWidth(cancel ? drag.width : width, !cancel);
     drag = null;
     root.classList.remove('sidebar-resizing');
   }
@@ -232,11 +219,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   hamburger.removeAttribute('data-toggle');
   hamburger.removeAttribute('data-target');
   hamburger.setAttribute('aria-controls', drawer.id);
-  hamburger.addEventListener('click', () => {
-    if (!mobile.matches) return;
-    if (drawer.open) closeDrawer();
-    else openDrawer();
-  });
+  hamburger.addEventListener('click', () => drawer.open ? closeDrawer() : openDrawer());
   close.addEventListener('click', () => closeDrawer());
   drawer.addEventListener('cancel', event => {
     event.preventDefault();
@@ -255,34 +238,114 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   }
   mobile.addEventListener('change', syncLayout);
 
+  const quick = document.getElementById('sidepanel-buttons');
+  quick?.querySelectorAll<HTMLButtonElement>(':scope > button[aria-controls]').forEach(control => {
+    control.addEventListener('click', event => {
+      if (!isCompact()) return;
+      // If it was already open before compact mode, do not toggle it off.
+      if (!controlled(control)?.hidden) event.stopPropagation();
+      applyWidth(expandedWidth);
+    });
+  });
+  // Restoring an already open panel during page load must not open the mobile
+  // drawer or override the saved compact width. Explicit actions can reveal it.
+  let ready = document.readyState === 'complete';
+  document.addEventListener('DOMContentLoaded', () => { ready = true; }, {once: true});
+  document.addEventListener('sidebar-panel-open', event => {
+    const opener = document.getElementById(`${(event as CustomEvent<string>).detail}Opener`);
+    if (!opener || !quick?.contains(opener)) return;
+    if (!ready) {
+      if (isCompact()) queueMicrotask(() => opener.setAttribute('aria-expanded', 'false'));
+      return;
+    }
+    if (mobile.matches) openDrawer();
+    else if (width === COMPACT) applyWidth(expandedWidth);
+    opener.scrollIntoView({block: 'nearest'});
+  });
+
+  // Restrict pins to links that actually exist for this user/team. Never create an
+  // arbitrary href from storage, and do not pin actions or disabled destinations
+  // (the server renders no pin button for those).
+  const pinnedMenu = document.getElementById('sidebar-pinned-items');
+  const pinnedToggle = document.getElementById('sidebar-pinned-toggle') as HTMLButtonElement;
+  const sources = new Map<string, { link: HTMLAnchorElement; pin: HTMLButtonElement }>();
+  function bindPinButton(key: string, control: HTMLButtonElement): void {
+    control.addEventListener('click', () => {
+      const inPinnedMenu = pinnedMenu.contains(control);
+      const wasPinned = pins.includes(key);
+      pins = wasPinned ? pins.filter(entry => entry !== key) : [...pins, key];
+      writeStorage(storageKey, JSON.stringify(pins));
+      renderPins();
+      if (!wasPinned) {
+        pinnedMenu.hidden = false;
+        pinnedToggle.setAttribute('aria-expanded', String(!isCompact() || flyout?.menu === pinnedMenu));
+        rememberDisclosure(pinnedToggle.id, true);
+      }
+      const { link, pin } = sources.get(key);
+      const visible = (element: HTMLElement) => getComputedStyle(element).visibility === 'visible';
+      if (inPinnedMenu) (pin.getClientRects().length && visible(pin) ? pin : pinnedToggle).focus();
+      else if (!visible(control)) link.focus({preventScroll: true});
+    });
+  }
+  function renderPins(): void {
+    sources.forEach(({ link, pin }, key) => {
+      const pressed = pins.includes(key);
+      const title = `${pressed ? strings.sidebarUnpin : strings.sidebarPin}: ${link.title}`;
+      pin.setAttribute('aria-pressed', String(pressed));
+      pin.setAttribute('aria-label', title);
+      pin.title = title;
+    });
+    // Reuse the server-rendered rows, including the translated pin control.
+    pinnedMenu.replaceChildren(...pins.map(key => {
+      const row = sources.get(key).link.parentElement.cloneNode(true) as HTMLElement;
+      bindPinButton(key, row.querySelector<HTMLButtonElement>('.sidebar-pin'));
+      return row;
+    }));
+    if (!pins.length) {
+      const empty = document.createElement('div');
+      empty.className = 'sidebar-empty';
+      empty.textContent = strings.sidebarEmpty;
+      pinnedMenu.append(empty);
+    }
+  }
+  scroll.querySelectorAll<HTMLAnchorElement>('.sidebar-pin-row > a.sidebar-link[href]').forEach(link => {
+    const url = new URL(link.href);
+    const key = url.pathname + url.search;
+    const pin = link.parentElement.querySelector<HTMLButtonElement>(':scope > .sidebar-pin');
+    if (url.origin !== location.origin || sources.has(key) || !pin) return;
+    sources.set(key, { link, pin });
+    bindPinButton(key, pin);
+  });
+  let pins = [...new Set(readJson<unknown[]>(storageKey, [], Array.isArray))]
+    .filter((key): key is string => typeof key === 'string' && sources.has(key));
+  renderPins();
+
   // Bind the server-rendered disclosure, preserving saved accordion state.
   function bindDisclosure(control: HTMLButtonElement, menu: HTMLElement): void {
-    const active = control.classList.contains('sidebar-current-group');
-    menu.hidden = !(openGroups.get(control.id) ?? active);
-    control.setAttribute('aria-expanded', String(!menu.hidden));
+    const openByDefault = control.classList.contains('sidebar-current-group') || (control === pinnedToggle && pins.length > 0);
+    menu.hidden = !(openGroups.get(control.id) ?? openByDefault);
+    // Save the actual initial state too, so the next page does not collapse a
+    // group just because its active destination differs.
+    rememberDisclosure(control.id, !menu.hidden);
     menu.dataset.flyoutTitle = control.title;
     let pointerType = '';
     control.addEventListener('pointerdown', event => { pointerType = event.pointerType; });
     control.addEventListener('pointerenter', event => {
       if (event.pointerType === 'mouse') openFlyout(control, menu);
     });
-    control.addEventListener('pointerleave', () => {
-      if (flyout?.menu === menu) scheduleFlyoutClose();
-    });
     menu.addEventListener('pointerenter', () => {
       if (flyout?.menu === menu) cancelFlyoutClose();
     });
-    menu.addEventListener('pointerleave', () => {
-      if (flyout?.menu === menu) scheduleFlyoutClose();
+    [control, menu].forEach(element => {
+      element.addEventListener('pointerleave', () => {
+        if (flyout?.menu === menu) scheduleFlyoutClose();
+      });
+      element.addEventListener('focusout', event => {
+        const next = event.relatedTarget;
+        if (flyout?.menu !== menu || (next instanceof Node && (control.contains(next) || menu.contains(next)))) return;
+        scheduleFlyoutClose();
+      });
     });
-    const onFocusOut = (event: FocusEvent) => {
-      if (flyout?.menu !== menu) return;
-      const next = event.relatedTarget;
-      if (next instanceof Node && (control.contains(next) || menu.contains(next))) return;
-      scheduleFlyoutClose();
-    };
-    control.addEventListener('focusout', onFocusOut);
-    menu.addEventListener('focusout', onFocusOut);
     control.addEventListener('keydown', event => {
       if (!isCompact() || !['ArrowRight', 'ArrowDown'].includes(event.key)) return;
       event.preventDefault();
@@ -300,129 +363,11 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       rememberDisclosure(control.id, !menu.hidden);
     });
   }
-
   sidebar.querySelectorAll<HTMLButtonElement>('.sidebar-disclosure').forEach(control => {
-    const menu = document.getElementById(control.getAttribute('aria-controls') ?? '');
+    const menu = controlled(control);
     if (menu) bindDisclosure(control, menu);
   });
-  const pinnedMenu = document.getElementById('sidebar-pinned-items');
-  const pinnedToggle = document.getElementById('sidebar-pinned-toggle') as HTMLButtonElement;
-  sidebar.querySelectorAll<HTMLAnchorElement>('a.sidebar-link.disabled').forEach(link => {
-    link.addEventListener('click', event => event.preventDefault());
-  });
 
-  const quick = document.getElementById('sidepanel-buttons');
-  if (quick) {
-    quick.querySelectorAll<HTMLButtonElement>(':scope > button[aria-controls]').forEach(control => {
-      const panel = document.getElementById(control.getAttribute('aria-controls') ?? '');
-      if (!panel) return;
-      control.addEventListener('click', event => {
-        if (!mobile.matches && width === COMPACT) {
-          applyWidth(expandedWidth);
-          // If it was already open before compact mode, do not toggle it off.
-          if (!panel.hidden) event.stopPropagation();
-        }
-      });
-    });
-    // Restoring an already open panel during page load must not open the mobile
-    // drawer or override the saved compact width. Explicit actions can reveal it.
-    let ready = document.readyState === 'complete';
-    document.addEventListener('DOMContentLoaded', () => { ready = true; }, {once: true});
-    document.addEventListener('sidebar-panel-open', event => {
-      if (!(event instanceof CustomEvent)) return;
-      const panel = document.getElementById(event.detail);
-      if (!panel || !quick.contains(panel)) return;
-      if (!ready) {
-        if (!mobile.matches && width === COMPACT) {
-          queueMicrotask(() => document.getElementById(`${panel.id}Opener`)?.setAttribute('aria-expanded', 'false'));
-        }
-        return;
-      }
-      if (mobile.matches) openDrawer();
-      else if (width === COMPACT) applyWidth(expandedWidth);
-      const opener = document.getElementById(`${panel.id}Opener`);
-      opener?.scrollIntoView({block: 'nearest'});
-    });
-  }
-  // Restrict pins to links that actually exist for this user/team. Never create an
-  // arbitrary href from storage, and do not pin actions or disabled destinations.
-  const sources = new Map<string, HTMLAnchorElement>();
-  const pinButtons = new Map<string, HTMLButtonElement>();
-  let pins: string[] = [];
-  try {
-    const saved: unknown = JSON.parse(readStorage(storageKey) ?? '[]');
-    if (Array.isArray(saved)) pins = saved.filter((entry): entry is string => typeof entry === 'string');
-  } catch {
-    // Ignore invalid preferences.
-  }
-  function bindPinButton(key: string, control: HTMLButtonElement): void {
-    const link = sources.get(key);
-    control.addEventListener('click', () => {
-      const inPinnedMenu = pinnedMenu.contains(control);
-      const wasPinned = pins.includes(key);
-      pins = wasPinned ? pins.filter(entry => entry !== key) : [...pins, key];
-      writeStorage(storageKey, JSON.stringify(pins));
-      renderPins();
-      if (!wasPinned) {
-        pinnedMenu.hidden = false;
-        pinnedToggle.setAttribute('aria-expanded', String(!isCompact() || flyout?.menu === pinnedMenu));
-        rememberDisclosure(pinnedToggle.id, true);
-      }
-      if (inPinnedMenu) {
-        const original = pinButtons.get(key);
-        if (original?.getClientRects().length && getComputedStyle(original).visibility === 'visible') original.focus();
-        else pinnedToggle.focus();
-      } else if (getComputedStyle(control).visibility === 'hidden') {
-        link.focus({preventScroll: true});
-      }
-    });
-  }
-  function renderPins(): void {
-    pinnedMenu.replaceChildren();
-    sources.forEach((source, key) => {
-      const pressed = pins.includes(key);
-      const pin = pinButtons.get(key);
-      const title = `${pressed ? strings.sidebarUnpin : strings.sidebarPin}: ${source.title}`;
-      pin.setAttribute('aria-pressed', String(pressed));
-      pin.setAttribute('aria-label', title);
-      pin.title = title;
-    });
-    pins.forEach(key => {
-      const source = sources.get(key);
-      if (!source) return;
-      // Reuse the server-rendered row, including the translated pin control.
-      const row = source.parentElement.cloneNode(true) as HTMLElement;
-      row.querySelector('a')?.removeAttribute('id');
-      const pin = row.querySelector<HTMLButtonElement>('.sidebar-pin');
-      if (!pin) return;
-      bindPinButton(key, pin);
-      pinnedMenu.append(row);
-    });
-    if (!pinnedMenu.childElementCount) {
-      const empty = document.createElement('div');
-      empty.className = 'sidebar-empty';
-      empty.textContent = strings.sidebarEmpty;
-      pinnedMenu.append(empty);
-    }
-  }
-  scroll.querySelectorAll<HTMLAnchorElement>('a.sidebar-link[href]').forEach(link => {
-    if (link.classList.contains('disabled') || link.getAttribute('aria-disabled') === 'true' || link.hasAttribute('data-action')) return;
-    const url = new URL(link.href);
-    if (url.origin !== location.origin || sources.has(url.pathname + url.search)) return;
-    const key = url.pathname + url.search;
-    sources.set(key, link);
-    const existing = link.parentElement.querySelector<HTMLButtonElement>(':scope > .sidebar-pin');
-    if (!existing) {
-      sources.delete(key);
-      return;
-    }
-    pinButtons.set(key, existing);
-    bindPinButton(key, existing);
-  });
-  pins = [...new Set(pins)].filter(key => sources.has(key));
-  renderPins();
-  pinnedMenu.hidden = !(openGroups.get(pinnedToggle.id) ?? (pins.length > 0));
-  pinnedToggle.setAttribute('aria-expanded', String(!pinnedMenu.hidden));
 
   // Keep the admin shortcut selection in sync with the page's existing tabs.
   function syncAdminTab(): void {
@@ -437,9 +382,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     });
   }
   container.addEventListener('click', event => {
-    if (event.target instanceof Element && event.target.closest('[data-action="switch-tab"]')) {
-      requestAnimationFrame(syncAdminTab);
-    }
+    if (event.target instanceof Element && event.target.closest('[data-action="switch-tab"]')) requestAnimationFrame(syncAdminTab);
   });
   window.addEventListener('popstate', syncAdminTab);
 
@@ -449,26 +392,12 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     const target = event.target;
     if (!(target instanceof Element)) return;
     const link = target.closest<HTMLAnchorElement>('a[href]:not(.disabled)');
-    if (link && link.getAttribute('href') !== '#' && !link.hasAttribute('data-action')) {
-      closeFlyout();
-      closeDrawer();
-      return;
-    }
-    if (target.closest('.sidebar-quick')) return;
-    if (target.closest('[data-action]')) {
+    const navigates = link && link.getAttribute('href') !== '#' && !link.hasAttribute('data-action');
+    if (navigates || (!target.closest('.sidebar-quick') && target.closest('[data-action]'))) {
       closeFlyout();
       closeDrawer();
     }
   });
-  // Save the actual initial state too, including groups opened by default on
-  // the current page. The next page should not collapse them just because its
-  // active destination differs. Create is a transient menu, not a preference.
-  sidebar.querySelectorAll<HTMLButtonElement>('.sidebar-disclosure').forEach(control => {
-    if (control.id === 'createNewDropdown') return;
-    const menu = document.getElementById(control.getAttribute('aria-controls') ?? '');
-    if (menu) openGroups.set(control.id, !menu.hidden);
-  });
-  writeStorage(disclosureKey, JSON.stringify(Object.fromEntries(openGroups)));
   syncLayout();
   sidebar.dataset.initialized = 'true';
   // Restore after CSS has been applied, before the next paint. Keep the scroll
@@ -476,9 +405,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   if (!mobile.matches) {
     restoreScroll();
     const stylesheet = document.getElementById('main-stylesheet') as HTMLLinkElement | null;
-    if (stylesheet && !stylesheet.sheet) {
-      stylesheet.addEventListener('load', restoreScroll, { once: true });
-    }
+    if (stylesheet && !stylesheet.sheet) stylesheet.addEventListener('load', restoreScroll, { once: true });
   }
   window.addEventListener('pagehide', rememberScroll);
   return true;

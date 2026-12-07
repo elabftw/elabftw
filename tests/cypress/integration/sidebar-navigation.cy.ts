@@ -64,6 +64,19 @@ describe('Workspace sidebar', () => {
     cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('not.exist');
   });
 
+  it('shows unpinned buttons on mobile only while managing pins', () => {
+    cy.viewport(390, 844);
+    cy.get('#main-navbar .navbar-toggler').click();
+    const pin = '.sidebar-navigation a[href="scheduler.php"] + .sidebar-pin';
+    cy.get(pin).should('not.be.visible');
+    cy.get('.sidebar-pin-edit').click().should('have.attr', 'aria-pressed', 'true');
+    cy.get(pin).should('be.visible').click();
+    cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('be.visible');
+    cy.get('.sidebar-pin-edit').click().should('have.attr', 'aria-pressed', 'false');
+    cy.get(pin).should('be.visible').click();
+    cy.get(pin).should('not.be.visible');
+  });
+
   it('renders complete navigation in the HTTP response before scripts run', () => {
     cy.request('/dashboard.php').its('body').then(body => {
       const doc = new DOMParser().parseFromString(body, 'text/html');

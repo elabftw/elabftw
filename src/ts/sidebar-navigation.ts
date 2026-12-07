@@ -224,10 +224,18 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   grip.addEventListener('pointercancel', event => endDrag(event, true));
   grip.addEventListener('lostpointercapture', event => endDrag(event, true));
 
+  const pinEdit = sidebar.querySelector<HTMLButtonElement>('.sidebar-pin-edit');
+  function setPinEditing(enabled: boolean): void {
+    sidebar.classList.toggle('sidebar-manage-pins', enabled);
+    pinEdit?.setAttribute('aria-pressed', String(enabled));
+  }
+  pinEdit?.addEventListener('click', () => setPinEditing(pinEdit.getAttribute('aria-pressed') !== 'true'));
+
   function closeDrawer(restoreFocus = true): void {
     if (!drawer.open) return;
     rememberScroll();
     drawer.close();
+    setPinEditing(false);
     hamburger.setAttribute('aria-expanded', 'false');
     if (restoreFocus) hamburger.focus();
   }
@@ -383,8 +391,10 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       }
       if (inPinnedMenu) {
         const original = pinButtons.get(key);
-        if (original?.getClientRects().length) original.focus();
+        if (original?.getClientRects().length && getComputedStyle(original).visibility === 'visible') original.focus();
         else pinnedToggle.focus();
+      } else if (getComputedStyle(control).visibility === 'hidden') {
+        link.focus({preventScroll: true});
       }
     });
     return control;

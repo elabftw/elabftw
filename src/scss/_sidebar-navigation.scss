@@ -264,6 +264,18 @@
       padding-top: 8px;
     }
 
+    .sidebar-pinned-header {
+      display: flex;
+
+      > .sidebar-disclosure {
+        flex: 1;
+      }
+    }
+
+    .sidebar-pinned-header > .sidebar-pin-edit {
+      display: none;
+    }
+
     .sidebar-empty {
       font-size: .85rem;
       padding: 8px 12px;
@@ -489,7 +501,7 @@
         justify-content: center;
         padding-inline: 0 !important;
       }
-      .sidebar-chevron, .sidebar-menu:not(.sidebar-flyout), .sidebar-pin, .sidebar-inline-panel {
+      .sidebar-chevron, .sidebar-menu:not(.sidebar-flyout), .sidebar-pin, .sidebar-inline-panel, .sidebar-pin-edit {
         display: none !important;
       }
 
@@ -559,9 +571,27 @@
   user-select: none;
 }
 
-@media (hover: none), (pointer: coarse) {
-  .has-workspace-sidebar #workspace-sidebar .sidebar-pin {
-    opacity: 1;
+// Touch users explicitly enter pin-editing mode instead of seeing every pin.
+@media (max-width: 767.98px), (hover: none), (pointer: coarse) {
+  .has-workspace-sidebar #workspace-sidebar {
+    .sidebar-pinned-header > .sidebar-pin-edit {
+      display: inline-flex;
+      flex: 0 0 44px;
+      min-height: 44px;
+    }
+
+    .sidebar-pin {
+      opacity: 1;
+    }
+
+    &:not(.sidebar-manage-pins) .sidebar-pin[aria-pressed='false'] {
+      visibility: hidden;
+    }
+
+    // On a touch tablet, the compact flyout still exposes its own pin actions.
+    &:not(.sidebar-manage-pins) .sidebar-flyout .sidebar-pin[aria-pressed='false'] {
+      visibility: visible;
+    }
   }
 }
 
@@ -653,7 +683,6 @@
       .sidebar-pin {
         flex-basis: 44px;
         min-height: 44px;
-        opacity: 1;
       }
       .sidebar-collapse, .sidebar-resize {
         display: none;

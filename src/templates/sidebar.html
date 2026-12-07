@@ -17,7 +17,10 @@
       </div>
     </div>
     <div class='sidebar-pinned'>
-      {{ nav.disclosure('sidebar-pinned-toggle', 'sidebar-pinned-items', 'Pinned'|trans, 'fa-thumbtack', false) }}
+      <div class='sidebar-pinned-header'>
+        {{ nav.disclosure('sidebar-pinned-toggle', 'sidebar-pinned-items', 'Pinned'|trans, 'fa-thumbtack', false) }}
+        <button type='button' class='sidebar-pin-edit sidebar-icon-button' aria-pressed='false' aria-label='{{ 'Manage pinned links'|trans }}' title='{{ 'Manage pinned links'|trans }}'><i class='fas fa-pen-to-square fa-fw' aria-hidden='true'></i></button>
+      </div>
       <div class='sidebar-menu' id='sidebar-pinned-items' hidden><div class='sidebar-empty'>{{ 'No pinned links yet.'|trans }}</div></div>
     </div>
     {% include 'navigation-links.html' with {'sidebar': true, 'homePage': 'dashboard.php'} %}

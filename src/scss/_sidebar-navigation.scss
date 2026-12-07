@@ -7,11 +7,11 @@
   --sidebar-row-height: 40px;
 
   // Workspace chrome follows the selected theme without changing the page palette.
-  --sidebar-bg: #e8eef4;
+  --sidebar-bg: color-mix(in srgb, var(--primary) 7%, #f5f5f5);
   --sidebar-surface: #f6f9fc;
   --sidebar-fg: #273444;
   --sidebar-icon: #526273;
-  --sidebar-border: #d3dde7;
+  --sidebar-border: color-mix(in srgb, var(--primary) 9%, #ddd);
   --sidebar-hover-bg: color-mix(in srgb, var(--sidebar-fg) 8%, var(--sidebar-bg));
   --sidebar-active-bg: color-mix(in srgb, var(--primary) 10%, var(--sidebar-bg));
   --sidebar-active-fg: color-mix(in srgb, var(--sidebar-fg) 75%, var(--primary));

@@ -22,7 +22,7 @@ describe('Workspace sidebar', () => {
 
   it('adapts navigation chrome to all themes and keeps collapse outside the scroll area', () => {
     for (const [theme, sidebar, topbar] of [
-      ['', 'rgb(232, 238, 244)', 'rgb(246, 249, 252)'],
+      ['', '', 'rgb(246, 249, 252)'],
       ['dark-mode', 'rgb(37, 40, 45)', 'rgb(48, 52, 58)'],
       ['midnight', 'rgb(20, 28, 41)', 'rgb(27, 37, 53)'],
     ]) {
@@ -30,7 +30,24 @@ describe('Workspace sidebar', () => {
         doc.documentElement.classList.remove('dark-mode', 'midnight');
         if (theme) doc.documentElement.classList.add(theme);
       });
-      cy.get('#workspace-sidebar').should('have.css', 'background-color', sidebar);
+      if (theme) {
+        cy.get('#workspace-sidebar').should('have.css', 'background-color', sidebar);
+      } else {
+        cy.get('#workspace-sidebar').then($sidebar => {
+          const root = $sidebar[0].ownerDocument.documentElement;
+          const previous = root.style.getPropertyValue('--primary');
+          const priority = root.style.getPropertyPriority('--primary');
+          try {
+            root.style.setProperty('--primary', '#0c58ab');
+            const blue = $sidebar.css('background-color');
+            root.style.setProperty('--primary', '#65452c');
+            expect($sidebar.css('background-color')).not.to.eq(blue);
+          } finally {
+            if (previous) root.style.setProperty('--primary', previous, priority);
+            else root.style.removeProperty('--primary');
+          }
+        });
+      }
       cy.get('#main-navbar').should('have.css', 'background-color', topbar);
       cy.get('#main-nav').should('have.css', 'background-color', 'rgba(0, 0, 0, 0)');
       if (theme) {

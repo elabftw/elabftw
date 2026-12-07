@@ -81,10 +81,10 @@ describe('Workspace sidebar', () => {
     cy.request('/dashboard.php').its('body').then(body => {
       const doc = new DOMParser().parseFromString(body, 'text/html');
       expect(doc.documentElement.classList.contains('has-workspace-sidebar')).to.eq(true);
-      expect(doc.querySelector('#workspace-sidebar .sidebar-navigation a[href="scheduler.php"]')).not.to.be.null;
-      expect(doc.querySelector('#workspace-sidebar #navResourcesDropdown-items a[href="database.php?scope=1"]')).not.to.be.null;
-      expect(doc.querySelector('#workspace-sidebar #todolistPanel')).not.to.be.null;
-      expect(doc.querySelector('#main-nav > .navbar-nav')).to.be.null;
+      expect(doc.querySelector('#workspace-sidebar .sidebar-navigation a[href="scheduler.php"]')).not.to.eq(null);
+      expect(doc.querySelector('#workspace-sidebar #navResourcesDropdown-items a[href="database.php?scope=1"]')).not.to.eq(null);
+      expect(doc.querySelector('#workspace-sidebar #todolistPanel')).not.to.eq(null);
+      expect(doc.querySelector('#main-nav > .navbar-nav')).to.eq(null);
     });
     cy.get('html').should('not.have.class', 'workspace-sidebar-pending');
     cy.get('#main-nav > .navbar-nav').should('not.exist');

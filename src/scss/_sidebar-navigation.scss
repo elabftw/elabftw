@@ -24,7 +24,7 @@
     .sidebar-page-title {
       color: var(--chrome-fg);
       flex: 0 1 auto;
-      font-size: .875rem;
+      font-size: 0.875rem;
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -74,7 +74,8 @@
       display: none !important;
     }
 
-    button, a {
+    button,
+    a {
       &:focus-visible {
         outline: 2px solid var(--chrome-fg);
         outline-offset: -3px;
@@ -149,7 +150,9 @@
         color: var(--chrome-fg) !important;
       }
 
-      &.active, &[aria-current='page'], &.sidebar-current-group {
+      &.active,
+      &[aria-current='page'],
+      &.sidebar-current-group {
         background: color-mix(in srgb, var(--primary) 18%, var(--nav-bg));
         background-image: none;
         border-left-color: var(--primary) !important;
@@ -158,7 +161,7 @@
       }
 
       &.disabled {
-        opacity: .5;
+        opacity: 0.5;
         pointer-events: none;
       }
     }
@@ -171,7 +174,7 @@
 
     .sidebar-chevron {
       font-size: 11px !important;
-      transition: transform .15s ease;
+      transition: transform 0.15s ease;
     }
 
     [aria-expanded='true'] > .sidebar-chevron {
@@ -205,14 +208,17 @@
         padding: 4px 6px;
         white-space: normal;
 
-        // These wrappers contain form controls, not navigable menu items.
-        &:hover, &:focus, &:focus-within, &:active {
-          background: transparent;
-          color: inherit;
-        }
       }
 
-      .input-group, .ts-wrapper, .ts-control {
+      // These wrappers contain form controls, not navigable menu items.
+      :is(.dropdown-item.form-inline, .navbar-category-picker):is(:hover, :focus, :focus-within, :active) {
+        background: transparent;
+        color: inherit;
+      }
+
+      .input-group,
+      .ts-wrapper,
+      .ts-control {
         min-width: 0;
         width: 100%;
       }
@@ -233,30 +239,34 @@
     // Use the same primary button interaction for Create, search and utility forms.
     // The global primary hover swaps to the content background, which can leave
     // sidebar icons unreadable. Keep the configured foreground/background pair.
-    :is(.sidebar-create > button, .sidebar-menu .input-group-append > .btn-primary, .sidebar-inline-panel .input-group-append > .btn-primary) {
-      &:hover:not(:disabled, .disabled) {
-        background-color: var(--primary) !important;
-        border-color: var(--primary) !important;
-        box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary-fg) 45%, transparent);
-        color: var(--primary-fg) !important;
-
-        :is(.fas, .far, .fa) {
-          color: var(--primary-fg) !important;
-        }
-      }
-
-      &:focus-visible {
-        outline-color: var(--primary-fg);
-      }
+    .sidebar-create > button:hover:not(:disabled, .disabled),
+    .btn-primary:hover:not(:disabled, .disabled) {
+      background-color: var(--primary) !important;
+      border-color: var(--primary) !important;
+      box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary-fg) 45%, transparent);
+      color: var(--primary-fg) !important;
     }
 
-    .sidebar-pinned, .sidebar-quick, .sidebar-admin {
+    .sidebar-create > button:hover:not(:disabled, .disabled) :is(.fas, .far, .fa),
+    .btn-primary:hover:not(:disabled, .disabled) :is(.fas, .far, .fa) {
+      color: var(--primary-fg) !important;
+    }
+
+    .sidebar-create > button:focus-visible,
+    .btn-primary:focus-visible {
+      outline-color: var(--primary-fg);
+    }
+
+    .sidebar-pinned,
+    .sidebar-quick,
+    .sidebar-admin {
       border-bottom: 1px solid color-mix(in srgb, var(--chrome-fg) 20%, transparent);
       margin-bottom: 8px;
       padding-bottom: 8px;
     }
 
-    .sidebar-admin, .sidebar-quick {
+    .sidebar-admin,
+    .sidebar-quick {
       border-bottom: 0;
       border-top: 1px solid color-mix(in srgb, var(--chrome-fg) 20%, transparent);
       margin-top: 8px;
@@ -276,7 +286,7 @@
     }
 
     .sidebar-empty {
-      font-size: .85rem;
+      font-size: 0.85rem;
       padding: 8px 12px;
     }
 
@@ -291,7 +301,8 @@
       }
     }
 
-    .sidebar-pin, .sidebar-icon-button {
+    .sidebar-pin,
+    .sidebar-icon-button {
       align-items: center;
       background: transparent;
       border: 0;
@@ -303,7 +314,9 @@
       min-height: 36px;
       padding: 0;
 
-      &:hover, &:focus-visible, &[aria-pressed='true'] {
+      &:hover,
+      &:focus-visible,
+      &[aria-pressed='true'] {
         background: color-mix(in srgb, var(--chrome-fg) 15%, var(--nav-bg));
       }
     }
@@ -339,7 +352,8 @@
         transform: rotate(35deg);
       }
 
-      &:hover, &:focus-visible {
+      &:hover,
+      &:focus-visible {
         background: color-mix(in srgb, var(--chrome-fg) 15%, var(--nav-bg));
         opacity: 1;
       }
@@ -382,7 +396,7 @@
 
       h3 {
         color: inherit;
-        font-size: .875rem;
+        font-size: 0.875rem;
         margin: 0;
       }
 
@@ -403,26 +417,33 @@
       .side-panel-item {
         overflow-wrap: anywhere;
         padding: 6px;
-
-        &:hover:not(.selected) {
-          background: color-mix(in srgb, var(--chrome-fg) 10%, var(--nav-bg));
-        }
-
-        &.selected {
-          background: var(--primary);
-          color: var(--primary-fg);
-        }
       }
 
-      a, .btn-ghost, .text-muted, .fas, .far {
+      .side-panel-item:hover:not(.selected) {
+        background: color-mix(in srgb, var(--chrome-fg) 10%, var(--nav-bg));
+      }
+
+      .side-panel-item.selected {
+        background: var(--primary);
+        color: var(--primary-fg);
+      }
+
+      a,
+      .btn-ghost,
+      .text-muted,
+      .fas,
+      .far {
         color: inherit !important;
       }
 
-      .btn-primary, .btn-primary i {
+      .btn-primary,
+      .btn-primary i {
         color: var(--primary-fg) !important;
       }
 
-      .input-group, .form-control, .flex-grow-1 {
+      .input-group,
+      .form-control,
+      .flex-grow-1 {
         min-width: 0;
       }
 
@@ -459,7 +480,8 @@
       touch-action: none;
       width: 8px;
 
-      &:hover, &:focus-visible {
+      &:hover,
+      &:focus-visible {
         background: var(--primary);
         outline: none;
       }
@@ -467,12 +489,14 @@
 
     &:is(.sidebar-compact, .workspace-sidebar-compact *) {
       .sidebar-header {
-        flex-direction: column;
         flex-basis: auto;
+        flex-direction: column;
       }
+
       .sidebar-full-logo {
         display: none;
       }
+
       .sidebar-brand .sidebar-compact-logo {
         display: block;
         // The favicon is a dark mark by default, unlike the white header logo.
@@ -480,14 +504,20 @@
         filter: brightness(0) invert(1);
         width: 44px;
       }
+
       .sidebar-collapse {
-        > i { transform: rotate(180deg); }
         flex-basis: auto;
         width: 44px;
       }
+
+      .sidebar-collapse > i {
+        transform: rotate(180deg);
+      }
+
       .sidebar-scroll {
         padding-inline: 4px;
       }
+
       .sidebar-label {
         clip-path: inset(50%);
         height: 1px;
@@ -496,11 +526,17 @@
         white-space: nowrap;
         width: 1px;
       }
+
       .sidebar-link {
         justify-content: center;
         padding-inline: 0 !important;
       }
-      .sidebar-chevron, .sidebar-menu:not(.sidebar-flyout), .sidebar-pin, .sidebar-inline-panel, .sidebar-pin-edit {
+
+      .sidebar-chevron,
+      .sidebar-menu:not(.sidebar-flyout),
+      .sidebar-pin,
+      .sidebar-inline-panel,
+      .sidebar-pin-edit {
         display: none !important;
       }
 
@@ -509,7 +545,7 @@
         background: var(--nav-bg);
         border: 1px solid color-mix(in srgb, var(--chrome-fg) 20%, transparent);
         border-radius: 6px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, .3);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
         display: block !important;
         left: var(--flyout-left, var(--sidebar-width)) !important;
         max-height: calc(100vh - 16px);
@@ -522,32 +558,33 @@
         width: min(300px, calc(100vw - var(--sidebar-width) - 8px));
         z-index: 2;
 
-        &::before {
-          color: var(--chrome-fg);
-          content: attr(data-flyout-title);
-          display: block;
-          font-size: .85rem;
-          font-weight: 700;
-          padding: 6px 9px;
-        }
+      }
 
-        .sidebar-label {
-          clip-path: none;
-          height: auto;
-          overflow: visible;
-          position: static;
-          white-space: normal;
-          width: auto;
-        }
+      .sidebar-menu.sidebar-flyout:not([hidden])::before {
+        color: var(--chrome-fg);
+        content: attr(data-flyout-title);
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 700;
+        padding: 6px 9px;
+      }
 
-        .sidebar-link {
-          justify-content: flex-start;
-          padding-inline: 9px !important;
-        }
+      .sidebar-menu.sidebar-flyout:not([hidden]) .sidebar-label {
+        clip-path: none;
+        height: auto;
+        overflow: visible;
+        position: static;
+        white-space: normal;
+        width: auto;
+      }
 
-        .sidebar-pin {
-          display: inline-flex !important;
-        }
+      .sidebar-menu.sidebar-flyout:not([hidden]) .sidebar-link {
+        justify-content: flex-start;
+        padding-inline: 9px !important;
+      }
+
+      .sidebar-menu.sidebar-flyout:not([hidden]) .sidebar-pin {
+        display: inline-flex !important;
       }
     }
   }
@@ -595,43 +632,54 @@
       padding-left: 0;
       width: 100%;
     }
+
     .real-container {
       min-width: 0;
     }
+
     #main-navbar {
       gap: 0;
       padding-inline: 4px;
       width: 100%;
-      > a:has(.logo-header), > .navbar-toggler {
-        display: inline-flex;
+
+      > a:has(.logo-header),
+      > .navbar-toggler {
         align-items: center;
+        display: inline-flex;
       }
+
       > .navbar-toggler {
         justify-content: center;
         min-height: 44px;
         min-width: 44px;
       }
+
       .logo-header {
         max-width: 22vw;
         width: 88px;
       }
+
       .sidebar-page-title {
         display: none;
       }
+
       #main-nav > .d-flex {
         flex: 0 0 auto;
       }
+
       #main-nav .nav-link {
         margin: 0;
-        min-width: 44px;
         min-height: 44px;
+        min-width: 44px;
       }
+
       #main-nav .dropdown-menu {
         left: auto;
         max-width: calc(100vw - 16px);
         right: 0;
       }
     }
+
     #workspace-drawer {
       background: transparent;
       border: 0;
@@ -646,24 +694,28 @@
       width: min(400px, 100%);
 
       &[open] {
-        animation: sidebar-drawer-in .18s ease-out;
+        animation: sidebar-drawer-in 0.18s ease-out;
       }
+
       &::backdrop {
-        background: rgba(0, 0, 0, .55);
+        background: rgba(0, 0, 0, 0.55);
       }
     }
+
     #container > #workspace-sidebar {
       display: none;
     }
+
     #workspace-sidebar {
+      font-size: 16px;
       height: 100%;
       min-width: 0;
-      font-size: 16px;
-      -webkit-text-size-adjust: 100%;
-      text-size-adjust: 100%;
       padding-bottom: env(safe-area-inset-bottom);
       padding-top: env(safe-area-inset-top);
       position: static;
+      /* stylelint-disable-next-line property-no-vendor-prefix -- Keep compatibility with iOS Safari. */
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
       width: 100%;
 
       .sidebar-close {
@@ -671,28 +723,40 @@
         flex-basis: 44px;
         min-height: 44px;
       }
+
       .sidebar-pin {
         flex-basis: 44px;
         min-height: 44px;
       }
-      .sidebar-collapse, .sidebar-resize {
+
+      .sidebar-collapse,
+      .sidebar-resize {
         display: none;
       }
+
       .sidebar-link {
         font-size: 16px;
         min-height: 48px;
       }
-      .form-control, .ts-control, .ts-control input {
+
+      .form-control,
+      .ts-control,
+      .ts-control input {
         font-size: 16px !important;
       }
+
       .sidebar-create > button {
         min-height: 48px;
       }
+
       .sidebar-inline-panel {
-        .form-control, .btn {
+        .form-control,
+        .btn {
           min-height: 44px;
         }
-        #favtagsTagsDiv a, h3[role='button'] {
+
+        #favtagsTagsDiv a,
+        h3[role='button'] {
           align-items: center;
           display: inline-flex;
           min-height: 44px;
@@ -700,6 +764,7 @@
       }
     }
   }
+
   html:has(#workspace-drawer[open]) {
     overflow: hidden;
   }
@@ -714,6 +779,7 @@
   .has-workspace-sidebar #workspace-drawer {
     animation: none !important;
   }
+
   .has-workspace-sidebar #workspace-sidebar * {
     transition: none !important;
   }
@@ -723,6 +789,7 @@
   .has-workspace-sidebar #container {
     padding-left: 0;
   }
+
   .has-workspace-sidebar #workspace-sidebar,
   .has-workspace-sidebar #workspace-drawer {
     display: none !important;

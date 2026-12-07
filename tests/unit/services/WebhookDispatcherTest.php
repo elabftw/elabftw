@@ -15,6 +15,7 @@ namespace Elabftw\Services;
 use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\WebhookEvent;
+use Elabftw\Enums\WebhookScope;
 use Elabftw\Enums\WebhookState;
 use Elabftw\Models\InstanceWebhooks;
 use Elabftw\Models\WebhooksQueue;
@@ -194,6 +195,52 @@ class WebhookDispatcherTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * The allowed private targets are read from the environment, so the check that counts is
+     * the one at delivery time: an address literal included, although it has nothing to pin.
+     */
+    public function testPrivateTargetIsCheckedAgainstTheAllowlistAtDelivery(): void
+    {
+        // the test instance runs in DEV_MODE, so creating it does not check the address
+        $webhookId = new InstanceWebhooks(true)->postAction(Action::Create, array(
+            'name' => 'private target',
+            'url' => 'https://10.20.30.5/hook',
+            'events' => array(WebhookEvent::ExperimentCreated->value),
+        ));
+        WebhookEmitter::reset();
+        $this->getFreshExperiment();
+
+        $this->sendWith(new WebhookUrlValidator(true), new Response(200, array(), '{"ok":true}'));
+        $this->assertNull($this->capturedFor('https://10.20.30.5/hook'));
+        $this->assertEquals(WebhookState::Queued->value, (int) $this->getRowsFor($webhookId)[0]['state']);
+
+        $this->forceDue($webhookId);
+        $allowed = new WebhookUrlValidator(true, WebhookPrivateTargets::fromString('10.20.30.0/24'));
+        $this->sendWith($allowed, new Response(200, array(), '{"ok":true}'));
+        $this->assertNotNull($this->capturedFor('https://10.20.30.5/hook'));
+        $this->assertEquals(WebhookState::Delivered->value, (int) $this->getRowsFor($webhookId)[0]['state']);
+
+        new InstanceWebhooks(true, $webhookId)->destroy();
+    }
+
+    /**
+     * Private targets are refused for user webhooks, so the scope the check gets at delivery
+     * has to be the one of the webhook the row belongs to.
+     */
+    public function testResolveIsGivenTheScopeOfTheWebhook(): void
+    {
+        $scopes = array();
+        $validatorStub = $this->createStub(WebhookUrlValidator::class);
+        $validatorStub->method('resolve')->willReturnCallback(
+            function (string $host, WebhookScope $scope) use (&$scopes): array {
+                $scopes[$host] = $scope;
+                return array();
+            }
+        );
+        $this->sendWith($validatorStub, new Response(200, array(), '{"ok":true}'));
+        $this->assertSame(WebhookScope::Instance, $scopes['192.0.2.30'] ?? null);
+    }
+
+    /**
      * When the drain runs out of time it hands back what it has not started, rather than
      * leaving those rows in Sending until the stale window expires. The attempt is given
      * back with them, since nothing was sent.
@@ -297,6 +344,15 @@ class WebhookDispatcherTest extends \PHPUnit\Framework\TestCase
         $req->bindValue(':id', $webhookId, PDO::PARAM_INT);
         $Db->execute($req);
         return $req->fetchAll();
+    }
+
+    // a refused delivery is retried later, this makes it due again now
+    private function forceDue(int $webhookId): void
+    {
+        $Db = Db::getConnection();
+        $req = $Db->prepare('UPDATE webhooks_queue SET next_attempt_at = DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE webhooks_id = :id');
+        $req->bindValue(':id', $webhookId, PDO::PARAM_INT);
+        $Db->execute($req);
     }
 
     private function send(Response $response): void

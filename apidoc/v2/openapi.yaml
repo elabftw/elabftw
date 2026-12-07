@@ -3010,7 +3010,9 @@ components:
             Where deliveries are sent. Must be https, without credentials or fragment, and
             must not resolve to a private, loopback, link-local or otherwise reserved
             address. The address is checked again at delivery time, so a name that starts
-            answering with an internal address later is refused then.
+            answering with an internal address later is refused then. The server operator can
+            allow chosen private hosts or ranges with the WEBHOOK_ALLOWED_PRIVATE_TARGETS
+            environment variable; this applies to instance and team webhooks only.
           example: https://lims.example.org/elabftw-hook
         events:
           type: array

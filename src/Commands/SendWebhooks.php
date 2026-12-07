@@ -47,7 +47,7 @@ final class SendWebhooks extends Command
         $strict = !Env::asBool('DEV_MODE');
         $Config = Config::getConfig();
         $httpGetter = new HttpGetter(new Client(), $Config->configArr['proxy'], $strict);
-        $Dispatcher = new WebhookDispatcher($httpGetter, new WebhookUrlValidator($strict));
+        $Dispatcher = new WebhookDispatcher($httpGetter, WebhookUrlValidator::fromEnv());
         $count = $Dispatcher->send($output);
         if ($output->isVerbose()) {
             $output->writeln(sprintf('Delivered %d webhook events', $count));

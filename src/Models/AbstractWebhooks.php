@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Elabftw\Models;
 
 use Elabftw\Elabftw\Db;
-use Elabftw\Elabftw\Env;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\WebhookEvent;
 use Elabftw\Enums\WebhookScope;
@@ -154,7 +153,7 @@ abstract class AbstractWebhooks extends AbstractRest
     protected function create(array $reqBody): int
     {
         $this->limitOrExplode();
-        $url = $this->getValidator()->validate((string) ($reqBody['url'] ?? ''));
+        $url = $this->getValidator()->validate((string) ($reqBody['url'] ?? ''), $this->getScope());
         $events = $this->filterEvents($reqBody['events'] ?? array());
         $sql = 'INSERT INTO webhooks (scope, teams_id, users_id, name, url, secret, events)
             VALUES (:scope, :teams_id, :users_id, :name, :url, :secret, :events)';
@@ -187,7 +186,7 @@ abstract class AbstractWebhooks extends AbstractRest
             $this->updateColumn('name', Filter::title((string) $params['name']));
         }
         if (array_key_exists('url', $params)) {
-            $this->updateColumn('url', $this->getValidator()->validate((string) $params['url']));
+            $this->updateColumn('url', $this->getValidator()->validate((string) $params['url'], $this->getScope()));
         }
         if (array_key_exists('events', $params)) {
             $this->updateColumn('events', json_encode($this->filterEvents($params['events']), JSON_THROW_ON_ERROR));
@@ -219,7 +218,7 @@ abstract class AbstractWebhooks extends AbstractRest
 
     private function getValidator(): WebhookUrlValidator
     {
-        return new WebhookUrlValidator(!Env::asBool('DEV_MODE'));
+        return WebhookUrlValidator::fromEnv();
     }
 
     /**

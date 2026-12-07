@@ -714,65 +714,6 @@ tr:first-child td {
   border: 1px solid var(--thirdlevel);
 }
 
-.side-panel {
-  background: var(--firstlevel);
-  box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
-  height: 100%;
-  left: 0;
-  overflow: hidden;
-  overflow-y: auto;
-  padding-top: 10px;
-  position: fixed;
-  top: 0;
-  width: max(24%, 330px);
-
-  .btn-primary .fas,
-  .btn-primary .far {
-    color: inherit;
-  }
-
-  .list-group-item {
-    background-color: var(--white);
-    border: 1px solid var(--chrome-muted);
-    color: var(--strongest);
-  }
-
-  .side-panel-item {
-    padding: 5px 0 5px 10px;
-
-    /* Favtags will show up as selected */
-    &.selected {
-      background-color: var(--primary);
-      color: var(--primary-fg);
-      cursor: initial;
-
-      // three icons on the side (exp, resource, bin)
-      .fas {
-        color: var(--primary-fg);
-      }
-    }
-
-    &:hover:not(.selected) {
-      background-color: var(--superlight);
-    }
-  }
-
-  /* Make the titles that you can click on to toggle the steps visibly clickable */
-  [data-action='toggle-next']:hover {
-    color: var(--link);
-  }
-}
-
-#favtagsPanelOpener,
-#todolistPanelOpener {
-  transform: translateX(-5px);
-
-  &:hover {
-    transform: translateX(-2px);
-    transition: 0.1s ease;
-  }
-}
-
 /* Keep linked steps below the sticky navigation and entity toolbar. */
 [id^='step_view_'] {
   scroll-margin-top: calc(var(--step-scroll-offset, 0px) + 1rem);

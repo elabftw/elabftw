@@ -6,22 +6,6 @@ import { readStorage, writeStorage } from './localStorage';
 
 import { COMPACT, DEFAULT, MIN, MAX, SNAP, readSidebarWidth, sidebarWidthKey } from './sidebar-layout';
 
-function icon(name: string): HTMLElement {
-  const el = document.createElement('i');
-  el.className = `fas ${name} fa-fw`;
-  el.setAttribute('aria-hidden', 'true');
-  return el;
-}
-
-function button(label: string, className: string): HTMLButtonElement {
-  const el = document.createElement('button');
-  el.type = 'button';
-  el.className = className;
-  el.setAttribute('aria-label', label);
-  el.title = label;
-  return el;
-}
-
 // The server owns the static layout. This module only hydrates interactions.
 export function initSidebarNavigation(userId: number, teamId: number): boolean {
   const sidebar = document.getElementById('workspace-sidebar');
@@ -371,12 +355,8 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   } catch {
     // Ignore invalid preferences.
   }
-  function pinButton(key: string, isPinned: boolean, existing?: HTMLButtonElement): HTMLButtonElement {
+  function bindPinButton(key: string, control: HTMLButtonElement): void {
     const link = sources.get(key);
-    const title = `${isPinned ? strings.sidebarUnpin : strings.sidebarPin}: ${link.title}`;
-    const control = existing ?? button(title, 'sidebar-pin');
-    control.setAttribute('aria-pressed', String(isPinned));
-    if (!existing) control.append(icon('fa-thumbtack'));
     control.addEventListener('click', () => {
       const inPinnedMenu = pinnedMenu.contains(control);
       const wasPinned = pins.includes(key);
@@ -396,13 +376,6 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
         link.focus({preventScroll: true});
       }
     });
-    return control;
-  }
-  function rowWithPin(link: HTMLAnchorElement, pin: HTMLButtonElement): HTMLElement {
-    const row = document.createElement('div');
-    row.className = 'sidebar-pin-row';
-    row.append(link, pin);
-    return row;
   }
   function renderPins(): void {
     pinnedMenu.replaceChildren();
@@ -417,9 +390,13 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     pins.forEach(key => {
       const source = sources.get(key);
       if (!source) return;
-      const clone = source.cloneNode(true) as HTMLAnchorElement;
-      clone.removeAttribute('id');
-      pinnedMenu.append(rowWithPin(clone, pinButton(key, true)));
+      // Reuse the server-rendered row, including the translated pin control.
+      const row = source.parentElement.cloneNode(true) as HTMLElement;
+      row.querySelector('a')?.removeAttribute('id');
+      const pin = row.querySelector<HTMLButtonElement>('.sidebar-pin');
+      if (!pin) return;
+      bindPinButton(key, pin);
+      pinnedMenu.append(row);
     });
     if (!pinnedMenu.childElementCount) {
       const empty = document.createElement('div');
@@ -439,7 +416,8 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       sources.delete(key);
       return;
     }
-    pinButtons.set(key, pinButton(key, pins.includes(key), existing));
+    pinButtons.set(key, existing);
+    bindPinButton(key, existing);
   });
   pins = [...new Set(pins)].filter(key => sources.has(key));
   renderPins();

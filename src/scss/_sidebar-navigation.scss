@@ -21,17 +21,20 @@
   --sidebar-compact-logo-filter: var(--sidebar-logo-filter);
   --sidebar-topbar-image: linear-gradient(90deg, var(--sidebar-bg), color-mix(in srgb, var(--primary) 2%, #fafafa));
 
+  &:is(.dark-mode, .midnight) {
+    --sidebar-active-bg: color-mix(in srgb, var(--primary) 18%, var(--sidebar-bg));
+    --sidebar-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    --sidebar-logo-filter: none;
+    --sidebar-compact-logo-filter: brightness(0) invert(1);
+    --sidebar-topbar-image: none;
+  }
+
   &.dark-mode {
     --sidebar-bg: #25282d;
     --sidebar-surface: #30343a;
     --sidebar-fg: #e0e4e9;
     --sidebar-icon: #b5bec9;
     --sidebar-border: #3c4149;
-    --sidebar-active-bg: color-mix(in srgb, var(--primary) 18%, var(--sidebar-bg));
-    --sidebar-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-    --sidebar-logo-filter: none;
-    --sidebar-compact-logo-filter: brightness(0) invert(1);
-    --sidebar-topbar-image: none;
   }
 
   &.midnight {
@@ -40,11 +43,6 @@
     --sidebar-fg: #dbe4ef;
     --sidebar-icon: #aab8c9;
     --sidebar-border: #2d394a;
-    --sidebar-active-bg: color-mix(in srgb, var(--primary) 18%, var(--sidebar-bg));
-    --sidebar-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-    --sidebar-logo-filter: none;
-    --sidebar-compact-logo-filter: brightness(0) invert(1);
-    --sidebar-topbar-image: none;
   }
 
   #container {
@@ -469,7 +467,6 @@
     .sidebar-quick .sidebar-link {
       box-shadow: none;
       margin: 0 !important;
-      transform: none;
     }
 
     .sidebar-quick > button[aria-expanded='true'] {
@@ -484,16 +481,9 @@
     .sidebar-inline-panel {
       background: var(--sidebar-panel-bg);
       border-radius: 4px;
-      box-shadow: none;
       color: inherit;
-      height: auto;
       margin: 0 0 6px;
-      max-width: none;
-      overflow: visible;
-      padding: 0;
-      position: static;
       width: 100%;
-      z-index: auto;
 
       > .p-3 {
         padding: 8px !important;
@@ -531,6 +521,11 @@
       .side-panel-item.selected {
         background: var(--primary);
         color: var(--primary-fg);
+        cursor: initial;
+      }
+
+      [data-action='toggle-next']:hover {
+        color: var(--link);
       }
 
       a,

@@ -2002,11 +2002,116 @@ input:user-invalid {
   }
 }
 
+// Development-only performance toolbar. Keep it above workspace navigation.
 #devPerfDiv {
-  background-color: var(--white);
-  bottom: 0;
-  left: 0;
+  --dev-perf-bg: #18212e;
+  --dev-perf-fg: #edf4fb;
+  --dev-perf-muted: #b5c5d7;
+  --dev-perf-border: #40516a;
+  --dev-perf-accent: #a4e1bd;
+
+  background-color: var(--dev-perf-bg);
+  border: 1px solid var(--dev-perf-border);
+  border-radius: 8px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
+  color: var(--dev-perf-fg);
+  font-size: 0.75rem;
+  max-width: calc(100vw - 16px);
   position: fixed;
+  right: 8px;
+  z-index: 2000;
+
+  summary {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    padding: 6px 8px;
+
+    &:focus-visible {
+      outline: 2px solid var(--dev-perf-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  summary::marker {
+    content: '';
+  }
+
+  i {
+    color: inherit;
+  }
+
+  .dev-perf-badge {
+    color: var(--dev-perf-accent);
+    font-weight: 700;
+  }
+
+  .dev-perf-metric {
+    border-left: 1px solid var(--dev-perf-border);
+    font-family: monospace;
+    padding-left: 6px;
+    white-space: nowrap;
+  }
+
+  .dev-perf-chevron {
+    color: var(--dev-perf-muted);
+    margin-left: auto;
+  }
+
+  &[open] .dev-perf-chevron {
+    transform: rotate(180deg);
+  }
+
+  .dev-perf-details {
+    background-color: var(--dev-perf-bg);
+    border: 1px solid var(--dev-perf-border);
+    border-radius: 8px;
+    bottom: calc(100% + 6px);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
+    max-height: 50vh;
+    max-width: calc(100vw - 16px);
+    overflow: auto;
+    padding: 12px;
+    position: absolute;
+    right: 0;
+    width: 340px;
+  }
+
+  h3 {
+    color: inherit;
+    font-size: 0.9rem;
+    margin: 0 0 12px;
+  }
+
+  dl {
+    display: grid;
+    gap: 8px 12px;
+    grid-template-columns: auto minmax(0, 1fr);
+    margin: 0;
+  }
+
+  dt {
+    color: var(--dev-perf-muted);
+    font-weight: 400;
+  }
+
+  dd {
+    font-family: monospace;
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+
+  p {
+    border-top: 1px solid var(--dev-perf-border);
+    color: var(--dev-perf-muted);
+    margin: 12px 0 0;
+    padding-top: 8px;
+  }
 }
 
 /* we set font-size to 0 and color transparent to prevent visible alt-text flash before image paints */

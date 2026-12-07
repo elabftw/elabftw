@@ -25,11 +25,6 @@
   .fc-event-title {
     font-weight: 700;
   }
-
-  // Use the dark theme surface as the mix base instead of the light foreground
-  :is(.dark-mode, .midnight) & {
-    --scheduler-event-mix-bg: var(--chrome-bg);
-  }
 }
 
 .fc-list-event.scheduler-event-colored {
@@ -69,6 +64,43 @@
 
 .calendar-event-disabled {
   opacity: 0.5;
+}
+
+// Keep category identity without dimming the text on dark surfaces.
+:is(.dark-mode, .midnight) {
+  .fc-event.scheduler-event-colored:not(.scheduler-event-pending) {
+    --scheduler-event-bg: color-mix(in srgb, var(--scheduler-event-color) 28%, var(--white));
+    --scheduler-event-accent: color-mix(in srgb, var(--scheduler-event-color) 55%, var(--strongest));
+
+    border-left-color: var(--scheduler-event-accent) !important;
+    color: var(--strongest) !important;
+  }
+
+  .fc-list-event.scheduler-event-colored {
+    .fc-list-event-dot {
+      border-color: color-mix(in srgb, var(--scheduler-event-color) 55%, var(--strongest)) !important;
+    }
+
+    .fc-list-event-time,
+    .fc-list-event-title a {
+      color: var(--strongest) !important;
+    }
+  }
+
+  // A non-bookable event is still readable; the dashed outline signals its state.
+  .calendar-event-disabled {
+    opacity: 1;
+  }
+
+  .fc-event.calendar-event-disabled:not(.scheduler-event-pending) {
+    border-color: var(--secondary) !important;
+    border-left-color: var(--scheduler-event-accent, var(--secondary)) !important;
+    border-style: dashed dashed dashed solid !important;
+  }
+
+  .fc-list-event.calendar-event-disabled .fc-list-event-dot {
+    border-style: dashed;
+  }
 }
 
 // Keep inactive scheduler views (buttons) subtle while highlighting the active view

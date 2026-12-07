@@ -22,7 +22,7 @@ describe('Workspace sidebar', () => {
 
   it('adapts navigation chrome to all themes and keeps collapse outside the scroll area', () => {
     for (const [theme, sidebar, topbar] of [
-      ['', 'rgb(244, 246, 248)', 'rgb(255, 255, 255)'],
+      ['', 'rgb(232, 238, 244)', 'rgb(246, 249, 252)'],
       ['dark-mode', 'rgb(37, 40, 45)', 'rgb(48, 52, 58)'],
       ['midnight', 'rgb(20, 28, 41)', 'rgb(27, 37, 53)'],
     ]) {
@@ -32,6 +32,11 @@ describe('Workspace sidebar', () => {
       });
       cy.get('#workspace-sidebar').should('have.css', 'background-color', sidebar);
       cy.get('#main-navbar').should('have.css', 'background-color', topbar);
+      if (theme) {
+        cy.get('#main-navbar').should('have.css', 'background-image', 'none');
+      } else {
+        cy.get('#main-navbar').should('have.css', 'background-image').and('include', 'linear-gradient');
+      }
       cy.get('.sidebar-footer .sidebar-collapse').should('be.visible');
       cy.get('.sidebar-scroll .sidebar-collapse').should('not.exist');
     }

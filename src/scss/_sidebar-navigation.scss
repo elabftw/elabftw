@@ -7,11 +7,11 @@
   --sidebar-row-height: 40px;
 
   // Workspace chrome follows the selected theme without changing the page palette.
-  --sidebar-bg: #f4f6f8;
-  --sidebar-surface: #fff;
-  --sidebar-fg: #344353;
-  --sidebar-icon: #5c6b7a;
-  --sidebar-border: #dfe3e8;
+  --sidebar-bg: #e8eef4;
+  --sidebar-surface: #f6f9fc;
+  --sidebar-fg: #273444;
+  --sidebar-icon: #526273;
+  --sidebar-border: #d3dde7;
   --sidebar-hover-bg: color-mix(in srgb, var(--sidebar-fg) 8%, var(--sidebar-bg));
   --sidebar-active-bg: color-mix(in srgb, var(--primary) 10%, var(--sidebar-bg));
   --sidebar-active-fg: color-mix(in srgb, var(--sidebar-fg) 75%, var(--primary));
@@ -19,6 +19,7 @@
   --sidebar-shadow: 0 4px 16px rgba(28, 43, 60, 0.16);
   --sidebar-logo-filter: brightness(0) invert(0.25);
   --sidebar-compact-logo-filter: var(--sidebar-logo-filter);
+  --sidebar-topbar-image: linear-gradient(100deg, color-mix(in srgb, var(--primary) 10%, var(--sidebar-surface)), color-mix(in srgb, var(--primary) 24%, var(--sidebar-surface)));
 
   &.dark-mode {
     --sidebar-bg: #25282d;
@@ -30,6 +31,7 @@
     --sidebar-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
     --sidebar-logo-filter: none;
     --sidebar-compact-logo-filter: brightness(0) invert(1);
+    --sidebar-topbar-image: none;
   }
 
   &.midnight {
@@ -42,6 +44,7 @@
     --sidebar-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
     --sidebar-logo-filter: none;
     --sidebar-compact-logo-filter: brightness(0) invert(1);
+    --sidebar-topbar-image: none;
   }
 
   #container {
@@ -50,6 +53,7 @@
 
   #main-navbar {
     background-color: var(--sidebar-surface);
+    background-image: var(--sidebar-topbar-image);
     border-bottom: 1px solid var(--sidebar-border);
     color: var(--sidebar-fg);
     flex-wrap: nowrap;

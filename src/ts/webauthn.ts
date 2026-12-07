@@ -66,7 +66,9 @@ function handleError(error: Error): void {
   notify.error(error.message === 'webauthn-unsupported' ? 'webauthn-unsupported' : 'webauthn-error');
 }
 
-on('webauthn-get', async (el: HTMLElement) => {
+on('webauthn-get', async (el: HTMLElement, event: Event) => {
+  // the button is a submit button (forms need one), but the form is only sent once the authenticator answered
+  event.preventDefault();
   try {
     const args = getArgs(el);
     const publicKey: PublicKeyCredentialRequestOptions = {
@@ -88,7 +90,9 @@ on('webauthn-get', async (el: HTMLElement) => {
   }
 });
 
-on('webauthn-create', async (el: HTMLElement) => {
+on('webauthn-create', async (el: HTMLElement, event: Event) => {
+  // the button is a submit button (forms need one), but the form is only sent once the authenticator answered
+  event.preventDefault();
   try {
     const args = getArgs(el);
     const publicKey: PublicKeyCredentialCreationOptions = {

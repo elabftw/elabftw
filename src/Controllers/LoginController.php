@@ -385,6 +385,14 @@ final class LoginController implements ControllerInterface
 
     private function handleWebAuthn(): Response
     {
+        // the form was sent before the browser answered (e.g. before the script was loaded): not a failed attempt
+        if (
+            $this->Request->request->getString('webauthn_response') === ''
+            && $this->Request->request->get('Cancel') !== 'cancel'
+        ) {
+            return new RedirectResponse('/login.php');
+        }
+
         return $this->handleSecondFactor(
             function (int $userid): void {
                 $this->webAuthnVerifier->verify(

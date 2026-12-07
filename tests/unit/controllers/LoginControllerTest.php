@@ -422,6 +422,31 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         self::assertTrue($session->has('mfa_auth_required'));
     }
 
+    public function testEmptyWebAuthnResponseIsNotAnAttempt(): void
+    {
+        $session = new Session();
+        $session->set('mfa_auth_required', true);
+        $session->set('auth_userid', 1);
+        $session->set('auth_method', AuthMethod::Local->value);
+
+        $request = Request::create('/login.php', 'POST', array(
+            'auth_type' => 'webauthn',
+            'webauthn_response' => '',
+        ));
+
+        $webAuthnVerifier = $this->createMock(WebAuthnVerifierInterface::class);
+        $webAuthnVerifier->expects(self::never())->method('verify');
+
+        $response = $this->createController(
+            $request,
+            session: $session,
+            webAuthnVerifier: $webAuthnVerifier,
+        )->getResponse();
+
+        self::assertRedirect($response, '/login.php');
+        self::assertTrue($session->has('mfa_auth_required'));
+    }
+
     public function testWebAuthnFailureCountsTowardsRateLimit(): void
     {
         $session = new Session();

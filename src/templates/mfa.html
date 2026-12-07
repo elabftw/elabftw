@@ -23,14 +23,14 @@
   <div class='col-md-6 text-center mx-auto my-4'>
     {% if webAuthnGetArgs %}
       <p>{{ 'Use your security key or passkey to continue.'|trans }}</p>
-      <button type='button' class='btn btn-primary' data-action='webauthn-get' data-webauthn-args='{{ webAuthnGetArgs|e('html_attr') }}'><i class='fas fa-key mr-1'></i>{{ 'Use security key'|trans }}</button>
+      <button type='submit' class='btn btn-primary' data-action='webauthn-get' data-webauthn-args='{{ webAuthnGetArgs|e('html_attr') }}'><i class='fas fa-key mr-1'></i>{{ 'Use security key'|trans }}</button>
     {% else %}
       {% if webAuthnRequired %}
         <p>{{ 'It is mandatory to register a security key.'|trans }}</p>
       {% else %}
         <p class='text-muted'>{{ 'Register a security key or a passkey as second factor.'|trans }}</p>
       {% endif %}
-      <button type='button' class='btn btn-primary' data-action='webauthn-create' data-webauthn-args='{{ webAuthnCreateArgs|e('html_attr') }}'><i class='fas fa-key mr-1'></i>{{ 'Register a security key'|trans }}</button>
+      <button type='submit' class='btn btn-primary' data-action='webauthn-create' data-webauthn-args='{{ webAuthnCreateArgs|e('html_attr') }}'><i class='fas fa-key mr-1'></i>{{ 'Register a security key'|trans }}</button>
     {% endif %}
     {% if not showTotp %}
       <button type='submit' class='btn btn-danger ml-2' name='Cancel' value='cancel'>{{ 'Cancel'|trans }}</button>

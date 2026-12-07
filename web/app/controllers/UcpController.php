@@ -66,7 +66,8 @@ try {
     }
 
     // REGISTER A SECURITY KEY
-    if ($App->Request->request->has('webauthn_response')) {
+    // empty if the form was sent before the browser answered (e.g. before the script was loaded)
+    if ($App->Request->request->getString('webauthn_response') !== '') {
         try {
             new WebAuthnHelper($App->Session)->register(
                 new WebAuthnCredentials($App->Users->getUserid()),

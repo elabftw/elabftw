@@ -14,12 +14,15 @@ namespace Elabftw\Elabftw;
 
 use Elabftw\Auth\SelectableTeamsProvider;
 use Elabftw\Auth\TosAcceptancePolicy;
+use Elabftw\Auth\WebAuthnVerifier;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\Idps;
 use Elabftw\Models\Users\Users;
+use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\MfaHelper;
+use Elabftw\Services\WebAuthnHelper;
 use Exception;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,20 +53,53 @@ try {
         $App->Session->remove('teaminit_done');
     }
 
-    // if user already has an mfa_secret, we ask for it, otherwise they will be shown the QR code
+    // second factor: TOTP code and/or security key (WebAuthn), and enrollment of one of them if the user has none yet
     if ($App->Session->has('mfa_auth_required')) {
 
         $halfLoggedInUser = new Users($App->Session->get('auth_userid'));
+        $userid = $halfLoggedInUser->getUserid();
+        $hasTotp = !empty($halfLoggedInUser->userData['mfa_secret']);
+        $webAuthnRequired = $App->Session->has('webauthn_required');
+        $WebAuthnCredentials = new WebAuthnCredentials($userid);
+        $WebAuthnHelper = new WebAuthnHelper($App->Session);
+        $credentialIds = $WebAuthnCredentials->getCredentialIds();
+
         $mfaQRCodeImageDataUri = '';
         $mfaNewSecret = '';
+        $webAuthnGetArgs = '';
+        $webAuthnCreateArgs = '';
+        $showTotp = true;
+        $App->Session->remove('mfa_secret');
 
-        $App->Session->set('mfa_secret', $halfLoggedInUser->userData['mfa_secret']);
-        // if no secret exists already, we will need to display a qrcode
-        if ($halfLoggedInUser->userData['mfa_secret'] === null) {
-            $MfaHelper = new MfaHelper();
-            $mfaQRCodeImageDataUri = $MfaHelper->getQRCodeImageAsDataUri($halfLoggedInUser->userData['email']);
-            $mfaNewSecret = $MfaHelper->secret;
-            $App->Session->set('mfa_secret', $mfaNewSecret);
+        if (!empty($credentialIds)) {
+            $webAuthnGetArgs = $WebAuthnHelper->getGetArgs($credentialIds);
+            // users with a key can still use their TOTP, unless a key is required
+            $showTotp = $hasTotp && !$webAuthnRequired;
+        } elseif (WebAuthnVerifier::canEnrollDuringLogin(
+            $userid,
+            $WebAuthnCredentials,
+            $App->Session->has(WebAuthnVerifier::TOTP_VERIFIED_KEY),
+        )) {
+            $webAuthnCreateArgs = $WebAuthnHelper->getCreateArgs(
+                $userid,
+                $halfLoggedInUser->userData['email'],
+                $halfLoggedInUser->userData['fullname'],
+                array(),
+            );
+            // without any second factor yet, users can choose between a key and TOTP, unless a key is required
+            $showTotp = !$webAuthnRequired;
+        }
+        // else: a key is required but the user has TOTP only: they must enter their code before enrolling a key
+
+        if ($showTotp) {
+            $App->Session->set('mfa_secret', $halfLoggedInUser->userData['mfa_secret']);
+            // if no secret exists already, we will need to display a qrcode
+            if (!$hasTotp) {
+                $MfaHelper = new MfaHelper();
+                $mfaQRCodeImageDataUri = $MfaHelper->getQRCodeImageAsDataUri($halfLoggedInUser->userData['email']);
+                $mfaNewSecret = $MfaHelper->secret;
+                $App->Session->set('mfa_secret', $mfaNewSecret);
+            }
         }
 
         $Response->setContent($App->render('mfa.html', array(
@@ -72,6 +108,10 @@ try {
             'pageTitle' => _('Two Factor Authentication'),
             'mfaQRCodeImageDataUri' => $mfaQRCodeImageDataUri,
             'mfaNewSecret' => $mfaNewSecret,
+            'showTotp' => $showTotp,
+            'webAuthnRequired' => $webAuthnRequired,
+            'webAuthnGetArgs' => $webAuthnGetArgs,
+            'webAuthnCreateArgs' => $webAuthnCreateArgs,
         )));
         $Response->send();
         exit;

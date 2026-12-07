@@ -14,8 +14,11 @@ namespace Elabftw\Elabftw;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Exceptions\DemoModeException;
+use Elabftw\Exceptions\InvalidWebAuthnResponseException;
 use Elabftw\Params\UserParams;
+use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\MfaHelper;
+use Elabftw\Services\WebAuthnHelper;
 use Exception;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
@@ -60,6 +63,28 @@ try {
         } else {
             $App->Session->getFlashBag()->add('ko', _('Invalid authentication code.'));
         }
+    }
+
+    // REGISTER A SECURITY KEY
+    if ($App->Request->request->has('webauthn_response')) {
+        try {
+            new WebAuthnHelper($App->Session)->register(
+                new WebAuthnCredentials($App->Users->getUserid()),
+                $App->Request->request->getString('webauthn_response'),
+                $App->Request->request->getString('webauthn_name'),
+            );
+            $App->Session->getFlashBag()->add('ok', _('The security key has been registered.'));
+        } catch (InvalidWebAuthnResponseException $e) {
+            $App->Session->getFlashBag()->add('ko', $e->getMessage());
+        }
+    }
+
+    // DELETE A SECURITY KEY
+    if ($App->Request->request->has('webauthn_delete')) {
+        new WebAuthnCredentials($App->Users->getUserid())->destroy(
+            $App->Request->request->getInt('webauthn_delete'),
+        );
+        $App->Session->getFlashBag()->add('ok', _('The security key has been deleted.'));
     }
 } catch (Exception $e) {
     $Response = $App->getResponseFromException($e);

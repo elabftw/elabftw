@@ -263,6 +263,8 @@ const t = {
     "value": "值",
     "view-template": "查看模板",
     "view-upgrade-guide": "查看升级引导",
+    "webauthn-error": "The security key operation failed or was cancelled.",
+    "webauthn-unsupported": "This browser does not support security keys.",
   },
 };
 export default t;

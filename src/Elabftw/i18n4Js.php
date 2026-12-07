@@ -309,6 +309,8 @@ final class i18n4Js
             'value' => _('Value'),
             'view-template' => _('View template'),
             'view-upgrade-guide' => _('View upgrade guide'),
+            'webauthn-error' => _('The security key operation failed or was cancelled.'),
+            'webauthn-unsupported' => _('This browser does not support security keys.'),
         );
     }
 

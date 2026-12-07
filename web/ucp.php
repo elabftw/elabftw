@@ -21,7 +21,9 @@ use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\TeamGroups;
 use Elabftw\Models\TeamTags;
+use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\MfaHelper;
+use Elabftw\Services\WebAuthnHelper;
 use Exception;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -105,6 +107,15 @@ try {
         $mfaQRCodeImageDataUri = $MfaHelper->getQRCodeImageAsDataUri($App->Users->userData['email']);
     }
 
+    // WebAuthn: security keys can be added next to TOTP
+    $WebAuthnCredentials = new WebAuthnCredentials($App->Users->getUserid());
+    $webAuthnCreateArgs = new WebAuthnHelper($App->Session)->getCreateArgs(
+        $App->Users->getUserid(),
+        $App->Users->userData['email'],
+        $App->Users->userData['fullname'],
+        $WebAuthnCredentials->getCredentialIds(),
+    );
+
     $template = 'ucp.html';
     $renderArr = array(
         'apiKeysArr' => $apiKeysArr,
@@ -119,6 +130,8 @@ try {
         'metadataGroups' => $metadataGroups,
         'mfaQRCodeImageDataUri' => $mfaQRCodeImageDataUri,
         'mfaNewSecret' => $mfaNewSecret,
+        'webAuthnCreateArgs' => $webAuthnCreateArgs,
+        'webAuthnCredentialsArr' => $WebAuthnCredentials->readAll(),
         'notificationsSettings' => $notificationsSettings,
         'pageTitle' => _('Settings'),
         'passwordInputHelp' => $passwordComplexity->toHuman(),

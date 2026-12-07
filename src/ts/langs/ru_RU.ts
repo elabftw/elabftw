@@ -263,6 +263,8 @@ const t = {
     "value": "Значение",
     "view-template": "Просмотреть шаблон",
     "view-upgrade-guide": "Просмотреть руководство по обновлению",
+    "webauthn-error": "The security key operation failed or was cancelled.",
+    "webauthn-unsupported": "This browser does not support security keys.",
   },
 };
 export default t;

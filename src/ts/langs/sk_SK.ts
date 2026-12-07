@@ -263,6 +263,8 @@ const t = {
     "value": "Hodnota",
     "view-template": "Zobraziť šablónu",
     "view-upgrade-guide": "Zobraziť sprievodcu aktualizáciou",
+    "webauthn-error": "The security key operation failed or was cancelled.",
+    "webauthn-unsupported": "This browser does not support security keys.",
   },
 };
 export default t;

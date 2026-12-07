@@ -33,6 +33,7 @@ use Elabftw\Auth\TeamRequestRequired;
 use Elabftw\Auth\TeamSelectionRequired;
 use Elabftw\Auth\TosAcceptanceRequired;
 use Elabftw\Auth\UserLoginContext;
+use Elabftw\Auth\WebAuthnVerifier;
 use Elabftw\Elabftw\App;
 use Elabftw\Elabftw\Authentication;
 use Elabftw\Elabftw\Env;
@@ -44,6 +45,7 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\InvalidCredentialsException;
 use Elabftw\Exceptions\InvalidDeviceTokenException;
 use Elabftw\Exceptions\InvalidMfaCodeException;
+use Elabftw\Exceptions\InvalidWebAuthnResponseException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Exceptions\TooManyMfaAttemptsException;
 use Elabftw\Exceptions\UnauthorizedException;
@@ -51,10 +53,12 @@ use Elabftw\Interfaces\AuthenticatorInterface;
 use Elabftw\Interfaces\ControllerInterface;
 use Elabftw\Interfaces\LoginStepInterface;
 use Elabftw\Interfaces\MfaVerifierInterface;
+use Elabftw\Interfaces\WebAuthnVerifierInterface;
 use Elabftw\Models\Config;
 use Elabftw\Models\Users\ExistingUser;
 use Elabftw\Models\Idps;
 use Elabftw\Models\Users\Users;
+use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\Filter;
 use Elabftw\Services\TeamsHelper;
 use Elabftw\Services\ResetPasswordKey;
@@ -92,6 +96,7 @@ final class LoginController implements ControllerInterface
         private readonly FlashBagAwareSessionInterface $Session,
         private readonly LoginFlow $loginFlow,
         private readonly MfaVerifierInterface $mfaVerifier,
+        private readonly WebAuthnVerifierInterface $webAuthnVerifier,
         private readonly MfaRateLimiter $mfaRateLimiter,
         private readonly AnonymousLoginValidator $anonymousLoginValidator,
         private readonly RememberMe $rememberMe,
@@ -106,6 +111,7 @@ final class LoginController implements ControllerInterface
         return match ($loginAction) {
             LoginAction::Anonymous => $this->handleAnonymousLogin(),
             LoginAction::Mfa => $this->handleMfa(),
+            LoginAction::WebAuthn => $this->handleWebAuthn(),
             LoginAction::SelectTeam => $this->handleTeamSelection(),
             LoginAction::JoinTeam => $this->handleTeamRequestSelection(),
             LoginAction::InitTeam => $this->handleInitialTeamSelection(),
@@ -187,6 +193,10 @@ final class LoginController implements ControllerInterface
             'auth_method',
             'mfa_auth_required',
             'mfa_secret',
+            'webauthn_required',
+            'webauthn_challenge',
+            'webauthn_ceremony',
+            WebAuthnVerifier::TOTP_VERIFIED_KEY,
             'renew_password_required',
             'password_renewal_completed',
             'team_selection_required',
@@ -257,6 +267,9 @@ final class LoginController implements ControllerInterface
         $this->storePendingAuthentication($step->authentication);
 
         $this->Session->set('mfa_auth_required', true);
+        if ($step->webAuthnRequired) {
+            $this->Session->set('webauthn_required', true);
+        }
 
         return new RedirectResponse('/login.php');
     }
@@ -359,6 +372,34 @@ final class LoginController implements ControllerInterface
 
     private function handleMfa(): Response
     {
+        return $this->handleSecondFactor(
+            function (int $userid): void {
+                $this->mfaVerifier->verify(
+                    $userid,
+                    $this->Request->request->getAlnum('mfa_code'),
+                );
+            },
+            isTotp: true,
+        );
+    }
+
+    private function handleWebAuthn(): Response
+    {
+        return $this->handleSecondFactor(
+            function (int $userid): void {
+                $this->webAuthnVerifier->verify(
+                    $userid,
+                    $this->Request->request->getString('webauthn_response'),
+                );
+            },
+        );
+    }
+
+    /**
+     * @param callable(int): void $verify throws if the second factor is not valid
+     */
+    private function handleSecondFactor(callable $verify, bool $isTotp = false): Response
+    {
         if (!$this->Session->has('mfa_auth_required')) {
             throw new UnauthorizedException();
         }
@@ -369,8 +410,20 @@ final class LoginController implements ControllerInterface
             return new RedirectResponse('/login.php');
         }
 
-
         $authentication = $this->getPendingAuthentication();
+
+        // when a security key is required, TOTP is only accepted to prove the identity before enrolling the first key
+        $enrollKeyAfterTotp = false;
+        if ($isTotp && $this->Session->has('webauthn_required')) {
+            $user = new Users($authentication->userid);
+            if (
+                empty($user->userData['mfa_secret'])
+                || new WebAuthnCredentials($authentication->userid)->hasAny()
+            ) {
+                throw new ImproperActionException(_('A security key is required to log in.'));
+            }
+            $enrollKeyAfterTotp = true;
+        }
 
         if (
             $this->mfaRateLimiter->isBlocked(
@@ -383,13 +436,8 @@ final class LoginController implements ControllerInterface
         }
 
         try {
-            $this->mfaVerifier->verify(
-                $authentication->userid,
-                $this->Request->request->getAlnum(
-                    'mfa_code',
-                ),
-            );
-        } catch (InvalidMfaCodeException $e) {
+            $verify($authentication->userid);
+        } catch (InvalidMfaCodeException | InvalidWebAuthnResponseException $e) {
             if (
                 $this->mfaRateLimiter->registerFailure(
                     $authentication->userid,
@@ -410,7 +458,14 @@ final class LoginController implements ControllerInterface
             $authentication->userid,
         );
 
+        if ($enrollKeyAfterTotp) {
+            $this->Session->set(WebAuthnVerifier::TOTP_VERIFIED_KEY, true);
+            return new RedirectResponse('/login.php');
+        }
+
         $this->Session->remove('mfa_auth_required');
+        $this->Session->remove('webauthn_required');
+        $this->Session->remove(WebAuthnVerifier::TOTP_VERIFIED_KEY);
 
         return $this->handleLoginStep(
             $this->loginFlow->afterMfa($authentication),

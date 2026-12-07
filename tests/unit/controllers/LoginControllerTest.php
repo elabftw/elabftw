@@ -40,13 +40,16 @@ use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\InvalidCredentialsException;
 use Elabftw\Exceptions\InvalidMfaCodeException;
+use Elabftw\Exceptions\InvalidWebAuthnResponseException;
 use Elabftw\Exceptions\TooManyMfaAttemptsException;
 use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Interfaces\AuthenticatorInterface;
 use Elabftw\Interfaces\LoginStepInterface;
 use Elabftw\Interfaces\MfaVerifierInterface;
+use Elabftw\Interfaces\WebAuthnVerifierInterface;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users\ExistingUser;
+use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Traits\TestsUtilsTrait;
 use LogicException;
 use ReflectionClass;
@@ -364,6 +367,199 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         self::assertTrue($session->has('mfa_auth_required'));
     }
 
+    public function testMfaRequiredStepStoresWebAuthnRequirement(): void
+    {
+        $session = new Session();
+        $controller = $this->createController(
+            Request::create('/login.php', 'POST'),
+            session: $session,
+        );
+
+        $this->handleLoginStep(
+            $controller,
+            $this->hydrateLoginStep(
+                MfaRequired::class,
+                array(
+                    'authentication' => new Authentication(1, AuthMethod::Ldap),
+                    'webAuthnRequired' => true,
+                ),
+            ),
+        );
+
+        self::assertTrue($session->get('mfa_auth_required'));
+        self::assertTrue($session->get('webauthn_required'));
+    }
+
+    public function testWebAuthnActionPassesPendingUserAndResponseToVerifier(): void
+    {
+        $session = new Session();
+        $session->set('mfa_auth_required', true);
+        $session->set('auth_userid', 1);
+        $session->set('auth_method', AuthMethod::Saml->value);
+
+        $request = Request::create('/login.php', 'POST', array(
+            'auth_type' => 'webauthn',
+            'webauthn_response' => '{"id":"abc"}',
+        ));
+
+        $webAuthnVerifier = $this->createMock(WebAuthnVerifierInterface::class);
+        $webAuthnVerifier->expects(self::once())
+            ->method('verify')
+            ->with(1, '{"id":"abc"}')
+            ->willThrowException(new RuntimeException('stop-after-verification'));
+
+        try {
+            $this->createController(
+                $request,
+                session: $session,
+                webAuthnVerifier: $webAuthnVerifier,
+            )->getResponse();
+            self::fail('Expected verifier exception.');
+        } catch (RuntimeException $e) {
+            self::assertSame('stop-after-verification', $e->getMessage());
+        }
+
+        self::assertTrue($session->has('mfa_auth_required'));
+    }
+
+    public function testWebAuthnFailureCountsTowardsRateLimit(): void
+    {
+        $session = new Session();
+        $session->set('mfa_auth_required', true);
+        $session->set('auth_userid', 1);
+        $session->set('auth_method', AuthMethod::Local->value);
+
+        $request = Request::create('/login.php', 'POST', array(
+            'auth_type' => 'webauthn',
+            'webauthn_response' => '{}',
+        ));
+
+        $rateLimiter = new MfaRateLimiter(1);
+        $rateLimiter->clear(1);
+
+        $webAuthnVerifier = $this->createStub(WebAuthnVerifierInterface::class);
+        $webAuthnVerifier->method('verify')
+            ->willThrowException(new InvalidWebAuthnResponseException());
+
+        try {
+            $this->createController(
+                $request,
+                session: $session,
+                mfaRateLimiter: $rateLimiter,
+                webAuthnVerifier: $webAuthnVerifier,
+            )->getResponse();
+            self::fail('Expected MFA rate-limit exception.');
+        } catch (TooManyMfaAttemptsException) {
+            self::assertFalse($session->has('mfa_auth_required'));
+            self::assertFalse($session->has('auth_userid'));
+        } finally {
+            $rateLimiter->clear(1);
+        }
+    }
+
+    public function testTotpIsRefusedWhenSecurityKeyIsRequiredAndUserHasOne(): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            new WebAuthnCredentials(1)->create(random_bytes(16), 'pem', null, 'test key');
+
+            $session = new Session();
+            $session->set('mfa_auth_required', true);
+            $session->set('webauthn_required', true);
+            $session->set('auth_userid', 1);
+            $session->set('auth_method', AuthMethod::Local->value);
+
+            $request = Request::create('/login.php', 'POST', array(
+                'auth_type' => 'mfa',
+                'mfa_code' => '123456',
+            ));
+
+            $mfaVerifier = $this->createMock(MfaVerifierInterface::class);
+            $mfaVerifier->expects(self::never())->method('verify');
+
+            $this->expectException(ImproperActionException::class);
+            $this->createController(
+                $request,
+                session: $session,
+                mfaVerifier: $mfaVerifier,
+            )->getResponse();
+        } finally {
+            $Db->rollBack();
+        }
+    }
+
+    public function testTotpIsRefusedWhenSecurityKeyIsRequiredAndUserHasNoTotp(): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $Db->execute($Db->prepare('UPDATE users SET mfa_secret = NULL WHERE userid = 1'));
+
+            $session = new Session();
+            $session->set('mfa_auth_required', true);
+            $session->set('webauthn_required', true);
+            $session->set('auth_userid', 1);
+            $session->set('auth_method', AuthMethod::Local->value);
+            // a TOTP secret generated earlier must not allow enrolling TOTP instead of a key
+            $session->set('mfa_secret', 'EXAMPLESECRET');
+
+            $request = Request::create('/login.php', 'POST', array(
+                'auth_type' => 'mfa',
+                'mfa_code' => '123456',
+            ));
+
+            $mfaVerifier = $this->createMock(MfaVerifierInterface::class);
+            $mfaVerifier->expects(self::never())->method('verify');
+
+            $this->expectException(ImproperActionException::class);
+            $this->createController(
+                $request,
+                session: $session,
+                mfaVerifier: $mfaVerifier,
+            )->getResponse();
+        } finally {
+            $Db->rollBack();
+        }
+    }
+
+    public function testValidTotpLeadsToKeyEnrollmentWhenSecurityKeyIsRequired(): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $Db->execute($Db->prepare("UPDATE users SET mfa_secret = 'EXAMPLESECRET' WHERE userid = 1"));
+            new WebAuthnCredentials(1)->destroyAll();
+
+            $session = new Session();
+            $session->set('mfa_auth_required', true);
+            $session->set('webauthn_required', true);
+            $session->set('auth_userid', 1);
+            $session->set('auth_method', AuthMethod::Local->value);
+
+            $request = Request::create('/login.php', 'POST', array(
+                'auth_type' => 'mfa',
+                'mfa_code' => '123456',
+            ));
+
+            $mfaVerifier = $this->createMock(MfaVerifierInterface::class);
+            $mfaVerifier->expects(self::once())->method('verify')->with(1, '123456');
+
+            $response = $this->createController(
+                $request,
+                session: $session,
+                mfaVerifier: $mfaVerifier,
+            )->getResponse();
+
+            // the login is not complete: a key must be registered first
+            self::assertRedirect($response, '/login.php');
+            self::assertTrue($session->has('mfa_auth_required'));
+            self::assertTrue($session->get('mfa_totp_verified'));
+        } finally {
+            $Db->rollBack();
+        }
+    }
+
     public function testMfaRateLimitClearsPendingLoginState(): void
     {
         $session = new Session();
@@ -597,12 +793,13 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
             $controller,
             $this->hydrateLoginStep(
                 MfaRequired::class,
-                array('authentication' => $authentication),
+                array('authentication' => $authentication, 'webAuthnRequired' => false),
             ),
         );
 
         self::assertRedirect($response, '/login.php');
         self::assertTrue($session->get('mfa_auth_required'));
+        self::assertFalse($session->has('webauthn_required'));
         self::assertSame(1, $session->get('auth_userid'));
         self::assertSame(AuthMethod::Local->value, $session->get('auth_method'));
     }
@@ -905,6 +1102,7 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         ?array $config = null,
         bool $demoMode = false,
         ?LoginFlow $loginFlow = null,
+        ?WebAuthnVerifierInterface $webAuthnVerifier = null,
     ): LoginController {
         return new LoginController(
             $config ?? $this->config,
@@ -912,6 +1110,7 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
             $session ?? new Session(),
             $loginFlow ?? $this->unusedLoginFlow(),
             $mfaVerifier ?? $this->createStub(MfaVerifierInterface::class),
+            $webAuthnVerifier ?? $this->createStub(WebAuthnVerifierInterface::class),
             $mfaRateLimiter ?? new MfaRateLimiter(),
             $anonymousLoginValidator ?? $this->unusedAnonymousLoginValidator(),
             new RememberMe($request, true),

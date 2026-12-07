@@ -263,6 +263,8 @@ const t = {
     "value": "Valor",
     "view-template": "Mira plantilla",
     "view-upgrade-guide": "Mostra la guia d'actualització",
+    "webauthn-error": "The security key operation failed or was cancelled.",
+    "webauthn-unsupported": "This browser does not support security keys.",
   },
 };
 export default t;

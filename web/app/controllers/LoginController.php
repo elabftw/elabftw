@@ -22,6 +22,7 @@ use Elabftw\Auth\SamlRequestState;
 use Elabftw\Auth\SelectableTeamsProvider;
 use Elabftw\Auth\TosAcceptancePolicy;
 use Elabftw\Auth\UserLoginValidator;
+use Elabftw\Auth\WebAuthnVerifier;
 use Elabftw\Controllers\LoginController;
 use Elabftw\Enums\EnforceMfa;
 use Elabftw\Enums\Messages;
@@ -31,8 +32,10 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\InvalidCredentialsException;
 use Elabftw\Exceptions\InvalidDeviceTokenException;
 use Elabftw\Exceptions\InvalidMfaCodeException;
+use Elabftw\Exceptions\InvalidWebAuthnResponseException;
 use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\AuthFail;
+use Elabftw\Services\WebAuthnHelper;
 use Exception;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
@@ -51,6 +54,7 @@ try {
         new MfaPolicy(
             $enforceMfa,
             $App->Config->configArr['enforce_mfa_local_only'] === '1',
+            EnforceMfa::from((int) ($App->Config->configArr['enforce_webauthn'] ?? 0)),
         ),
         new PasswordRenewalPolicy((int) $App->Config->configArr['max_password_age_days']),
         new SelectableTeamsProvider(),
@@ -66,6 +70,7 @@ try {
         $App->Session,
         $loginFlow,
         new MfaVerifier($App->Session),
+        new WebAuthnVerifier($App->Session, new WebAuthnHelper($App->Session)),
         new MfaRateLimiter(),
         new AnonymousLoginValidator((bool) $App->Config->configArr['anon_users']),
         new RememberMe(
@@ -85,7 +90,7 @@ try {
         $deviceToken !== '' ? $deviceToken : null,
     )->register();
     $App->Session->getFlashBag()->add('ko', $e->getMessage());
-} catch (InvalidMfaCodeException $e) {
+} catch (InvalidMfaCodeException | InvalidWebAuthnResponseException $e) {
     $App->Session->getFlashBag()->add('ko', $e->getMessage());
 } catch (ForbiddenException $e) {
     $App->Log->notice('', array(array('ip' => $App->Request->server->get('REMOTE_ADDR')), array('IllegalAction' => $e)));

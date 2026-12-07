@@ -263,6 +263,8 @@ const t = {
     "value": "Waarde",
     "view-template": "Template bekijken",
     "view-upgrade-guide": "Upgradehandleiding bekijken",
+    "webauthn-error": "The security key operation failed or was cancelled.",
+    "webauthn-unsupported": "This browser does not support security keys.",
   },
 };
 export default t;

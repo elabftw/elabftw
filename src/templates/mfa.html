@@ -12,6 +12,37 @@
   <h1 class='mt-4'><i class='mr-2 fas fa-mobile-screen'></i>{{ 'Two Factor Authentication'|trans }}</h1>
 </div>
 
+{% if webAuthnGetArgs or webAuthnCreateArgs %}
+<form method='post' action='app/controllers/LoginController.php' autocomplete='off' id='webauthn-form'>
+  <input type='hidden' name='auth_type' value='webauthn'>
+  {% if App.Session.get('rememberme') == '1' %}
+    <input type='hidden' name='rememberme' value='on'>
+  {% endif %}
+  {{ App.Session.get('csrf')|csrf }}
+  <input type='hidden' name='webauthn_response' value=''>
+  <div class='col-md-6 text-center mx-auto my-4'>
+    {% if webAuthnGetArgs %}
+      <p>{{ 'Use your security key or passkey to continue.'|trans }}</p>
+      <button type='button' class='btn btn-primary' data-action='webauthn-get' data-webauthn-args='{{ webAuthnGetArgs|e('html_attr') }}'><i class='fas fa-key mr-1'></i>{{ 'Use security key'|trans }}</button>
+    {% else %}
+      {% if webAuthnRequired %}
+        <p>{{ 'It is mandatory to register a security key.'|trans }}</p>
+      {% else %}
+        <p class='text-muted'>{{ 'Register a security key or a passkey as second factor.'|trans }}</p>
+      {% endif %}
+      <button type='button' class='btn btn-primary' data-action='webauthn-create' data-webauthn-args='{{ webAuthnCreateArgs|e('html_attr') }}'><i class='fas fa-key mr-1'></i>{{ 'Register a security key'|trans }}</button>
+    {% endif %}
+    {% if not showTotp %}
+      <button type='submit' class='btn btn-danger ml-2' name='Cancel' value='cancel'>{{ 'Cancel'|trans }}</button>
+    {% endif %}
+  </div>
+</form>
+{% if showTotp %}
+  <div class='text-center text-muted my-3'>{{ 'Or use an authenticator application'|trans }}</div>
+{% endif %}
+{% endif %}
+
+{% if showTotp %}
 <form method='post' action='app/controllers/LoginController.php' autocomplete='off'>
   <input type='hidden' name='auth_type' value='mfa'>
   {% if App.Session.get('rememberme') == '1' %}
@@ -46,6 +77,9 @@
     </div>
 
   {% else %} {# MFA LOGIN #}
+    {% if webAuthnRequired %}
+      <p class='col-md-6 mx-auto my-4 text-center'>{{ 'It is mandatory to register a security key. Enter a code from your authenticator application first to confirm your identity.'|trans }}</p>
+    {% endif %}
     <div class='col-md-3 mx-auto my-4'>
       <span class='border rounded p-2'><i class='fas fa-1'></i></span>
       {{ 'Open your authenticator application'|trans }}
@@ -66,4 +100,5 @@
     <button type='submit' class='btn btn-danger mr-2' name='Cancel' value='cancel'>{{ 'Cancel'|trans }}</button>
   </div>
 </form>
+{% endif %}
 {% endblock body %}

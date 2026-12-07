@@ -263,6 +263,8 @@ const t = {
     "value": "Αξία",
     "view-template": "Προβολή προτύπου",
     "view-upgrade-guide": "Προβολή οδηγού αναβάθμισης",
+    "webauthn-error": "The security key operation failed or was cancelled.",
+    "webauthn-unsupported": "This browser does not support security keys.",
   },
 };
 export default t;

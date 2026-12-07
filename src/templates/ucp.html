@@ -384,6 +384,46 @@
     {% endif %}
   </div>
 
+  <h2 class='p-2 pl-3 section-title'>{{ 'Security keys'|trans }}</h2>
+  <div class='pl-3 mt-2 mb-5' id='ucp-webauthn'>
+    <p class='text-muted'>{{ 'Security keys (FIDO2/WebAuthn) and passkeys can be used as second factor, in addition to or instead of an authenticator application.'|trans }}</p>
+    {% if webAuthnCredentialsArr %}
+      <table class='table'>
+        <thead>
+          <tr>
+            <th scope='col'>{{ 'Name'|trans }}</th>
+            <th scope='col'>{{ 'Created at'|trans }}</th>
+            <th scope='col'>{{ 'Last used'|trans }}</th>
+            <th scope='col'><span class='sr-only'>{{ 'Actions'|trans }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for credential in webAuthnCredentialsArr %}
+            <tr>
+              <td>{{ credential.name }}</td>
+              <td>{{ credential.created_at }}</td>
+              <td>{{ credential.last_used_at|default('-') }}</td>
+              <td class='text-right'>
+                <form method='post' action='app/controllers/UcpController.php'>
+                  {{ App.Session.get('csrf')|csrf }}
+                  <input type='hidden' name='webauthn_delete' value='{{ credential.id }}'>
+                  <button type='submit' class='btn btn-secondary btn-sm' aria-label='{{ 'Delete'|trans }} {{ credential.name|e('html_attr') }}'>{{ 'Delete'|trans }}</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+    <form class='form-inline' method='post' action='app/controllers/UcpController.php'>
+      {{ App.Session.get('csrf')|csrf }}
+      <input type='hidden' name='webauthn_response' value=''>
+      <label for='webauthn_name' class='sr-only'>{{ 'Name'|trans }}</label>
+      <input class='form-control mr-2' type='text' id='webauthn_name' name='webauthn_name' maxlength='255' placeholder='{{ 'Name of the key'|trans }}' />
+      <button type='button' class='btn btn-primary' data-action='webauthn-create' data-webauthn-args='{{ webAuthnCreateArgs|e('html_attr') }}'><i class='fas fa-key mr-1'></i>{{ 'Register a security key'|trans }}</button>
+    </form>
+  </div>
+
   <hr>
   <h2 class='p-2 pl-3 section-title'>{{ 'Your identity'|trans }}</h2>
   <div class='pl-3 mt-2 mb-5' id='ucp-account-form'>

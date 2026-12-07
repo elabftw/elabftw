@@ -153,12 +153,10 @@
       display: none !important;
     }
 
-    button,
-    a {
-      &:focus-visible {
-        outline: 2px solid var(--sidebar-fg);
-        outline-offset: -3px;
-      }
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--sidebar-fg);
+      outline-offset: -3px;
     }
 
     .sidebar-header {
@@ -252,7 +250,6 @@
         --sidebar-link-icon: currentColor;
 
         background: var(--sidebar-active-bg);
-        background-image: none;
         border-left-color: var(--primary) !important;
         color: var(--sidebar-active-fg) !important;
         font-weight: 700;
@@ -280,38 +277,17 @@
     }
 
     .sidebar-menu {
-      background: transparent;
-      border: 0;
-      box-shadow: none;
-      color: inherit;
-      display: block;
-      float: none;
-      margin: 0;
-      min-width: 0;
+      font-size: 1rem;
       padding: 2px 0 4px 9px;
-      position: static !important;
-      transform: none !important;
-      width: 100%;
 
       .dropdown-divider {
         border-color: var(--sidebar-border);
         margin: 4px 8px;
       }
 
-      .dropdown-item.form-inline,
+      .sidebar-search,
       .navbar-category-picker {
-        background: transparent;
-        color: inherit;
-        cursor: default;
         padding: 4px 6px;
-        white-space: normal;
-
-      }
-
-      // These wrappers contain form controls, not navigable menu items.
-      :is(.dropdown-item.form-inline, .navbar-category-picker):is(:hover, :focus, :focus-within, :active) {
-        background: transparent;
-        color: inherit;
       }
 
       .input-group,
@@ -332,7 +308,6 @@
         border: 0 !important;
         color: var(--primary-fg) !important;
         font-weight: 700;
-        min-height: 40px;
       }
     }
 
@@ -357,9 +332,7 @@
       outline-color: var(--primary-fg);
     }
 
-    .sidebar-pinned,
-    .sidebar-quick,
-    .sidebar-admin {
+    .sidebar-pinned {
       border-bottom: 1px solid var(--sidebar-border);
       margin-bottom: 8px;
       padding-bottom: 8px;
@@ -367,10 +340,9 @@
 
     .sidebar-admin,
     .sidebar-quick {
-      border-bottom: 0;
       border-top: 1px solid var(--sidebar-border);
-      margin-top: 8px;
-      padding-top: 8px;
+      margin: 8px 0;
+      padding: 8px 0;
     }
 
     .sidebar-pinned-header {
@@ -407,12 +379,18 @@
       background: transparent;
       border: 0;
       border-radius: 4px;
-      color: inherit;
+      color: var(--sidebar-icon);
       display: inline-flex;
       flex: 0 0 30px;
       justify-content: center;
       min-height: 36px;
       padding: 0;
+
+      > i {
+        color: inherit;
+        font-size: 16px;
+        line-height: 1;
+      }
 
       &:hover,
       &:focus-visible,
@@ -421,26 +399,11 @@
       }
     }
 
-    // Keep the expand/collapse and mobile close icons readable on the nav background.
-    .sidebar-icon-button {
-      color: var(--sidebar-icon);
-
-      > i {
-        color: inherit;
-        font-size: 16px;
-        line-height: 1;
-      }
-    }
-
     .sidebar-pin {
-      color: var(--sidebar-icon);
       opacity: 0;
 
-      // Font Awesome icons otherwise inherit the content area's --medium color.
       > i {
-        color: inherit;
         font-size: 14px;
-        line-height: 1;
       }
 
       &[aria-pressed='true'] {
@@ -621,7 +584,7 @@
         padding-inline: 4px;
       }
 
-      .sidebar-label {
+      .sidebar-label:not(.sidebar-flyout *) {
         clip-path: inset(50%);
         height: 1px;
         overflow: hidden;
@@ -630,14 +593,14 @@
         width: 1px;
       }
 
-      .sidebar-link {
+      .sidebar-link:not(.sidebar-flyout *) {
         justify-content: center;
         padding-inline: 0 !important;
       }
 
       .sidebar-chevron,
       .sidebar-menu:not(.sidebar-flyout),
-      .sidebar-pin,
+      .sidebar-pin:not(.sidebar-flyout *),
       .sidebar-inline-panel,
       .sidebar-pin-edit {
         display: none !important;
@@ -649,18 +612,16 @@
         border: 1px solid var(--sidebar-border);
         border-radius: 6px;
         box-shadow: var(--sidebar-shadow);
-        display: block !important;
-        left: var(--flyout-left, var(--sidebar-width)) !important;
+        left: var(--flyout-left, var(--sidebar-width));
         max-height: calc(100vh - 16px);
         max-height: calc(100dvh - 16px);
         overflow-y: auto;
         overscroll-behavior: contain;
         padding: 6px;
-        position: fixed !important;
-        top: var(--flyout-top, 8px) !important;
+        position: fixed;
+        top: var(--flyout-top, 8px);
         width: min(300px, calc(100vw - var(--sidebar-width) - 8px));
         z-index: 2;
-
       }
 
       .sidebar-menu.sidebar-flyout:not([hidden])::before {
@@ -670,24 +631,6 @@
         font-size: 0.85rem;
         font-weight: 700;
         padding: 6px 9px;
-      }
-
-      .sidebar-menu.sidebar-flyout:not([hidden]) .sidebar-label {
-        clip-path: none;
-        height: auto;
-        overflow: visible;
-        position: static;
-        white-space: normal;
-        width: auto;
-      }
-
-      .sidebar-menu.sidebar-flyout:not([hidden]) .sidebar-link {
-        justify-content: flex-start;
-        padding-inline: 9px !important;
-      }
-
-      .sidebar-menu.sidebar-flyout:not([hidden]) .sidebar-pin {
-        display: inline-flex !important;
       }
     }
   }
@@ -823,10 +766,9 @@
 
       .sidebar-close {
         display: inline-flex;
-        flex-basis: 44px;
-        min-height: 44px;
       }
 
+      .sidebar-close,
       .sidebar-pin {
         flex-basis: 44px;
         min-height: 44px;
@@ -837,19 +779,14 @@
         display: none;
       }
 
-      .sidebar-link {
-        font-size: 16px;
-        min-height: 48px;
+      .sidebar-menu {
+        font-size: inherit;
       }
 
       .form-control,
       .ts-control,
       .ts-control input {
         font-size: 16px !important;
-      }
-
-      .sidebar-create > button {
-        min-height: 48px;
       }
 
       .sidebar-inline-panel {

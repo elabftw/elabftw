@@ -2,7 +2,7 @@
 {% macro link(href, name, glyph, active, disabled, sidebar, topLevel=false, iconOnly=false) %}
   {% if sidebar %}
     {% if not disabled %}<div class='sidebar-pin-row'>{% endif %}
-    <a class='sidebar-link {{ topLevel ? 'nav-item nav-link' : 'dropdown-item' }} {{ active ? 'active' }} {{ disabled ? 'disabled' }}' href='{{ href }}' title='{{ name }}'{% if active %} aria-current='page'{% endif %}{% if disabled %} aria-disabled='true' tabindex='-1'{% endif %}>
+    <a class='sidebar-link {{ active ? 'active' }} {{ disabled ? 'disabled' }}' href='{{ href }}' title='{{ name }}'{% if active %} aria-current='page'{% endif %}{% if disabled %} aria-disabled='true' tabindex='-1'{% endif %}>
       <i class='fas {{ glyph }} fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ name }}</span>
     </a>
     {% if not disabled %}

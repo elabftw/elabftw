@@ -5,8 +5,8 @@
     <div class='nav-item dropdown'>
       {% set groupActive = scriptName in ['experiments.php', 'templates.php', 'experiments-categories.php', 'experiments-status.php'] %}
       {{ nav.disclosure('navExperimentsDropdown', 'navExperimentsDropdown-items', groupLabel, 'fa-flask', groupActive, sidebar, App.devMode) }}
-      <div class='dropdown-menu {{ sidebar ? 'sidebar-menu' }}' id='navExperimentsDropdown-items'{% if sidebar and not groupActive %} hidden{% endif %}>
-        <form class='dropdown-item form-inline' action='experiments.php' aria-label='{{ 'Quick search experiments'|trans }}'>
+      <div class='{{ sidebar ? 'sidebar-menu' : 'dropdown-menu' }}' id='navExperimentsDropdown-items'{% if sidebar and not groupActive %} hidden{% endif %}>
+        <form class='{{ sidebar ? 'sidebar-search' : 'dropdown-item' }} form-inline' action='experiments.php' aria-label='{{ 'Quick search experiments'|trans }}'>
           <label for='nav-search-experiments' class='sr-only'>{{ 'Search experiments'|trans }}</label>
           <div class='input-group'>
             <input id='nav-search-experiments' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' aria-label='{{ 'Search'|trans }}' />
@@ -31,7 +31,7 @@
         <div class='dropdown-divider'></div>
           {% set experimentCategories = App.experimentsCategoryArr|filter(c => c.is_current_team == 1) %}
           {% if experimentCategories|length %}
-              <div class='dropdown-item navbar-category-picker'>
+              <div class='{{ not sidebar ? 'dropdown-item' }} navbar-category-picker'>
                   {% if App.devMode -%}<!-- [html-validate-disable prefer-native-element: suppress errors from tom-select] -->{%- endif %}
                   <select id='nav-experiments-category' class='form-control navbar-category-select' autocomplete='off' aria-label='{{ 'Experiment categories'|trans }}'>
                       <option value=''>{{ 'Browse by category'|trans }}</option>
@@ -49,8 +49,8 @@
     <div class='nav-item dropdown'>
       {% set groupActive = scriptName in ['database.php', 'resources-templates.php', 'resources-categories.php', 'resources-status.php'] %}
       {{ nav.disclosure('navResourcesDropdown', 'navResourcesDropdown-items', groupLabel, 'fa-cubes-stacked', groupActive, sidebar, App.devMode) }}
-      <div class='dropdown-menu {{ sidebar ? 'sidebar-menu' }}' id='navResourcesDropdown-items'{% if sidebar and not groupActive %} hidden{% endif %}>
-        <form class='dropdown-item form-inline' action='database.php' aria-label='{{ 'Quick search resources'|trans }}'>
+      <div class='{{ sidebar ? 'sidebar-menu' : 'dropdown-menu' }}' id='navResourcesDropdown-items'{% if sidebar and not groupActive %} hidden{% endif %}>
+        <form class='{{ sidebar ? 'sidebar-search' : 'dropdown-item' }} form-inline' action='database.php' aria-label='{{ 'Quick search resources'|trans }}'>
           <label for='nav-search-resources' class='sr-only'>{{ 'Search resources'|trans }}</label>
           <div class='input-group'>
             <input id='nav-search-resources' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' />
@@ -77,7 +77,7 @@
         <div class='dropdown-divider'></div>
           {% set resourceCategories = App.itemsCategoryArr|filter(c => c.is_current_team == 1) %}
           {% if resourceCategories|length %}
-              <div class='dropdown-item navbar-category-picker'>
+              <div class='{{ not sidebar ? 'dropdown-item' }} navbar-category-picker'>
                   {% if App.devMode -%}<!-- [html-validate-disable prefer-native-element: suppress errors from tom-select] -->{%- endif %}
                   <select id='nav-resources-category' class='form-control navbar-category-select' autocomplete='off' aria-label='{{ 'Resource categories'|trans }}'>
                       <option value=''>{{ 'Browse by category'|trans }}</option>
@@ -102,7 +102,7 @@
     <div class='nav-item dropdown'>
       {% set groupActive = scriptName in ['compounds.php', 'syc.php', 'inventory.php'] %}
       {{ nav.disclosure('navToolsDropdown', 'navToolsDropdown-items', 'Tools'|trans, 'fa-wrench', groupActive, sidebar, App.devMode) }}
-      <div class='dropdown-menu {{ sidebar ? 'sidebar-menu' }}' id='navToolsDropdown-items'{% if sidebar and not groupActive %} hidden{% endif %}>
+      <div class='{{ sidebar ? 'sidebar-menu' : 'dropdown-menu' }}' id='navToolsDropdown-items'{% if sidebar and not groupActive %} hidden{% endif %}>
         {% set isActive = scriptName == 'compounds.php' %}
         {{ nav.link('compounds.php', 'Compounds'|trans, 'fa-flask', isActive, false, sidebar) }}
         {% set isActive = scriptName == 'syc.php' %}

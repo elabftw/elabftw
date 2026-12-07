@@ -1,0 +1,59 @@
+{% import 'sidebar-macros.html' as nav %}
+<nav id='workspace-sidebar' aria-label='{{ 'Main menu'|trans }}'>
+  <div class='sidebar-header'>
+    <a class='sidebar-brand' href='dashboard.php' title='{{ 'Go to dashboard'|trans }}' aria-label='{{ 'Go to dashboard'|trans }}'>
+      <img class='logo-header sidebar-full-logo' src='/api/v2/instance/branding/{{ constant('Elabftw\\Enums\\Branding::Header').value }}?format=binary' alt='eLabFTW' width='110' height='40' decoding='sync' fetchpriority='high'>
+      <img class='logo-header sidebar-compact-logo' src='/api/v2/instance/branding/{{ constant('Elabftw\\Enums\\Branding::Favicon').value }}?format=binary' alt='' width='40' height='40'>
+    </a>
+    <button type='button' class='sidebar-close sidebar-icon-button' title='{{ 'Close'|trans }}' aria-label='{{ 'Close'|trans }}'><i class='fas fa-xmark fa-fw' aria-hidden='true'></i></button>
+    <button type='button' class='sidebar-collapse sidebar-icon-button' title='{{ 'Toggle navigation'|trans }}' aria-label='{{ 'Toggle navigation'|trans }}' aria-controls='workspace-sidebar' aria-expanded='true'><i class='fas fa-angles-left fa-fw' aria-hidden='true'></i></button>
+  </div>
+  <div class='sidebar-scroll'>
+    <div class='sidebar-create'>
+      {{ nav.disclosure('createNewDropdown', 'navbar-create-dropdown', 'Create'|trans, 'fa-plus', false) }}
+      <div class='dropdown-menu sidebar-menu' id='navbar-create-dropdown' hidden>
+        <button type='button' data-action='toggle-create-modal' data-type='experiments' class='dropdown-item sidebar-link'><i class='fas fa-flask fa-fw mr-1' aria-hidden='true'></i>{{ 'Experiment'|trans }}</button>
+        <button type='button' data-action='toggle-create-modal' data-type='items' class='dropdown-item sidebar-link'><i class='fas fa-cubes-stacked fa-fw mr-1' aria-hidden='true'></i>{{ 'Resource'|trans }}</button>
+      </div>
+    </div>
+    <div class='sidebar-pinned'>
+      {{ nav.disclosure('sidebar-pinned-toggle', 'sidebar-pinned-items', 'Pinned'|trans, 'fa-thumbtack', false) }}
+      <div class='sidebar-menu' id='sidebar-pinned-items' hidden><div class='sidebar-empty'>{{ 'No pinned links yet.'|trans }}</div></div>
+    </div>
+    {% include 'navigation-links.html' with {'sidebar': true, 'homePage': 'dashboard.php'} %}
+    {% if App.Users.isAdmin or App.Users.userData.is_sysadmin %}
+      <div class='sidebar-admin'>
+        {% if App.Users.isAdmin %}
+          <div>
+            {% set active = scriptName == 'admin.php' %}
+            {{ nav.disclosure('sidebar-admin-toggle', 'sidebar-admin-items', 'Admin panel'|trans, 'fa-tools', active) }}
+            <div class='sidebar-menu' id='sidebar-admin-items'{% if not active %} hidden{% endif %}>
+              {% for tab, name in {1: 'Team', 2: 'User Groups', 3: 'Users', 4: 'Export', 5: 'Tag manager', 6: 'Batch actions'} %}
+                {{ nav.link('admin.php?tab=' ~ tab, name|trans, 'fa-link', active and App.Request.query.get('tab')|default(1) == tab, false, true) }}
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+        {% if App.Users.userData.is_sysadmin %}
+          <div>
+            {% set active = scriptName == 'sysconfig.php' %}
+            {{ nav.disclosure('sidebar-sysadmin-toggle', 'sidebar-sysadmin-items', 'Sysadmin panel'|trans, 'fa-server', active) }}
+            <div class='sidebar-menu' id='sidebar-sysadmin-items'{% if not active %} hidden{% endif %}>
+              {% for tab, name in {1: 'Server', 2: 'Teams', 3: 'Users', 4: 'Communication', 5: 'Email', 6: 'Security', 7: 'Policies', 8: 'Uploads', 9: 'Timestamp', 10: 'Local auth', 11: 'SAML', 12: 'LDAP', 13: 'External auth', 14: 'Audit Logs'} %}
+                {{ nav.link('sysconfig.php?tab=' ~ tab, name|trans, 'fa-link', active and App.Request.query.get('tab')|default(1) == tab, false, true) }}
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+    <div class='sidebar-quick' id='sidepanel-buttons'>
+      <button type='button' class='btn btn-neutral sidebar-link' id='favtagsPanelOpener' data-action='toggle-sidepanel' data-target='favtags' aria-expanded='false' aria-controls='favtagsPanel' title='{{ 'Toggle favorite tags'|trans }}' aria-label='{{ 'Toggle favorite tags'|trans }}'><i class='fas fa-folder-tree fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ 'Favorite tags'|trans }}</span><i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i></button>
+      {% include 'favtags-panel.html' with {'sidebarInline': true} %}
+      <button type='button' class='btn btn-neutral sidebar-link' id='todolistPanelOpener' data-action='toggle-sidepanel' data-target='todolist' aria-expanded='false' aria-controls='todolistPanel' title='{{ 'Toggle todolist'|trans }}' aria-label='{{ 'Toggle todolist'|trans }}'><i class='fas fa-list-check fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ 'Todolist'|trans }}</span><i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i></button>
+      {% include 'todolist-panel.html' with {'sidebarInline': true} %}
+    </div>
+  </div>
+  <div class='sidebar-resize' role='separator' tabindex='0' aria-orientation='vertical' aria-label='{{ 'Resize navigation'|trans }}' aria-controls='workspace-sidebar' aria-valuemin='64' aria-valuemax='360' aria-valuenow='248'></div>
+</nav>
+<dialog id='workspace-drawer' aria-label='{{ 'Main menu'|trans }}'></dialog>

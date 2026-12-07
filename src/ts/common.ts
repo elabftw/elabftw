@@ -262,7 +262,6 @@ on('delete-selected-entities', async () => {
 const root = document.documentElement;
 const navbar = document.getElementById('main-navbar');
 const hasWorkspaceSidebar = core.isAuth && !core.isAnon && initSidebarNavigation(core.currentUserid, core.currentTeam);
-if (!hasWorkspaceSidebar) root.classList.remove('workspace-sidebar-pending');
 
 if (navbar && hasWorkspaceSidebar) {
   root.style.setProperty('--navbar-height', `${navbar.offsetHeight}px`);

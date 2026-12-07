@@ -2,23 +2,23 @@
  * @copyright 2026 Deltablot
  * @license AGPL-3.0
  */
-import { readSidebarWidth } from './sidebar-layout';
+import { COMPACT, readSidebarWidth } from './sidebar-layout';
 import { initSidebarNavigation } from './sidebar-navigation';
 
-// This small, non-deferred entry runs before the body is parsed. No inline JS
-// is needed, and the full application bundle remains deferred.
+// Restore the width before the first paint. Twig already renders the navigation,
+// so there is no placeholder, hidden navbar, or DOM reconstruction to wait for.
 const script = document.currentScript as HTMLScriptElement | null;
 const userId = Number(script?.dataset.sidebarUser);
 const teamId = Number(script?.dataset.sidebarTeam);
 const root = document.documentElement;
-if (Number.isSafeInteger(userId) && userId > 0 && Number.isSafeInteger(teamId) && typeof HTMLDialogElement !== 'undefined' && 'showModal' in HTMLDialogElement.prototype) {
-  root.style.setProperty('--sidebar-width', `${readSidebarWidth(userId)}px`);
+if (root.classList.contains('has-workspace-sidebar') && Number.isSafeInteger(userId) && userId > 0 && Number.isSafeInteger(teamId)) {
+  const width = readSidebarWidth(userId);
+  root.style.setProperty('--sidebar-width', `${width}px`);
   root.style.setProperty('--navbar-height', '48px');
-  root.classList.add('workspace-sidebar-pending');
+  root.classList.toggle('workspace-sidebar-compact', width === COMPACT && !window.matchMedia('(max-width: 767.98px)').matches);
 
-  // Initialize as soon as Twig has emitted the navigation and its utility
-  // panels, independently of the deferred application bundle. Watching only
-  // until the marker appears avoids scanning or waiting for the page body.
+  // Hydrate as soon as the parser has emitted all of the navigation, rather than
+  // waiting for the deferred main bundle. Static links are visible in the meantime.
   const observer = new MutationObserver(() => {
     if (!document.getElementById('workspace-sidebar-ready')) return;
     observer.disconnect();
@@ -27,13 +27,6 @@ if (Number.isSafeInteger(userId) && userId > 0 && Number.isSafeInteger(teamId) &
   observer.observe(root, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', () => {
     observer.disconnect();
-    if (!root.classList.contains('workspace-sidebar-pending')) return;
-    root.classList.remove('workspace-sidebar-pending');
-    if (!root.classList.contains('has-workspace-sidebar')) {
-      root.style.removeProperty('--sidebar-width');
-      root.style.removeProperty('--navbar-height');
-    }
+    initSidebarNavigation(userId, teamId);
   }, { once: true });
-} else {
-  root.classList.remove('workspace-sidebar-pending');
 }

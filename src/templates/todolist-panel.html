@@ -1,9 +1,13 @@
-<div class='side-panel' id='todolistPanel' hidden>
-  <button type='button' data-action='toggle-sidepanel' data-target='todolist' data-purpose='hide' aria-label='{{ 'Close'|trans }}' title='{{ 'Close'|trans }}' class='btn btn-secondary float-right mr-2'><i class='fas fa-xmark'></i></button>
+<div class='side-panel{{ sidebarInline|default(false) ? ' sidebar-inline-panel' }}' id='todolistPanel' hidden>
+  {% if not sidebarInline|default(false) %}
+    <button type='button' data-action='toggle-sidepanel' data-target='todolist' data-purpose='hide' aria-label='{{ 'Close'|trans }}' title='{{ 'Close'|trans }}' class='btn btn-secondary float-right mr-2'><i class='fas fa-xmark'></i></button>
+  {% endif %}
   <div class='p-3'>
-    <h3 title='{{ 'Toggle visibility'|trans }}' tabindex='0' role='button' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='mb-3 py-2'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Todolist'|trans }}</h3>
+    {% if not sidebarInline|default(false) %}
+      <h3 title='{{ 'Toggle visibility'|trans }}' tabindex='0' role='button' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='mb-3 py-2'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Todolist'|trans }}</h3>
+    {% endif %}
 
-    <div data-save-hidden='todolistMainDiv'>
+    <div{% if not sidebarInline|default(false) %} data-save-hidden='todolistMainDiv'{% endif %}>
         <div id='todolist'></div>
     </div>
 

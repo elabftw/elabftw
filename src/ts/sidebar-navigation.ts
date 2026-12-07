@@ -22,23 +22,19 @@ function button(label: string, className: string): HTMLButtonElement {
   return el;
 }
 
-function label(text: string): HTMLElement {
-  const el = document.createElement('span');
-  el.className = 'sidebar-label';
-  el.textContent = text;
-  return el;
-}
-
+// The server owns the static layout. This module only hydrates interactions.
 export function initSidebarNavigation(userId: number, teamId: number): boolean {
-  if (document.documentElement.classList.contains('has-workspace-sidebar')) return true;
+  const sidebar = document.getElementById('workspace-sidebar');
+  if (sidebar?.dataset.initialized === 'true') return true;
   const navbar = document.getElementById('main-navbar');
   const container = document.getElementById('container');
-  const main = document.getElementById('main-nav');
-  const navigation = main?.querySelector<HTMLElement>('.navbar-nav');
   const hamburger = navbar?.querySelector<HTMLButtonElement>('.navbar-toggler');
-  const brand = navbar?.querySelector<HTMLAnchorElement>('a:has(.logo-header)');
-  // Keep the existing navigation for login and anonymous sessions.
-  if (typeof HTMLDialogElement === 'undefined' || !('showModal' in HTMLDialogElement.prototype) || document.getElementById('workspace-sidebar') || !Number.isSafeInteger(userId) || userId <= 0 || !navbar || !container || !main || !navigation || !hamburger || !brand) return false;
+  const scroll = sidebar?.querySelector<HTMLElement>('.sidebar-scroll');
+  const grip = sidebar?.querySelector<HTMLElement>('.sidebar-resize');
+  const collapse = sidebar?.querySelector<HTMLButtonElement>('.sidebar-collapse');
+  const close = sidebar?.querySelector<HTMLButtonElement>('.sidebar-close');
+  const drawer = document.getElementById('workspace-drawer') as HTMLDialogElement | null;
+  if (!Number.isSafeInteger(userId) || userId <= 0 || !navbar || !container || !hamburger || !sidebar || !scroll || !grip || !collapse || !close || !drawer) return false;
 
   const root = document.documentElement;
   const mobile = window.matchMedia('(max-width: 767.98px)');
@@ -83,40 +79,6 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       // Storage is optional.
     }
   }
-  const sidebar = document.createElement('nav');
-  sidebar.id = 'workspace-sidebar';
-  sidebar.setAttribute('aria-label', navbar.getAttribute('aria-label') ?? '');
-  const header = document.createElement('div');
-  header.className = 'sidebar-header';
-  const logo = brand.cloneNode(true) as HTMLAnchorElement;
-  logo.className = 'sidebar-brand';
-  header.append(logo);
-  const close = button(strings.sidebarClose, 'sidebar-close sidebar-icon-button');
-  close.append(icon('fa-xmark'));
-  header.append(close);
-  const collapse = button(strings.sidebarToggle, 'sidebar-collapse sidebar-icon-button');
-  collapse.append(icon('fa-angles-left'));
-  header.append(collapse);
-  sidebar.append(header);
-  const scroll = document.createElement('div');
-  scroll.className = 'sidebar-scroll';
-  sidebar.append(scroll);
-  const grip = document.createElement('div');
-  grip.className = 'sidebar-resize';
-  grip.tabIndex = 0;
-  grip.setAttribute('role', 'separator');
-  grip.setAttribute('aria-orientation', 'vertical');
-  grip.setAttribute('aria-label', strings.sidebarResize);
-  grip.setAttribute('aria-controls', sidebar.id);
-  grip.setAttribute('aria-valuemin', String(COMPACT));
-  grip.setAttribute('aria-valuemax', String(MAX));
-  sidebar.append(grip);
-  const drawer = document.createElement('dialog');
-  drawer.id = 'workspace-drawer';
-  drawer.setAttribute('aria-label', navbar.getAttribute('aria-label') ?? '');
-  container.append(drawer);
-  container.insertBefore(sidebar, navbar);
-
   const readWidth = (key: string, fallback: number): number => {
     const value = Number(readStorage(key));
     return value >= MIN && value <= MAX ? value : fallback;
@@ -202,12 +164,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     if (width !== COMPACT) expandedWidth = width;
     root.style.setProperty('--sidebar-width', `${width}px`);
     sidebar.classList.toggle('sidebar-compact', width === COMPACT && !mobile.matches);
-    const logoImage = logo.querySelector('img');
-    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]:not([sizes])');
-    const originalLogo = brand.querySelector('img');
-    if (logoImage && originalLogo) {
-      logoImage.src = width === COMPACT && !mobile.matches && favicon ? favicon.href : originalLogo.src;
-    }
+    root.classList.toggle('workspace-sidebar-compact', isCompact());
     sidebar.querySelectorAll<HTMLButtonElement>('.sidebar-disclosure').forEach(control => {
       const menu = document.getElementById(control.getAttribute('aria-controls') ?? '');
       if (menu) control.setAttribute('aria-expanded', String(!menu.hidden && (width !== COMPACT || mobile.matches)));
@@ -218,7 +175,6 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     });
     grip.setAttribute('aria-valuenow', String(width));
     collapse.setAttribute('aria-expanded', String(width !== COMPACT));
-    collapse.replaceChildren(icon(width === COMPACT ? 'fa-angles-right' : 'fa-angles-left'));
     if (persist) {
       writeStorage(widthKey, String(width));
       writeStorage(expandedWidthKey, String(expandedWidth));
@@ -276,7 +232,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     if (restoreFocus) hamburger.focus();
   }
   function openDrawer(): void {
-    if (!mobile.matches || drawer.open) return;
+    if (!mobile.matches || drawer.open || typeof drawer.showModal !== 'function') return;
     drawer.showModal();
     hamburger.setAttribute('aria-expanded', 'true');
     close.focus();
@@ -302,49 +258,18 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     if (mobile.matches) drawer.append(sidebar);
     else {
       closeDrawer(false);
-      container.insertBefore(sidebar, navbar);
+      if (sidebar.parentElement !== container) container.insertBefore(sidebar, navbar);
     }
     applyWidth(width, false);
   }
   mobile.addEventListener('change', syncLayout);
 
-  function decorateLink(link: HTMLAnchorElement, fallbackIcon = 'fa-link'): void {
-    const name = link.textContent.trim() || link.getAttribute('aria-label') || '';
-    const existing = link.querySelector('i');
-    const glyph = existing ?? icon(fallbackIcon);
-    glyph.classList.remove('mr-1', 'mr-2');
-    glyph.classList.add('fa-fw');
-    glyph.setAttribute('aria-hidden', 'true');
-    link.replaceChildren(glyph, label(name));
-    link.classList.add('sidebar-link');
-    link.title = name;
-    if (link.classList.contains('active')) link.setAttribute('aria-current', 'page');
-    if (link.classList.contains('disabled')) {
-      link.setAttribute('aria-disabled', 'true');
-      link.tabIndex = -1;
-      link.addEventListener('click', event => event.preventDefault());
-    }
-  }
-
-  // Preserve the server-rendered links and permission checks. Disclosure buttons are
-  // independent of Bootstrap dropdowns; the category picker keeps its existing ID.
-  function disclosure(trigger: HTMLElement, menu: HTMLElement, glyph?: string, text?: string): HTMLButtonElement {
-    const name = text ?? trigger.textContent.trim();
-    const control = button(name, 'sidebar-link sidebar-disclosure');
-    control.id = trigger.id || `sidebar-group-${menu.id}`;
-    const existing = trigger.querySelector('i, .initials');
-    control.append(existing ?? icon(glyph ?? 'fa-folder'), label(name), icon('fa-chevron-down'));
-    control.lastElementChild.classList.add('sidebar-chevron');
-    if (!menu.id) menu.id = `${control.id}-items`;
-    control.setAttribute('aria-controls', menu.id);
-    const active = trigger.classList.contains('active') || !!menu.querySelector('.active');
-    control.classList.toggle('sidebar-current-group', active);
-    menu.classList.add('sidebar-menu');
-    menu.classList.remove('show');
+  // Bind the server-rendered disclosure, preserving saved accordion state.
+  function bindDisclosure(control: HTMLButtonElement, menu: HTMLElement): void {
+    const active = control.classList.contains('sidebar-current-group');
     menu.hidden = !(openGroups.get(control.id) ?? active);
     control.setAttribute('aria-expanded', String(!menu.hidden));
-    trigger.replaceWith(control);
-    menu.dataset.flyoutTitle = name;
+    menu.dataset.flyoutTitle = control.title;
     let pointerType = '';
     control.addEventListener('pointerdown', event => { pointerType = event.pointerType; });
     control.addEventListener('pointerenter', event => {
@@ -383,95 +308,23 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       control.setAttribute('aria-expanded', String(!menu.hidden));
       rememberDisclosure(control.id, !menu.hidden);
     });
-    return control;
   }
 
-  const create = document.getElementById('createNewDropdown');
-  const createGroup = create?.parentElement;
-  const createMenu = document.getElementById('navbar-create-dropdown');
-  if (create && createGroup && createMenu) {
-    scroll.append(createGroup);
-    createGroup.classList.add('sidebar-create');
-    disclosure(create, createMenu, 'fa-plus', strings.sidebarCreate);
-    createMenu.querySelector('.dropdown-header')?.remove();
-    // The original create actions use delegated data-action handlers.
-    createMenu.querySelectorAll<HTMLElement>('div[data-action]').forEach(item => {
-      const action = button(item.textContent.trim(), 'dropdown-item sidebar-link');
-      action.dataset.action = item.dataset.action;
-      action.dataset.type = item.dataset.type;
-      action.append(...Array.from(item.childNodes));
-      item.replaceWith(action);
-    });
-  }
-
-  const pinned = document.createElement('div');
-  pinned.className = 'sidebar-pinned';
-  const pinnedMenu = document.createElement('div');
-  pinnedMenu.id = 'sidebar-pinned-items';
-  const pinnedPlaceholder = button(strings.sidebarPinned, '');
-  pinnedPlaceholder.id = 'sidebar-pinned-toggle';
-  pinned.append(pinnedPlaceholder, pinnedMenu);
-  const pinnedToggle = disclosure(pinnedPlaceholder, pinnedMenu, 'fa-thumbtack', strings.sidebarPinned);
-  scroll.append(pinned, navigation);
-  navigation.classList.add('sidebar-navigation');
-  const groups = new Map([['navExperimentsDropdown', 'fa-flask'], ['navResourcesDropdown', 'fa-cubes-stacked'], ['navToolsDropdown', 'fa-wrench']]);
-  groups.forEach((glyph, id) => {
-    const trigger = document.getElementById(id);
-    const menu = trigger?.parentElement?.querySelector<HTMLElement>('.dropdown-menu');
-    if (trigger && menu) disclosure(trigger, menu, glyph);
+  sidebar.querySelectorAll<HTMLButtonElement>('.sidebar-disclosure').forEach(control => {
+    const menu = document.getElementById(control.getAttribute('aria-controls') ?? '');
+    if (menu) bindDisclosure(control, menu);
   });
-  navigation.querySelectorAll<HTMLAnchorElement>('a').forEach(link => {
-    const href = link.getAttribute('href');
-    const glyph = href === 'scheduler.php' ? 'fa-calendar-days' : href === 'team.php' ? 'fa-users' : 'fa-house';
-    decorateLink(link, glyph);
+  const pinnedMenu = document.getElementById('sidebar-pinned-items');
+  const pinnedToggle = document.getElementById('sidebar-pinned-toggle') as HTMLButtonElement;
+  sidebar.querySelectorAll<HTMLAnchorElement>('a.sidebar-link.disabled').forEach(link => {
+    link.addEventListener('click', event => event.preventDefault());
   });
-
-  const adminTemplate = document.getElementById('sidebar-admin-links') as HTMLTemplateElement | null;
-  if (adminTemplate) {
-    const administration = adminTemplate.content.cloneNode(true) as DocumentFragment;
-    administration.querySelectorAll<HTMLElement>('[data-sidebar-admin]').forEach(group => {
-      const trigger = group.querySelector<HTMLElement>('button');
-      const menu = group.querySelector<HTMLElement>('.sidebar-menu');
-      disclosure(trigger, menu, group.dataset.sidebarAdmin);
-      menu.querySelectorAll<HTMLAnchorElement>('a').forEach(link => {
-        const url = new URL(link.href);
-        const currentTab = new URLSearchParams(location.search).get('tab') ?? '1';
-        const isCurrent = url.pathname === location.pathname && url.searchParams.get('tab') === currentTab;
-        link.classList.toggle('active', isCurrent);
-        decorateLink(link);
-        if (isCurrent) {
-          const control = group.querySelector('button');
-          menu.hidden = !(openGroups.get(control.id) ?? true);
-          control.setAttribute('aria-expanded', String(!menu.hidden));
-          control.classList.add('sidebar-current-group');
-        }
-      });
-    });
-    scroll.append(administration);
-  }
 
   const quick = document.getElementById('sidepanel-buttons');
   if (quick) {
-    quick.className = 'sidebar-quick';
-    quick.querySelectorAll<HTMLButtonElement>('button').forEach(control => {
-      control.classList.add('sidebar-link');
-      control.append(label(control.id === 'favtagsPanelOpener' ? strings.sidebarFavorites : strings.sidebarTodo));
+    quick.querySelectorAll<HTMLButtonElement>(':scope > button[aria-controls]').forEach(control => {
       const panel = document.getElementById(control.getAttribute('aria-controls') ?? '');
       if (!panel) return;
-      control.append(icon('fa-chevron-down'));
-      control.lastElementChild.classList.add('sidebar-chevron');
-      panel.classList.add('sidebar-inline-panel');
-      // Reuse the original nodes, IDs, Svelte host and delegated handlers.
-      panel.querySelector('[data-purpose="hide"]')?.remove();
-      const taskList = panel.querySelector<HTMLElement>('[data-save-hidden="todolistMainDiv"]');
-      if (taskList) {
-        taskList.previousElementSibling?.remove();
-        taskList.removeAttribute('data-save-hidden');
-        taskList.hidden = false;
-      } else {
-        panel.querySelector('h3')?.remove();
-      }
-      control.after(panel);
       control.addEventListener('click', event => {
         if (!mobile.matches && width === COMPACT) {
           applyWidth(expandedWidth);
@@ -480,7 +333,6 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
         }
       });
     });
-    scroll.append(quick);
     // Restoring an already open panel during page load must not open the mobile
     // drawer or override the saved compact width. Explicit actions can reveal it.
     let ready = document.readyState === 'complete';
@@ -512,12 +364,12 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   } catch {
     // Ignore invalid preferences.
   }
-  function pinButton(key: string, isPinned: boolean): HTMLButtonElement {
+  function pinButton(key: string, isPinned: boolean, existing?: HTMLButtonElement): HTMLButtonElement {
     const link = sources.get(key);
     const title = `${isPinned ? strings.sidebarUnpin : strings.sidebarPin}: ${link.title}`;
-    const control = button(title, 'sidebar-pin');
+    const control = existing ?? button(title, 'sidebar-pin');
     control.setAttribute('aria-pressed', String(isPinned));
-    control.append(icon('fa-thumbtack'));
+    if (!existing) control.append(icon('fa-thumbtack'));
     control.addEventListener('click', () => {
       const inPinnedMenu = pinnedMenu.contains(control);
       const wasPinned = pins.includes(key);
@@ -573,11 +425,12 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     if (url.origin !== location.origin || sources.has(url.pathname + url.search)) return;
     const key = url.pathname + url.search;
     sources.set(key, link);
-    const pin = pinButton(key, pins.includes(key));
-    pinButtons.set(key, pin);
-    const parent = link.parentNode;
-    const next = link.nextSibling;
-    parent.insertBefore(rowWithPin(link, pin), next);
+    const existing = link.parentElement.querySelector<HTMLButtonElement>(':scope > .sidebar-pin');
+    if (!existing) {
+      sources.delete(key);
+      return;
+    }
+    pinButtons.set(key, pinButton(key, pins.includes(key), existing));
   });
   pins = [...new Set(pins)].filter(key => sources.has(key));
   renderPins();
@@ -620,10 +473,6 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       closeDrawer();
     }
   });
-  const pageTitle = document.createElement('span');
-  pageTitle.className = 'sidebar-page-title';
-  pageTitle.textContent = document.title.replace(/ - eLabFTW$/, '');
-  navbar.insertBefore(pageTitle, main);
   // Save the actual initial state too, including groups opened by default on
   // the current page. The next page should not collapse them just because its
   // active destination differs. Create is a transient menu, not a preference.
@@ -633,9 +482,8 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     if (menu) openGroups.set(control.id, !menu.hidden);
   });
   writeStorage(disclosureKey, JSON.stringify(Object.fromEntries(openGroups)));
-  root.classList.add('has-workspace-sidebar');
   syncLayout();
-  root.classList.remove('workspace-sidebar-pending');
+  sidebar.dataset.initialized = 'true';
   // Restore after CSS has been applied, before the next paint. Keep the scroll
   // per tab so two open eLabFTW tabs do not fight over their positions.
   if (!mobile.matches) {

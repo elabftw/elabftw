@@ -2,7 +2,7 @@
  * @copyright 2026 Deltablot
  * @license AGPL-3.0
  */
-:is(.has-workspace-sidebar, .workspace-sidebar-pending) {
+.has-workspace-sidebar {
   --sidebar-width: 248px;
   --sidebar-row-height: 40px;
 
@@ -87,6 +87,10 @@
       flex: 0 0 52px;
       gap: 4px;
       padding: 4px 8px;
+    }
+
+    .sidebar-compact-logo {
+      display: none;
     }
 
     .sidebar-brand {
@@ -450,18 +454,23 @@
       }
     }
 
-    &.sidebar-compact {
+    &:is(.sidebar-compact, .workspace-sidebar-compact *) {
       .sidebar-header {
         flex-direction: column;
         flex-basis: auto;
       }
-      .sidebar-brand .logo-header {
+      .sidebar-full-logo {
+        display: none;
+      }
+      .sidebar-brand .sidebar-compact-logo {
+        display: block;
         // The favicon is a dark mark by default, unlike the white header logo.
         // Recolor the compact mark only, preserving its transparent background.
         filter: brightness(0) invert(1);
         width: 44px;
       }
       .sidebar-collapse {
+        > i { transform: rotate(180deg); }
         flex-basis: auto;
         width: 44px;
       }
@@ -545,30 +554,6 @@
   }
 }
 
-// The synchronous bootstrap reserves the final layout while the main bundle
-// loads. Do not paint the horizontal links or the legacy floating buttons.
-.workspace-sidebar-pending {
-  #main-nav > .navbar-nav,
-  #main-nav .nav-item:has(> #createNewDropdown),
-  #sidepanel-buttons {
-    display: none !important;
-  }
-
-  @media (min-width: 768px) {
-    #container::before {
-      background: var(--nav-bg);
-      content: '';
-      height: 100vh;
-      height: 100dvh;
-      left: 0;
-      position: fixed;
-      top: 0;
-      width: var(--sidebar-width);
-      z-index: 99;
-    }
-  }
-}
-
 .sidebar-resizing {
   cursor: col-resize;
   user-select: none;
@@ -581,7 +566,7 @@
 }
 
 @media (max-width: 767.98px) {
-  :is(.has-workspace-sidebar, .workspace-sidebar-pending) {
+  .has-workspace-sidebar {
     --sidebar-row-height: 48px;
 
     #container {
@@ -645,6 +630,9 @@
       &::backdrop {
         background: rgba(0, 0, 0, .55);
       }
+    }
+    #container > #workspace-sidebar {
+      display: none;
     }
     #workspace-sidebar {
       height: 100%;
@@ -717,11 +705,8 @@
 }
 
 @media print {
-  :is(.has-workspace-sidebar, .workspace-sidebar-pending) #container {
+  .has-workspace-sidebar #container {
     padding-left: 0;
-  }
-  .workspace-sidebar-pending #container::before {
-    display: none;
   }
   .has-workspace-sidebar #workspace-sidebar,
   .has-workspace-sidebar #workspace-drawer {

@@ -64,10 +64,27 @@ describe('Workspace sidebar', () => {
     cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('not.exist');
   });
 
-  it('reserves the sidebar in the server-rendered HTML before scripts run', () => {
-    cy.request('/dashboard.php').its('body').should('match', /<html[^>]+class='[^']*workspace-sidebar-pending/);
+  it('renders complete navigation in the HTTP response before scripts run', () => {
+    cy.request('/dashboard.php').its('body').then(body => {
+      const doc = new DOMParser().parseFromString(body, 'text/html');
+      expect(doc.documentElement.classList.contains('has-workspace-sidebar')).to.eq(true);
+      expect(doc.querySelector('#workspace-sidebar .sidebar-navigation a[href="scheduler.php"]')).not.to.be.null;
+      expect(doc.querySelector('#workspace-sidebar #navResourcesDropdown-items a[href="database.php?scope=1"]')).not.to.be.null;
+      expect(doc.querySelector('#workspace-sidebar #todolistPanel')).not.to.be.null;
+      expect(doc.querySelector('#main-nav > .navbar-nav')).to.be.null;
+    });
     cy.get('html').should('not.have.class', 'workspace-sidebar-pending');
     cy.get('#main-nav > .navbar-nav').should('not.exist');
+  });
+
+  it('shows navigation even without either JavaScript bundle', () => {
+    cy.intercept('GET', '**/assets/sidebar-bootstrap.bundle.js*', {statusCode: 200, headers: {'content-type': 'application/javascript'}, body: ''});
+    cy.intercept('GET', '**/assets/main.bundle.js*', {statusCode: 200, headers: {'content-type': 'application/javascript'}, body: ''});
+    cy.visit('/experiments.php?scope=1');
+    cy.reload(true);
+    cy.get('#workspace-sidebar').should('be.visible').and('not.have.attr', 'data-initialized');
+    cy.get('#navExperimentsDropdown-items a[href="experiments.php?scope=1"]').should('be.visible').and('have.attr', 'aria-current', 'page');
+    cy.get('.sidebar-navigation a[href="scheduler.php"]').should('be.visible');
   });
 
   it('renders the sidebar independently of the deferred main bundle', () => {

@@ -1,0 +1,114 @@
+{% import 'sidebar-macros.html' as nav %}
+<div class='{{ sidebar ? 'sidebar-navigation' : 'navbar-nav' }}'>
+    {{ nav.link(homePage, 'Go to dashboard'|trans, 'fa-house', scriptName == 'dashboard.php', false, sidebar, true, true) }}
+    {% set groupLabel %}{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}{% endset %}
+    <div class='nav-item dropdown'>
+      {% set groupActive = scriptName in ['experiments.php', 'templates.php', 'experiments-categories.php', 'experiments-status.php'] %}
+      {{ nav.disclosure('navExperimentsDropdown', 'navExperimentsDropdown-items', groupLabel, 'fa-flask', groupActive, sidebar, App.devMode) }}
+      <div class='dropdown-menu {{ sidebar ? 'sidebar-menu' }}' id='navExperimentsDropdown-items'{% if sidebar and not groupActive %} hidden{% endif %}>
+        <form class='dropdown-item form-inline' action='experiments.php' aria-label='{{ 'Quick search experiments'|trans }}'>
+          <label for='nav-search-experiments' class='sr-only'>{{ 'Search experiments'|trans }}</label>
+          <div class='input-group'>
+            <input id='nav-search-experiments' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' aria-label='{{ 'Search'|trans }}' />
+            <div class='input-group-append'>
+              <button type='submit' class='btn btn-sm btn-primary' aria-label='{{ 'Search'|trans }}'><i class='fas fa-magnifying-glass' aria-hidden='true'></i></button>
+            </div>
+          </div>
+        </form>
+        {% set isActive = scriptName == 'experiments.php' and App.Request.query.get('scope') == 1 %}
+        {{ nav.link('experiments.php?scope=1', 'My experiments'|trans, 'fa-user', isActive, false, sidebar) }}
+        {% set isActive = scriptName == 'experiments.php' and App.Request.query.get('scope') == 2 %}
+        {{ nav.link('experiments.php?scope=2', 'Team experiments'|trans, 'fa-users', isActive, false, sidebar) }}
+        {% set isActive = scriptName == 'experiments.php' and App.Request.query.get('scope') == 3 %}
+        {{ nav.link('experiments.php?scope=3', 'All experiments'|trans, 'fa-globe', isActive, false, sidebar) }}
+        <div class='dropdown-divider'></div>
+        {% set isActive = scriptName == 'templates.php' %}
+        {{ nav.link('templates.php', 'Experiment templates'|trans, 'fa-copy', isActive, false, sidebar) }}
+        {% set isActive = scriptName == 'experiments-categories.php' %}
+        {{ nav.link('experiments-categories.php', 'Experiment categories'|trans, 'fa-rectangle-list', isActive, not App.Teams.teamArr.users_canwrite_experiments_categories and not App.Users.isAdmin, sidebar) }}
+        {% set isActive = scriptName == 'experiments-status.php' %}
+        {{ nav.link('experiments-status.php', 'Experiment status'|trans, 'fa-list-check', isActive, not App.Teams.teamArr.users_canwrite_experiments_status and not App.Users.isAdmin, sidebar) }}
+        <div class='dropdown-divider'></div>
+          {% set experimentCategories = App.experimentsCategoryArr|filter(c => c.is_current_team == 1) %}
+          {% if experimentCategories|length %}
+              <div class='dropdown-item navbar-category-picker'>
+                  {% if App.devMode -%}<!-- [html-validate-disable prefer-native-element: suppress errors from tom-select] -->{%- endif %}
+                  <select id='nav-experiments-category' class='form-control navbar-category-select' autocomplete='off' aria-label='{{ 'Experiment categories'|trans }}'>
+                      <option value=''>{{ 'Browse by category'|trans }}</option>
+                      {% for entity in experimentCategories %}
+                          {% set isActive = scriptName == 'experiments.php' and App.Request.query.get('category') == entity.id %}
+                          <option value='experiments.php?category={{ entity.id }}' data-color='{{ entity.color }}' {{ isActive ? 'selected' }}>{{ entity.title }}</option>
+                      {% endfor %}
+                  </select>
+                  {% if App.devMode -%}<!-- [html-validate-enable prefer-native-element: suppress errors from tom-select] -->{%- endif %}
+              </div>
+          {% endif %}
+        </div>
+    </div>
+    {% set groupLabel %}{% trans %}Resource{% plural 2 %}Resources{% endtrans %}{% endset %}
+    <div class='nav-item dropdown'>
+      {% set groupActive = scriptName in ['database.php', 'resources-templates.php', 'resources-categories.php', 'resources-status.php'] %}
+      {{ nav.disclosure('navResourcesDropdown', 'navResourcesDropdown-items', groupLabel, 'fa-cubes-stacked', groupActive, sidebar, App.devMode) }}
+      <div class='dropdown-menu {{ sidebar ? 'sidebar-menu' }}' id='navResourcesDropdown-items'{% if sidebar and not groupActive %} hidden{% endif %}>
+        <form class='dropdown-item form-inline' action='database.php' aria-label='{{ 'Quick search resources'|trans }}'>
+          <label for='nav-search-resources' class='sr-only'>{{ 'Search resources'|trans }}</label>
+          <div class='input-group'>
+            <input id='nav-search-resources' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' />
+            <div class='input-group-append'>
+              <button type='submit' class='btn btn-sm btn-primary' aria-label='{{ 'Search'|trans }}'><i class='fas fa-magnifying-glass' aria-hidden='true'></i></button>
+            </div>
+          </div>
+        </form>
+        {% set isActive = scriptName == 'database.php' and App.Request.query.get('scope') == 1 %}
+        {{ nav.link('database.php?scope=1', 'My resources'|trans, 'fa-user', isActive, false, sidebar) }}
+        {% set isActive = scriptName == 'database.php' and App.Request.query.get('scope') == 2 %}
+        {{ nav.link('database.php?scope=2', 'Team resources'|trans, 'fa-users', isActive, false, sidebar) }}
+        {% set isActive = scriptName == 'database.php' and App.Request.query.get('scope') == 3 %}
+        {{ nav.link('database.php?scope=3', 'All resources'|trans, 'fa-globe', isActive, false, sidebar) }}
+        {% set isActive = scriptName == 'database.php' and App.Request.query.get('bookable') == 1 %}
+        {{ nav.link('database.php?bookable=1', 'Bookable resources'|trans, 'fa-calendar-check', isActive, false, sidebar) }}
+        <div class='dropdown-divider'></div>
+        {% set isActive = scriptName == 'resources-templates.php' %}
+        {{ nav.link('resources-templates.php', 'Resource templates'|trans, 'fa-copy', isActive, false, sidebar) }}
+        {% set isActive = scriptName == 'resources-categories.php' %}
+        {{ nav.link('resources-categories.php', 'Resource categories'|trans, 'fa-rectangle-list', isActive, not App.Teams.teamArr.users_canwrite_resources_categories and not App.Users.isAdmin, sidebar) }}
+        {% set isActive = scriptName == 'resources-status.php' %}
+        {{ nav.link('resources-status.php', 'Resource status'|trans, 'fa-list-check', isActive, not App.Teams.teamArr.users_canwrite_resources_status and not App.Users.isAdmin, sidebar) }}
+        <div class='dropdown-divider'></div>
+          {% set resourceCategories = App.itemsCategoryArr|filter(c => c.is_current_team == 1) %}
+          {% if resourceCategories|length %}
+              <div class='dropdown-item navbar-category-picker'>
+                  {% if App.devMode -%}<!-- [html-validate-disable prefer-native-element: suppress errors from tom-select] -->{%- endif %}
+                  <select id='nav-resources-category' class='form-control navbar-category-select' autocomplete='off' aria-label='{{ 'Resource categories'|trans }}'>
+                      <option value=''>{{ 'Browse by category'|trans }}</option>
+                      {% for entity in resourceCategories %}
+                          {% set isActive = scriptName == 'database.php' and App.Request.query.get('category') == entity.id %}
+                          <option value='database.php?category={{ entity.id }}' data-color='{{ entity.color }}' {{ isActive ? 'selected' }}>{{ entity.title }}</option>
+                      {% endfor %}
+                  </select>
+                  {% if App.devMode -%}<!-- [html-validate-enable prefer-native-element: suppress errors from tom-select] -->{%- endif %}
+              </div>
+          {% endif %}
+        </div>
+    </div>
+    {% set isActive = scriptName == 'scheduler.php' %}
+    {{ nav.link('scheduler.php', 'Scheduler'|trans, 'fa-calendar-days', isActive, false, sidebar, true) }}
+
+    {% if not App.isAnonymous() %}
+    {% set isActive = scriptName == 'team.php' %}
+    {{ nav.link('team.php', 'Team'|trans, 'fa-users', isActive, false, sidebar, true) }}
+    {% endif %}
+
+    <div class='nav-item dropdown'>
+      {% set groupActive = scriptName in ['compounds.php', 'syc.php', 'inventory.php'] %}
+      {{ nav.disclosure('navToolsDropdown', 'navToolsDropdown-items', 'Tools'|trans, 'fa-wrench', groupActive, sidebar, App.devMode) }}
+      <div class='dropdown-menu {{ sidebar ? 'sidebar-menu' }}' id='navToolsDropdown-items'{% if sidebar and not groupActive %} hidden{% endif %}>
+        {% set isActive = scriptName == 'compounds.php' %}
+        {{ nav.link('compounds.php', 'Compounds'|trans, 'fa-flask', isActive, false, sidebar) }}
+        {% set isActive = scriptName == 'syc.php' %}
+        {{ nav.link('syc.php', 'OpenCloning'|trans, 'fa-dna', isActive, not envAsBool('USE_OPENCLONING'), sidebar) }}
+        {% set isActive = scriptName == 'inventory.php' %}
+        {{ nav.link('inventory.php', 'Inventory'|trans, 'fa-warehouse', isActive, false, sidebar) }}
+      </div>
+    </div>
+</div>

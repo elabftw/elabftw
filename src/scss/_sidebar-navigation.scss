@@ -274,6 +274,17 @@
       }
     }
 
+    // Keep the expand/collapse and mobile close icons readable on the nav background.
+    .sidebar-icon-button {
+      color: var(--chrome-fg);
+
+      > i {
+        color: inherit;
+        font-size: 16px;
+        line-height: 1;
+      }
+    }
+
     .sidebar-pin {
       color: var(--chrome-fg);
       opacity: 0;
@@ -426,6 +437,9 @@
         flex-basis: auto;
       }
       .sidebar-brand .logo-header {
+        // The favicon is a dark mark by default, unlike the white header logo.
+        // Recolor the compact mark only, preserving its transparent background.
+        filter: brightness(0) invert(1);
         width: 44px;
       }
       .sidebar-collapse {

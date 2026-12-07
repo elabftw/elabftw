@@ -19,7 +19,7 @@
   --sidebar-shadow: 0 4px 16px rgba(28, 43, 60, 0.16);
   --sidebar-logo-filter: brightness(0) invert(0.25);
   --sidebar-compact-logo-filter: var(--sidebar-logo-filter);
-  --sidebar-topbar-image: linear-gradient(100deg, color-mix(in srgb, var(--primary) 10%, var(--sidebar-surface)), color-mix(in srgb, var(--primary) 24%, var(--sidebar-surface)));
+  --sidebar-topbar-image: linear-gradient(90deg, var(--sidebar-bg), color-mix(in srgb, var(--primary) 2%, #fafafa));
 
   &.dark-mode {
     --sidebar-bg: #25282d;

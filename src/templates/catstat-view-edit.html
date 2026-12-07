@@ -4,8 +4,15 @@
 <div class='d-flex mb-2 align-items-center'>
   {# ENTITY TYPE AND ID #}
   <span class='mr-2 catstat-btn entity-type-label' data-entity-type='{{ Entity.entityType.value }}' data-cy='entity-type-label'>{{ Entity.entityType.toHumanSingular() }} #{{ Entity.entityData.id }}</span>
-  {# CATEGORY #}
-  <button data-target='category' type='button' class='mr-2 btn catstat-btn category-btn malleableCategory lh-normal' id='categoryBtn' style='--bg: #{{ color }}; --fg: #{{ colorFg }};' data-id='{{ Entity.entityData.category }}'>{{ Entity.entityData.category_title|default('Add category'|trans) }}</button>
-  {# STATUS #}
-  <button data-target='status' type='button' class='btn catstat-btn status-btn malleableStatus lh-normal border-0'><i class='fas fa-circle fa-fw' style='--bg: #{{ Entity.entityData.status_color|default('--mediumstrong') }}'></i> {{ Entity.entityData.status_title|default('Add status'|trans) }}</button>
+  {# CATEGORY AND STATUS: the picker is created next to the button on first click, see catstat-picker.ts #}
+  {% set catStatPrefix = Entity.entityType.value in ['experiments', 'experiments_templates'] ? 'experiments' : 'resources' %}
+  {% set canCreateCategory = App.Users.isAdmin or App.Teams.teamArr['users_canwrite_' ~ catStatPrefix ~ '_categories'] %}
+  {% set canCreateStatus = App.Users.isAdmin or App.Teams.teamArr['users_canwrite_' ~ catStatPrefix ~ '_status'] %}
+  {% set statusColor = Entity.entityData.status_color ? '#' ~ Entity.entityData.status_color : 'var(--mediumstrong)' %}
+  <div class='catstat-picker mr-2'>
+    <button data-action='toggle-catstat-picker' data-target='category' data-can-create='{{ canCreateCategory ? 1 : 0 }}' data-manage-url='{{ catStatPrefix }}-categories.php' type='button' class='btn catstat-btn category-btn lh-normal' id='categoryBtn' style='--bg: #{{ color }}; --fg: #{{ colorFg }};' data-id='{{ Entity.entityData.category }}' title='{{ 'Click to edit'|trans }}' aria-haspopup='listbox' aria-expanded='false' data-cy='category-picker-btn'><span data-catstat-title>{{ Entity.entityData.category_title|default('Add category'|trans) }}</span></button>
+  </div>
+  <div class='catstat-picker'>
+    <button data-action='toggle-catstat-picker' data-target='status' data-can-create='{{ canCreateStatus ? 1 : 0 }}' data-manage-url='{{ catStatPrefix }}-status.php' type='button' class='btn catstat-btn status-btn lh-normal border-0' style='--bg: {{ statusColor }};' data-id='{{ Entity.entityData.status }}' title='{{ 'Click to edit'|trans }}' aria-haspopup='listbox' aria-expanded='false' data-cy='status-picker-btn'><i class='fas fa-circle fa-fw'></i> <span data-catstat-title>{{ Entity.entityData.status_title|default('Add status'|trans) }}</span></button>
+  </div>
 </div>

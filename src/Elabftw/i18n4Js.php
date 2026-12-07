@@ -108,6 +108,9 @@ final class i18n4Js
             'created-on' => _('Created on'),
             'create-resource-from-template' => _('Create resource from template'),
             'create-experiment-from-template' => _('Create experiment from template'),
+            'create-new-category' => _('Create new category: {{name}}'),
+            'create-new-status' => _('Create new status: {{name}}'),
+            'disabled-for-non-admin' => _('Disabled for non-admin users'),
             'current-edit' => _('Currently editing'),
             'custom-fields' => _('Custom fields'),
             'delete' => _('Delete'),
@@ -179,6 +182,8 @@ final class i18n4Js
             'loading' => _('Loading'),
             'link-delete-warning' => _('Delete this link?'),
             'location-name' => _('Location name'),
+            'manage-categories' => _('Manage categories'),
+            'manage-status' => _('Manage status'),
             'max-custom-field-columns' => _('You can display up to {{max}} custom fields.'),
             'modified-at' => _('Modified at'),
             // https://www.i18next.com/translation-function/formatting

@@ -84,18 +84,20 @@ describe('Experiments', () => {
     cy.get('button[data-action="delete-selected-entities"]').should('not.be.disabled').click();
   };
 
-  const entityCatStat = (category: string, categoryTarget: string, statusTarget: string) => {
-    // change category
-    cy.get('.malleableCategory').click();
-    cy.get(`select:has(option:selected:contains("${category}"))`).first().select(`${categoryTarget}`);
-    // blur to validate
-    cy.get('body').click(0, 0);
-    cy.get('.overlay').first().should('be.visible').should('contain', 'Saved');
-    // change status
-    cy.get('.malleableStatus').click();
-    cy.get('select:has(option:selected:contains("Not set"))').first().select(`${statusTarget}`);
-    cy.get('body').click(0, 0);
-    cy.get('.overlay').first().should('be.visible').should('contain', 'Saved');
+  // pick a category and a status with the mouse only, then reload so the next steps start from a clean page
+  const entityCatStat = (categoryTarget: string, statusTarget: string) => {
+    cy.get('[data-cy="category-picker-btn"]').click();
+    cy.contains('.catstat-picker .ts-dropdown .option', categoryTarget).click();
+    cy.get('[data-cy="category-picker-btn"]').should('contain', categoryTarget);
+
+    cy.get('[data-cy="status-picker-btn"]').click();
+    cy.contains('.catstat-picker .ts-dropdown .option', statusTarget).click();
+    cy.get('[data-cy="status-picker-btn"]').should('contain', statusTarget);
+
+    // both were saved
+    cy.reload();
+    cy.get('[data-cy="category-picker-btn"]').should('contain', categoryTarget);
+    cy.get('[data-cy="status-picker-btn"]').should('contain', statusTarget);
   };
 
   it('Create a resource category', () => {
@@ -141,7 +143,7 @@ describe('Experiments', () => {
   it('Create and edit an experiment', () => {
     cy.createEntity('experiment', 'Cypress created experiment').then(() => {
       cy.get('[data-cy="entity-type-label"]').should('be.visible').invoke('text').should('match', /^Experiment #\d+$/);
-      entityCatStat('Not set', 'Demo', 'Success');
+      entityCatStat('Demo', 'Success');
       entityEdit();
       entityComment();
       entityDuplicate();
@@ -154,7 +156,7 @@ describe('Experiments', () => {
   it('Create and edit an item', () => {
     cy.createEntity('item', 'Cypress created resource').then(() => {
       cy.get('[data-cy="entity-type-label"]').should('be.visible').invoke('text').should('match', /^Resource #\d+$/);
-      entityCatStat('Not set', 'Justice', 'In stock');
+      entityCatStat('Justice', 'In stock');
       entityEdit();
       entityComment();
       entityDuplicate();

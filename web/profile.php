@@ -20,10 +20,8 @@ use Elabftw\Enums\Orderby;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Params\DisplayParams;
 use Elabftw\Models\TeamGroups;
-use Elabftw\Models\UserUploads;
 use Elabftw\Services\UsersHelper;
 use Exception;
-use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 
 use function _;
@@ -56,7 +54,6 @@ try {
     // get the exported files
     $Export = new Exports($App::getDefaultLogger(), $App->Users, Storage::EXPORTS->getStorage());
 
-    $UserUploads = new UserUploads($App->Users);
     $PermissionsHelper = new PermissionsHelper();
 
     $ItemsTypes = new ItemsTypes($App->Users);
@@ -66,10 +63,8 @@ try {
         orderby: Orderby::Lastchange,
     );
 
-    $queryParams = $UserUploads->getQueryParams(new InputBag($App->Request->query->all()));
     $template = 'profile.html';
     $renderArr = array(
-        'attachedFiles' => $UserUploads->readAll($queryParams),
         'count' => $count,
         'exportedFiles' => $Export->readAll(),
         'experimentsCategoryArr' => $ExperimentsCategories->readAll(),
@@ -80,7 +75,6 @@ try {
         'pieDataCss' => $UserStats->getFormattedPieData(),
         'teamGroupsArr' => $teamGroupsArr,
         'teamsArr' => $teams,
-        'uploadsTotal' => $UserUploads->countAll($queryParams),
         'usersArr' => $App->Users->readAllActiveFromTeam(),
         // for the permissions modal of the import
         'visibleTeamsArr' => $App->Teams->readAllVisible(),

@@ -306,6 +306,23 @@
     <hr>
   </div>
 
+  <h2 class='mb-3 p-2 pl-3 section-title'>{{ 'InvenioRDM repository configuration'|trans }}</h2>
+  <div class='pl-3' id='inveniordmSettings'>
+    <div class='d-flex justify-content-between'>
+      <label for='inveniordm_host' class='col-form-label'>InvenioRDM {{ 'Host'|trans }}</label>
+      <input class='form-control col-md-3' type='text' data-trigger='blur' data-model='config' data-target='inveniordm_host' autocomplete='off' placeholder='https://repo.example.org/' value='{{ App.Config.configArr.inveniordm_host }}' id='inveniordm_host' />
+    </div>
+    <p class='smallgray'>{{ 'Base URL of your InvenioRDM instance, e.g., https://data.example.org'|trans }}</p>
+    <hr>
+
+    <div class='d-flex justify-content-between'>
+      <label for='inveniordm_name' class='col-form-label'>InvenioRDM {{ 'Repository name'|trans }}</label>
+      <input class='form-control col-md-3' type='text' data-trigger='blur' data-model='config' data-target='inveniordm_name' autocomplete='off' placeholder='InvenioRDM' value='{{ App.Config.configArr.inveniordm_name }}' id='inveniordm_name' />
+    </div>
+    <p class='smallgray'>{{ 'Display name shown in the export menu, e.g., My Research Data Repository'|trans }}</p>
+    <hr>
+  </div>
+
   <h2 class='mb-3 p-2 pl-3 section-title'>{{ 'DSpace repository configuration'|trans }}</h2>
   <div class='pl-3' id='dspaceSettings'>
     <div class='d-flex justify-content-between'>
@@ -657,6 +674,10 @@
 
   {{ _self.policy('Privacy policy', 'privacy_policy', App.Config.configArr, App.devMode) }}
   {{ _self.policy('Terms of service', 'terms_of_service', App.Config.configArr, App.devMode) }}
+  <h2 class='mb-3 p-2 pl-3 section-title'>{{ 'Terms of service acceptance'|trans }}</h2>
+  <div class='pl-3'>
+    {% include 'binary-setting.html' with {'label': 'Require explicit acceptance of the terms of service'|trans, 'slug': 'tos_acceptance_required', 'help': 'All users, whatever their authentication method, must accept the terms of service before accessing the application, including existing users, at their next login. Modifying the terms of service asks every user to accept them again. Each acceptance is recorded in the audit logs. This has no effect if the terms of service text above is empty.'|trans} %}
+  </div>
   {{ _self.policy('Accessibility statement', 'a11y_statement', App.Config.configArr, App.devMode) }}
   {{ _self.policy('Legal notice', 'legal_notice', App.Config.configArr, App.devMode) }}
 
@@ -1225,10 +1246,6 @@
   <h2 class='mb-3 p-2 pl-3 section-title'>{{ 'Audit Logs'|trans }}</h2>
   <div class='pl-3 mb-5'>
     <p>{{ 'This table lists the most recent events recorded in the application and worth keeping a trace of.'|trans }}</p>
-    {% if App.devMode -%}
-    {# no-redundant-role: 'Redundant role "spinbutton" on <input>' on '#ag-13-input' #}
-    <!-- [html-validate-disable-block prefer-native-element, no-redundant-role, element-permitted-content] -->
-    {%- endif %}
     <div id='audit-logs-table'></div>
   </div>
 </div>

@@ -10,18 +10,20 @@ figure {
 }
 
 /* Allow figure alignment in view mode, see #7797 */
-figure.image.align-left {
-  float: left;
-}
+figure.image {
+  &.align-left {
+    float: left;
+  }
 
-figure.image.align-right {
-  float: right;
-}
+  &.align-right {
+    float: right;
+  }
 
-figure.image.align-center {
-  display: table;
-  margin-left: auto;
-  margin-right: auto;
+  &.align-center {
+    display: table;
+    margin-left: auto;
+    margin-right: auto;
+  }
 }
 
 .tox-tinymce--toolbar-sticky-on .tox-editor-header {

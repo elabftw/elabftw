@@ -1135,6 +1135,15 @@ export function getNewIdFromPostRequest(response: Response): number {
   return parseInt(location[location.length -1], 10);
 }
 
+// human readable size from a number of bytes, see Tools::formatBytes() for the PHP version
+export function formatBytes(bytes: number): string {
+  const sizes = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+  const factor = bytes > 0
+    ? Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), sizes.length - 1)
+    : 0;
+  return `${(bytes / 1024 ** factor).toFixed(2)} ${sizes[factor]}`;
+}
+
 export function sizeToMb(size: string): number {
   const units: { [key: string]: number } = {
     'B': 1 / (1024 ** 2),

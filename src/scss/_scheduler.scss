@@ -25,11 +25,11 @@
   .fc-event-title {
     font-weight: 700;
   }
-}
 
-// Use the dark theme surface as the mix base instead of the light foreground
-:is(.dark-mode, .midnight) .fc-event.scheduler-event-colored {
-  --scheduler-event-mix-bg: var(--chrome-bg);
+  // Use the dark theme surface as the mix base instead of the light foreground
+  :is(.dark-mode, .midnight) & {
+    --scheduler-event-mix-bg: var(--chrome-bg);
+  }
 }
 
 .fc-list-event.scheduler-event-colored {

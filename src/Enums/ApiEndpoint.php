@@ -35,6 +35,7 @@ enum ApiEndpoint: string
     case Import = 'import';
     case Info = 'info';
     case Instance = 'instance';
+    case InvenioRdm = 'inveniordm';
     case Items = 'items';
     case ItemsTypes = 'items_types';
     case Reports = 'reports';

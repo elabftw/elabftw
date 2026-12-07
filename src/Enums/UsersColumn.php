@@ -35,6 +35,7 @@ enum UsersColumn: string
     case Entrypoint = 'entrypoint';
     case Firstname = 'firstname';
     case IncFilesPdf = 'inc_files_pdf';
+    case InvenioRdmToken = 'inveniordm_token';
     case IsSysadmin = 'is_sysadmin';
     case Lang = 'lang';
     case Lastname = 'lastname';

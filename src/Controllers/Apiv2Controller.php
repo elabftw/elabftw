@@ -57,6 +57,7 @@ use Elabftw\Models\Info;
 use Elabftw\Models\Instance;
 use Elabftw\Models\Instance2Rors;
 use Elabftw\Models\InstanceWebhooks;
+use Elabftw\Models\InvenioRdm;
 use Elabftw\Models\Items;
 use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\Links\AbstractContainersLinks;
@@ -370,6 +371,14 @@ final class Apiv2Controller extends AbstractApiController
                     $user = $Config->configArr['dspace_user'] ?? '';
                     $password = $Config->configArr['dspace_password'] ?? '';
                     return new Dspace($this->requester, $httpGetter, $host, $user, $password);
+                }
+            )(),
+            ApiEndpoint::InvenioRdm => (
+                function () {
+                    $Config = Config::getConfig();
+                    $httpGetter = new HttpGetter(new Client(), $Config->configArr['proxy'], !Env::asBool('DEV_MODE'));
+                    $host = $Config->configArr['inveniordm_host'] ?? '';
+                    return new InvenioRdm($this->requester, $httpGetter, $host);
                 }
             )(),
             ApiEndpoint::Idps => new Idps($this->requester, $this->id),

@@ -1,0 +1,72 @@
+summary: Exported files
+get:
+  tags: ['Exports']
+  summary: List exports
+  operationId: readall-exports
+  responses:
+    '200':
+      description: A list of exports
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/export.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+post:
+  tags: ['Exports']
+  summary: Register an export request
+  operationId: post-export
+  requestBody:
+    content:
+      application/json:
+        schema:
+          type: object
+          required: ['format']
+          properties:
+            format:
+              type: string
+              example: "pdf"
+              enum: ["csv", "eln", "json", "pdf", "zip"]
+              description: File format for the export
+            experiments:
+              type: string
+              example: "on"
+              description: Set to "on" to include experiments in the export
+            items:
+              type: string
+              example: "on"
+              description: Set to "on" to include resources in the export
+            experiments_templates:
+              type: string
+              example: "on"
+              description: Set to "on" to include experiment templates in the export
+            items_types:
+              type: string
+              example: "on"
+              description: Set to "on" to include resource templates in the export
+            changelog:
+              type: string
+              example: "on"
+              description: Set to "on" to include the changelog in PDF files
+            json:
+              type: string
+              example: "on"
+              description: Set to "on" to include a full JSON export in the ZIP archives
+            pdfa:
+              type: string
+              example: "on"
+              description: Set to "on" to create PDF files with the PDF/A specification
+  responses:
+    '201':
+      description: The export request was successful
+      headers:
+        location:
+          description: API URL for export record
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

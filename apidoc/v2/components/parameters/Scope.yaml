@@ -1,0 +1,7 @@
+name: scope
+in: query
+schema:
+  type: integer
+  enum: [1, 2, 3]
+description: |
+  Set the scope for the results. 1: self, 2: team, 3: everything. It defaults to the user value stored in preferences.

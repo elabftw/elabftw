@@ -1,0 +1,40 @@
+summary: A GHS statement of a compound
+parameters:
+  - name: id
+    in: path
+    description: ID of the compound
+    required: true
+    schema:
+      type: integer
+  - name: subid
+    in: path
+    description: ID of the statement, from `/ghs_statements`
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Compounds']
+  summary: Read a GHS statement of a compound
+  operationId: get-compound-ghs-statement
+  responses:
+    '200':
+      description: The statement
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/ghs_statement.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Compounds']
+  summary: Remove a GHS statement from a compound
+  operationId: delete-compound-ghs-statement
+  responses:
+    '204':
+      description: The statement was removed
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'

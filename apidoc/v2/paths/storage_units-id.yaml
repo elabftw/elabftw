@@ -1,0 +1,116 @@
+summary: Actions on a specific storage unit.
+parameters:
+  - name: id
+    in: path
+    description: ID of the storage unit.
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Storage units']
+  summary: Read a storage unit.
+  description: |
+    Get details of a specific storage unit including its full hierarchical path.
+    With `format=pdf`, get instead a sheet of the hazards stored in this unit and in the units it contains, for firefighters:
+    the GHS pictograms, signal word and hazard statements of the compounds of the containers. The compounds and entries
+    are not named, so this sheet lists the hazards of every container, readable or not.
+  operationId: read-storage-unit
+  parameters:
+    - name: format
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: ['pdf']
+      description: Get the hazards sheet of this storage unit as a PDF.
+  responses:
+    '200':
+      description: A storage unit, or its hazards sheet with `format=pdf`.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/storage_unit.yaml'
+        application/pdf:
+          schema:
+            type: string
+            format: binary
+    '401':
+       $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+       $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Storage units']
+  summary: Modify a storage unit.
+  description: |
+    Update the name, the capacity and/or the parent of a storage unit. Setting
+    `parent_id` reparents the unit (and everything under it) in place.
+    Pass `parent_id: null` to move the unit to the root. Requires
+    permission to manage inventory locations.
+  operationId: patch-storage-unit
+  requestBody:
+    description: Parameters for modifying a storage unit.
+    content:
+      application/json:
+        schema:
+          type: object
+          minProperties: 1
+          properties:
+            name:
+              type: string
+              description: New name for the storage unit.
+              example: "Freezer B"
+            parent_id:
+              type: integer
+              nullable: true
+              description: |
+                New parent storage unit id, or `null` to move to the root.
+                Cannot be the unit itself or any of its descendants.
+              example: 5
+            capacity:
+              nullable: true
+              oneOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 4294967295
+                - type: string
+                  pattern: '^(0|[1-9][0-9]*)?$'
+              description: |
+                Maximum number of containers this unit should hold.
+                Pass `null` or `""` for unlimited. Pass `0` for a unit that
+                holds other units but never containers.
+                Accepted as an integer or as its decimal string form, so that form
+                submissions need no conversion. The upper bound is 4294967295.
+                May be set below the current occupancy, so that an over-filled
+                location can be declared and then drained.
+              example: 96
+  responses:
+    '200':
+      description: The updated storage unit.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/storage_unit.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+       $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+       $ref: '../components/responses/Forbidden.yaml'
+    '404':
+       $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Storage units']
+  summary: Delete a storage unit.
+  description: |
+    Delete a storage unit. Requires permission to manage inventory locations.
+    Cannot delete a storage unit that has children or containers.
+  operationId: delete-storage-unit
+  responses:
+    '204':
+      description: The storage unit was deleted.
+    '401':
+       $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+       $ref: '../components/responses/Forbidden.yaml'
+    '422':
+      $ref: '../components/responses/Unprocessable.yaml'

@@ -1,0 +1,91 @@
+type: object
+properties:
+  component_key:
+    type: string
+    format: uuid
+    description: Stable within this reaction; generated when omitted on creation.
+  role:
+    type: string
+    enum:
+    - reactant
+    - reagent
+    - catalyst
+    - solvent
+    - product
+  name:
+    type: string
+  molfile:
+    type: string
+  smiles:
+    type: string
+  inchi_key:
+    type: string
+  molecular_formula:
+    type: string
+  molecular_weight:
+    type: string
+    nullable: true
+    description: Decimal value in the documented internal unit; JSON numbers are also accepted.
+  purity_percent:
+    type: string
+    nullable: true
+    description: Decimal value in the documented internal unit; JSON numbers are also accepted.
+  density_g_ml:
+    type: string
+    nullable: true
+    description: Decimal value in the documented internal unit; JSON numbers are also accepted.
+  concentration_mol_l:
+    type: string
+    nullable: true
+    description: Decimal value in the documented internal unit; JSON numbers are also accepted.
+  coefficient:
+    type: string
+    nullable: true
+    description: Decimal value in the documented internal unit; JSON numbers are also accepted.
+  planned_value:
+    type: string
+    nullable: true
+    description: Decimal value in the documented internal unit; JSON numbers are also accepted.
+  actual_value:
+    type: string
+    nullable: true
+    description: Decimal value in the documented internal unit; JSON numbers are also accepted.
+  compound_id:
+    type: integer
+    nullable: true
+  item_id:
+    type: integer
+    nullable: true
+  material_form:
+    type: string
+    enum:
+    - neat
+    - solution
+  planned_unit:
+    type: string
+    enum: [g, mg, mL, uL, mol, mmol, eq]
+  actual_unit:
+    type: string
+    enum: [g, mg, mL, uL, mol, mmol]
+  planned_basis:
+    type: string
+    enum:
+    - mass
+    - volume
+    - amount
+    - equivalents
+  actual_basis:
+    type: string
+    enum:
+    - mass
+    - volume
+    - amount
+  planned:
+    type: object
+    readOnly: true
+    description: Calculated mass_g, volume_ml, amount_mol, equivalents, theoretical_amount_mol and yield_percent;
+      unknown values are null.
+  actual:
+    type: object
+    readOnly: true
+    description: Calculated actual quantities, in the same units as planned.

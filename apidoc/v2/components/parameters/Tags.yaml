@@ -1,0 +1,8 @@
+name: tags[]
+in: query
+schema:
+  type: array
+  items:
+    type: string
+description: |
+  An array of tags for filtering results containing all of these tags.

@@ -1,0 +1,62 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the team.
+    required: true
+    schema:
+      type: integer
+  - name: subid
+    in: path
+    description: ID of the status
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Experiment status']
+  operationId: read-team-one-expstatus
+  summary: Read a status.
+  responses:
+    '200':
+      description: Read a status.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/statuslike.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Experiment status']
+  operationId: patch-expstatus
+  summary: Modify a status.
+  requestBody:
+    description: Parameters for modifying a status.
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/statuslike.yaml'
+  responses:
+    '200':
+      description: The updated status.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/statuslike.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Experiment status']
+  summary: Delete a status.
+  operationId: delete-expstatus
+  responses:
+    '204':
+      description: The status was removed.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

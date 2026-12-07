@@ -1,0 +1,15 @@
+type: object
+properties:
+  id:
+    type: integer
+  name:
+    type: string
+  users:
+    type: array
+    items:
+      type: object
+      properties:
+        userid:
+          type: integer
+        fullname:
+          type: string

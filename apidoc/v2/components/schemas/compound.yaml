@@ -1,0 +1,233 @@
+type: object
+properties:
+  has_write_access:
+    type: integer
+    enum: [0, 1]
+    description: Only when reading one compound. 1 if the requester can modify it.
+  canread_base:
+    type: integer
+    description: |
+      Base permission for read access, like for an entry (when not given at creation: 40 for a compound imported from PubChem, 30 otherwise):
+        - 10: Owner only
+        - 20: Owner + Admins
+        - 30: Team members
+        - 40: Everyone with an account
+        - 50: Everyone with an account (anonymous users never see compounds)
+    enum: [10, 20, 30, 40, 50]
+    example: 30
+  canwrite_base:
+    type: integer
+    description: Base permission for write access, same values as canread_base. Defaults to 40 for a compound imported from PubChem, and to 20 otherwise.
+    enum: [10, 20, 30, 40, 50]
+    example: 20
+  canread:
+    type: string
+    description: JSON permissions for reading the compound, on top of its base.
+    example: '{"teams": [4], "users": [42,32], "teamgroups": [1,5]}'
+  canwrite:
+    type: string
+    description: JSON permissions for writing to the compound, on top of its base.
+    example: '{"teams": [], "users": [42], "teamgroups": []}'
+  id:
+    type: integer
+    example: 14
+  created_at:
+    type: string
+    format: date-time
+    example: "2025-05-17T15:39:15Z"
+  created_by:
+    type: integer
+    example: 1
+  modified_at:
+    type: string
+    format: date-time
+    example: "2025-05-17T15:39:15Z"
+  modified_by:
+    type: integer
+    example: 1
+  userid:
+    type: integer
+    example: 1
+  team:
+    type: integer
+    example: 1
+  state:
+    type: integer
+    example: 1
+  name:
+    type: string
+    example: "2,4-Dichloroanisole"
+  molecular_formula:
+    type: string
+    example: "C7H6Cl2O"
+  cas_number:
+    type: string
+    example: "553-82-2"
+  ec_number:
+    type: string
+    nullable: true
+  chebi_id:
+    type: string
+    nullable: true
+  chembl_id:
+    type: string
+    nullable: true
+  dea_number:
+    type: string
+    nullable: true
+  drugbank_id:
+    type: string
+    nullable: true
+  dsstox_id:
+    type: string
+    nullable: true
+  hmdb_id:
+    type: string
+    nullable: true
+  inchi:
+    type: string
+    example: "InChI=1S/C7H6Cl2O/c1-10-7-3-2-5(8)4-6(7)9/h2-4H,1H3"
+  inchi_key:
+    type: string
+    example: "CICQUFBZCADHHX-UHFFFAOYSA-N"
+  iupac_name:
+    type: string
+    example: "2,4-dichloro-1-methoxybenzene"
+  kegg_id:
+    type: string
+    nullable: true
+  metabolomics_wb_id:
+    type: string
+    nullable: true
+  molecular_weight:
+    # it's a string, see #5733
+    type: string
+    example: "177.02"
+  nci_code:
+    type: string
+    nullable: true
+  nikkaji_number:
+    type: string
+    nullable: true
+  pharmgkb_id:
+    type: string
+    nullable: true
+  pharos_ligand_id:
+    type: string
+    nullable: true
+  pubchem_cid:
+    type: integer
+    example: 11119
+  rxcui:
+    type: string
+    nullable: true
+  smiles:
+    type: string
+    example: "COC1=C(C=C(C=C1)Cl)Cl"
+  unii:
+    type: string
+    nullable: true
+  wikidata:
+    type: string
+    nullable: true
+  wikipedia:
+    type: string
+    nullable: true
+  is_corrosive:
+    type: integer
+    enum: [0, 1]
+  is_explosive:
+    type: integer
+    enum: [0, 1]
+  is_flammable:
+    type: integer
+    enum: [0, 1]
+  is_gas_under_pressure:
+    type: integer
+    enum: [0, 1]
+  is_hazardous2env:
+    type: integer
+    enum: [0, 1]
+  is_hazardous2health:
+    type: integer
+    enum: [0, 1]
+  is_serious_health_hazard:
+    type: integer
+    enum: [0, 1]
+  is_oxidising:
+    type: integer
+    enum: [0, 1]
+  is_toxic:
+    type: integer
+    enum: [0, 1]
+  is_radioactive:
+    type: integer
+    enum: [0, 1]
+  is_antibiotic:
+    type: integer
+    enum: [0, 1]
+  is_antibiotic_precursor:
+    type: integer
+    enum: [0, 1]
+  is_drug:
+    type: integer
+    enum: [0, 1]
+  is_drug_precursor:
+    type: integer
+    enum: [0, 1]
+  is_explosive_precursor:
+    type: integer
+    enum: [0, 1]
+  is_cmr:
+    type: integer
+    enum: [0, 1]
+  is_nano:
+    type: integer
+    enum: [0, 1]
+  is_controlled:
+    type: integer
+    enum: [0, 1]
+  is_ed2health:
+    type: integer
+    enum: [0, 1]
+  is_ed2env:
+    type: integer
+    enum: [0, 1]
+  is_pbt:
+    type: integer
+    enum: [0, 1]
+  is_pmt:
+    type: integer
+    enum: [0, 1]
+  is_vpvb:
+    type: integer
+    enum: [0, 1]
+  is_vpvm:
+    type: integer
+    enum: [0, 1]
+  fp2_base64:
+    type: string
+    description: Base64-encoded fingerprint
+  userid_human:
+    type: string
+    example: "Toto Le sysadmin"
+  team_name:
+    type: string
+    example: "Alpha"
+  has_fingerprint:
+    type: integer
+  ghs_signal_word:
+    type: string
+    nullable: true
+    enum: ['Danger', 'Warning', null]
+  ghs_codes:
+    type: string
+    nullable: true
+    description: The codes of the GHS statements, separated by a comma.
+    example: 'H225, H319, P210, P233'
+  ghs_statements:
+    type: array
+    description: Only when reading one compound, or the compounds linked to an entry.
+    items:
+      $ref: './ghs_statement.yaml'
+    enum: [0, 1]

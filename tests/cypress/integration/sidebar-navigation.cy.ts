@@ -1,0 +1,105 @@
+describe('Workspace sidebar', () => {
+  beforeEach(() => {
+    cy.viewport(1440, 900);
+    cy.login();
+    cy.visit('/dashboard.php');
+    cy.clearLocalStorage();
+    cy.reload();
+    cy.get('#workspace-sidebar').should('be.visible');
+  });
+
+  it('keeps the original profile dropdown in the topbar', () => {
+    cy.get('html').should('have.class', 'has-workspace-sidebar').and('not.have.class', 'workspace-sidebar-pending');
+    cy.get('#workspace-sidebar #navbarDropdown').should('not.exist');
+    cy.get('#main-navbar #navbarDropdown').should('be.visible').click();
+    cy.get('#main-navbar #navbarDropdown').should('have.attr', 'aria-expanded', 'true');
+    cy.get('#main-navbar a[href="/profile.php"]').should('be.visible');
+    cy.get('#main-navbar #navbarDropdown').click();
+    cy.viewport(390, 844);
+    cy.get('#main-navbar #navbarDropdown').should('be.visible').click();
+    cy.get('#main-navbar a[href="/profile.php"]').should('be.visible');
+  });
+
+  it('collapses and expands using the keyboard and remembers the width', () => {
+    cy.get('.sidebar-resize').focus().trigger('keydown', { key: 'Home' });
+    cy.get('#workspace-sidebar').should('have.class', 'sidebar-compact');
+    cy.get('.sidebar-resize').should('have.attr', 'aria-valuenow', '64');
+    cy.reload();
+    cy.get('#workspace-sidebar').should('have.class', 'sidebar-compact');
+    cy.get('.sidebar-collapse').click();
+    cy.get('#workspace-sidebar').should('not.have.class', 'sidebar-compact');
+    cy.get('#navExperimentsDropdown').click();
+    cy.get('#navExperimentsDropdown').should('have.attr', 'aria-expanded', 'true');
+    cy.get('#navExperimentsDropdown-items a[href="experiments.php?scope=1"]').should('be.visible');
+  });
+
+  it('pins a navigation link and remembers it across pages', () => {
+    cy.get('.sidebar-navigation a[href="scheduler.php"]').parent().find('.sidebar-pin').focus().click();
+    cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('be.visible');
+    cy.reload();
+    cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('be.visible').click();
+    cy.location('pathname').should('eq', '/scheduler.php');
+    cy.get('#sidebar-pinned-items a[href="scheduler.php"]').parent().find('.sidebar-pin').click();
+    cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('not.exist');
+  });
+
+  it('reserves the sidebar in the server-rendered HTML before scripts run', () => {
+    cy.request('/dashboard.php').its('body').should('match', /<html[^>]+class='[^']*workspace-sidebar-pending/);
+    cy.get('html').should('not.have.class', 'workspace-sidebar-pending');
+    cy.get('#main-nav > .navbar-nav').should('not.exist');
+  });
+
+  it('opens todo and favorite tags inline without an overlay', () => {
+    cy.get('#todolistPanelOpener').click().should('have.attr', 'aria-expanded', 'true');
+    cy.get('#workspace-sidebar #todolistPanel').should('be.visible').and('have.css', 'position', 'static');
+    cy.get('#todolistPanel #todolist').should('be.visible');
+    cy.get('#favtagsPanelOpener').click().should('have.attr', 'aria-expanded', 'true');
+    cy.get('#workspace-sidebar #favtagsPanel').should('be.visible').and('have.css', 'position', 'static');
+    cy.get('#todolistPanel').should('not.be.visible');
+    cy.get('.sidebar-collapse').click();
+    cy.get('#favtagsPanel').should('not.be.visible');
+    cy.get('#favtagsPanelOpener').click();
+    cy.get('#favtagsPanel').should('be.visible');
+  });
+
+  it('keeps the drawer open while interacting with utility panels on mobile', () => {
+    cy.viewport(390, 844);
+    cy.get('#main-navbar .navbar-toggler').click();
+    cy.get('#todolistPanelOpener').click();
+    cy.get('#workspace-drawer').should('have.attr', 'open');
+    cy.get('#todolistPanel #todolist input').should('be.visible').type('A new draft task');
+    cy.get('#workspace-drawer').should('have.attr', 'open');
+    cy.get('#favtagsPanelOpener').click();
+    cy.get('#createFavTagInput').should('be.visible').type('test');
+    cy.get('#workspace-drawer').should('have.attr', 'open');
+  });
+
+  it('fits the navigation in a narrow mobile viewport', () => {
+    cy.viewport(320, 568);
+    cy.get('#main-navbar').should('be.visible').then($nav => {
+      expect($nav[0].getBoundingClientRect().right).to.be.at.most(321);
+    });
+    cy.get('#main-navbar .navbar-toggler').click();
+    cy.get('#workspace-drawer').should('have.attr', 'open').then($drawer => {
+      expect($drawer[0].getBoundingClientRect().width).to.be.at.most(320);
+    });
+    cy.get('#workspace-sidebar .sidebar-link').first().should('have.css', 'font-size', '16px');
+    cy.get('#todolistPanelOpener').click();
+    cy.get('#todolist input').should('have.css', 'font-size', '16px');
+  });
+
+  it('opens a modal mobile drawer and restores focus on close', () => {
+    cy.viewport(390, 844);
+    cy.get('#workspace-drawer').should('not.have.attr', 'open');
+    cy.get('#main-navbar .navbar-toggler').click();
+    cy.get('#workspace-drawer').should('have.attr', 'open');
+    cy.get('.sidebar-close').should('be.focused').click();
+    cy.get('#workspace-drawer').should('not.have.attr', 'open');
+    cy.get('#main-navbar .navbar-toggler').should('be.focused');
+    cy.get('#main-navbar .navbar-toggler').click();
+    cy.get('#createNewDropdown').click();
+    cy.get('#navbar-create-dropdown [data-type="experiments"]').click();
+    cy.get('#workspace-drawer').should('not.have.attr', 'open');
+    cy.get('#createModal').should('be.visible');
+  });
+});

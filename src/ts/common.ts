@@ -91,6 +91,7 @@ import PrimaryColorPicker from './components/PrimaryColorPicker.svelte';
 import TrainingMode from './components/TrainingMode.svelte';
 import { getContrastResult } from './a11y_utils';
 import { closeCatStatPickersOnMousedown, renderCatStatOption, toggleCatStatPicker } from './catstat-picker';
+import { initSidebarNavigation } from './sidebar-navigation';
 
 export const selectedEntities = writable<string[]>([]);
 
@@ -256,11 +257,23 @@ on('delete-selected-entities', async () => {
   });
 });
 
-// code to hide navbar on scroll down, and show it on scroll up.
+// Keep the authenticated workspace header visible; retain the existing scroll
+// behavior for the login and anonymous navigation.
 const root = document.documentElement;
 const navbar = document.getElementById('main-navbar');
+const hasWorkspaceSidebar = initSidebarNavigation();
+if (!hasWorkspaceSidebar) root.classList.remove('workspace-sidebar-pending');
 
-if (navbar) {
+if (navbar && hasWorkspaceSidebar) {
+  root.style.setProperty('--navbar-height', `${navbar.offsetHeight}px`);
+  new ResizeObserver(() => {
+    root.style.setProperty('--navbar-height', `${navbar.offsetHeight}px`);
+    const toolbar = document.getElementById('entityToolbar');
+    if (toolbar) root.style.setProperty('--step-scroll-offset', `${navbar.offsetHeight + toolbar.offsetHeight}px`);
+  }).observe(navbar);
+}
+
+if (navbar && !hasWorkspaceSidebar) {
   const navbarHeight = `${navbar.offsetHeight}px`;
   root.style.setProperty('--navbar-height', navbarHeight);
   let lastScroll = Math.max(0, window.scrollY);

@@ -6,7 +6,7 @@
  * @license AGPL-3.0
  * @package elabftw
 -->
-<html lang='{{ App.getLang()|slice(0, 2) }}' class='{{ App.getThemeVariant().toCssClass() }}'
+<html lang='{{ App.getLang()|slice(0, 2) }}' class='{{ App.getThemeVariant().toCssClass() }}{{ App.Session.has('is_auth') and not App.isAnonymous() ? ' workspace-sidebar-pending' : '' }}'
   {% if App.Users.userData.primary_bg %}
     style='
       --primary: #{{ App.Users.userData.primary_bg }};
@@ -17,7 +17,7 @@
 
 <head>
   <meta http-equiv='Content-type' content='text/html;charset=UTF-8' />
-  <meta name='viewport' content='width=device-width'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
   <meta name='description' content='Electronic lab notebook - eLabFTW'>
   {% if sessionExpiresAt %}
     <meta name='session-expires-at' content='{{ sessionExpiresAt }}'>
@@ -31,6 +31,10 @@
 
   <title>{{ Entity.entityData.title|default(pageTitle) }} - eLabFTW</title>
   {# see builder.js to see what gets inside these files #}
+  {% if App.Session.has('is_auth') and not App.isAnonymous() %}
+    {# Reserve the workspace layout before the deferred application bundle runs. #}
+    <script src='/assets/sidebar-bootstrap.bundle.js?v={{ v }}' data-sidebar-user='{{ App.Users.userid|default(-1) }}'></script>
+  {% endif %}
   {# CSS #}
   <link id='main-stylesheet' rel='stylesheet' media='all' href='/assets/main.min.css?v={{ v }}' />
   {# the main JS bundle with all the elabftw TS code (see builder.js) #}
@@ -59,7 +63,17 @@
 {% endif %}
 
 {# begin main menu #}
-<nav aria-label='{{ 'Main menu'|trans }}' id='main-navbar' class='navbar navbar-expand-xl navbar-dark sticky-navbar'>
+<nav aria-label='{{ 'Main menu'|trans }}' id='main-navbar' class='navbar navbar-expand-xl navbar-dark sticky-navbar'
+  data-sidebar-close='{{ 'Close'|trans }}'
+  data-sidebar-toggle='{{ 'Toggle navigation'|trans }}'
+  data-sidebar-resize='{{ 'Resize navigation'|trans }}'
+  data-sidebar-create='{{ 'Create'|trans }}'
+  data-sidebar-pinned='{{ 'Pinned'|trans }}'
+  data-sidebar-pin='{{ 'Pin'|trans }}'
+  data-sidebar-unpin='{{ 'Unpin'|trans }}'
+  data-sidebar-empty='{{ 'No pinned links yet.'|trans }}'
+  data-sidebar-favorites='{{ 'Favorite tags'|trans }}'
+  data-sidebar-todo='{{ 'Todolist'|trans }}'>
     {% if App.Session.has('is_auth') %}
     {# hamburger menu #}
     <button class='navbar-toggler' type='button' data-toggle='collapse' data-target='#main-nav' aria-controls='main-nav' aria-expanded='false' aria-label='{{ 'Toggle navigation'|trans }}'>
@@ -298,6 +312,34 @@
     </div>
   {% endif %}
 </nav>
+
+{# Administration shortcuts use the same permission checks as the original user menu. #}
+{% if App.Session.has('is_auth') and not App.isAnonymous() and (App.Users.isAdmin or App.Users.userData.is_sysadmin) %}
+  <template id='sidebar-admin-links'>
+    <div class='sidebar-admin'>
+      {% if App.Users.isAdmin %}
+        <div data-sidebar-admin='fa-tools'>
+          <button id='sidebar-admin-toggle' type='button'>{{ 'Admin panel'|trans }}</button>
+          <div class='sidebar-menu' id='sidebar-admin-items' hidden>
+            {% for tab, name in {1: 'Team', 2: 'User Groups', 3: 'Users', 4: 'Export', 5: 'Tag manager', 6: 'Batch actions'} %}
+              <a href='admin.php?tab={{ tab }}'>{{ name|trans }}</a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+      {% if App.Users.userData.is_sysadmin %}
+        <div data-sidebar-admin='fa-server'>
+          <button id='sidebar-sysadmin-toggle' type='button'>{{ 'Sysadmin panel'|trans }}</button>
+          <div class='sidebar-menu' id='sidebar-sysadmin-items' hidden>
+            {% for tab, name in {1: 'Server', 2: 'Teams', 3: 'Users', 4: 'Communication', 5: 'Email', 6: 'Security', 7: 'Policies', 8: 'Uploads', 9: 'Timestamp', 10: 'Local auth', 11: 'SAML', 12: 'LDAP', 13: 'External auth', 14: 'Audit Logs'} %}
+              <a href='sysconfig.php?tab={{ tab }}'>{{ name|trans }}</a>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </template>
+{% endif %}
 
 {# SHOW FAVTAGS/TODOLIST PANELS #}
 {% if App.Session.has('is_auth') and not App.isAnonymous() %}

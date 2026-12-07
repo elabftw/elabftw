@@ -110,6 +110,8 @@
     }
 
     #main-nav {
+      // Let the topbar gradient show through the legacy navbar collapse.
+      background-color: transparent;
       display: flex !important;
       flex: 1;
       flex-basis: auto;

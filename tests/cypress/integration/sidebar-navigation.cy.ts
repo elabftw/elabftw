@@ -32,6 +32,7 @@ describe('Workspace sidebar', () => {
       });
       cy.get('#workspace-sidebar').should('have.css', 'background-color', sidebar);
       cy.get('#main-navbar').should('have.css', 'background-color', topbar);
+      cy.get('#main-nav').should('have.css', 'background-color', 'rgba(0, 0, 0, 0)');
       if (theme) {
         cy.get('#main-navbar').should('have.css', 'background-image', 'none');
       } else {

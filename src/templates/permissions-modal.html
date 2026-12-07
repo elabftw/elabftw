@@ -5,6 +5,7 @@
 {#  - selected: the permissions of the entries selected on the show page. Saved for all the entries with the Apply button. #}
 {#  - compound: the permissions of a compound, loaded in js when opened from the compound modals: saved on change for an existing compound, #}
 {#    sent with the new compound otherwise. See compound-permissions in common.ts #}
+{#  - import: the permissions that replace the ones of an imported .eln, sent with the file. See importFileForm in profile.ts #}
 {# see set-permission-base and apply-permissions-selected in common.ts and initPermissionsSearch in misc.ts #}
 {% set context = context|default('entity') %}
 {% set emptyCan = {teams: [], teamgroups: [], users: []} %}
@@ -20,6 +21,9 @@
 {% elseif context == 'compound' %}
   {% set endpoint = '' %}
   {% set modalTitle = 'Permissions of the compound'|trans %}
+{% elseif context == 'import' %}
+  {% set endpoint = '' %}
+  {% set modalTitle = 'Permissions of the imported entries'|trans %}
 {% else %}
   {% set endpoint = '' %}
   {% set modalTitle = 'Change permissions of the selected entries'|trans %}
@@ -33,7 +37,7 @@
 
 <div class='modal fade' id='{{ modalId }}' tabindex='-1' role='dialog' aria-labelledby='{{ modalId }}Label'
   data-permissions-endpoint='{{ endpoint }}'
-  data-permissions-mode='{{ context in ['selected', 'compound'] ? 'manual' : 'auto' }}'
+  data-permissions-mode='{{ context in ['selected', 'compound', 'import'] ? 'manual' : 'auto' }}'
   {%- if context == 'compound' %}
   data-pubchem-canread-base='{{ pubchemReadBase.value }}' data-pubchem-canread-base-human='{{ pubchemReadBase.toHuman() }}'
   data-pubchem-canwrite-base='{{ pubchemWriteBase.value }}' data-pubchem-canwrite-base-human='{{ pubchemWriteBase.toHuman() }}'
@@ -87,6 +91,15 @@
           <p class='smallgray'>{{ 'The compound is shared with whoever can read it, and can be modified by whoever can write to it.'|trans }}</p>
           {% include 'permissions-section.html' with {rw: 'canread', param: 'canread', baseParam: 'canread_base', baseValue: readBase.value, can_base: readBase.toHuman(), can: emptyCan, idPrefix: idPrefix} %}
           {% include 'permissions-section.html' with {rw: 'canwrite', param: 'canwrite', baseParam: 'canwrite_base', baseValue: writeBase.value, can_base: writeBase.toHuman(), can: emptyCan, idPrefix: idPrefix} %}
+
+        {% elseif context == 'import' %}
+          {# the defaults of the imported entries, see Eln::DEFAULT_TEAM_BASE #}
+          {% set teamBase = constant('Elabftw\\Enums\\BasePermissions::Team') %}
+          {% set userBase = constant('Elabftw\\Enums\\BasePermissions::User') %}
+          <p class='smallgray'>{{ 'These permissions replace the ones of the .eln file. Booking permissions only apply to resources.'|trans }}</p>
+          {% include 'permissions-section.html' with {rw: 'canread', param: 'canread', baseParam: 'canread_base', baseValue: teamBase.value, can_base: teamBase.toHuman(), can: emptyCan} %}
+          {% include 'permissions-section.html' with {rw: 'canwrite', param: 'canwrite', baseParam: 'canwrite_base', baseValue: userBase.value, can_base: userBase.toHuman(), can: emptyCan} %}
+          {% include 'permissions-section.html' with {rw: 'canbook', param: 'canbook', baseParam: 'canbook_base', baseValue: teamBase.value, can_base: teamBase.toHuman(), can: emptyCan} %}
 
         {% else %}
           <p class='smallgray'>{{ 'Only the permissions you change here are applied to the selected entries, and they replace the existing ones.'|trans }}</p>

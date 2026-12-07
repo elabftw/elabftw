@@ -251,6 +251,11 @@ final class Apiv2Controller extends AbstractApiController
             // not sent when the permissions of the .eln are kept
             $this->reqBody['canread_base'] = $this->Request->request->get('canread_base'); // can be null
             $this->reqBody['canwrite_base'] = $this->Request->request->get('canwrite_base'); // can be null
+            // only for a .eln whose permissions are replaced
+            $this->reqBody['canread'] = $this->Request->request->get('canread'); // can be null
+            $this->reqBody['canwrite'] = $this->Request->request->get('canwrite'); // can be null
+            $this->reqBody['canbook_base'] = $this->Request->request->get('canbook_base'); // can be null
+            $this->reqBody['canbook'] = $this->Request->request->get('canbook'); // can be null
             $this->action = Action::tryFrom($this->Request->request->getString('action')) ?? Action::Create;
         }
 

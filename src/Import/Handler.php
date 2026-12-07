@@ -25,6 +25,7 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Factories\CompoundsFactory;
 use Elabftw\Interfaces\ImportInterface;
 use Elabftw\Interfaces\QueryParamsInterface;
+use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\AbstractRest;
 use Elabftw\Models\AuditLogs;
 use Elabftw\Models\Users\Users;
@@ -99,6 +100,7 @@ final class Handler extends AbstractRest
         // not sent when the permissions of the .eln are kept
         $canreadBase = BasePermissions::tryFrom((int) ($reqBody['canread_base'] ?? 0));
         $canwriteBase = BasePermissions::tryFrom((int) ($reqBody['canwrite_base'] ?? 0));
+        $canbookBase = BasePermissions::tryFrom((int) ($reqBody['canbook_base'] ?? 0));
         switch ($reqBody['file']->getClientOriginalExtension()) {
             case 'eln':
                 return new Eln(
@@ -112,6 +114,10 @@ final class Handler extends AbstractRest
                     category: (int) ($reqBody['category'] ?? 0),
                     canreadBase: $canreadBase,
                     canwriteBase: $canwriteBase,
+                    canbookBase: $canbookBase,
+                    canread: (string) ($reqBody['canread'] ?? AbstractEntity::EMPTY_CAN_JSON),
+                    canwrite: (string) ($reqBody['canwrite'] ?? AbstractEntity::EMPTY_CAN_JSON),
+                    canbook: (string) ($reqBody['canbook'] ?? AbstractEntity::EMPTY_CAN_JSON),
                 );
             case 'csv':
                 $csvTemplate = empty($reqBody['template']) ? null : (int) $reqBody['template'];

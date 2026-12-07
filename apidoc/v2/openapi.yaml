@@ -4488,6 +4488,13 @@ paths:
             second:
               summary: Generate PDF exports that do not include the changelog.
               value: false
+        - name: permissions
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: |
+            Toggles if the permissions (read, write, booking and the access given to teams, groups and users) should be included in .eln exports.
       responses:
         '200':
           description: An experiment
@@ -5115,6 +5122,13 @@ paths:
             second:
               summary: Generate PDF exports that do not include the changelog.
               value: false
+        - name: permissions
+          in: query
+          schema:
+            type: boolean
+            default: false
+          description: |
+            Toggles if the permissions (read, write, booking and the access given to teams, groups and users) should be included in .eln exports.
       # End copy paste from experiments/id
       responses:
         '200':
@@ -5242,6 +5256,25 @@ paths:
                       - 50: Everyone including anonymous users
                   example: 20
                   enum: [10, 20, 30, 40, 50]
+                canread:
+                  type: string
+                  nullable: true
+                  description: |
+                    Only for a .eln file whose permissions are replaced: the teams, groups and users given read access, as when patching an entity.
+                  example: '{"teams": [], "teamgroups": [], "users": [3]}'
+                canwrite:
+                  type: string
+                  nullable: true
+                  description: Only for a .eln file whose permissions are replaced, see canread.
+                canbook_base:
+                  type: number
+                  nullable: true
+                  description: Only for a .eln file whose permissions are replaced, and only applied to resources. Same values as canread_base.
+                  enum: [10, 20, 30, 40, 50]
+                canbook:
+                  type: string
+                  nullable: true
+                  description: Only for a .eln file whose permissions are replaced, and only applied to resources, see canread.
                 owner:
                   type: integer
                   example: 5

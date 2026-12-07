@@ -100,7 +100,7 @@ class MakeEln extends AbstractMakeEln
         protected Compounds $Compounds,
         protected bool $includeLinkedEntities = true,
         protected bool $includeChangelog = true,
-        protected bool $includePermissions = true,
+        protected bool $includePermissions = false,
     ) {
         parent::__construct($Zip, $instance2Rors);
     }

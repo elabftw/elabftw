@@ -32,6 +32,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\LoggerInterface;
 use ZipStream\ZipStream;
 use ReflectionMethod;
+use ReflectionParameter;
 
 use function array_column;
 use function array_filter;
@@ -280,6 +281,8 @@ class MakeElnTest extends \PHPUnit\Framework\TestCase
     {
         $dataset = $this->getDataset($this->exportGraph($this->getFreshExperiment(), includePermissions: false));
         $this->assertArrayNotHasKey(MakeEln::PERMISSIONS_PROPERTY, $dataset);
+        // the exports from the web interface and the api only include them when asked for, the CLI export always does (MakeTeamEln)
+        $this->assertFalse(new ReflectionParameter(array(MakeEln::class, '__construct'), 'includePermissions')->getDefaultValue());
     }
 
     public function testMetadataToJsonLd(): void

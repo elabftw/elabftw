@@ -31,6 +31,7 @@ use Elabftw\Factories\LinksFactory;
 use Elabftw\Hash\FileHash;
 use Elabftw\Make\MakeEln;
 use Elabftw\Models\AbstractEntity;
+use Elabftw\Models\AbstractTemplateEntity;
 use Elabftw\Models\Comments;
 use Elabftw\Models\Compounds;
 use Elabftw\Models\StepGroups;
@@ -165,6 +166,9 @@ class Eln extends AbstractZip
         protected ?BasePermissions $canwriteBase = null,
         protected string $canread = AbstractEntity::EMPTY_CAN_JSON,
         protected string $canwrite = AbstractEntity::EMPTY_CAN_JSON,
+        // only used when the permissions are replaced, and only by the entries that can be booked
+        protected ?BasePermissions $canbookBase = null,
+        protected string $canbook = AbstractEntity::EMPTY_CAN_JSON,
         private bool $verifyChecksum = true,
         private bool $checksumErrorSkip = false,
     ) {
@@ -343,11 +347,12 @@ class Eln extends AbstractZip
     }
 
     /**
-     * The imported entry is a copy owned by the importer: its permissions are never immutable (TrustedEln keeps them)
+     * The imported entry is a copy owned by the importer: its permissions are never immutable (TrustedEln keeps them).
+     * A template keeps the lockdown of the permissions of its derived entries: its new owner can change it.
      */
-    protected function isImmutable(array $permission): bool
+    protected function isPermissionImmutable(array $permission): bool
     {
-        return false;
+        return $this->Entity instanceof AbstractTemplateEntity && ($permission['is_immutable'] ?? false) === true;
     }
 
     protected function findIdByName(array $rows, string $name): ?int
@@ -1035,6 +1040,7 @@ class Eln extends AbstractZip
         $permissions = array(
             'canread' => array('base' => ($this->canreadBase ?? self::DEFAULT_TEAM_BASE)->value, 'can' => $this->canread, 'is_immutable' => false),
             'canwrite' => array('base' => ($this->canwriteBase ?? self::DEFAULT_USER_BASE)->value, 'can' => $this->canwrite, 'is_immutable' => false),
+            'canbook' => array('base' => ($this->canbookBase ?? self::DEFAULT_TEAM_BASE)->value, 'can' => $this->canbook, 'is_immutable' => false),
         );
         $exported = $dataset[MakeEln::PERMISSIONS_PROPERTY]['@value'] ?? null;
         if ($this->canreadBase !== null || $this->canwriteBase !== null || !is_array($exported)) {
@@ -1050,7 +1056,7 @@ class Eln extends AbstractZip
             $permissions[$column] = array(
                 'base' => $permission['base'],
                 'can' => $this->getCanJson($permission),
-                'is_immutable' => $this->isImmutable($permission),
+                'is_immutable' => $this->isPermissionImmutable($permission),
             );
         }
         return $permissions;

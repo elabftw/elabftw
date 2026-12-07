@@ -105,7 +105,7 @@ final class TrustedEln extends Eln
     }
 
     #[Override]
-    protected function isImmutable(array $permission): bool
+    protected function isPermissionImmutable(array $permission): bool
     {
         return ($permission['is_immutable'] ?? false) === true;
     }

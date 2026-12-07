@@ -96,7 +96,8 @@ final class ElnPermissionsTest extends TestCase
     {
         $Source = $this->createExperiment(BasePermissions::User, BasePermissions::User, $this->can(teams: array(1), users: array(2)), true);
         [$path] = $this->export(array($Source));
-        $User = $this->getRegularUserInTeam(1);
+        $Maria = $this->getRegularUserInTeam(1);
+        $User = $this->getRegularUserInTeam(1, array($Maria->getUserid()));
 
         $Target = $this->import(new Eln(
             $User,
@@ -106,9 +107,10 @@ final class ElnPermissionsTest extends TestCase
             $this->logger,
             CompoundsFactory::getCompounds($User),
             canreadBase: BasePermissions::UserOnly,
+            canread: json_encode($this->can(users: array($Maria->getUserid())), JSON_THROW_ON_ERROR),
         ))[0];
 
-        $this->assertPermissions($Target, 'canread', BasePermissions::UserOnly, $this->can());
+        $this->assertPermissions($Target, 'canread', BasePermissions::UserOnly, $this->can(users: array($Maria->getUserid())));
         // the base not passed gets the default, not the exported one
         $this->assertPermissions($Target, 'canwrite', BasePermissions::User, $this->can());
         $this->assertSame(0, $Target->entityData['canread_is_immutable']);
@@ -225,7 +227,9 @@ final class ElnPermissionsTest extends TestCase
         $this->assertSame(EntityType::Templates, $Target->entityType);
         $this->assertPermissions($Target, 'canread_target', BasePermissions::UserOnly, $this->can(teams: array(1)));
         $this->assertPermissions($Target, 'canwrite_target', BasePermissions::UserOnly, $this->can());
-        $this->assertSame(0, $Target->entityData['canread_is_immutable']);
+        // the lockdown of the derived entries is kept: the importer owns the template and can change it
+        $this->assertSame(1, $Target->entityData['canread_is_immutable']);
+        $this->assertSame(0, $Target->entityData['canwrite_is_immutable']);
     }
 
     public function testTemplateImportedAsExperimentIgnoresTargetPermissions(): void
@@ -251,6 +255,20 @@ final class ElnPermissionsTest extends TestCase
         $Target = $this->import(new Eln($User, $User, $this->file($path), $this->fs, $this->logger, CompoundsFactory::getCompounds($User)))[0];
 
         $this->assertPermissions($Target, 'canbook', BasePermissions::UserOnly, $this->can());
+
+        $Replaced = $this->import(new Eln(
+            $User,
+            $User,
+            $this->file($path),
+            $this->fs,
+            $this->logger,
+            CompoundsFactory::getCompounds($User),
+            canreadBase: BasePermissions::Team,
+            canbookBase: BasePermissions::User,
+            canbook: json_encode($this->can(teams: array(1)), JSON_THROW_ON_ERROR),
+        ))[0];
+
+        $this->assertPermissions($Replaced, 'canbook', BasePermissions::User, $this->can(teams: array(1)));
     }
 
     public function testApiImportKeepsExportedPermissionsWhenNoBaseIsSent(): void
@@ -273,10 +291,12 @@ final class ElnPermissionsTest extends TestCase
         $Target = $this->apiImport($Source, $path, array(
             'canread_base' => (string) BasePermissions::Organization->value,
             'canwrite_base' => (string) BasePermissions::User->value,
+            'canread' => json_encode($this->can(teams: array(1)), JSON_THROW_ON_ERROR),
+            'canwrite' => json_encode($this->can(users: array($Maria->getUserid())), JSON_THROW_ON_ERROR),
         ));
 
-        $this->assertPermissions($Target, 'canread', BasePermissions::Organization, $this->can());
-        $this->assertPermissions($Target, 'canwrite', BasePermissions::User, $this->can());
+        $this->assertPermissions($Target, 'canread', BasePermissions::Organization, $this->can(teams: array(1)));
+        $this->assertPermissions($Target, 'canwrite', BasePermissions::User, $this->can(users: array($Maria->getUserid())));
     }
 
     public function testTrustedImportKeepsExportedBases(): void
@@ -324,7 +344,8 @@ final class ElnPermissionsTest extends TestCase
         [$path, $metadataPath, $crate] = $this->export(array($Source));
         $teamName = $this->uniqueName('Team from another instance');
         $teamgroupName = $this->uniqueName('Group from another instance');
-        $email = $this->uniqueName('person') . '@example.com';
+        // uniqueName() has a space, not allowed in an email
+        $email = sprintf('person-%s@example.com', bin2hex(random_bytes(6)));
         $crate['@graph'][] = array('@id' => 'person://new', '@type' => 'Person', 'email' => $email, 'givenName' => 'New', 'familyName' => 'Person');
         $crate = $this->setExportedPermission($crate, 'canread', array(
             'base' => BasePermissions::User->value,
@@ -465,6 +486,8 @@ final class ElnPermissionsTest extends TestCase
             files: array('file' => $this->file($path)),
             server: array('CONTENT_TYPE' => 'multipart/form-data; boundary=test'),
         ));
+        // a POST needs a key with write access
+        $Controller->canWrite = true;
         $this->assertSame(Response::HTTP_CREATED, $Controller->getResponse()->getStatusCode());
         // the api only gives the number of imported entries: find the copy by its title
         $req = Db::getConnection()->prepare('SELECT id FROM experiments WHERE title = :title AND id != :id');
@@ -473,7 +496,7 @@ final class ElnPermissionsTest extends TestCase
         Db::getConnection()->execute($req);
         $ids = $req->fetchAll(PDO::FETCH_COLUMN);
         $this->assertCount(1, $ids);
-        return EntityType::Experiments->toInstance($this->Sysadmin, (int) $ids[0]);
+        return EntityType::Experiments->toInstance($this->Sysadmin, (int) $ids[0], bypassReadPermission: true);
     }
 
     private function trustedImport(string $path): AbstractEntity
@@ -486,6 +509,7 @@ final class ElnPermissionsTest extends TestCase
     {
         $Import->import();
         $inserted = new ReflectionProperty(Eln::class, 'insertedEntities')->getValue($Import);
-        return array_map(fn(array $entity): AbstractEntity => $entity['entity_type']->toInstance($this->Sysadmin, $entity['id']), $inserted);
+        // the copy can be restricted to its owner: read it whatever its permissions, they are what the tests check
+        return array_map(fn(array $entity): AbstractEntity => $entity['entity_type']->toInstance($this->Sysadmin, $entity['id'], bypassReadPermission: true), $inserted);
     }
 }

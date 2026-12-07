@@ -7,9 +7,10 @@
  */
 import { ApiC } from './api';
 import { notify } from './notify';
-import { collectForm, rebuildTomSelectOptions, reloadElements, resetToDefault, TomSelect, TomSelectElement } from './misc';
+import { collectForm, permissionsSectionParams, rebuildTomSelectOptions, reloadElements, resetToDefault, TomSelect, TomSelectElement } from './misc';
 import i18next from './i18n';
 import { on } from './handlers';
+import { showModal } from './common';
 
 // populate selects for category/templates when importing csv
 const populateSelect = async (select: TomSelectElement, endpoint?: string): Promise<void> => {
@@ -75,18 +76,24 @@ if (window.location.pathname === '/profile.php') {
     window.location.href = `/api/v2/reports?scope=compounds_history&format=csv&start=${encodeURIComponent(params['start'])}&end=${encodeURIComponent(params['end'])}`;
   });
 
-  // keeping the permissions of a .eln replaces the base permissions selected here: a disabled select is not sent
+  // the permissions of a .eln are either kept or replaced by the ones of the permissions modal:
+  // the base permissions selects are only for a .csv, and a disabled select is not sent
+  const isElnImport = (): boolean => Boolean((document.getElementById('importFileInput') as HTMLInputElement).files[0]?.name.endsWith('.eln'));
+  const isElnPermissionsKept = (): boolean => (document.getElementById('importKeepPermissions') as HTMLInputElement).checked;
   const toggleImportBasePermissions = (): void => {
-    const fileInput = document.getElementById('importFileInput') as HTMLInputElement;
-    const keepPermissions = document.getElementById('importKeepPermissions') as HTMLInputElement;
-    const isKept = Boolean(fileInput.files[0]?.name.endsWith('.eln')) && keepPermissions.checked;
+    const isEln = isElnImport();
     const basePermissionsDiv = document.getElementById('importBasePermissionsDiv');
-    basePermissionsDiv.hidden = isKept;
+    basePermissionsDiv.hidden = isEln;
     basePermissionsDiv.querySelectorAll('select').forEach(select => {
-      select.disabled = isKept;
+      select.disabled = isEln;
     });
   };
-  document.getElementById('importKeepPermissions')?.addEventListener('change', toggleImportBasePermissions);
+  // the permissions that replace the ones of the .eln are chosen right away
+  document.getElementById('importKeepPermissions')?.addEventListener('change', () => {
+    if (!isElnPermissionsKept()) {
+      showModal('#permissionsModal');
+    }
+  });
 
   document.getElementById('importFileInput')?.addEventListener('change', async function(event) {
     const importOptionsDiv = document.getElementById('importOptionsDiv') as HTMLElement;
@@ -182,6 +189,11 @@ if (window.location.pathname === '/profile.php') {
     }
     if (!formData.get('template')) {
       formData.delete('template');
+    }
+    if (isElnImport() && !isElnPermissionsKept()) {
+      document.querySelectorAll<HTMLElement>('#permissionsModal .permissions-section').forEach(section => {
+        Object.entries(permissionsSectionParams(section, ['list', 'base'])).forEach(([key, value]) => formData.set(key, value));
+      });
     }
     fetch(form.action, {
       method: 'POST',

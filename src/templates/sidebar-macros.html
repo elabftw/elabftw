@@ -1,5 +1,5 @@
 {# Shared links and disclosures for the workspace and the anonymous navbar. #}
-{% macro link(href, name, glyph, active, disabled, sidebar, topLevel = false, iconOnly = false) %}
+{% macro link(href, name, glyph, active, disabled, sidebar, topLevel=false, iconOnly=false) %}
   {% if sidebar %}
     {% if not disabled %}<div class='sidebar-pin-row'>{% endif %}
     <a class='sidebar-link {{ topLevel ? 'nav-item nav-link' : 'dropdown-item' }} {{ active ? 'active' }} {{ disabled ? 'disabled' }}' href='{{ href }}' title='{{ name }}'{% if active %} aria-current='page'{% endif %}{% if disabled %} aria-disabled='true' tabindex='-1'{% endif %}>
@@ -16,7 +16,7 @@
   {% endif %}
 {% endmacro %}
 
-{% macro disclosure(id, target, name, glyph, active, sidebar = true, devMode = false) %}
+{% macro disclosure(id, target, name, glyph, active, sidebar=true, devMode=false) %}
   {% if sidebar %}
     <button type='button' id='{{ id }}' class='sidebar-link sidebar-disclosure {{ active ? 'sidebar-current-group' }}' aria-controls='{{ target }}' aria-expanded='{{ active ? 'true' : 'false' }}' title='{{ name|e('html_attr') }}' aria-label='{{ name|e('html_attr') }}'>
       <i class='fas {{ glyph }} fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ name }}</span><i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i>

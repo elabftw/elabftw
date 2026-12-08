@@ -49,6 +49,7 @@
 
 .fc-event.scheduler-event-pending {
   // Placeholder visible for scheduling conflicts, but not interactive.
+  background-color: #dde6f0 !important;
   border: 1px dashed #888 !important;
   border-left: 3px solid #888 !important;
   box-shadow: none !important;

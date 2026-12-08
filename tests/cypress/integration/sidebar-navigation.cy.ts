@@ -179,15 +179,15 @@ describe('Workspace sidebar', () => {
     cy.get('#favtagsPanelOpener').click();
     cy.get('#favtagsPanel').should('be.visible');
     cy.get('.sidebar-collapse').click();
-    cy.press('f');
+    cy.get('body').type('f');
     cy.get('#favtagsPanel').should('be.visible');
-    cy.press('f');
+    cy.get('body').type('f');
     cy.get('#favtagsPanel').should('be.visible');
-    cy.press('t');
+    cy.get('body').type('t');
     cy.get('#todolistPanel').should('be.visible');
     cy.viewport(390, 844);
     cy.get('#workspace-drawer').should('not.have.attr', 'open');
-    cy.press('t');
+    cy.get('body').type('t');
     cy.get('#workspace-drawer[open] #todolistPanel').should('be.visible');
   });
 

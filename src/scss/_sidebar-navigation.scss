@@ -529,6 +529,7 @@
     }
 
     .sidebar-resize {
+      background: linear-gradient(var(--primary), var(--primary)) center / 0 100% no-repeat;
       cursor: col-resize;
       height: 100%;
       position: absolute;
@@ -538,9 +539,14 @@
       width: 8px;
 
       &:hover,
+      &:active,
       &:focus-visible {
-        background: linear-gradient(var(--primary), var(--primary)) center / 2px 100% no-repeat;
+        background-size: 2px 100%;
         outline: none;
+      }
+
+      &:hover:not(:active, :focus-visible) {
+        transition: background-size 0s 0.5s;
       }
     }
 

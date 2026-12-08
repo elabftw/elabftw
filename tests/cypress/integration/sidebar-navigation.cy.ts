@@ -97,7 +97,14 @@ describe('Workspace sidebar', () => {
   });
 
   it('pins a navigation link and remembers it across pages', () => {
-    cy.get('.sidebar-navigation a[href="scheduler.php"]').parent().find('.sidebar-pin').focus().click();
+    // Headless browsers can report no hover capability even at desktop widths.
+    cy.get('.sidebar-pin-edit').then($edit => {
+      if ($edit.is(':visible')) cy.wrap($edit).click();
+    });
+    const link = '.sidebar-navigation a[href="scheduler.php"]';
+    cy.get(link).focus();
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.get(`${link} + .sidebar-pin`).should('be.focused').and('be.visible').click();
     cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('be.visible');
     cy.reload();
     cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('be.visible').click();

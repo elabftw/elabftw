@@ -663,6 +663,9 @@ final class Scheduler extends AbstractRest
     private function updateTitle(array $params, array &$updates, array &$bindings): void
     {
         if (array_key_exists('title', $params)) {
+            if ((int) $this->readOne()['approval_status'] === BookingApprovalStatus::Pending->value) {
+                throw new ImproperActionException('Cannot modify the comment of a pending booking.');
+            }
             $updates[] = 'title = :title';
             $bindings[':title'] = $this->filterTitle((string) $params['title']);
         }

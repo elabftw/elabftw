@@ -63,24 +63,16 @@ try {
 
         $mfaQRCodeImageDataUri = '';
         $mfaNewSecret = '';
-        // the options for the key are fetched by the browser when the user clicks the button
-        $webAuthnLogin = false;
-        $webAuthnEnroll = false;
-        $showTotp = true;
         $App->Session->remove('mfa_secret');
 
-        if (new WebAuthnCredentials($userid)->hasAny()) {
-            $webAuthnLogin = true;
-            // users with a key can still use their TOTP, unless a key is required
-            $showTotp = $hasTotp && !$webAuthnRequired;
-        } elseif (new MfaEnrollment($userid)->canEnrollKeyAtLogin(
+        // the options for the key are fetched by the browser when the user clicks the button
+        $webAuthnLogin = new WebAuthnCredentials($userid)->hasAny();
+        $webAuthnEnroll = !$webAuthnLogin && new MfaEnrollment($userid)->canEnrollKeyAtLogin(
             new TotpEnrollmentProof($App->Session)->isValidFor($userid),
-        )) {
-            $webAuthnEnroll = true;
-            // without any second factor yet, users can choose between a key and TOTP, unless a key is required
-            $showTotp = !$webAuthnRequired;
-        }
-        // else: a key is required but the user has TOTP only: they must enter their code before enrolling a key
+        );
+        // users with a key can still use their TOTP, and users without any second factor can choose TOTP, unless a key is required.
+        // Users with TOTP only who cannot enroll a key yet must enter their code first.
+        $showTotp = $webAuthnLogin ? $hasTotp && !$webAuthnRequired : !$webAuthnEnroll || !$webAuthnRequired;
 
         // if no secret exists already, we will need to display a qrcode
         if ($showTotp && !$hasTotp) {

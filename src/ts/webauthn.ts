@@ -9,27 +9,17 @@ import { on } from './handlers';
 import { notify } from './notify';
 
 /**
- * WebAuthn/FIDO2 second factor: the server gives the options for navigator.credentials in a data attribute,
+ * WebAuthn/FIDO2 second factor: the server gives the options for navigator.credentials when the user starts,
  * with binary values encoded as base64url. The response goes back in the hidden input of the closest form.
  */
 
+// atob ignores the missing padding
 function fromBase64Url(value: string): ArrayBuffer {
-  const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
-  const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes.buffer;
+  return Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)).buffer;
 }
 
 function toBase64Url(buffer: ArrayBuffer | null): string | null {
-  if (!buffer) {
-    return null;
-  }
-  let binary = '';
-  new Uint8Array(buffer).forEach(byte => binary += String.fromCharCode(byte));
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return buffer && btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 interface EncodedCredentialDescriptor {

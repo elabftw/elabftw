@@ -571,9 +571,7 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
             $session->set('mfa_secret', $MfaHelper->secret);
 
             // another session registers a key for this account
-            new MfaEnrollment($userid)->addKey(function () use ($userid): void {
-                new WebAuthnCredentials($userid)->create(random_bytes(32), 'pem', null, 'key');
-            });
+            new MfaEnrollment($userid)->addKey(array('credentialId' => random_bytes(32), 'publicKey' => 'pem', 'signCount' => null), 'key');
 
             $request = Request::create('/login.php', 'POST', array(
                 'auth_type' => 'mfa',

@@ -152,9 +152,7 @@ class WebAuthnOptionsControllerTest extends TestCase
             $this->makeRegistrationResponse($this->toArgs($fresh), $this->newSoftwareKey(), self::ORIGIN),
             WebAuthnHelper::CONTEXT_SETTINGS,
         );
-        new MfaEnrollment($this->userid)->addKey(function () use ($key): void {
-            new WebAuthnCredentials($this->userid)->create($key['credentialId'], $key['publicKey'], $key['signCount'], 'key');
-        });
+        new MfaEnrollment($this->userid)->addKey($key, 'key');
         $this->assertTrue(new WebAuthnCredentials($this->userid)->hasAny());
 
         // the next options exclude the registered key

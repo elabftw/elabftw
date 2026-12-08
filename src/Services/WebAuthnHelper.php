@@ -30,7 +30,6 @@ use function array_key_exists;
 use function base64_decode;
 use function hash_equals;
 use function is_array;
-use function is_bool;
 use function is_int;
 use function is_string;
 use function json_decode;
@@ -172,9 +171,7 @@ final class WebAuthnHelper
         }
 
         return array(
-            'credentialId' => $result->credentialId instanceof ByteBuffer
-                ? $result->credentialId->getBinaryString()
-                : (string) $result->credentialId,
+            'credentialId' => (string) $result->credentialId,
             'publicKey' => (string) $result->credentialPublicKey,
             'signCount' => $this->WebAuthn->getSignatureCounter(),
         );
@@ -242,18 +239,12 @@ final class WebAuthnHelper
         } catch (JsonException $e) {
             throw new InvalidWebAuthnResponseException(previous: $e);
         }
+        // strict comparisons: a value of another type is refused too
         if (!is_array($clientData)
-            || !is_string($clientData['origin'] ?? null)
-            || $clientData['origin'] !== $this->expectedOrigin
+            || ($clientData['origin'] ?? null) !== $this->expectedOrigin
+            || (array_key_exists('crossOrigin', $clientData) && $clientData['crossOrigin'] !== false)
+            || (array_key_exists('topOrigin', $clientData) && $clientData['topOrigin'] !== $this->expectedOrigin)
         ) {
-            throw new InvalidWebAuthnResponseException();
-        }
-        if (array_key_exists('crossOrigin', $clientData)
-            && (!is_bool($clientData['crossOrigin']) || $clientData['crossOrigin'])
-        ) {
-            throw new InvalidWebAuthnResponseException();
-        }
-        if (array_key_exists('topOrigin', $clientData) && $clientData['topOrigin'] !== $this->expectedOrigin) {
             throw new InvalidWebAuthnResponseException();
         }
     }

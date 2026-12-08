@@ -30,22 +30,14 @@ final readonly class WebAuthnVerifier implements WebAuthnVerifierInterface
     #[Override]
     public function verify(int $userid, string $response): void
     {
-        $credentials = new WebAuthnCredentials($userid);
-
         if ($this->helper->getPendingCeremony() === WebAuthnHelper::CEREMONY_CREATE) {
             $totpProven = $this->totpProof->isValidFor($userid);
             $key = $this->helper->verifyRegistration($userid, $response, WebAuthnHelper::CONTEXT_LOGIN);
             // like with TOTP, a successful first registration also counts as the second factor
-            new MfaEnrollment($userid)->enrollKeyAtLogin(
-                static function () use ($credentials, $key): void {
-                    $credentials->create($key['credentialId'], $key['publicKey'], $key['signCount'], '');
-                },
-                $totpProven,
-            );
+            new MfaEnrollment($userid)->enrollKeyAtLogin($key, $totpProven);
             $this->totpProof->clear();
             return;
         }
-
-        $this->helper->authenticate($userid, $credentials, $response);
+        $this->helper->authenticate($userid, new WebAuthnCredentials($userid), $response);
     }
 }

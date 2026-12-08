@@ -89,9 +89,7 @@ class MfaTest extends \PHPUnit\Framework\TestCase
                 $this->makeRegistrationResponse($args, $this->newSoftwareKey(), 'https://elab.example.org'),
                 WebAuthnHelper::CONTEXT_SETTINGS,
             );
-            new MfaEnrollment($userid)->addKey(static function () use ($userid, $key): void {
-                new WebAuthnCredentials($userid)->create($key['credentialId'], $key['publicKey'], $key['signCount'], 'key');
-            });
+            new MfaEnrollment($userid)->addKey($key, 'key');
 
             // session A submits a valid code of its stale secret
             try {

@@ -76,10 +76,7 @@ try {
                 $App->Request->request->getString('webauthn_response'),
                 WebAuthnHelper::CONTEXT_SETTINGS,
             );
-            $name = $App->Request->request->getString('webauthn_name');
-            new MfaEnrollment($userid)->addKey(static function () use ($userid, $key, $name): void {
-                new WebAuthnCredentials($userid)->create($key['credentialId'], $key['publicKey'], $key['signCount'], $name);
-            });
+            new MfaEnrollment($userid)->addKey($key, $App->Request->request->getString('webauthn_name'));
             $App->Session->getFlashBag()->add('ok', _('The security key has been registered.'));
         } catch (InvalidWebAuthnResponseException $e) {
             $App->Session->getFlashBag()->add('ko', $e->getMessage());

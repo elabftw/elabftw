@@ -59,22 +59,14 @@ final readonly class WebAuthnOptionsController implements ControllerInterface
         if (!$this->Session->has('mfa_auth_required') || !is_int($userid)) {
             throw new UnauthorizedException();
         }
-        $credentials = new WebAuthnCredentials($userid);
-        $credentialIds = $credentials->getCredentialIds();
+        $credentialIds = new WebAuthnCredentials($userid)->getCredentialIds();
         if (!empty($credentialIds)) {
             return self::respond(WebAuthnHelper::CEREMONY_GET, $this->helper->getGetArgs($userid, $credentialIds));
         }
         if (!new MfaEnrollment($userid)->canEnrollKeyAtLogin($this->totpProof->isValidFor($userid))) {
             throw new ImproperActionException(_('A security key cannot be registered at this step. Please log in again.'));
         }
-        $user = new Users($userid);
-        return self::respond(WebAuthnHelper::CEREMONY_CREATE, $this->helper->getCreateArgs(
-            $userid,
-            $user->userData['email'],
-            $user->userData['fullname'],
-            array(),
-            WebAuthnHelper::CONTEXT_LOGIN,
-        ));
+        return $this->createOptions($userid, array(), WebAuthnHelper::CONTEXT_LOGIN);
     }
 
     private function getSettingsOptions(): JsonResponse
@@ -86,14 +78,19 @@ final readonly class WebAuthnOptionsController implements ControllerInterface
         if ($this->demoMode) {
             throw new DemoModeException();
         }
+        return $this->createOptions($userid, new WebAuthnCredentials($userid)->getCredentialIds(), WebAuthnHelper::CONTEXT_SETTINGS);
+    }
+
+    /**
+     * @param array<string> $excludeCredentialIds
+     */
+    private function createOptions(int $userid, array $excludeCredentialIds, string $context): JsonResponse
+    {
         $user = new Users($userid);
-        return self::respond(WebAuthnHelper::CEREMONY_CREATE, $this->helper->getCreateArgs(
-            $userid,
-            $user->userData['email'],
-            $user->userData['fullname'],
-            new WebAuthnCredentials($userid)->getCredentialIds(),
-            WebAuthnHelper::CONTEXT_SETTINGS,
-        ));
+        return self::respond(
+            WebAuthnHelper::CEREMONY_CREATE,
+            $this->helper->getCreateArgs($userid, $user->userData['email'], $user->userData['fullname'], $excludeCredentialIds, $context),
+        );
     }
 
     private static function respond(string $ceremony, object $options): JsonResponse

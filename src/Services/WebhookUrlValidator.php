@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Elabftw\Services;
 
+use Elabftw\Elabftw\Env;
+use Elabftw\Enums\WebhookScope;
 use Elabftw\Exceptions\ImproperActionException;
 
 use function array_unique;
@@ -46,6 +48,10 @@ use const PHP_URL_FRAGMENT;
  * In DEV_MODE the address checks are relaxed, because a development instance talks to a
  * receiver on a private address by definition.
  *
+ * In production, the server operator can open private ranges for chosen targets, see
+ * WebhookPrivateTargets. That only applies to instance and team webhooks: a user webhook can
+ * be set up by anyone with an account, and it must not become a way into the internal network.
+ *
  * @final mocked in tests
  */
 class WebhookUrlValidator
@@ -55,18 +61,19 @@ class WebhookUrlValidator
     /** length of an ipv4 address in binary form */
     private const int V4_LENGTH = 4;
 
-    /** @var array<int, array{0: string, 1: int}> network/prefix pairs that must never be reached */
+    /**
+     * network/prefix pairs that must never be reached, whatever the operator allows: loopback is
+     * the server itself, and link-local holds the cloud metadata endpoint (169.254.169.254)
+     *
+     * @var array<int, array{0: string, 1: int}>
+     */
     private const array BLOCKED_V4 = array(
         array('0.0.0.0', 8),
-        array('10.0.0.0', 8),
-        array('100.64.0.0', 10),
         array('127.0.0.0', 8),
         array('169.254.0.0', 16),
-        array('172.16.0.0', 12),
         array('192.0.0.0', 24),
         array('192.0.2.0', 24),
         array('192.88.99.0', 24),
-        array('192.168.0.0', 16),
         array('198.18.0.0', 15),
         array('198.51.100.0', 24),
         array('203.0.113.0', 24),
@@ -82,19 +89,50 @@ class WebhookUrlValidator
         array('100::', 64),
         array('2001::', 32),
         array('2001:db8::', 32),
-        array('fc00::', 7),
         array('fe80::', 10),
         array('ff00::', 8),
     );
 
-    public function __construct(private readonly bool $strict = true) {}
+    /**
+     * Private networks: refused by default, but a server operator can open them for chosen
+     * targets, because on premises that is where the receiving systems live.
+     *
+     * @var array<int, array{0: string, 1: int}>
+     */
+    private const array PRIVATE_V4 = array(
+        array('10.0.0.0', 8),
+        array('100.64.0.0', 10),
+        array('172.16.0.0', 12),
+        array('192.168.0.0', 16),
+    );
+
+    /** @var array<int, array{0: string, 1: int}> */
+    private const array PRIVATE_V6 = array(
+        array('fc00::', 7),
+    );
+
+    private readonly WebhookPrivateTargets $privateTargets;
+
+    public function __construct(private readonly bool $strict = true, ?WebhookPrivateTargets $privateTargets = null)
+    {
+        $this->privateTargets = $privateTargets ?? WebhookPrivateTargets::none();
+    }
+
+    /**
+     * The validator as the running instance is configured: relaxed in DEV_MODE, and with the
+     * private targets the operator allowed.
+     */
+    public static function fromEnv(): self
+    {
+        return new self(!Env::asBool('DEV_MODE'), WebhookPrivateTargets::fromEnv());
+    }
 
     /**
      * Check a URL before it is stored. Throws if it can never be a legitimate target.
      * DNS is resolved here too, so an obviously internal name is refused at configuration
      * time rather than silently failing later.
      */
-    public function validate(string $url): string
+    public function validate(string $url, WebhookScope $scope): string
     {
         $url = trim($url);
         if ($url === '' || strlen($url) > self::MAX_URL_LENGTH) {
@@ -119,7 +157,7 @@ class WebhookUrlValidator
         // silently failing later. Skipped in dev, where the target is private by definition
         // and dns may not even be reachable
         if ($this->strict) {
-            $this->resolve($parts['host']);
+            $this->resolve($parts['host'], $scope);
         }
         return $url;
     }
@@ -130,12 +168,12 @@ class WebhookUrlValidator
      *
      * @return array<int, string>
      */
-    public function resolve(string $host): array
+    public function resolve(string $host, WebhookScope $scope): array
     {
         $host = strtolower(trim($host, '[]'));
         // an address literal needs no resolution, but still needs checking
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
-            $this->guardAddress($host);
+            $this->guardAddress($host, $host, $scope);
             return array($host);
         }
         $addresses = $this->lookup($host);
@@ -147,7 +185,7 @@ class WebhookUrlValidator
             throw new ImproperActionException(sprintf('Could not resolve webhook host: %s', $host));
         }
         foreach ($addresses as $address) {
-            $this->guardAddress($address);
+            $this->guardAddress($address, $host, $scope);
         }
         return $addresses;
     }
@@ -178,7 +216,7 @@ class WebhookUrlValidator
         return array_values(array_unique($addresses));
     }
 
-    private function guardAddress(string $address): void
+    private function guardAddress(string $address, string $host, WebhookScope $scope): void
     {
         if ($this->strict === false) {
             return;
@@ -189,6 +227,7 @@ class WebhookUrlValidator
         }
         if (strlen($binary) === self::V4_LENGTH) {
             $this->guardAgainst($address, self::BLOCKED_V4);
+            $this->guardPrivate($address, $host, $scope, self::PRIVATE_V4);
             return;
         }
         // Only a v4-mapped address (::ffff:a.b.c.d) really carries a v4 address, and that has
@@ -196,10 +235,53 @@ class WebhookUrlValidator
         // ordinary unique-local v6 address, and judging it as v4 would walk it straight past
         // the v6 rules.
         if (substr($binary, 0, 10) === str_repeat("\0", 10) && substr($binary, 10, 2) === "\xff\xff") {
-            $this->guardAgainst((string) inet_ntop(substr($binary, 12, self::V4_LENGTH)), self::BLOCKED_V4);
+            $mapped = (string) inet_ntop(substr($binary, 12, self::V4_LENGTH));
+            $this->guardAgainst($mapped, self::BLOCKED_V4);
+            $this->guardPrivate($mapped, $host, $scope, self::PRIVATE_V4);
             return;
         }
         $this->guardAgainst($address, self::BLOCKED_V6);
+        $this->guardPrivate($address, $host, $scope, self::PRIVATE_V6);
+    }
+
+    /**
+     * A private address passes only if the operator allowed it, either by naming the host or
+     * by listing a range the address lies in, and only for a webhook a regular user cannot set up.
+     *
+     * @param array<int, array{0: string, 1: int}> $private
+     */
+    private function guardPrivate(string $address, string $host, WebhookScope $scope, array $private): void
+    {
+        if (!$this->isInAny($address, $private)) {
+            return;
+        }
+        $allowed = $this->privateTargets->hasHost($host) || $this->isInAny($address, $this->privateTargets->getNetworks());
+        if (!$allowed) {
+            throw new ImproperActionException(sprintf(
+                'Webhook URL points to a private address (%s). Only public addresses are allowed, unless the server operator allows this target in %s.',
+                $address,
+                WebhookPrivateTargets::ENV_KEY,
+            ));
+        }
+        if ($scope === WebhookScope::User) {
+            throw new ImproperActionException(sprintf(
+                'Webhook URL points to a private address (%s). Private targets are only allowed for instance and team webhooks.',
+                $address,
+            ));
+        }
+    }
+
+    /**
+     * @param array<int, array{0: string, 1: int}> $networks
+     */
+    private function isInAny(string $address, array $networks): bool
+    {
+        foreach ($networks as [$network, $prefix]) {
+            if ($this->isInNetwork($address, $network, $prefix)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -207,13 +289,11 @@ class WebhookUrlValidator
      */
     private function guardAgainst(string $address, array $blocked): void
     {
-        foreach ($blocked as [$network, $prefix]) {
-            if ($this->isInNetwork($address, $network, $prefix)) {
-                throw new ImproperActionException(sprintf(
-                    'Webhook URL points to a reserved address (%s). Only public addresses are allowed.',
-                    $address,
-                ));
-            }
+        if ($this->isInAny($address, $blocked)) {
+            throw new ImproperActionException(sprintf(
+                'Webhook URL points to a reserved address (%s). Only public addresses are allowed.',
+                $address,
+            ));
         }
     }
 

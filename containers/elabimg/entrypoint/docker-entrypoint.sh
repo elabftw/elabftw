@@ -63,6 +63,7 @@ getEnv() {
     nginx_work_proc=${NGINX_WORK_PROC:-auto}
     dev_mode=${DEV_MODE:-false}
     demo_mode=${DEMO_MODE:-false}
+    webhook_allowed_private_targets=${WEBHOOK_ALLOWED_PRIVATE_TARGETS:-}
     maintenance_mode=${MAINTENANCE_MODE:-false}
     auto_db_init=${AUTO_DB_INIT:-false}
     auto_db_update=${AUTO_DB_UPDATE:-false}
@@ -272,6 +273,8 @@ phpfpmConf() {
     sed -i -e "s/%USE_PERSISTENT_MYSQL_CONN%/$(normalizeBool "${use_persistent_mysql_conn}")/" $f
     sed -i -e "s/%DEV_MODE%/$(normalizeBool "${dev_mode}")/" "$f"
     sed -i -e "s/%DEMO_MODE%/$(normalizeBool "${demo_mode}")/" $f
+    # private hosts and ranges webhooks are allowed to reach
+    sed -i -e "s/%WEBHOOK_ALLOWED_PRIVATE_TARGETS%/$(escape_sed_repl "${webhook_allowed_private_targets}")/" $f
     # pubchem urls
     sed -i -e "s/%PUBCHEM_PUG_URL%/$(escape_sed_repl "${pubchem_pug_url}")/" $f
     sed -i -e "s/%PUBCHEM_PUG_VIEW_URL%/$(escape_sed_repl "${pubchem_pug_view_url}")/" $f

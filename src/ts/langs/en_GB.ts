@@ -41,6 +41,7 @@ const t = {
     "pending-approval": "Pending approval",
     "rejected": "Rejected",
     "booking-when": "When",
+    "booking-comment": "Comment",
     "can-manage-compounds": "Can manage compounds",
     "can-manage-inventory-locations": "Can manage inventory locations",
     "can-manage-users2teams": "Can manage users to teams",

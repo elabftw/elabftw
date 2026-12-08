@@ -71,6 +71,7 @@ type Recurrence = {
 type BookingRequest = {
   id: number;
   item_title: string;
+  title_only: string;
   fullname: string;
   start: string;
   end: string;
@@ -540,8 +541,11 @@ if (calendarEl) {
       const canBook = Number(info.event.extendedProps.canbook);
       const eventOwnerId = Number(info.event.extendedProps.userid);
       const classNames = ['scheduler-event-colored'];
-      if (Number(info.event.extendedProps.approval_status) === BookingApprovalStatus.Pending) {
+      const approvalStatus = Number(info.event.extendedProps.approval_status);
+      if (approvalStatus === BookingApprovalStatus.Pending) {
         classNames.push('scheduler-event-pending');
+      } else if (approvalStatus === BookingApprovalStatus.Approved) {
+        classNames.push('scheduler-event-approved');
       }
       if (canBook === 0 && currentUserId !== eventOwnerId && Number(info.event.extendedProps.canapprove) !== 1) {
         classNames.push('calendar-event-disabled');
@@ -1142,6 +1146,8 @@ async function loadBookingRequests(kind: 'my' | 'pending'): Promise<void> {
           container.appendChild(reason);
           return container;
         } },
+      { field: 'title_only', headerName: i18next.t('booking-comment'), flex: 1, minWidth: 180, wrapText: true, autoHeight: true,
+        cellRenderer: ({ data }: ICellRendererParams<BookingRequestRow>) => data ? element('span', 'text-break', data.title_only) : '' },
       { field: 'start', headerName: i18next.t('booking-when'), flex: 2, minWidth: 350,
         cellRenderer: ({ data }: ICellRendererParams<BookingRequestRow>) => data ? renderBookingSchedule(data) : '' },
       { field: 'approval_status', headerName: i18next.t('status'), width: 155,

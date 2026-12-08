@@ -41,6 +41,7 @@ const t = {
     "pending-approval": "En attente de validation",
     "rejected": "Rejeté",
     "booking-when": "Quand",
+    "booking-comment": "Commentaire",
     "can-manage-compounds": "Peut gérer la base de composés chimiques",
     "can-manage-inventory-locations": "Peut gérer les emplacements des stocks",
     "can-manage-users2teams": "Peut gérer les utilisateurs en équipes",

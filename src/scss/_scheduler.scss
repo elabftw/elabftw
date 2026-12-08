@@ -47,18 +47,8 @@
   }
 }
 
-// Override the category color for bookings subject to approval.
-.scheduler-event-pending {
-  --scheduler-event-color: #0c58ab !important;
-}
-
-.scheduler-event-approved {
-  --scheduler-event-color: var(--green) !important;
-}
-
 .fc-event.scheduler-event-pending {
   // Placeholder visible for scheduling conflicts, but not interactive.
-  background-color: #dde6f0 !important;
   border: 1px dashed #888 !important;
   border-left: 3px solid #888 !important;
   box-shadow: none !important;

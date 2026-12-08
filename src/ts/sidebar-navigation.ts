@@ -238,14 +238,6 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   mobile.addEventListener('change', syncLayout);
 
   const quick = document.getElementById('sidepanel-buttons');
-  quick?.querySelectorAll<HTMLButtonElement>(':scope > button[aria-controls]').forEach(control => {
-    control.addEventListener('click', event => {
-      if (!isCompact()) return;
-      // If it was already open before compact mode, do not toggle it off.
-      if (!controlled(control)?.hidden) event.stopPropagation();
-      applyWidth(expandedWidth);
-    });
-  });
   // Restoring an already open panel during page load must not open the mobile
   // drawer or override the saved compact width. Explicit actions can reveal it.
   let ready = document.readyState === 'complete';

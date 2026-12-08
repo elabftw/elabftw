@@ -530,7 +530,11 @@
       &:active,
       &:focus-visible {
         background-size: 2px 100%;
-        outline: none;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--sidebar-fg);
+        outline-offset: -2px;
       }
 
       &:hover:not(:active, :focus-visible) {
@@ -643,6 +647,8 @@
     }
 
     .sidebar-pin {
+      flex-basis: 44px;
+      min-height: 44px;
       opacity: 1;
     }
 
@@ -756,8 +762,7 @@
         display: inline-flex;
       }
 
-      .sidebar-close,
-      .sidebar-pin {
+      .sidebar-close {
         flex-basis: 44px;
         min-height: 44px;
       }

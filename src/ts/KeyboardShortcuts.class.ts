@@ -63,11 +63,11 @@ export class KeyboardShortcuts {
       window.location.href = `?mode=edit&id=${id}`;
     });
 
-    // TODOLIST TOGGLE
-    assignKey(this.todo, () => this.todolist.toggle());
+    // REVEAL TODOLIST
+    assignKey(this.todo, () => this.todolist.reveal());
 
-    // FAVORITE TAGS TOGGLE
-    assignKey(this.favorite, () => this.favTag.toggle());
+    // REVEAL FAVORITE TAGS
+    assignKey(this.favorite, () => this.favTag.reveal());
 
     // SEARCH BAR FOCUS
     assignKey(this.search, (event: Event) => {

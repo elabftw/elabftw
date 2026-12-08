@@ -42,9 +42,19 @@ export default class SidePanel {
     opener.setAttribute('aria-expanded', 'true');
   }
 
+  reveal(): void {
+    const panel = document.getElementById(this.panelId);
+    if (!panel) return;
+    if (panel.hidden) this.toggle();
+    else this.show();
+    panel.scrollIntoView({block: 'start'});
+  }
+
   // TOGGLE PANEL VISIBILITY
   toggle(): void {
-    if (document.getElementById(this.panelId).hasAttribute('hidden')) {
+    const panel = document.getElementById(this.panelId);
+    if (!panel) return;
+    if (panel.hidden || !panel.getClientRects().length) {
       this.show();
     } else {
       this.hide();

@@ -70,7 +70,7 @@
       </details>
     </td>
     <td><select class='form-control form-control-sm' data-field='role'>
-      {% for value, label in {'reactant': 'Reactant'|trans, 'reagent': 'Reagent'|trans, 'catalyst': 'Catalyst'|trans, 'solvent': 'Solvent'|trans, 'product': 'Product'|trans} %}<option value='{{ value }}'>{{ label }}</option>{% endfor %}
+      {% for value, label in {'reactant': 'Reactant'|trans, 'reagent': 'Reagent'|trans, 'catalyst': 'Catalyst'|trans, 'solvent': 'Solvent'|trans, 'intermediate': 'Intermediate'|trans, 'product': 'Product'|trans} %}<option value='{{ value }}'>{{ label }}</option>{% endfor %}
     </select></td>
     {% for phase, label in {'planned': 'Planned'|trans, 'actual': 'Actual'|trans} %}
       <td><input class='form-control form-control-sm' data-field='{{ phase }}_value' type='number' min='0' max='999999999999' step='any' aria-label='{{ label }}'>

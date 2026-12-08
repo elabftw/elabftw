@@ -89,7 +89,7 @@
       </tr>
     </thead>
     <tbody>
-      {% set roles = {'reactant': 'Reactant'|trans, 'reagent': 'Reagent'|trans, 'catalyst': 'Catalyst'|trans, 'solvent': 'Solvent'|trans, 'product': 'Product'|trans} %}
+      {% set roles = {'reactant': 'Reactant'|trans, 'reagent': 'Reagent'|trans, 'catalyst': 'Catalyst'|trans, 'solvent': 'Solvent'|trans, 'intermediate': 'Intermediate'|trans, 'product': 'Product'|trans} %}
       {% for component in reaction.components %}
         <tr>
           <td>{{ component.name|default(component.molecular_formula)|default(component.smiles) }}{% if component.component_key == reaction.reference_component_key %} (1 eq){% endif %}{% if component.component_key == reaction.yield_basis_component_key %} ({{ 'yield basis'|trans }}){% endif %}</td>

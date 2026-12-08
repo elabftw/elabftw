@@ -246,7 +246,7 @@
         <label for='reactionSearchRole' class='font-weight-bold mb-1'>{{ 'Role'|trans }}</label>
         <select id='reactionSearchRole' name='reaction_role' class='form-control'>
           <option value=''>{{ 'Any role'|trans }}</option>
-          {% for value, label in {'reactant': 'Reactant'|trans, 'reagent': 'Reagent'|trans, 'catalyst': 'Catalyst'|trans, 'solvent': 'Solvent'|trans, 'product': 'Product'|trans} %}
+          {% for value, label in {'reactant': 'Reactant'|trans, 'reagent': 'Reagent'|trans, 'catalyst': 'Catalyst'|trans, 'solvent': 'Solvent'|trans, 'intermediate': 'Intermediate'|trans, 'product': 'Product'|trans} %}
             <option value='{{ value }}' {{- rquery.get('reaction_role') == value ? ' selected' }}>{{ label }}</option>
           {% endfor %}
         </select>

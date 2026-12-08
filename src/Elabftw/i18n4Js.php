@@ -229,6 +229,7 @@ final class i18n4Js
             'reaction-planned' => _('Planned'),
             'reaction-role' => _('Role'),
             'reaction-role-catalyst' => _('Catalyst'),
+            'reaction-role-intermediate' => _('Intermediate'),
             'reaction-role-product' => _('Product'),
             'reaction-role-reactant' => _('Reactant'),
             'reaction-role-reagent' => _('Reagent'),

@@ -539,7 +539,7 @@
 
       &:hover,
       &:focus-visible {
-        background: var(--primary);
+        background: linear-gradient(var(--primary), var(--primary)) center / 2px 100% no-repeat;
         outline: none;
       }
     }

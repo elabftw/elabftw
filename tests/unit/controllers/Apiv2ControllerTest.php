@@ -425,6 +425,22 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         self::assertStringStartsWith('Invalid type parameter.', json_decode((string) $res->getContent(), true)['message']);
     }
 
+    public function testReadOntologyProviders(): void
+    {
+        $Controller = new Apiv2Controller($this->getRandomUserInTeam(1), Request::create('/api/v2/ontology_providers'));
+        $res = $Controller->getResponse();
+        self::assertSame(Response::HTTP_OK, $res->getStatusCode());
+        self::assertIsArray(json_decode((string) $res->getContent(), true));
+    }
+
+    public function testOntologyTermsInvalidOntology(): void
+    {
+        // an invalid identifier, or a team without provider, is a bad request: no remote request is made
+        $Controller = new Apiv2Controller($this->getRandomUserInTeam(1), Request::create('/api/v2/ontology_terms?q=nucleus&ontology=../go'));
+        $res = $Controller->getResponse();
+        self::assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
+    }
+
     public function testInvalidFormat(): void
     {
         $Entity = $this->getFreshExperiment();

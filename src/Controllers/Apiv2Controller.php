@@ -63,6 +63,9 @@ use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\Links\AbstractContainersLinks;
 use Elabftw\Models\Notifications\EventDeleted;
 use Elabftw\Models\Notifications\UserNotifications;
+use Elabftw\Models\Ontologies;
+use Elabftw\Models\OntologyProviders;
+use Elabftw\Models\OntologyTerms;
 use Elabftw\Models\ProcurementRequests;
 use Elabftw\Models\RequestActions;
 use Elabftw\Models\Reactions;
@@ -91,6 +94,7 @@ use Elabftw\Models\UserUploads;
 use Elabftw\Services\Email;
 use Elabftw\Services\HttpGetter;
 use Elabftw\Services\MpdfProvider;
+use Elabftw\Services\Ols4Client;
 use Elabftw\Services\OpenBabelFingerprinter;
 use Exception;
 use GuzzleHttp\Client;
@@ -103,11 +107,15 @@ use Override;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
 
+use function array_filter;
 use function array_map;
+use function array_values;
 use function dirname;
+use function explode;
 use function implode;
 use function in_array;
 use function json_decode;
+use function rtrim;
 use function sprintf;
 use function str_starts_with;
 use function trim;
@@ -407,6 +415,23 @@ final class Apiv2Controller extends AbstractApiController
             ),
             ApiEndpoint::FavTags => new FavTags($this->requester, $this->id),
             ApiEndpoint::GhsStatements => new GhsStatements(),
+            ApiEndpoint::Ontologies => new Ontologies(
+                $this->requester,
+                $this->getPathSegment(4),
+                trim($this->Request->query->getString('q')),
+                $this->Request->query->getInt('limit'),
+                $this->getOntologyProviderId(),
+            ),
+            ApiEndpoint::OntologyProviders => new OntologyProviders($this->requester, $this->id),
+            ApiEndpoint::OntologyTerms => new OntologyTerms(
+                $this->requester,
+                trim($this->Request->query->getString('q')),
+                $this->getOntologyIds(),
+                $this->getNullableQueryString('root'),
+                $this->getNullableQueryString('iri'),
+                $this->Request->query->getInt('limit', Ols4Client::DEFAULT_LIMIT),
+                $this->getOntologyProviderId(),
+            ),
             ApiEndpoint::Reports => new ReportsHandler($this->requester),
             ApiEndpoint::StorageUnits => new StorageUnits($this->requester, Config::getConfig()->configArr['inventory_require_edit_rights'] === '1', $this->id),
             // Temporary informational endpoint, can be removed in 5.2
@@ -438,6 +463,40 @@ final class Apiv2Controller extends AbstractApiController
                 implode(', ', array_map(static fn(EntityType $case): string => $case->value, EntityType::cases())),
             ),
         );
+    }
+
+    /**
+     * Ontology ids are strings, so they are not parsed as the integer id of the request
+     */
+    private function getPathSegment(int $index): ?string
+    {
+        $segment = explode('/', rtrim($this->Request->getPathInfo(), '/'))[$index] ?? '';
+        return $segment === '' ? null : $segment;
+    }
+
+    private function getNullableQueryString(string $key): ?string
+    {
+        $value = trim($this->Request->query->getString($key));
+        return $value === '' ? null : $value;
+    }
+
+    /**
+     * The ontology parameter accepts a comma separated list, such as ontology=go,so
+     * @return string[]
+     */
+    private function getOntologyIds(): array
+    {
+        $ontology = $this->getNullableQueryString('ontology');
+        if ($ontology === null) {
+            return array();
+        }
+        return array_values(array_filter(array_map(trim(...), explode(',', $ontology)), static fn(string $id): bool => $id !== ''));
+    }
+
+    private function getOntologyProviderId(): ?int
+    {
+        $provider = $this->Request->query->getInt('provider');
+        return $provider > 0 ? $provider : null;
     }
 
     private function getEmail(): Email

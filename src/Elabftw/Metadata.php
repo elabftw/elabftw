@@ -148,6 +148,8 @@ final class Metadata
                     || ($field[MetadataEnum::Type->value] ?? '') === 'select-multi'
                     ? array()
                     : '';
+                // the IRI of an ontology term goes away with its label
+                unset($field[OntologyMetadata::VALUE_IRI]);
             }
         }
         $this->metadata[MetadataEnum::ExtraFields->value] = $extraFields;

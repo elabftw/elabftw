@@ -535,6 +535,31 @@ if (window.location.pathname === '/sysconfig.php') {
     ApiC.patch(`${Model.IdpsSources}/${el.dataset.id}`, {action: Action.Finish}).then(() => reloadElements(['idpsSourcesDiv', 'idpsDiv']));
   });
 
+  on('create-ontology-provider', () => {
+    const nameInput = document.getElementById('newOntologyProviderName') as HTMLInputElement;
+    const urlInput = document.getElementById('newOntologyProviderUrl') as HTMLInputElement;
+    ApiC.post(Model.OntologyProviders, {name: nameInput.value.trim(), base_url: urlInput.value.trim()})
+      .then(() => reloadElements(['ontologyProvidersDiv']));
+  });
+
+  on('test-ontology-provider', (el: HTMLElement) => {
+    const button = el as HTMLButtonElement;
+    button.disabled = true;
+    ApiC.patch(`${Model.OntologyProviders}/${el.dataset.id}`, {action: Action.Test})
+      .finally(() => button.disabled = false);
+  });
+
+  on('clear-ontology-provider-cache', (el: HTMLElement) => {
+    ApiC.patch(`${Model.OntologyProviders}/${el.dataset.id}`, {action: Action.Replace});
+  });
+
+  on('destroy-ontology-provider', (el: HTMLElement) => {
+    if (!confirm(i18next.t('generic-delete-warning'))) {
+      return;
+    }
+    ApiC.delete(`${Model.OntologyProviders}/${el.dataset.id}`).then(() => reloadElements(['ontologyProvidersDiv']));
+  });
+
   on('delete-idps-source', (el: HTMLElement) => {
     ApiC.delete(`${Model.IdpsSources}/${el.dataset.id}`).then(() => reloadElements(['idpsSourcesDiv', 'idpsDiv']));
   });

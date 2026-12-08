@@ -584,6 +584,47 @@ class EntityTest extends \PHPUnit\Framework\TestCase
     }
 
     #[DataProvider('entityTypes')]
+    public function testUpdateJsonFieldWithOntologyTerm(EntityType $type): void
+    {
+        $nucleus = 'http://purl.obolibrary.org/obo/GO_0005634';
+        $Entity = $this->getFreshEntityWithGivenUser($type, $this->Users);
+        $Entity->patch(Action::Update, array('metadata' => '{"extra_fields": {"Location": {"type": "text", "value": "", "ontology_term": {"ontology": "go", "iri": "http://purl.obolibrary.org/obo/GO_0005575", "label": "cellular_component"}, "value_ontology": {"ontology": "go"}}}}'));
+
+        // the label is the value, the IRI is stored next to it
+        $res = $Entity->patch(Action::UpdateMetadataField, array(
+            'action' => Action::UpdateMetadataField->value,
+            'Location' => array('value' => 'nucleus', 'value_iri' => $nucleus),
+        ));
+        $field = json_decode($res['metadata'], true)['extra_fields']['Location'];
+        $this->assertSame('nucleus', $field['value']);
+        $this->assertSame($nucleus, $field['value_iri']);
+        // the annotation of the field is untouched
+        $this->assertSame('cellular_component', $field['ontology_term']['label']);
+
+        // emptying the value removes the IRI
+        $res = $Entity->patch(Action::UpdateMetadataField, array('action' => Action::UpdateMetadataField->value, 'Location' => ''));
+        $this->assertArrayNotHasKey('value_iri', json_decode($res['metadata'], true)['extra_fields']['Location']);
+
+        // free text is refused in an ontology-controlled field
+        $this->expectException(ImproperActionException::class);
+        $Entity->patch(Action::UpdateMetadataField, array('action' => Action::UpdateMetadataField->value, 'Location' => 'somewhere'));
+    }
+
+    #[DataProvider('entityTypes')]
+    public function testUpdateJsonFieldDerivesIriOfOntologyOption(EntityType $type): void
+    {
+        $mito = 'http://purl.obolibrary.org/obo/GO_0005739';
+        $Entity = $this->getFreshEntityWithGivenUser($type, $this->Users);
+        $Entity->patch(Action::Update, array('metadata' => '{"extra_fields": {"Organelle": {"type": "radio", "value": "", "options": ["nucleus", "mitochondrion", "other"], "option_iris": ["http://purl.obolibrary.org/obo/GO_0005634", "' . $mito . '", ""]}}}'));
+
+        $res = $Entity->patch(Action::UpdateMetadataField, array('action' => Action::UpdateMetadataField->value, 'Organelle' => 'mitochondrion'));
+        $this->assertSame($mito, json_decode($res['metadata'], true)['extra_fields']['Organelle']['value_iri']);
+        // a plain option has no IRI
+        $res = $Entity->patch(Action::UpdateMetadataField, array('action' => Action::UpdateMetadataField->value, 'Organelle' => 'other'));
+        $this->assertArrayNotHasKey('value_iri', json_decode($res['metadata'], true)['extra_fields']['Organelle']);
+    }
+
+    #[DataProvider('entityTypes')]
     public function testUpdateJsonFieldWithValueLabels(EntityType $type): void
     {
         $Entity = $this->getFreshEntityWithGivenUser($type, $this->Users);

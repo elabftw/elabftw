@@ -191,7 +191,7 @@ describe('Workspace sidebar', () => {
       expect($nav[0].getBoundingClientRect().right).to.be.at.most(321);
     });
     cy.get('#main-navbar .navbar-toggler').click();
-    cy.get('#workspace-drawer').should('have.attr', 'open').then($drawer => {
+    cy.get('#workspace-drawer[open]').should($drawer => {
       expect($drawer[0].getBoundingClientRect().width).to.be.at.most(320);
     });
     cy.get('#workspace-sidebar .sidebar-link').first().should('have.css', 'font-size', '16px');

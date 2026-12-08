@@ -20,6 +20,7 @@ use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\FavTags;
 use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ItemsTypes;
+use Elabftw\Models\OntologyProviders;
 use Elabftw\Models\TeamGroups;
 use Elabftw\Models\TeamTags;
 use Elabftw\Services\DummyRemoteDirectory;
@@ -111,6 +112,7 @@ try {
         'allTeamUsersArr' => $allTeamUsersArr,
         'tagsArr' => $TeamTags->readAll(),
         'metadataGroups' => $metadataGroups,
+        'ontologyProviders' => new OntologyProviders($App->Users)->readAll(),
         'allTeamgroupsArr' => $TeamGroups->readAllEverything(),
         'statusArr' => $statusArr,
         'itemsStatusArr' => $ItemsStatus->readAll(),

@@ -130,6 +130,13 @@ final class TwigFilters
                     $unit = ' ' . Tools::eLabHtmlspecialchars($field['unit']);
                 }
 
+                // ontology annotations: displayed from the stored metadata, without querying the ontology service
+                $valueIri = $field[OntologyMetadata::VALUE_IRI] ?? null;
+                $fieldTerm = $field[OntologyMetadata::FIELD_TERM] ?? null;
+                if (is_array($fieldTerm) && is_string($fieldTerm['iri'] ?? null)) {
+                    $description .= self::formatOntologyIri($fieldTerm['iri'], is_string($fieldTerm['label'] ?? null) ? $fieldTerm['label'] : '');
+                }
+
                 if (is_array($value)) {
                     $html = '';
                     $valueLabels = $field['value_labels'] ?? array();
@@ -142,10 +149,11 @@ final class TwigFilters
                             );
                         }
                         $html .= sprintf(
-                            '<p>%s%s%s</p>',
+                            '<p>%s%s%s%s</p>',
                             $label,
                             self::formatMetadataValue($metadataType, $item, $newTab),
                             $unit,
+                            is_array($valueIri) && is_string($valueIri[$index] ?? null) ? self::formatOntologyIri($valueIri[$index]) : '',
                         );
                     }
                     $value = $html;
@@ -153,6 +161,9 @@ final class TwigFilters
                     $unit = '';
                 } else {
                     $value = self::formatMetadataValue($metadataType, $value, $newTab);
+                    if (is_string($valueIri)) {
+                        $unit .= self::formatOntologyIri($valueIri);
+                    }
                 }
 
                 $final .= sprintf(
@@ -208,6 +219,15 @@ final class TwigFilters
             return self::array2String($input);
         }
         return '';
+    }
+
+    private static function formatOntologyIri(string $iri, string $label = ''): string
+    {
+        if ($iri === '') {
+            return '';
+        }
+        $text = $label !== '' ? sprintf('%s (%s)', $label, $iri) : $iri;
+        return sprintf('<br><span class="smallgray" title="%s">%s</span>', _('Ontology term'), Tools::eLabHtmlspecialchars($text));
     }
 
     private static function formatMetadataValue(string $metadataType, mixed $value, string $newTab): string

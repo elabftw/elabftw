@@ -1205,6 +1205,7 @@ CREATE TABLE `teams` (
   `newcomer_banner` TEXT NULL DEFAULT NULL,
   `newcomer_banner_active` TINYINT UNSIGNED NOT NULL DEFAULT 0,
   `capture_container_deletion_reason` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `ontology_provider` INT UNSIGNED NULL DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
@@ -3274,6 +3275,41 @@ CREATE TABLE `items_types_body_revisions` (
   CONSTRAINT `fk_items_types_body_revisions_users_userid`
     FOREIGN KEY (`users_id`) REFERENCES `users` (`userid`)
     ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+--
+-- Table structure for table `ontology_providers`
+-- OLS4-compatible ontology services, configured by Sysadmin and selected per team
+--
+
+CREATE TABLE `ontology_providers` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(255) NOT NULL,
+  `base_url` VARCHAR(1024) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `modified_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+INSERT INTO `ontology_providers` (`name`, `base_url`) VALUES ('EMBL-EBI OLS4', 'https://www.ebi.ac.uk/ols4');
+
+ALTER TABLE `teams`
+  ADD CONSTRAINT `fk_teams_ontology_provider` FOREIGN KEY (`ontology_provider`) REFERENCES `ontology_providers` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
+
+--
+-- Table structure for table `ontology_cache`
+-- instance-level cache of normalized ontology lookups: an optimization only, it can be emptied at any time
+--
+
+CREATE TABLE `ontology_cache` (
+  `cache_key` CHAR(64) NOT NULL,
+  `provider_id` INT UNSIGNED NOT NULL,
+  `payload` MEDIUMTEXT NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `expires_at` DATETIME NOT NULL,
+  PRIMARY KEY (`cache_key`),
+  KEY `idx_ontology_cache_expires_at` (`expires_at`),
+  CONSTRAINT `fk_ontology_cache_provider_id` FOREIGN KEY (`provider_id`) REFERENCES `ontology_providers` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
 COMMIT;

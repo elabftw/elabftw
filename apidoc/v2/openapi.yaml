@@ -2235,6 +2235,77 @@ components:
           description: Endpoints associated with this IdP.
           items:
             $ref: '#/components/schemas/idp_endpoint'
+    ontology_provider:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          example: EMBL-EBI OLS4
+        base_url:
+          type: string
+          description: Base URL of an OLS4-compatible service.
+          example: https://www.ebi.ac.uk/ols4
+        created_at:
+          type: string
+          format: date-time
+        modified_at:
+          type: string
+          format: date-time
+        is_team_provider:
+          type: integer
+          nullable: true
+          description: 1 if this is the provider selected by the team of the requester.
+
+    ontology:
+      type: object
+      properties:
+        id:
+          type: string
+          example: go
+        title:
+          type: string
+          example: Gene Ontology
+        prefix:
+          type: string
+          example: GO
+        description:
+          type: string
+        version:
+          type: string
+        iri:
+          type: string
+        number_of_terms:
+          type: integer
+
+    ontology_term:
+      type: object
+      properties:
+        iri:
+          type: string
+          description: The canonical IRI of the term, its durable identifier.
+          example: http://purl.obolibrary.org/obo/GO_0005634
+        label:
+          type: string
+          example: nucleus
+        ontology:
+          type: string
+          example: go
+        ontology_prefix:
+          type: string
+          example: GO
+        obo_id:
+          type: string
+          example: GO:0005634
+        short_form:
+          type: string
+          example: GO_0005634
+        description:
+          type: string
+        is_obsolete:
+          type: boolean
+
     idp_source:
       type: object
       properties:
@@ -2681,6 +2752,12 @@ components:
         onboarding_email_subject:
           type: string
           nullable: true
+        ontology_provider:
+          type: integer
+          nullable: true
+          description: |
+            ID of the ontology provider (see `/ontology_providers`) used by this team for ontology-backed custom fields.
+            Team Admins can PATCH it. Use 0 to remove it.
     teamgroup:
       type: object
       properties:
@@ -9896,6 +9973,232 @@ paths:
                   $ref: '#/components/schemas/extra_fields_keys'
         '401':
           $ref: '#/components/responses/Unauthorized'
+  # ONTOLOGIES
+  /ontology_providers:
+    summary: OLS4-compatible ontology services, defined by Sysadmin.
+    get:
+      tags: ['Ontologies']
+      summary: Read all ontology providers.
+      description: Every user can list them. `is_team_provider` shows the one selected by their team.
+      operationId: read-ontology-providers
+      responses:
+        '200':
+          description: A list of ontology providers.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ontology_provider'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: ['Ontologies']
+      summary: Create an ontology provider (Sysadmin only).
+      operationId: post-ontology-provider
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: ['name', 'base_url']
+              properties:
+                name:
+                  type: string
+                base_url:
+                  type: string
+                  example: https://ols.example.org/ols4
+      responses:
+        '201':
+          description: The ontology provider has been created.
+          headers:
+            location:
+              description: A URL to the ontology provider that was created.
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /ontology_providers/{id}:
+    parameters:
+      - name: id
+        in: path
+        description: ID of the ontology provider
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: ['Ontologies']
+      summary: Read an ontology provider.
+      operationId: read-ontology-provider
+      responses:
+        '200':
+          description: An ontology provider.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ontology_provider'
+    patch:
+      tags: ['Ontologies']
+      summary: Modify an ontology provider (Sysadmin only).
+      operationId: patch-ontology-provider
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action:
+                  type: string
+                  description: |
+                    `update` (default) to change `name` or `base_url`, `replace` to empty the cache of this provider,
+                    `test` to check that the service answers.
+                  enum: ['update', 'replace', 'test']
+                name:
+                  type: string
+                base_url:
+                  type: string
+      responses:
+        '200':
+          description: The ontology provider.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ontology_provider'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: ['Ontologies']
+      summary: Delete an ontology provider (Sysadmin only).
+      description: Teams using it are left without provider. Stored metadata is not modified.
+      operationId: delete-ontology-provider
+      responses:
+        '204':
+          description: Deleted.
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /ontologies:
+    summary: Ontologies available from the ontology provider of the team.
+    get:
+      tags: ['Ontologies']
+      summary: List or search ontologies.
+      description: |
+        Results are cached by the instance. A Sysadmin can query another provider with the `provider` parameter.
+      operationId: read-ontologies
+      parameters:
+        - name: q
+          in: query
+          description: Search in the id, prefix and title of the ontologies.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: provider
+          in: query
+          description: ID of an ontology provider (Sysadmin only).
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: A list of ontologies.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ontology'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /ontologies/{ontology}:
+    parameters:
+      - name: ontology
+        in: path
+        description: Identifier of the ontology, such as `go`.
+        required: true
+        schema:
+          type: string
+    get:
+      tags: ['Ontologies']
+      summary: Read one ontology.
+      operationId: read-ontology
+      responses:
+        '200':
+          description: An ontology.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ontology'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /ontology_terms:
+    summary: Search ontology terms, or get the normalized information of a term.
+    description: |
+      Custom fields store ontology annotations in their metadata, which is returned by the entity endpoints:
+
+        - `ontology_term`: `{ontology, iri, label}` term describing the field itself
+        - `value_ontology`: `{ontology, root_iri, root_label}` ontology (and optional branch) the values of a text field are selected from
+        - `option_iris`: for dropdown and radio fields, IRI of each option, index-aligned with `options`
+        - `value_iri`: IRI of the selected value, a list index-aligned with `value` for multi-value fields
+
+      With `action: updatemetadatafield`, send `{"field name": {"value": "nucleus", "value_iri": "http://purl.obolibrary.org/obo/GO_0005634"}}`.
+      The `value_iri` of dropdown and radio fields is derived from the selected option.
+    get:
+      tags: ['Ontologies']
+      operationId: read-ontology-terms
+      summary: Search terms (autocomplete) or read one term.
+      parameters:
+        - name: q
+          in: query
+          description: Text to search in the labels and synonyms of the terms.
+          schema:
+            type: string
+        - name: ontology
+          in: query
+          description: Restrict the search to these ontologies (comma separated).
+          schema:
+            type: string
+            example: go
+        - name: root
+          in: query
+          description: Restrict the search to descendants of the term with this IRI.
+          schema:
+            type: string
+            example: http://purl.obolibrary.org/obo/GO_0005575
+        - name: iri
+          in: query
+          description: Instead of searching, return the term with this IRI (as an object, not a list).
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: provider
+          in: query
+          description: ID of an ontology provider (Sysadmin only).
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: A list of terms, or a single term if `iri` is used.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/ontology_term'
+                  - $ref: '#/components/schemas/ontology_term'
+        '400':
+          $ref: '#/components/responses/BadRequest'
   # DSPACE
   /dspace:
     summary: Interact with the connected DSpace repository.

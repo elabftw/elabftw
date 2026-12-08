@@ -19,6 +19,7 @@ use Elabftw\Models\AuthFail;
 use Elabftw\Models\Experiments;
 use Elabftw\Models\Idps;
 use Elabftw\Models\IdpsSources;
+use Elabftw\Models\OntologyProviders;
 use Elabftw\Models\Info;
 use Elabftw\Models\StorageUnits;
 use Elabftw\Services\DummyRemoteDirectory;
@@ -102,6 +103,7 @@ try {
         'lockoutDevicesCount' => $AuthFail->getLockoutDevicesCount(),
         'idpsArr' => $idpsArr,
         'idpsSources' => $idpsSources,
+        'ontologyProviders' => new OntologyProviders($App->Users)->readAll(),
         'pageTitle' => _('Instance settings'),
         'passwordInputHelp' => $passwordComplexity->toHuman(),
         'passwordInputPattern' => $passwordComplexity->toPattern(),

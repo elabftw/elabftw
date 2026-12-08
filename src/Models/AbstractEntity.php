@@ -23,6 +23,7 @@ use Elabftw\Elabftw\Env;
 use Elabftw\Elabftw\MetadataHelpers as Mh;
 use Elabftw\Elabftw\FsTools;
 use Elabftw\Elabftw\Metadata;
+use Elabftw\Elabftw\OntologyMetadata;
 use Elabftw\Elabftw\Permissions;
 use Elabftw\Elabftw\Tools;
 use Elabftw\Enums\AccessType;
@@ -1838,20 +1839,28 @@ abstract class AbstractEntity extends AbstractRest
     {
         $hasValueLabels = false;
         $valueLabels = null;
-        if (is_array($value) && array_key_exists('value_labels', $value)) {
+        $hasValueIri = false;
+        $providedIri = null;
+        if (is_array($value) && (array_key_exists('value_labels', $value) || array_key_exists(OntologyMetadata::VALUE_IRI, $value))) {
             if (!array_key_exists('value', $value)) {
                 throw new ImproperActionException(sprintf(_('Metadata field %s contains an invalid value.'), $key));
             }
-            $valueLabels = $value['value_labels'];
-            if ($valueLabels !== null && (!is_array($valueLabels) || !array_is_list($valueLabels))) {
-                throw new ImproperActionException(sprintf(_('Metadata field %s has invalid value labels.'), $key));
-            }
-            foreach ($valueLabels ?? array() as $label) {
-                if (!is_string($label)) {
+            if (array_key_exists('value_labels', $value)) {
+                $valueLabels = $value['value_labels'];
+                if ($valueLabels !== null && (!is_array($valueLabels) || !array_is_list($valueLabels))) {
                     throw new ImproperActionException(sprintf(_('Metadata field %s has invalid value labels.'), $key));
                 }
+                foreach ($valueLabels ?? array() as $label) {
+                    if (!is_string($label)) {
+                        throw new ImproperActionException(sprintf(_('Metadata field %s has invalid value labels.'), $key));
+                    }
+                }
+                $hasValueLabels = true;
             }
-            $hasValueLabels = true;
+            if (array_key_exists(OntologyMetadata::VALUE_IRI, $value)) {
+                $hasValueIri = true;
+                $providedIri = $value[OntologyMetadata::VALUE_IRI];
+            }
             $value = $value['value'];
         }
 
@@ -1871,6 +1880,11 @@ abstract class AbstractEntity extends AbstractRest
                 throw new ImproperActionException(sprintf(_('Metadata field %s has invalid value labels.'), $key));
             }
         }
+        // the IRI of an ontology term is stored next to its human-readable label, kept in value
+        $touchesValueIri = $hasValueIri || OntologyMetadata::hasOntologyValues($extraFields[$key]);
+        $valueIri = $touchesValueIri
+            ? OntologyMetadata::resolveValueIri($key, $extraFields[$key], $value, $hasValueIri, $providedIri)
+            : null;
 
         $Changelog = new Changelog($this);
         $valueAsString = is_array($value) ? implode(', ', $value) : (string) $value;
@@ -1915,6 +1929,18 @@ abstract class AbstractEntity extends AbstractRest
             }
         }
 
+        if ($touchesValueIri) {
+            $iriField = sprintf(
+                '$.%s.%s.%s',
+                MetadataEnum::ExtraFields->value,
+                json_encode($key, JSON_HEX_APOS | JSON_THROW_ON_ERROR),
+                OntologyMetadata::VALUE_IRI,
+            );
+            $metadataExpression = $valueIri === null
+                ? 'JSON_REMOVE(' . $metadataExpression . ', :iriField)'
+                : 'JSON_SET(' . $metadataExpression . ', :iriField, CAST(:iri AS JSON))';
+        }
+
         $sql = 'UPDATE ' . $this->entityType->value . ' SET metadata = ' . $metadataExpression . ' WHERE id = :id';
         $req = $this->Db->prepare($sql);
         $req->bindParam(':field', $field);
@@ -1923,6 +1949,12 @@ abstract class AbstractEntity extends AbstractRest
             $req->bindParam(':labelsField', $labelsField);
             if ($valueLabels !== null) {
                 $req->bindValue(':labels', json_encode($valueLabels, JSON_HEX_APOS | JSON_THROW_ON_ERROR));
+            }
+        }
+        if ($touchesValueIri) {
+            $req->bindParam(':iriField', $iriField);
+            if ($valueIri !== null) {
+                $req->bindValue(':iri', json_encode($valueIri, JSON_HEX_APOS | JSON_THROW_ON_ERROR));
             }
         }
         $req->bindParam(':id', $this->id, PDO::PARAM_INT);

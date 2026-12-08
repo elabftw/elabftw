@@ -20,9 +20,11 @@
   --sidebar-logo-filter: brightness(0) invert(0.25);
   --sidebar-compact-logo-filter: var(--sidebar-logo-filter);
   --sidebar-topbar-image: linear-gradient(90deg, var(--sidebar-bg), color-mix(in srgb, var(--primary) 2%, #fafafa));
+  --sidebar-image: linear-gradient(135deg, color-mix(in srgb, var(--primary) 7%, var(--mainbackground)), var(--mainbackground));
 
   &:is(.dark-mode, .midnight) {
-    --sidebar-active-bg: color-mix(in srgb, var(--primary) 18%, var(--sidebar-bg));
+    --sidebar-image: none;
+    --sidebar-active-bg: color-mix(in srgb, var(--primary) 7%, var(--sidebar-bg));
     --sidebar-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
     --sidebar-logo-filter: none;
     --sidebar-compact-logo-filter: brightness(0) invert(1);
@@ -136,6 +138,7 @@
 
   #workspace-sidebar {
     background: var(--sidebar-bg);
+    background-image: var(--sidebar-image);
     border-right: 1px solid var(--sidebar-border);
     color: var(--sidebar-fg);
     display: flex;

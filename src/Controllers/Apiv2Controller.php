@@ -280,7 +280,7 @@ final class Apiv2Controller extends AbstractApiController
         return new Response('', Response::HTTP_CREATED, array('Location' => sprintf('%s/%s', Env::asUrl('SITE_URL'), $location)));
     }
 
-    private function getArray(): array
+    private function getArray(): array|object
     {
         if (($this->id !== null && !$this->hasSubmodel) || ($this->subId !== null && $this->hasSubmodel)) {
             return $this->Model->readOne();
@@ -293,6 +293,10 @@ final class Apiv2Controller extends AbstractApiController
         // events nested under an entity must stay scoped to that entity, not every readable resource
         if ($this->Model instanceof Scheduler && $this->hasSubmodel) {
             return $this->Model->readOne($queryParams);
+        }
+        // teamgroups are keyed by id: cast so an empty result is encoded as {} and not [], as the spec says
+        if ($this->Model instanceof TeamGroups) {
+            return (object) $this->Model->readAll($queryParams);
         }
         return $this->Model->readAll($queryParams);
     }

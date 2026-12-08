@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Controllers;
 
 use DateTimeImmutable;
+use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
@@ -23,10 +24,12 @@ use Elabftw\Models\Config;
 use Elabftw\Models\Links\Containers2ItemsLinks;
 use Elabftw\Models\Scheduler;
 use Elabftw\Models\StorageUnits;
+use Elabftw\Models\TeamGroups;
 use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
 use Elabftw\Traits\TestsUtilsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
+use stdClass;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,6 +40,7 @@ use function array_map;
 use function array_unique;
 use function array_values;
 use function basename;
+use function get_object_vars;
 use function json_decode;
 use function json_encode;
 use function sprintf;
@@ -45,6 +49,14 @@ use function str_replace;
 class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
 {
     use TestsUtilsTrait;
+
+    // only set by the tests that write to the database, so the other tests keep running outside a transaction
+    private ?Db $Db = null;
+
+    protected function tearDown(): void
+    {
+        $this->Db?->rollBack();
+    }
 
     public function testCanwriteFalse(): void
     {
@@ -356,6 +368,44 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
 
         $res = $Controller->getResponse();
         self::assertSame(Response::HTTP_OK, $res->getStatusCode());
+    }
+
+    // the spec says a JSON object keyed by teamgroup id: an empty list breaks generated clients (elabapi-python#58)
+    public function testReadTeamgroupsOfTeamWithoutGroupsIsAnEmptyObject(): void
+    {
+        $this->Db = Db::getConnection();
+        $this->Db->beginTransaction();
+        $user = $this->getUserInFreshTeam();
+        $Controller = new Apiv2Controller(
+            $user,
+            Request::create(sprintf('/api/v2/teams/%d/teamgroups', $user->team), 'GET'),
+        );
+
+        $res = $Controller->getResponse();
+
+        self::assertSame(Response::HTTP_OK, $res->getStatusCode());
+        self::assertSame('{}', $res->getContent());
+    }
+
+    public function testReadTeamgroupsIsAnObjectKeyedByTeamgroupId(): void
+    {
+        $this->Db = Db::getConnection();
+        $this->Db->beginTransaction();
+        $user = $this->getUserInFreshTeam();
+        $groupId = new TeamGroups($user)->create('Microscopy users');
+        $Controller = new Apiv2Controller(
+            $user,
+            Request::create(sprintf('/api/v2/teams/%d/teamgroups', $user->team), 'GET'),
+        );
+
+        $res = $Controller->getResponse();
+
+        self::assertSame(Response::HTTP_OK, $res->getStatusCode());
+        $body = json_decode((string) $res->getContent(), flags: JSON_THROW_ON_ERROR);
+        self::assertInstanceOf(stdClass::class, $body);
+        // the JSON key is the string "<id>", but PHP turns numeric string keys back into int in arrays
+        self::assertSame(array($groupId), array_keys(get_object_vars($body)));
+        self::assertSame('Microscopy users', $body->{$groupId}->name);
     }
 
     public function testBadJson(): void

@@ -306,6 +306,26 @@ trait TestsUtilsTrait
         return $teamId;
     }
 
+    /**
+     * A regular user whose current team is brand new, so it has no team groups, no categories set up by tests, etc.
+     * This writes to the database: call it inside a transaction rolled back in tearDown()
+     */
+    protected function getUserInFreshTeam(): AuthenticatedUser
+    {
+        $Sysadmin = new Users(1, 1);
+        $teamId = new Teams($Sysadmin)->postAction(Action::Create, array('name' => 'Fresh team'));
+        $userid = new Users(null, null, $Sysadmin)->createOne(
+            'fresh-team-member-' . bin2hex(random_bytes(8)) . '@example.com',
+            array($teamId),
+            new NullLocalPassword(),
+            'Fresh',
+            'Member',
+            automaticValidationEnabled: true,
+            alertAdmin: false,
+        );
+        return new AuthenticatedUser($userid, $teamId);
+    }
+
     protected function updateArchiveStatus(int $userid, int $is_archived): void
     {
         $Db = Db::getConnection();

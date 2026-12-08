@@ -1143,7 +1143,7 @@ async function loadBookingRequests(kind: 'my' | 'pending'): Promise<void> {
           container.appendChild(reason);
           return container;
         } },
-      { field: 'title_only', headerName: i18next.t('booking-comment'), flex: 1, minWidth: 180, wrapText: true, autoHeight: true,
+      { field: 'title_only', headerName: i18next.t('comment'), flex: 1, minWidth: 180, wrapText: true, autoHeight: true,
         cellRenderer: ({ data }: ICellRendererParams<BookingRequestRow>) => data ? element('span', 'text-break', data.title_only) : '' },
       { field: 'start', headerName: i18next.t('booking-when'), flex: 2, minWidth: 350,
         cellRenderer: ({ data }: ICellRendererParams<BookingRequestRow>) => data ? renderBookingSchedule(data) : '' },

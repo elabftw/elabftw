@@ -68,7 +68,7 @@
 {% endif %}
 
 {# begin main menu #}
-<nav aria-label='{{ 'Main menu'|trans }}' id='main-navbar' class='navbar navbar-expand-xl navbar-dark sticky-navbar'>
+<nav aria-label='{{ hasSidebar ? 'Top navigation'|trans : 'Main menu'|trans }}' id='main-navbar' class='navbar navbar-expand-xl navbar-dark sticky-navbar'>
     {% if App.Session.has('is_auth') %}
     {# hamburger menu #}
     <button class='navbar-toggler' type='button' data-toggle='collapse' data-target='#main-nav' aria-controls='main-nav' aria-expanded='false' aria-label='{{ 'Toggle navigation'|trans }}'>

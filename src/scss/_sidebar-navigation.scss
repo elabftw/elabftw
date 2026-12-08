@@ -49,6 +49,16 @@
     padding-left: var(--sidebar-width);
   }
 
+  .logo-header {
+    filter: var(--sidebar-logo-filter);
+  }
+
+  #main-navbar :is(.nav-link, .navbar-toggler):focus-visible,
+  #workspace-sidebar :is(a, button):focus-visible {
+    outline: 2px solid var(--sidebar-fg);
+    outline-offset: -3px;
+  }
+
   #main-navbar {
     background-color: var(--sidebar-surface);
     background-image: var(--sidebar-topbar-image);
@@ -62,10 +72,6 @@
     > a:has(.logo-header),
     > .navbar-toggler {
       display: none;
-    }
-
-    .logo-header {
-      filter: var(--sidebar-logo-filter);
     }
 
     .nav-link,
@@ -87,12 +93,6 @@
       color: var(--sidebar-fg) !important;
     }
 
-    .nav-link:focus-visible,
-    .navbar-toggler:focus-visible {
-      outline: 2px solid var(--sidebar-fg);
-      outline-offset: -3px;
-    }
-
     #navbarNotifDropdown.notif-active::after {
       border-color: var(--sidebar-surface);
     }
@@ -111,8 +111,7 @@
       // Let the topbar gradient show through the legacy navbar collapse.
       background-color: transparent;
       display: flex !important;
-      flex: 1;
-      flex-basis: auto;
+      flex: 1 1 auto;
       flex-direction: row;
       height: auto;
       justify-content: flex-end;
@@ -149,26 +148,12 @@
     width: var(--sidebar-width);
     z-index: 102;
 
-    [hidden] {
-      display: none !important;
-    }
-
-    a:focus-visible,
-    button:focus-visible {
-      outline: 2px solid var(--sidebar-fg);
-      outline-offset: -3px;
-    }
-
     .sidebar-header {
       align-items: center;
       display: flex;
       flex: 0 0 52px;
       gap: 4px;
       padding: 4px 8px;
-    }
-
-    .sidebar-full-logo {
-      filter: var(--sidebar-logo-filter);
     }
 
     .sidebar-compact-logo {

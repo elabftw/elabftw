@@ -1,5 +1,5 @@
 {% import 'sidebar-macros.html' as nav %}
-<nav id='workspace-sidebar' aria-label='{{ 'Main menu'|trans }}'>
+<nav id='workspace-sidebar' aria-label='{{ 'Main menu'|trans }}' data-pin='{{ 'Pin'|trans }}' data-unpin='{{ 'Unpin'|trans }}'>
   <div class='sidebar-header'>
     <a class='sidebar-brand' href='dashboard.php' title='{{ 'Go to dashboard'|trans }}' aria-label='{{ 'Go to dashboard'|trans }}'>
       <img class='logo-header sidebar-full-logo' src='/api/v2/instance/branding/{{ constant('Elabftw\\Enums\\Branding::Header').value }}?format=binary' alt='eLabFTW' width='110' height='40' decoding='sync' fetchpriority='high'>

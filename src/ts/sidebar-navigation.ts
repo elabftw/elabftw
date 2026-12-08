@@ -59,7 +59,6 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   const storageKey = `persistent_sidebar_${userId}_${teamId}`;
   const disclosureKey = `${storageKey}_disclosures`;
   const expandedWidthKey = `${widthKey(userId)}_expanded`;
-  const strings = navbar.dataset;
   const openGroups = new Map<string, boolean>(Object.entries(readJson<Record<string, unknown>>(
     disclosureKey, {}, saved => !!saved && typeof saved === 'object' && !Array.isArray(saved),
   )).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean'));
@@ -268,6 +267,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   // (the server renders no pin button for those).
   const pinnedMenu = document.getElementById('sidebar-pinned-items');
   const pinnedToggle = document.getElementById('sidebar-pinned-toggle') as HTMLButtonElement;
+  const empty = pinnedMenu.querySelector('.sidebar-empty');
   const sources = new Map<string, { link: HTMLAnchorElement; pin: HTMLButtonElement }>();
   function bindPinButton(key: string, control: HTMLButtonElement): void {
     control.addEventListener('click', () => {
@@ -290,23 +290,17 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   function renderPins(): void {
     sources.forEach(({ link, pin }, key) => {
       const pressed = pins.includes(key);
-      const title = `${pressed ? strings.sidebarUnpin : strings.sidebarPin}: ${link.title}`;
+      const title = `${pressed ? sidebar.dataset.unpin : sidebar.dataset.pin}: ${link.title}`;
       pin.setAttribute('aria-pressed', String(pressed));
       pin.setAttribute('aria-label', title);
       pin.title = title;
     });
-    // Reuse the server-rendered rows, including the translated pin control.
-    pinnedMenu.replaceChildren(...pins.map(key => {
+    // Reuse the server-rendered rows and empty state, including their translations.
+    pinnedMenu.replaceChildren(...pins.length ? pins.map(key => {
       const row = sources.get(key).link.parentElement.cloneNode(true) as HTMLElement;
       bindPinButton(key, row.querySelector<HTMLButtonElement>('.sidebar-pin'));
       return row;
-    }));
-    if (!pins.length) {
-      const empty = document.createElement('div');
-      empty.className = 'sidebar-empty';
-      empty.textContent = strings.sidebarEmpty;
-      pinnedMenu.append(empty);
-    }
+    }) : [empty]);
   }
   scroll.querySelectorAll<HTMLAnchorElement>('.sidebar-pin-row > a.sidebar-link[href]').forEach(link => {
     const url = new URL(link.href);

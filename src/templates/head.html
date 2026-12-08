@@ -68,10 +68,7 @@
 {% endif %}
 
 {# begin main menu #}
-<nav aria-label='{{ 'Main menu'|trans }}' id='main-navbar' class='navbar navbar-expand-xl navbar-dark sticky-navbar'
-  data-sidebar-pin='{{ 'Pin'|trans }}'
-  data-sidebar-unpin='{{ 'Unpin'|trans }}'
-  data-sidebar-empty='{{ 'No pinned links yet.'|trans }}'>
+<nav aria-label='{{ 'Main menu'|trans }}' id='main-navbar' class='navbar navbar-expand-xl navbar-dark sticky-navbar'>
     {% if App.Session.has('is_auth') %}
     {# hamburger menu #}
     <button class='navbar-toggler' type='button' data-toggle='collapse' data-target='#main-nav' aria-controls='main-nav' aria-expanded='false' aria-label='{{ 'Toggle navigation'|trans }}'>

@@ -1,0 +1,9 @@
+description: Unauthorized (Authentication required)
+content:
+  application/json:
+    schema:
+      $ref: '../schemas/Error.yaml'
+    example:
+      code: '401'
+      message: Authentication required
+      description: No corresponding API key found!

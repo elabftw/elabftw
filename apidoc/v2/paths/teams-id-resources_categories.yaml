@@ -1,0 +1,62 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the team.
+    required: true
+    schema:
+      type: integer
+get:
+  tags: [ 'Resource categories' ]
+  summary: Read resource categories of a team.
+  operationId: read-team-resources-categories
+  responses:
+    '200':
+      description: A list of resource categories for the team.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/categorylike.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+post:
+  tags: [ 'Resource categories' ]
+  operationId: post-team-one-rescat
+  summary: Create a new category for resources.
+  requestBody:
+    description: Parameters for creating a resource category.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
+              description: Category name
+            color:
+              type: string
+              description: |
+                Hex color without leading #.
+            color_fg:
+              type: string
+              description: |
+                Hex text color without leading #.
+              default: 'ffffff'
+              example: 'ffffff'
+  responses:
+    '201':
+      description: Create a resource category.
+      headers:
+        location:
+          description: A URL to the category that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

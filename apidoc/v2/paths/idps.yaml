@@ -1,0 +1,66 @@
+get:
+  tags: ['Idps']
+  summary: Read all IDPs.
+  operationId: read-idps
+  responses:
+    '200':
+      description: A list of idps.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/idp.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+post:
+  tags: ['Idps']
+  summary: Create an idp.
+  operationId: post-idp
+  requestBody:
+    description: Parameters for creating an idp.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: ['name', 'entityid', 'email_attr']
+          properties:
+            name:
+              type: string
+              description: A name for the IDP.
+            entityid:
+              type: string
+              description: Entityid.
+            email_attr:
+              type: string
+              description: What attribute to look for the email.
+            fname_attr:
+              type: string
+              description: What attribute to look for the firstname.
+            lname_attr:
+              type: string
+              description: What attribute to look for the lastname.
+            team_attr:
+              type: string
+              description: What attribute to look for the team.
+              nullable: true
+            orgid_attr:
+              type: string
+              description: What attribute to look for the internal id.
+              nullable: true
+            orcid_attr:
+              type: string
+              description: What attribute to look for the ORCID.
+              nullable: true
+  responses:
+    '201':
+      description: The idp has been created.
+      headers:
+        location:
+          description: A URL to the idp that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

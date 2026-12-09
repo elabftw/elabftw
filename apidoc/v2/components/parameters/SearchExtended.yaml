@@ -1,0 +1,10 @@
+name: extended
+in: query
+schema:
+  type: string
+description: |
+  Extended search (advanced query).
+examples:
+  first:
+    summary: Search for all results with a rating of 2.
+    value: "rating:2"

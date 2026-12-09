@@ -1,0 +1,13 @@
+name: category
+in: query
+schema:
+  type: string
+description: |
+  Add a filter on the Category. Supports comma separated list of numbers, including "null".
+examples:
+  first:
+    summary: Only display results with category ID 2
+    value: "2"
+  second:
+    summary: Display results with category ID 3 or 4 or not set (null)
+    value: "3,4,null"

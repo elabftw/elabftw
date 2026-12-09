@@ -1,0 +1,95 @@
+summary: Actions on a specific resource template
+parameters:
+  - name: id
+    in: path
+    description: ID of the resource template
+    required: true
+    schema:
+      type: integer
+post:
+  tags: ['Items types (Resources Templates)']
+  summary: Duplicate a resource template with its ID
+  operationId: post-items_types-by-id
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The unique identifier of the resource template to duplicate.
+      schema:
+        type: integer
+  requestBody:
+    description: Parameters for duplicating a resource template
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/entity_duplicate.yaml'
+  responses:
+    '201':
+      description: The resource template has been duplicated.
+      headers:
+        location:
+          description: A URL to the resource template that was duplicated.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+get:
+  tags: ['Items types (Resources Templates)']
+  summary: Read a resource template
+  operationId: get-items_type
+  responses:
+    '200':
+      description: A resource template
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/entity_template.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Items types (Resources Templates)']
+  summary: Modify a resource template
+  operationId: patch-items_type
+  requestBody:
+    description: Parameters for modifying a resource template
+    content:
+      application/json:
+        schema:
+          anyOf:
+            - type: object
+              properties:
+                action:
+                  type: string
+                  enum: ['lock', 'pin', 'update']
+            - $ref: '../components/schemas/entity_template_editable.yaml'
+  responses:
+    '200':
+      description: The patched resource template
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/entity_template.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Items types (Resources Templates)']
+  summary: Delete a resource template.
+  description: The resource template gets soft-deleted.
+  operationId: delete-items_type
+  responses:
+    '204':
+      description: The entry was deleted.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

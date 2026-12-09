@@ -1,0 +1,48 @@
+summary: For scheduler booking.
+get:
+  tags: ['Events']
+  summary: Read all events in the team.
+  operationId: read-events
+  parameters:
+    - name: approval_status
+      in: query
+      description: Comma-separated statuses (0 no approval, 1 pending, 2 approved, 3 rejected). Defaults to 0,1,2.
+      schema:
+        type: string
+        pattern: '^[0-3](,[0-3])*$'
+      example: '1,2,3'
+    - name: userid
+      in: query
+      description: Filter by booking owner user ID.
+      schema:
+        type: integer
+        minimum: 1
+    - name: approver
+      in: query
+      description: Filter by designated approver user ID. This does not grant approval permissions to the requester.
+      schema:
+        type: integer
+        minimum: 1
+    - name: start
+      in: query
+      description: Beginning of the date range (YYYY-MM-DD). Without a date range, booking filters cover all dates.
+      schema:
+        type: string
+        format: date
+    - name: end
+      in: query
+      description: End of the date range (YYYY-MM-DD). Without a date range, booking filters cover all dates.
+      schema:
+        type: string
+        format: date
+  responses:
+    '200':
+      description: A list of booked slots.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/event.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

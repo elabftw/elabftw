@@ -1,0 +1,13 @@
+name: status
+in: query
+schema:
+  type: string
+description: |
+  Add a filter on the Status. Supports comma separated list of numbers, including "null".
+examples:
+  first:
+    summary: Only display results with status ID 2
+    value: "2"
+  second:
+    summary: Display results with status ID 3 or 4 or not set (null)
+    value: "3,4,null"

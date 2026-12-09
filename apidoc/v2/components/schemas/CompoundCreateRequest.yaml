@@ -1,0 +1,87 @@
+type: object
+properties:
+  canread_base:
+    type: integer
+    description: |
+      Base permission for read access, like for an entry (30 when not given at creation):
+        - 10: Owner only
+        - 20: Owner + Admins
+        - 30: Team members
+        - 40: Everyone with an account
+        - 50: Everyone with an account (anonymous users never see compounds)
+    enum: [10, 20, 30, 40, 50]
+    example: 30
+  canwrite_base:
+    type: integer
+    description: Base permission for write access, same values as canread_base. 20 when not given at creation.
+    enum: [10, 20, 30, 40, 50]
+    example: 20
+  canread:
+    type: string
+    description: JSON permissions for reading the compound, on top of its base.
+    example: '{"teams": [4], "users": [42,32], "teamgroups": [1,5]}'
+  canwrite:
+    type: string
+    description: JSON permissions for writing to the compound, on top of its base.
+    example: '{"teams": [], "users": [42], "teamgroups": []}'
+  action:
+    type: string
+    description: |
+      Note: the default value for `action` attribute is `create`, and as such it can be omitted.
+    enum:
+      - create
+    default: create
+  name:
+    type: string
+  inchi:
+    type: string
+  inchi_key:
+    type: string
+  smiles:
+    type: string
+  molecular_formula:
+    type: string
+  cas_number:
+    type: string
+  iupac_name:
+    type: string
+  pubchem_cid:
+    type: integer
+  is_corrosive:
+    type: integer
+    enum: [0, 1]
+  is_serious_health_hazard:
+    type: integer
+    enum: [0, 1]
+  is_explosive:
+    type: integer
+    enum: [0, 1]
+  is_flammable:
+    type: integer
+    enum: [0, 1]
+  is_gas_under_pressure:
+    type: integer
+    enum: [0, 1]
+  is_hazardous2env:
+    type: integer
+    enum: [0, 1]
+  is_hazardous2health:
+    type: integer
+    enum: [0, 1]
+  is_oxidising:
+    type: integer
+    enum: [0, 1]
+  is_toxic:
+    type: integer
+    enum: [0, 1]
+  ghs_signal_word:
+    type: string
+    enum: ['Danger', 'Warning']
+  ghs_statements:
+    description: Codes of the GHS hazard and precautionary statements, as a list or a text. Unknown codes are ignored.
+    oneOf:
+      - type: array
+        items:
+          type: string
+      - type: string
+    example: ['H225', 'H319', 'P210']

@@ -1,0 +1,30 @@
+type: object
+properties:
+  id:
+    type: integer
+  item_id:
+    type: integer
+  body:
+    type: string
+  group_id:
+    type: integer
+    nullable: true
+    description: ID of a step group belonging to this entity. Null means Default group.
+  ordering:
+    type: integer
+    description: Position within the step's group.
+  finished:
+    type: integer
+  finished_time:
+    type: string
+  deadline:
+    type: string
+  deadline_notif:
+    type: integer
+  is_immutable:
+    description: Only editable via templates. Immutability persists on derived experiments or resources.
+    enum: [ 0, 1 ]
+    type: integer
+  created_at:
+    type: string
+    description: Step creation timestamp. Steps created before this field existed carry the time of the database upgrade.

@@ -122,7 +122,8 @@
   },
   "scripts": {
     "analyzejs": "yarn run buildprofile && webpack-bundle-analyzer stats.json web/assets -m static -O",
-    "apidocv2": "docker run --name swagger --rm -e SWAGGER_JSON=/c/openapi.yaml -v $(pwd)/apidoc/v2/:/c -p 8085:8080 -d swaggerapi/swagger-ui && echo 'APIv2 Doc: http://localhost:8085' && echo 'Run docker stop swagger to remove it.'",
+    "apidocv2": "docker run --name swagger --rm -e API_URL=swagger/openapi.yaml -v $(pwd)/apidoc/v2/:/usr/share/nginx/html/swagger:ro -p 8085:8080 -d swaggerapi/swagger-ui && echo 'APIv2 Doc: http://localhost:8085' && echo 'Run docker stop swagger to remove it.'",
+    "apidocv2:bundle": "node apidoc/bundle.mjs apidoc/v2/openapi.yaml apidoc/v2/dist/openapi.yaml",
     "brotli": "printf '%s\\0' web/assets/*.css web/assets/*.js web/assets/*.svg web/assets/images/*.svg | xargs -0 -n1 -P8 brotli -vf",
     "build": "webpack-cli --progress --config builder.js",
     "build:dev": "webpack-cli --mode development --config-node-env development --env development --config builder.js",

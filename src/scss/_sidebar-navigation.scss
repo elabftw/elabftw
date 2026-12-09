@@ -508,26 +508,26 @@
         min-width: 0;
       }
 
-      .sortableHandle {
+      .draggable {
         cursor: grab;
+      }
 
-        &:active {
-          cursor: grabbing;
-        }
+      .draggable:active {
+        cursor: grabbing;
       }
 
       .todo-step-tabs label {
         border-bottom: 3px solid transparent;
         cursor: pointer;
+      }
 
-        &:has(:checked) {
-          border-color: var(--primary);
-          font-weight: 700;
-        }
+      .todo-step-tabs label:has(:checked) {
+        border-color: var(--primary);
+        font-weight: 700;
+      }
 
-        &:has(:focus-visible) {
-          outline: 2px solid var(--sidebar-fg);
-        }
+      .todo-step-tabs label:has(:focus-visible) {
+        outline: 2px solid var(--sidebar-fg);
       }
 
       &:has(#todoStepsExperimentsTab:checked) #todoStepsItems,
@@ -644,21 +644,21 @@
       top: var(--flyout-top, 8px);
       width: min(300px, calc(100vw - var(--sidebar-width) - 8px));
       z-index: 2;
+    }
 
-      @supports (position-area: bottom) and (position-try-fallbacks: flip-block) {
-        .navbar-category-picker .ts-control {
-          anchor-name: --sidebar-category;
-        }
+    @supports (position-area: bottom) and (position-try-fallbacks: flip-block) {
+      .sidebar-menu.sidebar-flyout:not([hidden]) .navbar-category-picker .ts-control {
+        anchor-name: --sidebar-category;
+      }
 
-        .navbar-category-picker .ts-dropdown {
-          inset: auto;
-          position: fixed;
-          position-anchor: --sidebar-category;
-          position-area: bottom;
-          position-try-fallbacks: flip-block;
-          position-visibility: anchors-visible;
-          width: anchor-size(width);
-        }
+      .sidebar-menu.sidebar-flyout:not([hidden]) .navbar-category-picker .ts-dropdown {
+        inset: auto;
+        position: fixed;
+        position-anchor: --sidebar-category;
+        position-area: bottom;
+        position-try-fallbacks: flip-block;
+        position-visibility: anchors-visible;
+        width: anchor-size(width);
       }
     }
 

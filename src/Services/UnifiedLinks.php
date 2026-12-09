@@ -29,19 +29,16 @@ final class UnifiedLinks
      * Key of the source array in the entity data => type of the linked entity and direction of the link
      * The order of this list is the order of the unified array.
      *
-     * @return array<string, array{ApiEndpoint, LinkDirectionality}>
+     * @var array<string, array{ApiEndpoint, LinkDirectionality}>
      */
-    public static function getMapping(): array
-    {
-        return array(
-            'experiments_links' => array(ApiEndpoint::Experiments, LinkDirectionality::Outgoing),
-            'items_links' => array(ApiEndpoint::Items, LinkDirectionality::Outgoing),
-            'related_experiments_links' => array(ApiEndpoint::Experiments, LinkDirectionality::Incoming),
-            'related_items_links' => array(ApiEndpoint::Items, LinkDirectionality::Incoming),
-            // a compound is attached to the entity: from the entity, it is an outgoing link
-            'compounds_links' => array(ApiEndpoint::Compounds, LinkDirectionality::Outgoing),
-        );
-    }
+    private const array MAPPING = array(
+        'experiments_links' => array(ApiEndpoint::Experiments, LinkDirectionality::Outgoing),
+        'items_links' => array(ApiEndpoint::Items, LinkDirectionality::Outgoing),
+        'related_experiments_links' => array(ApiEndpoint::Experiments, LinkDirectionality::Incoming),
+        'related_items_links' => array(ApiEndpoint::Items, LinkDirectionality::Incoming),
+        // a compound is attached to the entity: from the entity, it is an outgoing link
+        'compounds_links' => array(ApiEndpoint::Compounds, LinkDirectionality::Outgoing),
+    );
 
     /**
      * Each link keeps all its properties and gets entity_type and directionality
@@ -55,12 +52,12 @@ final class UnifiedLinks
     {
         // ids of the linked entities, by direction and type
         $linkedIds = array();
-        foreach (self::getMapping() as $key => [$entityType, $directionality]) {
+        foreach (self::MAPPING as $key => [$entityType, $directionality]) {
             $linkedIds[$directionality->value][$entityType->value] = array_column($entityData[$key] ?? array(), 'entityid');
         }
 
         $links = array();
-        foreach (self::getMapping() as $key => [$entityType, $directionality]) {
+        foreach (self::MAPPING as $key => [$entityType, $directionality]) {
             $opposite = $directionality === LinkDirectionality::Outgoing ? LinkDirectionality::Incoming : LinkDirectionality::Outgoing;
             // compounds have no entityid and are never incoming: they cannot be bidirectional
             $oppositeIds = $linkedIds[$opposite->value][$entityType->value] ?? array();

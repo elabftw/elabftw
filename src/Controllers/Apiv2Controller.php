@@ -33,6 +33,7 @@ use Elabftw\Interfaces\RestInterface;
 use Elabftw\Make\ReportsHandler;
 use Elabftw\Make\Exports;
 use Elabftw\Make\MakeStorageHazardsPdf;
+use Elabftw\Make\MakeUploadGroupZip;
 use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\ApiKeys;
 use Elabftw\Models\AuditLogs;
@@ -102,6 +103,7 @@ use ValueError;
 use Override;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
+use ZipStream\ZipStream;
 
 use function array_map;
 use function dirname;
@@ -325,8 +327,11 @@ final class Apiv2Controller extends AbstractApiController
             ExportFormat::QrPng,
             ExportFormat::QrSvg,
             ExportFormat::PdfA,
-            ExportFormat::ZipA,
-            ExportFormat::Zip => (new MakeController($this->requester, $this->Request))->getResponse(),
+            ExportFormat::ZipA => (new MakeController($this->requester, $this->Request))->getResponse(),
+            // GET {entity}/{id}/upload_groups/{groupId|default}?format=zip: all files of one group
+            ExportFormat::Zip => $this->Model instanceof UploadGroups
+                ? new MakeUploadGroupZip(new ZipStream(sendHttpHeaders: false), $this->Model)->getResponse()
+                : (new MakeController($this->requester, $this->Request))->getResponse(),
             default => new JsonResponse($this->getArray()),
         };
     }

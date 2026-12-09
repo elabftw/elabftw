@@ -174,37 +174,54 @@ on('import-links', (el: HTMLElement) => {
 const getOutgoingLinkQuery = (el: HTMLElement): string => `${entity.type}/${entity.id}/${el.dataset.targetType}_links/${el.dataset.target}`;
 const getIncomingLinkQuery = (el: HTMLElement): string => `${el.dataset.targetType}/${el.dataset.target}/${entity.type}_links/${entity.id}`;
 
-// Buttons that change a link are disabled from the click until the links are reloaded:
-// a second click would send the same, outdated, change again.
-// If the reload fails, the button is enabled again only to retry the reload, as its data may be outdated.
+// The state of the link controls is shared by all of them, and kept on #linksDiv because the reload only replaces its content:
+// - busy from a click until the links are reloaded: a second click would send the same, outdated, change again
+// - stale if that reload failed: the data of every control may be outdated (e.g. the direction of a link the arrow just changed),
+//   so the next click on any of them only retries the reload
+const getLinksDiv = (): HTMLElement => document.getElementById('linksDiv');
+
 const startLinkChange = (el: HTMLButtonElement): boolean => {
-  if (el.disabled) {
+  const linksDiv = getLinksDiv();
+  if (linksDiv.dataset.busy) {
     return false;
   }
+  linksDiv.dataset.busy = 'true';
   el.disabled = true;
   return true;
 };
 
 const reloadLinks = async (el: HTMLButtonElement): Promise<void> => {
+  const linksDiv = getLinksDiv();
   try {
     await reloadElements(['linksDiv']);
   } finally {
     // a successful reload replaces the button: if it is still in the page, the links were not reloaded
     if (el.isConnected) {
-      el.dataset.needsReload = 'true';
+      linksDiv.dataset.stale = 'true';
       el.disabled = false;
+    } else {
+      delete linksDiv.dataset.stale;
     }
+    delete linksDiv.dataset.busy;
   }
 };
 
-on('destroy-link', async (el: HTMLButtonElement) => {
-  if (el.dataset.needsReload) {
-    if (startLinkChange(el)) {
-      await reloadLinks(el);
-    }
-    return;
+// true if the click must not send a change: links are already being changed, or they were reloaded instead
+const isBusyOrReloadedInstead = async (el: HTMLButtonElement): Promise<boolean> => {
+  const linksDiv = getLinksDiv();
+  if (linksDiv.dataset.busy) {
+    return true;
   }
-  if (!confirm(i18next.t('link-delete-warning')) || !startLinkChange(el)) {
+  if (!linksDiv.dataset.stale) {
+    return false;
+  }
+  startLinkChange(el);
+  await reloadLinks(el);
+  return true;
+};
+
+on('destroy-link', async (el: HTMLButtonElement) => {
+  if (await isBusyOrReloadedInstead(el) || !confirm(i18next.t('link-delete-warning')) || !startLinkChange(el)) {
     return;
   }
   const directionality = el.dataset.directionality;
@@ -230,11 +247,7 @@ const nextDirectionality = new Map([
 // Clicking the arrow cycles the direction: outgoing -> incoming -> bidirectional -> outgoing
 // The server sets the new direction in one transaction and never removes the link entirely, even if this page is outdated.
 on('toggle-link-direction', async (el: HTMLButtonElement) => {
-  if (!startLinkChange(el)) {
-    return;
-  }
-  if (el.dataset.needsReload) {
-    await reloadLinks(el);
+  if (await isBusyOrReloadedInstead(el) || !startLinkChange(el)) {
     return;
   }
   try {

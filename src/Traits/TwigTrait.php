@@ -75,6 +75,8 @@ trait TwigTrait
         $canToHuman = new TwigFilter('canToHuman', '\Elabftw\Elabftw\TwigFunctions::canToHuman', $filterOptions);
         $toSymbol = new TwigFilter('toSymbol', '\Elabftw\Elabftw\TwigFilters::toSymbol', $filterOptions);
         $formatMfaSecret = new TwigFilter('formatMfaSecret', '\Elabftw\Elabftw\TwigFilters::formatMfaSecret', $filterOptions);
+        // returns an array, not html: no is_safe option
+        $unifiedLinks = new TwigFilter('unifiedLinks', '\Elabftw\Services\UnifiedLinks::fromEntityData');
 
         // custom twig functions
         $limitOptions = new TwigFunction('limitOptions', '\Elabftw\Elabftw\TwigFunctions::getLimitOptions');
@@ -112,6 +114,7 @@ trait TwigTrait
         $TwigEnvironment->addFilter($canToHuman);
         $TwigEnvironment->addFilter($toSymbol);
         $TwigEnvironment->addFilter($formatMfaSecret);
+        $TwigEnvironment->addFilter($unifiedLinks);
         // functions
         $TwigEnvironment->addFunction($limitOptions);
         $TwigEnvironment->addFunction($generationTime);

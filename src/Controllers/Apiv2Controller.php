@@ -92,6 +92,7 @@ use Elabftw\Services\Email;
 use Elabftw\Services\HttpGetter;
 use Elabftw\Services\MpdfProvider;
 use Elabftw\Services\OpenBabelFingerprinter;
+use Elabftw\Services\UnifiedLinks;
 use Exception;
 use GuzzleHttp\Client;
 use JsonException;
@@ -283,7 +284,12 @@ final class Apiv2Controller extends AbstractApiController
     private function getArray(): array
     {
         if (($this->id !== null && !$this->hasSubmodel) || ($this->subId !== null && $this->hasSubmodel)) {
-            return $this->Model->readOne();
+            $data = $this->Model->readOne();
+            // done here and not in readOne(): it is only for API consumers, the rest of the app reads the entity too
+            if ($this->Model instanceof AbstractEntity && !$this->hasSubmodel) {
+                $data['links'] = UnifiedLinks::fromEntityData($data);
+            }
+            return $data;
         }
         if ($this->Model instanceof AbstractContainersLinks && $this->Request->query->getBoolean('has_any')) {
             $containersCount = $this->Model->countContainersForEntity();

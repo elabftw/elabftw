@@ -169,17 +169,44 @@ on('import-links', (el: HTMLElement) => {
   ))).then(() => reloadElements(['linksDiv', 'linksExpDiv']));
 });
 
-on('destroy-link', (el: HTMLElement) => {
-  if (confirm(i18next.t('link-delete-warning'))) {
-    ApiC.delete(`${entity.type}/${entity.id}/${el.dataset.endpoint}/${el.dataset.target}`)
-      .then(() => el.parentElement.parentElement.remove());
+// Each direction of a link is stored on its own: the outgoing one on this entity, the incoming one on the linked entity.
+// Changing the incoming one requires write access to the linked entity, the API refuses it otherwise.
+const getOutgoingLinkQuery = (el: HTMLElement): string => `${entity.type}/${entity.id}/${el.dataset.targetType}_links/${el.dataset.target}`;
+const getIncomingLinkQuery = (el: HTMLElement): string => `${el.dataset.targetType}/${el.dataset.target}/${entity.type}_links/${entity.id}`;
+
+on('destroy-link', async (el: HTMLElement) => {
+  if (!confirm(i18next.t('link-delete-warning'))) {
+    return;
   }
+  const directionality = el.dataset.directionality;
+  if (directionality !== 'incoming') {
+    await ApiC.delete(getOutgoingLinkQuery(el));
+  }
+  if (directionality !== 'outgoing') {
+    await ApiC.delete(getIncomingLinkQuery(el));
+  }
+  el.parentElement.parentElement.remove();
 });
 
-on('destroy-related-link', (el: HTMLElement) => {
-  if (confirm(i18next.t('link-delete-warning'))) {
-    ApiC.delete(`${el.dataset.endpoint.split('_')[0]}/${el.dataset.target}/${entity.type}_links/${entity.id}`)
-      .then(() => el.parentElement.parentElement.remove());
+// Clicking the arrow cycles the direction: outgoing -> incoming -> bidirectional -> outgoing
+on('toggle-link-direction', async (el: HTMLElement) => {
+  try {
+    switch (el.dataset.directionality) {
+    case 'outgoing':
+      // create the new direction before removing the old one: if it is refused, the link is kept as it was
+      await ApiC.post(getIncomingLinkQuery(el));
+      await ApiC.delete(getOutgoingLinkQuery(el));
+      break;
+    case 'incoming':
+      await ApiC.post(getOutgoingLinkQuery(el));
+      break;
+    case 'bidirectional':
+      await ApiC.delete(getIncomingLinkQuery(el));
+      break;
+    }
+  } finally {
+    // also after a refused request, as a first step may have succeeded
+    await reloadElements(['linksDiv']);
   }
 });
 

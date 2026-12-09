@@ -34,7 +34,7 @@
 //    cy.get('.elab-autocomplete:visible [role="option"]').contains(title).click();
 //    cy.get('button[aria-label="Add link to a resource"]').click();
 //    cy.get('#itemsLinksDiv').should('contain.text', title);
-//    cy.get('#linksDiv [data-action="destroy-link"][data-endpoint="items_links"]').first().click();
+//    cy.get('#linksDiv [data-action="destroy-link"][data-target-type="items"]').first().click();
 //    cy.get('#itemsLinksDiv').should('not.contain.text', title);
 //  };
 //

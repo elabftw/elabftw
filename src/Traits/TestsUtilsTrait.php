@@ -19,6 +19,7 @@ use Elabftw\Enums\EntityType;
 use Elabftw\Enums\Usergroup;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Models\AbstractEntity;
+use Elabftw\Models\Compounds;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\Users\AuthenticatedUser;
 use Elabftw\Models\Experiments;
@@ -30,6 +31,9 @@ use Elabftw\Models\ResourcesCategories;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Templates;
 use Elabftw\Models\Users\Users;
+use Elabftw\Services\HttpGetter;
+use Elabftw\Services\NullFingerprinter;
+use GuzzleHttp\Client;
 use PDO;
 
 use function array_rand;
@@ -233,6 +237,15 @@ trait TestsUtilsTrait
         $id = $base === null ? $Entity->create() : $Entity->create(canreadBase: $base, canwriteBase: $base);
         $Entity->setId($id);
         return $Entity;
+    }
+
+    /**
+     * Id of a fresh compound owned by the given user, created without any network call
+     */
+    protected function getFreshCompoundWithGivenUser(Users $users, BasePermissions $base = BasePermissions::Full): int
+    {
+        return new Compounds(new HttpGetter(new Client()), $users, new NullFingerprinter(), false)
+            ->create(name: 'Test compound ' . bin2hex(random_bytes(4)), canreadBase: $base, canwriteBase: $base);
     }
 
     protected function getFreshItem(int $team = 1): Items

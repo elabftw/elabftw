@@ -1623,6 +1623,18 @@ components:
               nullable: true
             lastname:
               type: string
+            links:
+              type: array
+              description: |
+                All the entities and compounds linked to this entity, whatever the direction of the link. This is the preferred way to get every linked entity.
+                It merges the elements of experiments_links, items_links, related_experiments_links, related_items_links and compounds_links, in this order, and keeps the order inside each of them.
+                Each element keeps all its properties and gets entity_type (type of the linked entity) and directionality (relative to this entity).
+                An entity linked in both directions appears only once, with directionality bidirectional, in place of its outgoing link and with the properties of the element of experiments_links or items_links.
+                Entities of different types are never merged, even if they share the same id.
+                Like the arrays it comes from, it only contains linked entities and compounds that the requester can read and that are not deleted.
+                Only present when reading a single entity: GET /experiments/{id}, /items/{id}, /experiments_templates/{id} or /items_types/{id}. Empty array when there are no links.
+              items:
+                $ref: '#/components/schemas/unified_link'
             locked:
               type: integer
             lockedby:
@@ -2362,6 +2374,58 @@ components:
           type: string
         type:
           type: string
+    unified_link_attributes:
+      type: object
+      required:
+        - entity_type
+        - directionality
+      properties:
+        entity_type:
+          type: string
+          enum: [ experiments, items, compounds ]
+          description: Type of the linked entity, not of the entity that was read.
+        directionality:
+          type: string
+          enum: [ incoming, outgoing, bidirectional ]
+          description: |
+            Direction of the link relative to the entity that was read:
+              - outgoing: the entity links to the linked entity
+              - incoming: the linked entity links to the entity
+              - bidirectional: both, the entity and the linked entity link to each other
+    unified_entity_link:
+      description: A link to an experiment or a resource. It is identified by entityid.
+      allOf:
+        - $ref: '#/components/schemas/link'
+        - $ref: '#/components/schemas/unified_link_attributes'
+        - type: object
+          properties:
+            entity_type:
+              type: string
+              enum: [ experiments, items ]
+    unified_compound_link:
+      description: A linked compound. It is identified by id. Compound links are currently always outgoing.
+      allOf:
+        - $ref: '#/components/schemas/compound'
+        - $ref: '#/components/schemas/unified_link_attributes'
+        - type: object
+          properties:
+            entity_type:
+              type: string
+              enum: [ compounds ]
+            directionality:
+              type: string
+              enum: [ outgoing ]
+    unified_link:
+      description: An element of the unified links array of an entity
+      oneOf:
+        - $ref: '#/components/schemas/unified_entity_link'
+        - $ref: '#/components/schemas/unified_compound_link'
+      discriminator:
+        propertyName: entity_type
+        mapping:
+          experiments: '#/components/schemas/unified_entity_link'
+          items: '#/components/schemas/unified_entity_link'
+          compounds: '#/components/schemas/unified_compound_link'
     # METADATA COMPONENT
     metadata:
       type: object

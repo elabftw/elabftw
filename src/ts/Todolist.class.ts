@@ -73,7 +73,7 @@ export default class Todolist extends SidePanel {
       label.textContent = stepBody;
       const remove = document.createElement('button');
       remove.type = 'button';
-      remove.className = 'btn btn-sm btn-ghost border-0 ml-2 todo-step-delete';
+      remove.className = 'btn btn-sm btn-danger-ghost border-0 ml-2 todo-step-delete';
       remove.title = i18next.t('delete');
       remove.setAttribute('aria-label', `${remove.title}: ${stepBody}`);
       const icon = document.createElement('i');

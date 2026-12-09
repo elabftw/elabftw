@@ -489,11 +489,10 @@
         color: var(--link);
       }
 
-      a,
-      .btn-ghost,
+      a:not(.btn),
       .text-muted,
-      .fas,
-      .far {
+      .fas:not(.btn *),
+      .far:not(.btn *) {
         color: inherit !important;
       }
 

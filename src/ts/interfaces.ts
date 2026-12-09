@@ -36,7 +36,7 @@ interface Todoitem {
 interface UnfinishedEntities {
   id: number;
   title: string;
-  steps: Array<string>;
+  steps: [string, string][];
 }
 
 interface CheckableItem {

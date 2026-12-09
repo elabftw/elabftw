@@ -149,7 +149,7 @@ on('destroy-step', (el: HTMLElement) => {
   if (confirm(i18next.t('step-delete-warning'))) {
     StepC.destroy(parseInt(el.dataset.id, 10)).then(() => {
       // keep to do list in sync
-      const todoStep = document.getElementById(`todo_step_${el.dataset.id}`);
+      const todoStep = document.getElementById(`todo_step_${entity.type}_${el.dataset.id}`);
       if (todoStep) {
         todoStep.parentElement.remove();
       }

@@ -515,16 +515,35 @@
         margin-top: 4px;
       }
 
-      #todolist .list-group-item {
-        flex-wrap: wrap;
-        gap: 6px;
+      .sortableHandle {
+        cursor: grab;
+
+        &:active {
+          cursor: grabbing;
+        }
       }
 
-      // The unfinished steps heading and user/team switch should never collide.
-      > .p-3 > .d-flex {
-        flex-wrap: wrap;
-        gap: 4px;
-        margin-inline: 0 !important;
+      .todo-step-tabs label {
+        border-bottom: 3px solid transparent;
+        cursor: pointer;
+
+        &:has(:checked) {
+          border-color: var(--primary);
+          font-weight: 700;
+        }
+
+        &:has(:focus-visible) {
+          outline: 2px solid var(--sidebar-fg);
+        }
+      }
+
+      &:has(#todoStepsExperimentsTab:checked) #todoStepsItems,
+      &:has(#todoStepsItemsTab:checked) #todoStepsExperiments {
+        display: none;
+      }
+
+      .todo-step-group {
+        overflow-wrap: anywhere;
       }
     }
 
@@ -609,52 +628,62 @@
       .sidebar-chevron,
       .sidebar-menu:not(.sidebar-flyout),
       .sidebar-pin:not(.sidebar-flyout *),
-      .sidebar-inline-panel,
+      .sidebar-inline-panel:not(.sidebar-flyout),
       .sidebar-pin-edit {
         display: none !important;
       }
 
-      // Fixed positioning escapes the independently scrolling compact rail.
-      .sidebar-menu.sidebar-flyout:not([hidden]) {
-        background: var(--sidebar-surface);
-        border: 1px solid var(--sidebar-border);
-        border-radius: 6px;
-        box-shadow: var(--sidebar-shadow);
-        left: var(--flyout-left, var(--sidebar-width));
-        max-height: calc(100vh - 16px);
-        max-height: calc(100dvh - 16px);
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        padding: 6px;
-        position: fixed;
-        top: var(--flyout-top, 8px);
-        width: min(300px, calc(100vw - var(--sidebar-width) - 8px));
-        z-index: 2;
+    }
 
-        @supports (position-area: bottom) and (position-try-fallbacks: flip-block) {
-          .navbar-category-picker .ts-control {
-            anchor-name: --sidebar-category;
-          }
+    // Fixed positioning escapes the independently scrolling sidebar.
+    .sidebar-menu.sidebar-flyout:not([hidden]) {
+      background: var(--sidebar-surface);
+      border: 1px solid var(--sidebar-border);
+      border-radius: 6px;
+      box-shadow: var(--sidebar-shadow);
+      left: var(--flyout-left, var(--sidebar-width));
+      max-height: calc(100vh - 16px);
+      max-height: calc(100dvh - 16px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 6px;
+      position: fixed;
+      top: var(--flyout-top, 8px);
+      width: min(300px, calc(100vw - var(--sidebar-width) - 8px));
+      z-index: 2;
 
-          .navbar-category-picker .ts-dropdown {
-            inset: auto;
-            position: fixed;
-            position-anchor: --sidebar-category;
-            position-area: bottom;
-            position-try-fallbacks: flip-block;
-            position-visibility: anchors-visible;
-            width: anchor-size(width);
-          }
+      @supports (position-area: bottom) and (position-try-fallbacks: flip-block) {
+        .navbar-category-picker .ts-control {
+          anchor-name: --sidebar-category;
+        }
+
+        .navbar-category-picker .ts-dropdown {
+          inset: auto;
+          position: fixed;
+          position-anchor: --sidebar-category;
+          position-area: bottom;
+          position-try-fallbacks: flip-block;
+          position-visibility: anchors-visible;
+          width: anchor-size(width);
         }
       }
+    }
 
-      .sidebar-menu.sidebar-flyout:not([hidden])::before {
-        color: var(--sidebar-fg);
-        content: attr(data-flyout-title);
-        display: block;
-        font-size: 0.85rem;
-        font-weight: 700;
-        padding: 6px 9px;
+    .sidebar-menu.sidebar-flyout:not([hidden])::before {
+      color: var(--sidebar-fg);
+      content: attr(data-flyout-title);
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 6px 9px;
+    }
+
+    #todolistPanel.sidebar-flyout,
+    #stepsPanel.sidebar-flyout {
+      width: min(400px, calc(100vw - var(--sidebar-width) - 8px));
+
+      &::before {
+        display: none;
       }
     }
   }

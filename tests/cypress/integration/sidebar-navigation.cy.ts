@@ -190,10 +190,55 @@ describe('Workspace sidebar', () => {
     cy.get('.sidebar-navigation a[href="scheduler.php"]').should('have.attr', 'aria-current', 'page');
   });
 
-  it('opens todo and favorite tags inline without an overlay', () => {
-    cy.get('#todolistPanelOpener').click().should('have.attr', 'aria-expanded', 'true');
-    cy.get('#workspace-sidebar #todolistPanel').should('be.visible').and('have.css', 'position', 'static');
+  it('opens the steps flyout and filters unfinished steps on any page', () => {
+    cy.intercept('GET', '**/api/v2/unfinished_steps?scope=user', {
+      experiments: [{id: 1, title: 'PCR experiment', steps: [['1', 'Prepare samples']]}],
+      items: [{id: 1, title: 'Microscope', steps: [['1', 'Clean lens']]}],
+    }).as('mySteps');
+    cy.intercept('GET', '**/api/v2/unfinished_steps?scope=team', {
+      experiments: [{id: 2, title: 'Team experiment', steps: [['2', 'Check results'], ['3', 'Review results']]}],
+      items: [],
+    }).as('teamSteps');
+    cy.visit('/team.php');
+    cy.get('.sidebar-collapse').click();
+    cy.get('#stepsPanelOpener').trigger('pointerenter', {eventConstructor: 'PointerEvent', pointerType: 'mouse'});
+    cy.wait('@mySteps');
+    cy.get('#stepsPanel').should('be.visible').and('have.class', 'sidebar-flyout');
+    cy.get('#todoStepsExperiments').should('be.visible').and('contain', 'Prepare samples');
+    cy.get('#todoStepsItemsTab').parent().click();
+    cy.get('#todoStepsItems').should('be.visible').and('contain', 'Clean lens');
+    cy.get('#todoStepsExperiments').should('not.be.visible');
+    cy.get('input[name="todoStepsScope"][value="team"]').check();
+    cy.wait('@teamSteps');
+    cy.get('#todoStepsExperimentsTab').parent().click();
+    cy.get('#todoStepsExperiments').should('be.visible').and('contain', 'Check results');
+    cy.get('html').should('have.class', 'workspace-sidebar-compact');
+    cy.intercept('PATCH', '**/api/v2/experiments/2/steps/2', {statusCode: 200, body: {}}).as('finishStep');
+    cy.get('#todo_step_experiments_2').check();
+    cy.wait('@finishStep');
+    cy.get('#todo_step_experiments_2').should('not.exist');
+    cy.get('#todoStepsExperiments').should('contain', 'Review results');
+    cy.get('@teamSteps.all').should('have.length', 1);
+    cy.get('#stepsPanelOpener').focus().trigger('keydown', {key: 'Escape'});
+    cy.get('#stepsPanel').should('not.be.visible');
+  });
+
+  it('opens the todolist beside the expanded sidebar and completes a task', () => {
+    cy.intercept('GET', '**/api/v2/todolist', [{id: 123, body: 'Prepare samples'}]).as('tasks');
+    cy.intercept('DELETE', '**/api/v2/todolist/123', {statusCode: 204}).as('done');
+    cy.get('#todolistPanelOpener').scrollIntoView().trigger('pointerenter', {eventConstructor: 'PointerEvent', pointerType: 'mouse'});
+    cy.get('#workspace-sidebar #todolistPanel').should('be.visible').and('have.css', 'position', 'fixed');
     cy.get('#todolistPanel #todolist').should('be.visible');
+    cy.get('#stepsPanel').should('not.be.visible');
+    cy.wait('@tasks');
+    cy.get('#todoItem_123 input[type="checkbox"]').should('not.be.checked').check();
+    cy.wait('@done');
+    cy.get('#todoItem_123').should('not.exist');
+    cy.get('#todolistPanelOpener').focus().trigger('keydown', {key: 'Escape'});
+    cy.get('#todolistPanel').should('not.be.visible');
+  });
+
+  it('opens favorite tags inline and reveals utility panels with shortcuts', () => {
     cy.get('#favtagsPanelOpener').click().should('have.attr', 'aria-expanded', 'true');
     cy.get('#workspace-sidebar #favtagsPanel').should('be.visible').and('have.css', 'position', 'static');
     cy.get('#todolistPanel').should('not.be.visible');
@@ -220,6 +265,9 @@ describe('Workspace sidebar', () => {
     cy.get('#todolistPanelOpener').click();
     cy.get('#workspace-drawer').should('have.attr', 'open');
     cy.get('#todolistPanel #todolist input').should('be.visible').type('A new draft task');
+    cy.get('#workspace-drawer').should('have.attr', 'open');
+    cy.get('#stepsPanelOpener').click();
+    cy.get('#stepsPanel').should('be.visible');
     cy.get('#workspace-drawer').should('have.attr', 'open');
     cy.get('#favtagsPanelOpener').click();
     cy.get('#createFavTagInput').should('be.visible').type('test');

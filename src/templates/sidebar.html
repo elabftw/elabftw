@@ -58,10 +58,12 @@
       </div>
     {% endif %}
     <div class='sidebar-quick' id='sidepanel-buttons'>
-      {% for key, label in {favtags: ['Toggle favorite tags'|trans, 'Favorite tags'|trans, 'fa-folder-tree'], todolist: ['Toggle todolist'|trans, 'Todolist'|trans, 'fa-list-check']} %}
-        <button type='button' class='btn btn-neutral sidebar-link' id='{{ key }}PanelOpener' data-action='toggle-sidepanel' data-target='{{ key }}' aria-expanded='false' aria-controls='{{ key }}Panel' title='{{ label[0] }}' aria-label='{{ label[0] }}'><i class='fas {{ label[2] }} fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ label[1] }}</span><i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i></button>
-        {% include key ~ '-panel.html' %}
-      {% endfor %}
+      <button type='button' class='btn btn-neutral sidebar-link' id='favtagsPanelOpener' data-action='toggle-sidepanel' data-target='favtags' aria-expanded='false' aria-controls='favtagsPanel' title='{{ 'Toggle favorite tags'|trans }}' aria-label='{{ 'Toggle favorite tags'|trans }}'><i class='fas fa-folder-tree fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ 'Favorite tags'|trans }}</span><i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i></button>
+      {% include 'favtags-panel.html' %}
+      {{ nav.disclosure('todolistPanelOpener', 'todolistPanel', 'Todolist'|trans, 'fa-list-check', false) }}
+      {% include 'todolist-panel.html' %}
+      {{ nav.disclosure('stepsPanelOpener', 'stepsPanel', 'Steps'|trans, 'fa-list-ol', false) }}
+      {% include 'steps-panel.html' %}
     </div>
   </div>
   <div class='sidebar-footer'>

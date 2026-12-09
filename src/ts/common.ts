@@ -402,9 +402,6 @@ const openedSidePanel = readStorage('opened-sidepanel');
 if (openedSidePanel === Model.FavTag && document.getElementById(FavTagC.panelId)) {
   FavTagC.toggle();
 }
-if (openedSidePanel === Model.Todolist && document.getElementById(TodolistC.panelId)) {
-  TodolistC.toggle();
-}
 
 // ACTIVATE REACTIVE COUNT OF .COUNTABLE ITEMS
 document.querySelectorAll('[data-count-for]').forEach((container: HTMLElement) => new Counter(container));

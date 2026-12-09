@@ -7,7 +7,6 @@
  */
 import { Model } from './interfaces';
 import SidePanel from './SidePanel.class';
-import TodoList from './Todolist.class';
 import { ApiC } from './api';
 
 export default class FavTag extends SidePanel {
@@ -22,9 +21,4 @@ export default class FavTag extends SidePanel {
     return ApiC.post(Model.FavTag, {tag: content });
   }
 
-  toggle(): void {
-    // force todolist to close if it's open
-    (new TodoList).hide();
-    super.toggle();
-  }
 }

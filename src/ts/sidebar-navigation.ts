@@ -106,13 +106,18 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   let flyout: { control: HTMLButtonElement; menu: HTMLElement; wasHidden: boolean } | null = null;
   let flyoutTimer: number | undefined;
   const isCompact = () => width === COMPACT && !mobile.matches;
+  const isUtility = (control: Element) => ['todolistPanelOpener', 'stepsPanelOpener'].includes(control.id);
+  const usesFlyout = (control: Element) => !mobile.matches && (isCompact() || isUtility(control));
   const cancelFlyoutClose = () => window.clearTimeout(flyoutTimer);
+
+  const flyoutResize = new ResizeObserver(positionFlyout);
 
   function closeFlyout(restoreFocus = false): void {
     cancelFlyoutClose();
     if (!flyout) return;
     const { control, menu, wasHidden } = flyout;
     flyout = null;
+    flyoutResize.disconnect();
     if (restoreFocus || menu.contains(document.activeElement)) control.focus({ preventScroll: true });
     menu.classList.remove('sidebar-flyout');
     menu.style.removeProperty('--flyout-top');
@@ -132,7 +137,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   }
 
   function openFlyout(control: HTMLButtonElement, menu: HTMLElement, focus = false): void {
-    if (!isCompact() || drag) return;
+    if (!usesFlyout(control) || drag) return;
     cancelFlyoutClose();
     if (flyout?.menu !== menu) {
       closeFlyout();
@@ -140,6 +145,8 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       menu.hidden = false;
       menu.classList.add('sidebar-flyout');
       control.setAttribute('aria-expanded', 'true');
+      flyoutResize.observe(menu);
+      menu.dispatchEvent(new Event('sidebar-flyout-open'));
     }
     positionFlyout();
     if (focus) menu.querySelector<HTMLElement>('a[href]:not(.disabled), button:not(:disabled), input:not(:disabled), select:not(:disabled)')?.focus();
@@ -257,6 +264,8 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     if (mobile.matches) drawer.append(sidebar);
     else {
       closeDrawer(false);
+      // An inline mobile utility panel must not become an inline desktop panel.
+      for (const id of ['todolistPanel', 'stepsPanel']) document.getElementById(id)?.setAttribute('hidden', '');
       if (sidebar.parentElement !== container) container.insertBefore(sidebar, navbar);
     }
     applyWidth(width, false);
@@ -275,6 +284,15 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       if (isCompact()) queueMicrotask(() => opener.setAttribute('aria-expanded', 'false'));
       return;
     }
+    if (opener instanceof HTMLButtonElement && isUtility(opener)) {
+      if (mobile.matches) openDrawer();
+      opener.scrollIntoView({block: 'nearest'});
+      const menu = controlled(opener);
+      if (menu && usesFlyout(opener)) openFlyout(opener, menu, true);
+      else if (menu?.hidden) opener.click();
+      return;
+    }
+    closeFlyout();
     if (mobile.matches) openDrawer();
     else if (width === COMPACT) applyWidth(expandedWidth);
     opener.scrollIntoView({block: 'nearest'});
@@ -334,12 +352,13 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
 
   // Bind the server-rendered disclosure, preserving saved accordion state.
   function bindDisclosure(control: HTMLButtonElement, menu: HTMLElement): void {
-    const openByDefault = control.classList.contains('sidebar-current-group') || (control === pinnedToggle && pins.length > 0);
-    menu.hidden = !(openGroups.get(control.id) ?? openByDefault);
-    // Save the actual initial state too, so the next page does not collapse a
-    // group just because its active destination differs.
-    rememberDisclosure(control.id, !menu.hidden);
-    menu.dataset.flyoutTitle = control.title;
+    const utility = isUtility(control);
+    if (!utility) {
+      const openByDefault = control.classList.contains('sidebar-current-group') || (control === pinnedToggle && pins.length > 0);
+      menu.hidden = !(openGroups.get(control.id) ?? openByDefault);
+      rememberDisclosure(control.id, !menu.hidden);
+    }
+    menu.dataset.flyoutTitle = control.querySelector('.sidebar-label')?.textContent || control.title;
     let pointerType = '';
     control.addEventListener('pointerdown', event => { pointerType = event.pointerType; });
     control.addEventListener('pointerenter', event => {
@@ -359,12 +378,12 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       });
     });
     control.addEventListener('keydown', event => {
-      if (!isCompact() || !['ArrowRight', 'ArrowDown'].includes(event.key)) return;
+      if (!usesFlyout(control) || !['ArrowRight', 'ArrowDown'].includes(event.key)) return;
       event.preventDefault();
       openFlyout(control, menu, true);
     });
     control.addEventListener('click', event => {
-      if (isCompact()) {
+      if (usesFlyout(control)) {
         // A mouse click after hover should not immediately dismiss the flyout.
         if (flyout?.menu === menu && event.detail !== 0 && pointerType !== 'mouse') closeFlyout(true);
         else openFlyout(control, menu, event.detail === 0);
@@ -372,7 +391,9 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       }
       menu.hidden = !menu.hidden;
       control.setAttribute('aria-expanded', String(!menu.hidden));
-      rememberDisclosure(control.id, !menu.hidden);
+      if (utility) {
+        if (!menu.hidden) menu.dispatchEvent(new Event('sidebar-flyout-open'));
+      } else rememberDisclosure(control.id, !menu.hidden);
     });
   }
   sidebar.querySelectorAll<HTMLButtonElement>('.sidebar-disclosure').forEach(control => {

@@ -11,6 +11,7 @@ import { ApiC } from './api';
 import { getEditor } from './Editor.class';
 import i18next from './i18n';
 import { reloadElements } from './misc';
+import { entity } from './getEntity';
 
 export default class Step {
   entity: Entity;
@@ -54,11 +55,11 @@ export default class Step {
     const stepId = parseInt(input.dataset.stepid, 10);
     return this.finish(stepId).then(() => {
       // keep the Todolist panel and the steps of the page in sync
-      const todoBox = document.getElementById(`todo_step_${stepId}`);
+      const todoBox = document.getElementById(`todo_step_${this.entity.type}_${stepId}`);
       if (todoBox instanceof HTMLInputElement) {
         todoBox.checked = input.checked;
       }
-      if (document.querySelector(`#stepsDiv .stepbox[data-stepid="${stepId}"]`)) {
+      if (entity.type === this.entity.type && entity.id === this.entity.id && document.querySelector(`#stepsDiv .stepbox[data-stepid="${stepId}"]`)) {
         return reloadElements(['stepsDiv']);
       }
     }).catch(() => {

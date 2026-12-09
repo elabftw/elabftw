@@ -630,6 +630,22 @@
         top: var(--flyout-top, 8px);
         width: min(300px, calc(100vw - var(--sidebar-width) - 8px));
         z-index: 2;
+
+        @supports (position-area: bottom) and (position-try-fallbacks: flip-block) {
+          .navbar-category-picker .ts-control {
+            anchor-name: --sidebar-category;
+          }
+
+          .navbar-category-picker .ts-dropdown {
+            inset: auto;
+            position: fixed;
+            position-anchor: --sidebar-category;
+            position-area: bottom;
+            position-try-fallbacks: flip-block;
+            position-visibility: anchors-visible;
+            width: anchor-size(width);
+          }
+        }
       }
 
       .sidebar-menu.sidebar-flyout:not([hidden])::before {

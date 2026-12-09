@@ -7,7 +7,7 @@
   <div class='modal-dialog modal-lg modal-dialog-scrollable' role='document'>
     <div class='modal-content'>
       <div class='modal-header'>
-        <h5 class='modal-title' id='createModalLabel'>{{ 'Create a new entry'|trans }}</h5>
+        <h5 class='modal-title' id='createModalLabel' data-default-label='{{ 'Create a new entry'|trans }}'>{{ 'Create a new entry'|trans }}</h5>
         <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
@@ -15,7 +15,7 @@
       <form id='createNewForm' aria-label='{{ 'Create a new entry'|trans }}'>
         <input id='createNewCompoundInput' type='hidden' name='compound' value='' />
         <div class='modal-body mb-3'>
-          <div class='mb-4'>
+          <div class='mb-4' id='createNewTypeSelection'>
             <label class='d-block'>{{ 'Select a type'|trans }}</label>
             {% macro createTypeOption(value, id, label, canWrite, createLabel) %}
               <div class='form-check-inline'>
@@ -38,7 +38,7 @@
             {# aria-describedby is only set from js while a template is selected #}
             <p id='createNewTitleHint' class='smallgray mt-1 mb-0' hidden>{{ 'Leave the title empty to use the title of the selected template.'|trans }}</p>
           </div>
-          <hr>
+          <hr id='createNewTemplateDivider'>
           <button type='button' data-action='toggle-templates' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='btn btn-ghost mt-1' id='createTplToggleBtn' aria-expanded='false' aria-controls='createNewTemplatesDiv'>
             <i class='fas fa-caret-right mr-1'></i>{{ 'Choose a template (optional)'|trans }}
           </button>

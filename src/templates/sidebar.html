@@ -11,8 +11,15 @@
     <div class='sidebar-create'>
       {{ nav.disclosure('createNewDropdown', 'navbar-create-dropdown', 'Create'|trans, 'fa-plus', false) }}
       <div class='sidebar-menu' id='navbar-create-dropdown' hidden>
-        <button type='button' data-action='toggle-create-modal' data-type='experiments' class='sidebar-link'><i class='fas fa-flask fa-fw mr-1' aria-hidden='true'></i>{{ 'Experiment'|trans }}</button>
-        <button type='button' data-action='toggle-create-modal' data-type='items' class='sidebar-link'><i class='fas fa-cubes-stacked fa-fw mr-1' aria-hidden='true'></i>{{ 'Resource'|trans }}</button>
+        {% for type, entry in {
+          experiments: ['Experiment'|trans, 'fa-flask', App.Teams.teamArr.users_canwrite_experiments],
+          experiments_templates: ['Experiment template'|trans, 'fa-copy', App.Teams.teamArr.users_canwrite_experiments_templates],
+          items: ['Resource'|trans, 'fa-cubes-stacked', App.Teams.teamArr.users_canwrite_resources],
+          items_types: ['Resource template'|trans, 'fa-copy', App.Teams.teamArr.users_canwrite_resources_templates]
+        } %}
+          {% set disabled = not (App.Users.isAdmin or entry[2]) %}
+          <button type='button' data-action='toggle-create-modal' data-type='{{ type }}' class='sidebar-link {{ disabled ? 'disabled' }}' {{ disabled ? 'disabled' }}><i class='fas {{ entry[1] }} fa-fw mr-1' aria-hidden='true'></i>{{ entry[0] }}</button>
+        {% endfor %}
       </div>
     </div>
     <div class='sidebar-pinned'>

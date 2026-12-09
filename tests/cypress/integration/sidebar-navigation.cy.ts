@@ -217,6 +217,35 @@ describe('Workspace sidebar', () => {
     cy.get('#todolist input').should('have.css', 'font-size', '16px');
   });
 
+  it('opens the selected create type with only the applicable controls', () => {
+    for (const type of ['experiments', 'experiments_templates', 'items', 'items_types']) {
+      cy.get('#createNewDropdown').click();
+      cy.get(`#navbar-create-dropdown [data-type="${type}"]`).click();
+      cy.get('#createModal').should('be.visible');
+      cy.get('#createNewTypeSelection').should('not.be.visible');
+      cy.get('#createNewSubmitBtn').should('have.attr', 'data-type', type);
+      const visibility = ['experiments', 'items'].includes(type) ? 'be.visible' : 'not.be.visible';
+      cy.get('#createTplToggleBtn').should(visibility);
+      cy.get('#createNewTemplateDivider').should(visibility);
+      cy.get('#createModal [data-dismiss="modal"]').last().click();
+      cy.get('#createModal').should('not.be.visible');
+      // The desktop Create disclosure remains open after selecting a type.
+      cy.get('#createNewDropdown[aria-expanded="true"]').click();
+    }
+  });
+
+  it('returns from an entry to its filtered listing using the breadcrumb', () => {
+    cy.createEntity('item');
+    cy.location('search').then(search => {
+      const id = new URLSearchParams(search).get('id');
+      cy.visit('/database.php?scope=1');
+      cy.visit(`/database.php?mode=view&id=${id}`);
+      cy.get('.sidebar-page-title [aria-current="page"]').should('be.visible');
+      cy.get('.sidebar-page-title a[href="database.php?scope=1"]').click();
+      cy.location('search').should('eq', '?scope=1');
+    });
+  });
+
   it('opens a modal mobile drawer and restores focus on close', () => {
     cy.viewport(390, 844);
     cy.get('#workspace-drawer').should('not.have.attr', 'open');

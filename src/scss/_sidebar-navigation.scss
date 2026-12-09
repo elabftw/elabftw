@@ -107,6 +107,16 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+
+      li {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      a {
+        color: var(--sidebar-icon);
+      }
     }
 
     #main-nav {

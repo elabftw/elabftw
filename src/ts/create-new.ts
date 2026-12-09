@@ -80,6 +80,8 @@ function setTypeRadio(type: EntityType, scope: string = '') {
   }
   const templateToggleBtn = document.getElementById('createTplToggleBtn');
   const createNewTemplatesDiv = document.getElementById('createNewTemplatesDiv');
+  templateToggleBtn.hidden = templatesEndpoint === null;
+  document.getElementById('createNewTemplateDivider').hidden = templateToggleBtn.hidden;
   templateToggleBtn.removeAttribute('disabled');
   // set radio button checked & enable createBtn
   const selectedRadio = document.querySelector<HTMLInputElement>(`input[type="radio"][name="type"][value="${type}"]`);
@@ -88,6 +90,8 @@ function setTypeRadio(type: EntityType, scope: string = '') {
     createBtn.toggleAttribute('disabled', selectedRadio.disabled);
     // label depends only on the entity type, not on the selected template
     createBtn.innerText = selectedRadio.dataset.createLabel;
+    const modalLabel = document.getElementById('createModalLabel');
+    modalLabel.textContent = document.getElementById('createNewTypeSelection').hidden ? selectedRadio.dataset.createLabel : modalLabel.dataset.defaultLabel;
   }
   const manageTplLink = document.getElementById('manageTplLink') as HTMLAnchorElement;
   manageTplLink.href = type === EntityType.Experiment || type === EntityType.Template ? 'templates.php' : 'resources-templates.php';
@@ -185,6 +189,7 @@ on('toggle-create-modal', async (el: HTMLElement) => {
   const entityType = el.dataset.type ? el.dataset.type as EntityType : getEntityTypeFromPage(window.location);
   // a previous selection must not carry over when the modal is opened again
   setSelectedTemplate(null);
+  document.getElementById('createNewTypeSelection').hidden = !!el.closest('#navbar-create-dropdown');
   setTypeRadio(entityType);
   if (el.dataset.getCompoundIdFrom) {
     const compoundId = (document.getElementById(el.dataset.getCompoundIdFrom) as HTMLElement).dataset.compoundId;

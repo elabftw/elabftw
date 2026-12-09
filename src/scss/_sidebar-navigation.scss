@@ -480,9 +480,10 @@
       }
 
       .side-panel-item.selected {
-        background: var(--primary);
-        color: var(--primary-fg);
+        background: transparent;
+        color: var(--primary) !important;
         cursor: initial;
+        font-weight: 700;
       }
 
       [data-action='toggle-next']:hover {

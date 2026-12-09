@@ -63,7 +63,8 @@ if [ "${1:-}" = "unit" ]; then
         # Loop through each test file and run it individually
         for TEST_FILE in "${TEST_FILES[@]}"; do
           echo "Running test: $TEST_FILE"
-          docker exec -it elabtmp php vendor/bin/phpunit "$TEST_FILE"
+          # with several files, each run writes the coverage reports again: they are for the last file only
+          docker exec -it elabtmp php vendor/bin/phpunit ${COVERAGE_ARGS[@]+"${COVERAGE_ARGS[@]}"} "$TEST_FILE"
         done
     else
         echo "Running all unit tests."

@@ -145,7 +145,7 @@ yarn unit # will run the unit tests
 yarn test # will run the full test suite
 ~~~
 
-Code coverage is not collected by default because it makes the run slower. Use `COVERAGE=1` to get the reports in `tests/_output` (text summary, HTML in `tests/_output/coverage` and Clover XML):
+Code coverage is not collected by default because it makes the run slower. Use `COVERAGE=1` to get a text summary in the terminal, HTML in `tests/_output/coverage` and Clover XML in `tests/_output/coverage.xml`:
 
 ~~~bash
 COVERAGE=1 yarn unit

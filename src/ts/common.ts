@@ -374,6 +374,7 @@ if (core.isAuth) {
 
 
 const FavTagC = new FavTag();
+FavTagC.init();
 const TodolistC = new Todolist();
 
 const TableSortingC = new TableSorting();
@@ -394,13 +395,6 @@ if (userPrefs.scDisabled === '0') {
     userPrefs.scSearch,
   );
   kbd.init();
-}
-
-// SIDE PANEL STATE
-// Login and register pages do not render side panels.
-const openedSidePanel = readStorage('opened-sidepanel');
-if (openedSidePanel === Model.FavTag && document.getElementById(FavTagC.panelId)) {
-  FavTagC.toggle();
 }
 
 // ACTIVATE REACTIVE COUNT OF .COUNTABLE ITEMS
@@ -621,11 +615,6 @@ on('show-policy', (el: HTMLElement) => {
 
 on('reload-on-click', (el: HTMLElement) => reloadElements([el.dataset.target]));
 on('switch-editor', () => getEditor().switch(entity).then(() => window.location.reload()));
-on('destroy-favtags', (el: HTMLElement) => {
-  if (confirm(i18next.t('generic-delete-warning'))) {
-    ApiC.delete(`${Model.FavTag}/${el.dataset.id}`).then(() => reloadElements(['favtagsTagsDiv']));
-  }
-});
 
 on('insert-param-and-reload', async (el: HTMLElement) => {
   const params = new URLSearchParams(document.location.search.slice(1));

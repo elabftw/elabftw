@@ -106,7 +106,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   let flyout: { control: HTMLButtonElement; menu: HTMLElement; wasHidden: boolean } | null = null;
   let flyoutTimer: number | undefined;
   const isCompact = () => width === COMPACT && !mobile.matches;
-  const isUtility = (control: Element) => ['todolistPanelOpener', 'stepsPanelOpener'].includes(control.id);
+  const isUtility = (control: Element) => ['favtagsPanelOpener', 'todolistPanelOpener', 'stepsPanelOpener'].includes(control.id);
   const usesFlyout = (control: Element) => !mobile.matches && (isCompact() || isUtility(control));
   const cancelFlyoutClose = () => window.clearTimeout(flyoutTimer);
 
@@ -265,7 +265,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     else {
       closeDrawer(false);
       // An inline mobile utility panel must not become an inline desktop panel.
-      for (const id of ['todolistPanel', 'stepsPanel']) document.getElementById(id)?.setAttribute('hidden', '');
+      for (const id of ['favtagsPanel', 'todolistPanel', 'stepsPanel']) document.getElementById(id)?.setAttribute('hidden', '');
       if (sidebar.parentElement !== container) container.insertBefore(sidebar, navbar);
     }
     applyWidth(width, false);

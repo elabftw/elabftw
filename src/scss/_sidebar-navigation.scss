@@ -507,13 +507,6 @@
         min-width: 0;
       }
 
-      #favtagsTagsDiv .list-group-item > span {
-        display: flex;
-        float: none !important;
-        justify-content: flex-end;
-        margin-top: 4px;
-      }
-
       .sortableHandle {
         cursor: grab;
 
@@ -677,6 +670,15 @@
       padding: 6px 9px;
     }
 
+    #favtagsPanel:not(.sidebar-flyout) {
+      position: relative;
+    }
+
+    #favtagsPanel.sidebar-flyout {
+      height: min(420px, calc(100dvh - 16px));
+    }
+
+    #favtagsPanel.sidebar-flyout,
     #todolistPanel.sidebar-flyout,
     #stepsPanel.sidebar-flyout {
       width: min(400px, calc(100vw - var(--sidebar-width) - 8px));

@@ -801,7 +801,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  on('add-tag-filter', (el: HTMLElement) => {
+  on('add-tag-filter', (el: HTMLElement, event: Event) => {
+    event.preventDefault();
     setEntityFilterParamValues('tags[]', [el.dataset.tag ?? '']);
     document.querySelectorAll('[data-action="add-tag-filter"]').forEach(el => {
       el.classList.remove('selected');

@@ -238,9 +238,16 @@ describe('Workspace sidebar', () => {
     cy.get('#todolistPanel').should('not.be.visible');
   });
 
-  it('opens favorite tags inline and reveals utility panels with shortcuts', () => {
-    cy.get('#favtagsPanelOpener').click().should('have.attr', 'aria-expanded', 'true');
-    cy.get('#workspace-sidebar #favtagsPanel').should('be.visible').and('have.css', 'position', 'static');
+  it('loads favorite tags from any page and reveals utility panels with shortcuts', () => {
+    cy.intercept('GET', '**/api/v2/favtags*', [{tags_id: 1, tag: 'PCR'}, {tags_id: 2, tag: 'Microscopy'}]).as('favoriteTags');
+    cy.visit('/team.php');
+    cy.get('#favtagsPanelOpener').trigger('pointerenter', {eventConstructor: 'PointerEvent', pointerType: 'mouse'});
+    cy.wait('@favoriteTags');
+    cy.get('#workspace-sidebar #favtagsPanel').should('be.visible').and('have.css', 'position', 'fixed');
+    cy.get('#favtagsTagsDiv').should('contain', 'PCR').and('contain', 'Microscopy');
+    cy.get('#filterFavTags').type('PCR');
+    cy.contains('#favtagsTagsDiv li', 'Microscopy').should('not.be.visible');
+    cy.get('#filterFavTags').clear();
     cy.get('#todolistPanel').should('not.be.visible');
     cy.get('.sidebar-collapse').click();
     cy.get('#favtagsPanel').should('not.be.visible');

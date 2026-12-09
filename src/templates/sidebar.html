@@ -58,7 +58,7 @@
       </div>
     {% endif %}
     <div class='sidebar-quick' id='sidepanel-buttons'>
-      <button type='button' class='btn btn-neutral sidebar-link' id='favtagsPanelOpener' data-action='toggle-sidepanel' data-target='favtags' aria-expanded='false' aria-controls='favtagsPanel' title='{{ 'Toggle favorite tags'|trans }}' aria-label='{{ 'Toggle favorite tags'|trans }}'><i class='fas fa-folder-tree fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ 'Favorite tags'|trans }}</span><i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i></button>
+      {{ nav.disclosure('favtagsPanelOpener', 'favtagsPanel', 'Favorite tags'|trans, 'fa-folder-tree', false) }}
       {% include 'favtags-panel.html' %}
       {{ nav.disclosure('todolistPanelOpener', 'todolistPanel', 'Todolist'|trans, 'fa-list-check', false) }}
       {% include 'todolist-panel.html' %}

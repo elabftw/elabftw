@@ -685,6 +685,11 @@
         display: none;
       }
     }
+
+    // prevent the sidebar from disappearing from view when we change options
+    #stepsPanel.sidebar-flyout {
+      height: min(640px, calc(100dvh - 16px));
+    }
   }
 
   #workspace-drawer:not([open]) {

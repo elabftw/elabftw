@@ -233,6 +233,12 @@
         font-size: 15px;
       }
 
+      > .sidebar-template-icon {
+        color: var(--sidebar-link-icon);
+        flex: 0 0 18px;
+        font-size: 8px;
+      }
+
       &:hover:not(.disabled, :disabled) {
         --sidebar-link-icon: currentColor;
 

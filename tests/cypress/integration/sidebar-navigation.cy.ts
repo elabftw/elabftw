@@ -218,7 +218,7 @@ describe('Workspace sidebar', () => {
   });
 
   it('opens the selected create type with only the applicable controls', () => {
-    for (const type of ['experiments', 'experiments_templates', 'items', 'items_types']) {
+    for (const type of ['experiments', 'items', 'experiments_templates', 'items_types']) {
       cy.get('#createNewDropdown').click();
       cy.get(`#navbar-create-dropdown [data-type="${type}"]`).click();
       cy.get('#createModal').should('be.visible');
@@ -235,14 +235,21 @@ describe('Workspace sidebar', () => {
   });
 
   it('returns from an entry to its filtered listing using the breadcrumb', () => {
-    cy.createEntity('item');
-    cy.location('search').then(search => {
-      const id = new URLSearchParams(search).get('id');
-      cy.visit('/database.php?scope=1');
-      cy.visit(`/database.php?mode=view&id=${id}`);
-      cy.get('.sidebar-page-title [aria-current="page"]').should('be.visible');
-      cy.get('.sidebar-page-title a[href="database.php?scope=1"]').click();
-      cy.location('search').should('eq', '?scope=1');
+    const title = `breadcrumb${Date.now()}`;
+    cy.createEntity('item', title);
+    cy.visit('/database.php?scope=1');
+    cy.get('#extendedArea').should('be.visible').type(title);
+    cy.location('search').should(search => {
+      expect(new URLSearchParams(search).get('q')).to.eq(title);
+    });
+    cy.get('.sidebar-page-title [data-filtered-results]').should('be.visible');
+    cy.contains('a[href*="mode=view"]', title).click();
+    cy.get('.sidebar-page-title [aria-current="page"]').should('contain', title);
+    cy.get('.sidebar-page-title [data-filtered-results] a').click();
+    cy.location('search').should(search => {
+      const params = new URLSearchParams(search);
+      expect(params.get('scope')).to.eq('1');
+      expect(params.get('q')).to.eq(title);
     });
   });
 

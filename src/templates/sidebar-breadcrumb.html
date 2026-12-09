@@ -1,5 +1,7 @@
 {# A hierarchy, not browser history: keep the last listing query for this page. #}
 {% set entityPages = ['experiments.php', 'database.php', 'templates.php', 'resources-templates.php'] %}
+{% set isEntityPage = scriptName in entityPages %}
+{% set isEntry = isEntityPage and mode|default('show') in ['view', 'edit'] %}
 {% set crumbs = [[pageTitle|default('eLabFTW'), scriptName]] %}
 {% if scriptName in ['templates.php', 'experiments-categories.php', 'experiments-status.php'] %}
   {% set label %}{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}{% endset %}
@@ -8,12 +10,9 @@
   {% set label %}{% trans %}Resource{% plural 2 %}Resources{% endtrans %}{% endset %}
   {% set crumbs = [[label, 'database.php']]|merge(crumbs) %}
 {% endif %}
-{% if scriptName in entityPages %}
-  {% set isEntry = mode|default('show') in ['view', 'edit'] %}
+{% if isEntityPage %}
   {% set listingQuery = isEntry ? App.Session.get('lastquery_' ~ App.Request.getScriptName) : App.Request.getQueryString %}
-  {% if listingQuery %}
-    {% set crumbs = crumbs|merge([['Filtered results'|trans, scriptName ~ '?' ~ listingQuery]]) %}
-  {% endif %}
+  {% set crumbs = crumbs|merge([['Filtered results'|trans, scriptName ~ '?' ~ listingQuery, true]]) %}
   {% if isEntry %}
     {% set crumbs = crumbs|merge([[Entity.entityData.title|default(pageTitle), scriptName ~ '?mode=view&id=' ~ Entity.id]]) %}
     {% if mode == 'edit' %}
@@ -21,15 +20,15 @@
     {% endif %}
   {% endif %}
 {% endif %}
-<nav class='sidebar-page-title' aria-label='{{ 'Breadcrumb'|trans }}'>
+<nav class='sidebar-page-title' aria-label='{{ 'Breadcrumb'|trans }}'{% if isEntityPage %} data-listing-page='{{ scriptName }}' {{ isEntry ? 'data-entry' }}{% endif %}>
   <ol class='list-unstyled d-flex align-items-center mb-0'>
     {% for crumb in crumbs %}
-      <li>
+      <li{% if crumb[2]|default(false) %} data-filtered-results{% if not listingQuery %} hidden{% endif %}{% endif %}>
         {% if not loop.first %}<i class='fas fa-chevron-right mx-2' aria-hidden='true'></i>{% endif %}
         {% if loop.last %}
           <span aria-current='page' title='{{ crumb[0] }}'>{{ crumb[0] }}</span>
         {% else %}
-          <a href='{{ crumb[1] }}' title='{{ crumb[0] }}'>{{ crumb[0] }}</a>
+          <a href='{{ crumb[1] }}' title='{{ crumb[0] }}'{% if isEntityPage and not isEntry and not listingQuery and loop.revindex == 2 %} aria-current='page'{% endif %}>{{ crumb[0] }}</a>
         {% endif %}
       </li>
     {% endfor %}

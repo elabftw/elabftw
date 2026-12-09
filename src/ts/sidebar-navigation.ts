@@ -57,6 +57,32 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   const root = document.documentElement;
   const mobile = window.matchMedia(MOBILE_QUERY);
   const storageKey = `persistent_sidebar_${userId}_${teamId}`;
+  // Reactive listing filters update the URL without another PHP request.
+  const breadcrumb = navbar.querySelector<HTMLElement>('[data-listing-page]');
+  const filtered = breadcrumb?.querySelector<HTMLElement>('[data-filtered-results]');
+  if (breadcrumb && filtered) {
+    const listingPage = breadcrumb.dataset.listingPage;
+    const listingKey = `${storageKey}_listing_${listingPage}`;
+    if (breadcrumb.hasAttribute('data-entry')) {
+      session(() => {
+        const query = sessionStorage.getItem(listingKey);
+        if (query === null || (query && !query.startsWith('?'))) return;
+        filtered.hidden = !query;
+        filtered.querySelector('a')?.setAttribute('href', listingPage + query);
+      });
+    } else {
+      const rememberListing = () => {
+        const query = location.search;
+        session(() => sessionStorage.setItem(listingKey, query));
+        filtered.hidden = !query;
+        const parent = filtered.previousElementSibling?.querySelector('a');
+        if (query) parent?.removeAttribute('aria-current');
+        else parent?.setAttribute('aria-current', 'page');
+      };
+      rememberListing();
+      window.addEventListener('entity-filters-changed', rememberListing);
+    }
+  }
   const disclosureKey = `${storageKey}_disclosures`;
   const expandedWidthKey = `${widthKey(userId)}_expanded`;
   const openGroups = new Map<string, boolean>(Object.entries(readJson<Record<string, unknown>>(

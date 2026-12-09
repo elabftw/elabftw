@@ -201,7 +201,7 @@ describe('Workspace sidebar', () => {
     }).as('teamSteps');
     cy.visit('/team.php');
     cy.get('.sidebar-collapse').click();
-    cy.get('#stepsPanelOpener').trigger('pointerenter', {eventConstructor: 'PointerEvent', pointerType: 'mouse'});
+    cy.get('#stepsPanelOpener').scrollIntoView().trigger('pointerenter', {eventConstructor: 'PointerEvent', pointerType: 'mouse'});
     cy.wait('@mySteps');
     cy.get('#stepsPanel').should('be.visible').and('have.class', 'sidebar-flyout');
     cy.get('#todoStepsExperiments').should('be.visible').and('contain', 'Prepare samples');
@@ -241,7 +241,7 @@ describe('Workspace sidebar', () => {
   it('loads favorite tags from any page and reveals utility panels with shortcuts', () => {
     cy.intercept('GET', '**/api/v2/favtags*', [{tags_id: 1, tag: 'PCR'}, {tags_id: 2, tag: 'Microscopy'}]).as('favoriteTags');
     cy.visit('/team.php');
-    cy.get('#favtagsPanelOpener').trigger('pointerenter', {eventConstructor: 'PointerEvent', pointerType: 'mouse'});
+    cy.get('#favtagsPanelOpener').scrollIntoView().trigger('pointerenter', {eventConstructor: 'PointerEvent', pointerType: 'mouse'});
     cy.wait('@favoriteTags');
     cy.get('#workspace-sidebar #favtagsPanel').should('be.visible').and('have.css', 'position', 'fixed');
     cy.get('#favtagsTagsDiv').should('contain', 'PCR').and('contain', 'Microscopy');
@@ -254,14 +254,18 @@ describe('Workspace sidebar', () => {
     cy.get('#favtagsPanelOpener').click();
     cy.get('#favtagsPanel').should('be.visible');
     cy.get('.sidebar-collapse').click();
+    cy.get('#favtagsPanelOpener').focus();
     cy.get('body').type('f');
     cy.get('#favtagsPanel').should('be.visible');
+    cy.get('#favtagsPanelOpener').focus();
     cy.get('body').type('f');
     cy.get('#favtagsPanel').should('be.visible');
+    cy.get('#favtagsPanelOpener').focus();
     cy.get('body').type('t');
     cy.get('#todolistPanel').should('be.visible');
     cy.viewport(390, 844);
     cy.get('#workspace-drawer').should('not.have.attr', 'open');
+    cy.get('#main-navbar .navbar-toggler').should('be.visible').focus();
     cy.get('body').type('t');
     cy.get('#workspace-drawer[open] #todolistPanel').should('be.visible');
   });
@@ -271,7 +275,7 @@ describe('Workspace sidebar', () => {
     cy.get('#main-navbar .navbar-toggler').click();
     cy.get('#todolistPanelOpener').click();
     cy.get('#workspace-drawer').should('have.attr', 'open');
-    cy.get('#todolistPanel #todolist input').should('be.visible').type('A new draft task');
+    cy.get('#todolistPanel #todolist input.form-control').should('be.visible').type('A new draft task');
     cy.get('#workspace-drawer').should('have.attr', 'open');
     cy.get('#stepsPanelOpener').click();
     cy.get('#stepsPanel').should('be.visible');
@@ -292,7 +296,7 @@ describe('Workspace sidebar', () => {
     });
     cy.get('#workspace-sidebar .sidebar-link').first().should('have.css', 'font-size', '16px');
     cy.get('#todolistPanelOpener').click();
-    cy.get('#todolist input').should('have.css', 'font-size', '16px');
+    cy.get('#todolist input.form-control').should('have.css', 'font-size', '16px');
   });
 
   it('opens the selected create type with only the applicable controls', () => {

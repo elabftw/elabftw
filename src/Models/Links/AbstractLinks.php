@@ -124,6 +124,10 @@ abstract class AbstractLinks extends AbstractRest
         if ($this->id === null) {
             throw new ImproperActionException('No id was set!');
         }
+        // creating it would silently do nothing: refuse it rather than report a direction for a link that does not exist
+        if ($this->Entity->id === $this->id && $this->Entity->entityType === $this->getTargetType()) {
+            throw new ImproperActionException('An entity cannot be linked to itself.');
+        }
         $directionality = LinkDirectionality::tryFrom(Guard::getNonEmptyStringValueOfRequiredParam('directionality', $params))
             ?? throw new ImproperActionException('Invalid directionality: use outgoing, incoming or bidirectional.');
         $Reverse = $this->getReverseLinks();

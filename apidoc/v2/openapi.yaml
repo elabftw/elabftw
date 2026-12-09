@@ -5700,6 +5700,7 @@ paths:
         Templates cannot be linked to: for a template, only `outgoing` is accepted.
       operationId: patch-entity-items-link
       requestBody:
+        required: true
         content:
           application/json:
             schema:
@@ -5840,6 +5841,7 @@ paths:
         Templates cannot be linked to: for a template, only `outgoing` is accepted.
       operationId: patch-entity-experiments-link
       requestBody:
+        required: true
         content:
           application/json:
             schema:

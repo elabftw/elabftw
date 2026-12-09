@@ -174,11 +174,39 @@ on('import-links', (el: HTMLElement) => {
 const getOutgoingLinkQuery = (el: HTMLElement): string => `${entity.type}/${entity.id}/${el.dataset.targetType}_links/${el.dataset.target}`;
 const getIncomingLinkQuery = (el: HTMLElement): string => `${el.dataset.targetType}/${el.dataset.target}/${entity.type}_links/${entity.id}`;
 
-on('destroy-link', async (el: HTMLButtonElement) => {
-  if (el.disabled || !confirm(i18next.t('link-delete-warning'))) {
-    return;
+// Buttons that change a link are disabled from the click until the links are reloaded:
+// a second click would send the same, outdated, change again.
+// If the reload fails, the button is enabled again only to retry the reload, as its data may be outdated.
+const startLinkChange = (el: HTMLButtonElement): boolean => {
+  if (el.disabled) {
+    return false;
   }
   el.disabled = true;
+  return true;
+};
+
+const reloadLinks = async (el: HTMLButtonElement): Promise<void> => {
+  try {
+    await reloadElements(['linksDiv']);
+  } finally {
+    // a successful reload replaces the button: if it is still in the page, the links were not reloaded
+    if (el.isConnected) {
+      el.dataset.needsReload = 'true';
+      el.disabled = false;
+    }
+  }
+};
+
+on('destroy-link', async (el: HTMLButtonElement) => {
+  if (el.dataset.needsReload) {
+    if (startLinkChange(el)) {
+      await reloadLinks(el);
+    }
+    return;
+  }
+  if (!confirm(i18next.t('link-delete-warning')) || !startLinkChange(el)) {
+    return;
+  }
   const directionality = el.dataset.directionality;
   try {
     if (directionality !== 'incoming') {
@@ -189,7 +217,7 @@ on('destroy-link', async (el: HTMLButtonElement) => {
     }
   } finally {
     // also after a refused request: the first direction may have been deleted already
-    await reloadElements(['linksDiv']);
+    await reloadLinks(el);
   }
 });
 
@@ -202,18 +230,20 @@ const nextDirectionality = new Map([
 // Clicking the arrow cycles the direction: outgoing -> incoming -> bidirectional -> outgoing
 // The server sets the new direction in one transaction and never removes the link entirely, even if this page is outdated.
 on('toggle-link-direction', async (el: HTMLButtonElement) => {
-  // disabled until the reload replaces the button: a second click would send the same, outdated, direction again
-  if (el.disabled) {
+  if (!startLinkChange(el)) {
     return;
   }
-  el.disabled = true;
+  if (el.dataset.needsReload) {
+    await reloadLinks(el);
+    return;
+  }
   try {
     await ApiC.patch(getOutgoingLinkQuery(el), {
       action: Action.Update,
       directionality: nextDirectionality.get(el.dataset.directionality),
     });
   } finally {
-    await reloadElements(['linksDiv']);
+    await reloadLinks(el);
   }
 });
 

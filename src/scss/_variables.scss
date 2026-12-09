@@ -24,7 +24,6 @@
   --primary-fg: #fffffe;
   --secondary: #4d4c4c;
   --secondary-muted: #d9d9d9;
-  --elabblue: #0c58ab;
   --lightblue: #c4f9ff;
   --darkblue: #0d5861;
   --lightred: #ffc1b7;
@@ -55,7 +54,6 @@
 
 :is(.dark-mode, .midnight) {
   --firstlevel: #30363d;
-  --secondlevel: #bdbdbd;
   --thirdlevel: #666;
   --medium: #d8dae0;
   --mediumstrong: #d3d3d3;
@@ -63,7 +61,6 @@
 
   --secondary: #afafaf;
   --secondary-muted: rgba(146, 146, 146, 0.34);
-  --elabblue: #0f94fd;
   --lightblue: #003769;
   --darkblue: #79c0ff;
 

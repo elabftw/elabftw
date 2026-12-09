@@ -404,8 +404,10 @@ abstract class AbstractEntity extends AbstractRest
         $plainQuery = trim($displayParams->getQuery()->getString('q'));
         $extendedQuery = trim($displayParams->getQuery()->getString('extended'));
         $searchJoinSql = '';
+        $orderSql = $displayParams->getSql();
 
         if ($plainQuery !== '' && $extendedQuery === '' && !$this->isAdvancedSearchQuery($plainQuery)) {
+            $orderSql = $this->getRelevanceOrderSql($displayParams);
             $searchJoinSql = $this->getSimpleQueryJoin($plainQuery);
             $this->addSimpleQueryBindValues($plainQuery);
             $extended = false;
@@ -462,7 +464,7 @@ abstract class AbstractEntity extends AbstractRest
             $this->extendedFilter,
             $stateSql,
             'GROUP BY entity.id',
-            $displayParams->getSql(),
+            $orderSql,
         );
 
         $sql .= implode(' ', $sqlArr);
@@ -1654,12 +1656,19 @@ abstract class AbstractEntity extends AbstractRest
 
     private function addSimpleQueryBindValues(string $query): void
     {
-        if ($this->hasShortFulltextToken($query)) {
-            $this->extendedValues[] = array(
-                'param' => ':simpleQuery',
-                'value' => '%' . $query . '%',
-            );
-        }
+        // always bound: every query searches a substring of the title and a prefix of the elabid
+        $this->extendedValues[] = array(
+            'param' => ':simpleQuery',
+            'value' => '%' . $query . '%',
+        );
+        $this->extendedValues[] = array(
+            'param' => ':simpleQueryPrefix',
+            'value' => $query . '%',
+        );
+        $this->extendedValues[] = array(
+            'param' => ':simpleQueryExact',
+            'value' => $query,
+        );
         if (ctype_digit($query)) {
             $this->extendedValues[] = array(
                 'param' => ':simpleQueryCustomId',
@@ -1671,6 +1680,31 @@ abstract class AbstractEntity extends AbstractRest
             'param' => ':simpleQueryFulltext',
             'value' => $this->toBooleanFulltextQuery($query),
         );
+    }
+
+    /**
+     * Order the results of a simple search by how well the title matches, instead of the sort parameter (#7360):
+     * exact title, then title starting with the query, then title containing it, then entries that only match
+     * in the body, elabid or custom fields. Among title matches, shorter titles come first as the query covers
+     * more of them. Remaining ties: newest first. Pinned entries are not moved to the top, as they would push
+     * the best matches down. The collation ignores case and accents, so "quantum" is an exact match for "Quantum".
+     */
+    private function getRelevanceOrderSql(QueryParamsInterface $displayParams): string
+    {
+        $sql = 'ORDER BY
+            CASE
+                WHEN entity.title = :simpleQueryExact THEN 0
+                WHEN entity.title LIKE :simpleQueryPrefix THEN 1
+                WHEN entity.title LIKE :simpleQuery THEN 2
+                ELSE 3
+            END,
+            CASE WHEN entity.title LIKE :simpleQuery THEN CHAR_LENGTH(entity.title) ELSE 0 END,
+            entity.modified_at DESC,
+            entity.id DESC';
+        if ($displayParams->getLimit() > 0) {
+            $sql .= sprintf(' LIMIT %d OFFSET %d', $displayParams->getLimit(), $displayParams->getOffset());
+        }
+        return $sql;
     }
 
     private function isAdvancedSearchQuery(string $query): bool
@@ -1713,14 +1747,26 @@ abstract class AbstractEntity extends AbstractRest
             );
         }
 
+        // FULLTEXT only matches whole words or word starts, which is fine for the body but surprising for
+        // the title, where users expect "uantum" to find "Quantum" (#7360). A leading wildcard can't seek,
+        // so this scans the idx_<table>_title_elabid covering index: a few MB instead of every row with its body.
+        // The elabid only gets a prefix match: a substring LIKE there doubles the scan cost, and pasting the start
+        // of an elabid is how it is searched in practice.
+        $sql .= sprintf(
+            ' UNION
+            SELECT search_entity.id
+            FROM %1$s AS search_entity
+            WHERE search_entity.title LIKE :simpleQuery
+                OR search_entity.elabid LIKE :simpleQueryPrefix',
+            $table,
+        );
+
         if ($this->hasShortFulltextToken($query)) {
             $sql .= sprintf(
                 ' UNION
                 SELECT search_entity.id
                 FROM %1$s AS search_entity
-                WHERE search_entity.title LIKE :simpleQuery
-                    OR search_entity.date LIKE :simpleQuery
-                    OR search_entity.elabid LIKE :simpleQuery
+                WHERE search_entity.date LIKE :simpleQuery
                     OR search_entity.metadata_search LIKE :simpleQuery',
                 $table,
             );
@@ -1811,7 +1857,7 @@ abstract class AbstractEntity extends AbstractRest
         $valueLabels = null;
         if (is_array($value) && array_key_exists('value_labels', $value)) {
             if (!array_key_exists('value', $value)) {
-                throw new ImproperActionException(sprintf(_('Invalid metadata value for field %s.'), $key));
+                throw new ImproperActionException(sprintf(_('Metadata field %s contains an invalid value.'), $key));
             }
             $valueLabels = $value['value_labels'];
             if ($valueLabels !== null && (!is_array($valueLabels) || !array_is_list($valueLabels))) {

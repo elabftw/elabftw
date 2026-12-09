@@ -7,9 +7,10 @@
  */
 import { ApiC } from './api';
 import { notify } from './notify';
-import { collectForm, rebuildTomSelectOptions, reloadElements, resetToDefault, TomSelect, TomSelectElement } from './misc';
+import { collectForm, permissionsSectionParams, rebuildTomSelectOptions, reloadElements, resetToDefault, TomSelect, TomSelectElement } from './misc';
 import i18next from './i18n';
 import { on } from './handlers';
+import { showModal } from './common';
 
 // populate selects for category/templates when importing csv
 const populateSelect = async (select: TomSelectElement, endpoint?: string): Promise<void> => {
@@ -75,6 +76,25 @@ if (window.location.pathname === '/profile.php') {
     window.location.href = `/api/v2/reports?scope=compounds_history&format=csv&start=${encodeURIComponent(params['start'])}&end=${encodeURIComponent(params['end'])}`;
   });
 
+  // the permissions of a .eln are either kept or replaced by the ones of the permissions modal:
+  // the base permissions selects are only for a .csv, and a disabled select is not sent
+  const isElnImport = (): boolean => Boolean((document.getElementById('importFileInput') as HTMLInputElement).files[0]?.name.endsWith('.eln'));
+  const isElnPermissionsKept = (): boolean => (document.getElementById('importKeepPermissions') as HTMLInputElement).checked;
+  const toggleImportBasePermissions = (): void => {
+    const isEln = isElnImport();
+    const basePermissionsDiv = document.getElementById('importBasePermissionsDiv');
+    basePermissionsDiv.hidden = isEln;
+    basePermissionsDiv.querySelectorAll('select').forEach(select => {
+      select.disabled = isEln;
+    });
+  };
+  // the permissions that replace the ones of the .eln are chosen right away
+  document.getElementById('importKeepPermissions')?.addEventListener('change', () => {
+    if (!isElnPermissionsKept()) {
+      showModal('#permissionsModal');
+    }
+  });
+
   document.getElementById('importFileInput')?.addEventListener('change', async function(event) {
     const importOptionsDiv = document.getElementById('importOptionsDiv') as HTMLElement;
     const attachedFile = document.getElementById('attachedFile') as HTMLElement;
@@ -99,6 +119,7 @@ if (window.location.pathname === '/profile.php') {
     const isEln = input.files[0].name.endsWith('.eln');
     document.querySelectorAll('[data-showif="eln"]')
       .forEach((el: HTMLElement) => isEln ? el.removeAttribute('hidden') : el.hidden = true);
+    toggleImportBasePermissions();
     // we want to let the .eln file decide which kind of entry it is by default
     const targetElement = 'entityTypeRadio' + (isEln ? 'None' : 'Experiments');
     const targetRadio = document.getElementById(targetElement) as HTMLInputElement;
@@ -168,6 +189,11 @@ if (window.location.pathname === '/profile.php') {
     }
     if (!formData.get('template')) {
       formData.delete('template');
+    }
+    if (isElnImport() && !isElnPermissionsKept()) {
+      document.querySelectorAll<HTMLElement>('#permissionsModal .permissions-section').forEach(section => {
+        Object.entries(permissionsSectionParams(section, ['list', 'base'])).forEach(([key, value]) => formData.set(key, value));
+      });
     }
     fetch(form.action, {
       method: 'POST',

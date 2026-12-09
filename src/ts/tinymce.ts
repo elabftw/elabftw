@@ -185,6 +185,19 @@ const imagesUploadHandler = (blobInfo: TinyMCEBlobInfo) => new Promise((resolve,
   }
 });
 
+// a tiled, faint background telling the user they are editing a template and not a real entry
+// the label comes from the server so it is translated; empty string if the editor has no watermark
+export function getEditorWatermark(): string {
+  const label = document.getElementById('entityBodyEditorDiv')?.dataset.watermark;
+  if (!label) {
+    return '';
+  }
+  const escaped = label.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  // mid gray at low opacity reads on both light and dark themes
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='240'><text x='180' y='120' text-anchor='middle' dominant-baseline='middle' transform='rotate(-30 180 120)' font-family='sans-serif' font-size='48' font-weight='bold' letter-spacing='4' fill='#888' fill-opacity='0.15'>${escaped.toUpperCase()}</text></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
 // options for tinymce to pass to tinymce.init()
 export function getTinymceBaseConfig(page: string): object {
   let plugins = 'accordion advlist anchor autolink autoresize table searchreplace code fullscreen insertdatetime charmap lists save image media link pagebreak codesample template mention visualblocks visualchars emoticons preview';
@@ -215,6 +228,7 @@ export function getTinymceBaseConfig(page: string): object {
   const bodyArea = document.getElementById('body_area') as HTMLTextAreaElement | null;
   const minHeight = page === 'edit' && !bodyArea?.value.trim() ? 500 : 100;
   const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+  const watermark = page === 'edit' ? getEditorWatermark() : '';
 
   return {
     selector: '.mceditable',
@@ -261,6 +275,7 @@ export function getTinymceBaseConfig(page: string): object {
   .mce-accordion .mce-accordion .mce-accordion {
     --accordion-border-tint: 30%;
   }
+  ${watermark ? `body { background-image: ${watermark}; background-repeat: repeat; }` : ''}
 `,
     emoticons_database_url: 'assets/tinymce_emojis.js',
     // remove the "Upgrade" button

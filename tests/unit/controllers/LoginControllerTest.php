@@ -15,18 +15,26 @@ namespace Elabftw\Controllers;
 use Elabftw\Auth\AnonymousLoginValidator;
 use Elabftw\Auth\LoginFlow;
 use Elabftw\Auth\MfaRateLimiter;
+use Elabftw\Auth\MfaPolicy;
 use Elabftw\Auth\MfaRequired;
+use Elabftw\Auth\PasswordRenewalPolicy;
 use Elabftw\Auth\PasswordRenewalRequired;
 use Elabftw\Auth\RememberMe;
 use Elabftw\Auth\SamlRequestState;
 use Elabftw\Auth\SelectableTeam;
 use Elabftw\Auth\SelectableTeams;
+use Elabftw\Auth\SelectableTeamsProvider;
 use Elabftw\Auth\TeamRequestRequired;
 use Elabftw\Auth\TeamSelectionRequired;
+use Elabftw\Auth\TosAcceptancePolicy;
+use Elabftw\Auth\TosAcceptanceRequired;
 use Elabftw\Auth\UserLoginContext;
+use Elabftw\Auth\UserLoginValidator;
 use Elabftw\Elabftw\Authentication;
+use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\AuthMethod;
+use Elabftw\Enums\EnforceMfa;
 use Elabftw\Enums\LoginAction;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
@@ -51,12 +59,15 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 use function bin2hex;
+use function hash;
 use function random_bytes;
 use function str_starts_with;
 
 final class LoginControllerTest extends \PHPUnit\Framework\TestCase
 {
     use TestsUtilsTrait;
+
+    private const string TOS = '<p>Terms of service</p>';
 
     private array $config;
 
@@ -625,6 +636,138 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         self::assertSame(AuthMethod::Local->value, $session->get('auth_method'));
     }
 
+    public function testTosAcceptanceRequiredStepStoresPendingAuthentication(): void
+    {
+        // isolated storage: a native session would leak the pending state into the next tests
+        $session = new Session(new MockArraySessionStorage());
+        $controller = $this->createController(
+            Request::create('/login.php', 'POST'),
+            session: $session,
+        );
+        $authentication = new Authentication(1, AuthMethod::Saml);
+
+        $response = $this->handleLoginStep(
+            $controller,
+            $this->hydrateLoginStep(
+                TosAcceptanceRequired::class,
+                array('authentication' => $authentication),
+            ),
+        );
+
+        self::assertRedirect($response, '/login.php');
+        self::assertTrue($session->get('tos_acceptance_required'));
+        self::assertSame(1, $session->get('auth_userid'));
+        self::assertSame(AuthMethod::Saml->value, $session->get('auth_method'));
+    }
+
+    public function testTosAcceptanceRequiresPendingState(): void
+    {
+        $request = Request::create('/login.php', 'POST', array(
+            'auth_type' => LoginAction::AcceptTos->value,
+            'accept_tos' => 'on',
+        ));
+        $session = new Session(new MockArraySessionStorage());
+        $this->storePendingAuthentication($session);
+
+        $this->expectException(UnauthorizedException::class);
+
+        $this->createController($request, session: $session)->getResponse();
+    }
+
+    public function testTosAcceptanceRequiresTheCheckbox(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $this->storePendingAuthentication($session);
+        $session->set('tos_acceptance_required', true);
+        $request = Request::create('/login.php', 'POST', array(
+            'auth_type' => LoginAction::AcceptTos->value,
+        ));
+
+        try {
+            $this->createController($request, session: $session)->getResponse();
+            self::fail('Expected the acceptance to be refused without the checkbox.');
+        } catch (ImproperActionException) {
+            // the user stays on the acceptance step
+            self::assertTrue($session->get('tos_acceptance_required'));
+            self::assertSame(1, $session->get('auth_userid'));
+        }
+    }
+
+    public function testTosDeclineAbortsLogin(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $this->storePendingAuthentication($session);
+        $session->set('tos_acceptance_required', true);
+        $request = Request::create('/login.php', 'POST', array(
+            'auth_type' => LoginAction::AcceptTos->value,
+            'Decline' => 'decline',
+        ));
+
+        $response = $this->createController($request, session: $session)->getResponse();
+
+        self::assertRedirect($response, '/login.php');
+        self::assertFalse($session->has('tos_acceptance_required'));
+        self::assertFalse($session->has('auth_userid'));
+    }
+
+    public function testTosAcceptanceRecordsAcceptanceAndContinuesLogin(): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $Db->execute($Db->prepare('UPDATE users SET tos_accepted_hash = NULL, tos_accepted_at = NULL WHERE userid = 1'));
+            $session = new Session(new MockArraySessionStorage());
+            $this->storePendingAuthentication($session);
+            $session->set('tos_acceptance_required', true);
+            $request = Request::create('/login.php', 'POST', array(
+                'auth_type' => LoginAction::AcceptTos->value,
+                'accept_tos' => 'on',
+                'tos_hash' => hash('sha256', self::TOS),
+            ));
+
+            $response = $this->createController(
+                $request,
+                session: $session,
+                loginFlow: $this->createTosLoginFlow(),
+            )->getResponse();
+
+            // next step is team selection or the completed login, both redirect
+            self::assertInstanceOf(RedirectResponse::class, $response);
+            // the continuation is consumed
+            self::assertFalse($session->has('tos_acceptance_required'));
+            $req = $Db->prepare('SELECT tos_accepted_hash FROM users WHERE userid = 1');
+            $Db->execute($req);
+            self::assertSame(hash('sha256', self::TOS), $req->fetchColumn());
+        } finally {
+            $Db->rollBack();
+        }
+    }
+
+    public function testTosAcceptanceWithModifiedTermsKeepsUserOnTheStep(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $this->storePendingAuthentication($session);
+        $session->set('tos_acceptance_required', true);
+        $request = Request::create('/login.php', 'POST', array(
+            'auth_type' => LoginAction::AcceptTos->value,
+            'accept_tos' => 'on',
+            'tos_hash' => hash('sha256', '<p>Terms displayed before a modification</p>'),
+        ));
+
+        try {
+            $this->createController(
+                $request,
+                session: $session,
+                loginFlow: $this->createTosLoginFlow(),
+            )->getResponse();
+            self::fail('Expected the acceptance of outdated terms to be refused.');
+        } catch (ImproperActionException) {
+            // the user can read the new terms and accept them
+            self::assertTrue($session->get('tos_acceptance_required'));
+            self::assertSame(1, $session->get('auth_userid'));
+        }
+    }
+
     public function testTeamRequestRequiredStepStoresPendingAuthentication(): void
     {
         $session = new Session();
@@ -761,18 +904,30 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         ?AnonymousLoginValidator $anonymousLoginValidator = null,
         ?array $config = null,
         bool $demoMode = false,
+        ?LoginFlow $loginFlow = null,
     ): LoginController {
         return new LoginController(
             $config ?? $this->config,
             $request,
             $session ?? new Session(),
-            $this->unusedLoginFlow(),
+            $loginFlow ?? $this->unusedLoginFlow(),
             $mfaVerifier ?? $this->createStub(MfaVerifierInterface::class),
             $mfaRateLimiter ?? new MfaRateLimiter(),
             $anonymousLoginValidator ?? $this->unusedAnonymousLoginValidator(),
             new RememberMe($request, true),
             new SamlRequestState($request),
             $demoMode,
+        );
+    }
+
+    private function createTosLoginFlow(): LoginFlow
+    {
+        return new LoginFlow(
+            new MfaPolicy(EnforceMfa::Disabled),
+            new PasswordRenewalPolicy(0),
+            new SelectableTeamsProvider(),
+            new UserLoginValidator(),
+            new TosAcceptancePolicy(true, self::TOS),
         );
     }
 

@@ -10,10 +10,8 @@
   .cancel-button {
     cursor: pointer;
 
-    &:hover {
-      i {
-        color: var(--dangerred) !important;
-      }
+    &:hover i {
+      color: var(--dangerred) !important;
     }
   }
 

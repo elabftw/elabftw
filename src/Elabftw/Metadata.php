@@ -84,18 +84,19 @@ final class Metadata
 
     public function getGroups(): array
     {
-        // we always have a Default group
-        $allGroups = array(-1 => array('id' => -1, 'name' => _('Default group')));
+        // we always have a Default group, and it comes first
+        $allGroups = array(array('id' => -1, 'name' => _('Default group')));
         if (isset($this->metadata[MetadataEnum::Elabftw->value][MetadataEnum::Groups->value])) {
             $groups = $this->metadata[MetadataEnum::Elabftw->value][MetadataEnum::Groups->value];
             // if a group definition is missing the 'id' key, the array_combine will not work because arrays must be the same size
             // so only combine them if they are the same size, see #5369
-            $withId = array_column($groups, 'id');
-            if (count($groups) === count($withId)) {
-                return array_merge($allGroups, array_combine($withId, $groups));
+            if (count($groups) === count(array_column($groups, 'id'))) {
+                $allGroups = array_merge($allGroups, $groups);
             }
         }
-        return $allGroups;
+        // key the groups by their id, keeping their order, see #7910
+        // array_merge alone would renumber the integer keys, so a group could no longer be found by its id
+        return array_combine(array_column($allGroups, 'id'), $allGroups);
     }
 
     public function getGroupedExtraFields(): array

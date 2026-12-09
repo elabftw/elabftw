@@ -90,6 +90,12 @@ export default class FavTag extends SidePanel {
         submit.disabled = false;
       }
     });
+    window.addEventListener('entity-filters-changed', () => {
+      const selected = new URLSearchParams(location.search).getAll('tags[]');
+      list.querySelectorAll<HTMLElement>('[data-favtag-name]').forEach(name => {
+        name.classList.toggle('selected', selected.includes(name.dataset.tag ?? ''));
+      });
+    });
     panel.addEventListener('sidebar-flyout-open', () => void load());
     if (!panel.hidden) void load();
   }

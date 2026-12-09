@@ -538,4 +538,36 @@ export function initTomSelectFilters({
       menuId: 'tagFilterMenu',
     });
   }
+
+  // Keep the sidebar category picker connected to the existing listing filter.
+  const category = filterControls.find(entry => entry.param === 'category')?.control;
+  const page = location.pathname === '/database.php' ? 'database.php' : 'experiments.php';
+  const navId = page === 'database.php' ? 'nav-resources-category' : 'nav-experiments-category';
+  const navSelect = document.getElementById(navId) as (HTMLSelectElement & { tomselect?: TomSelect }) | null;
+  const nav = navSelect?.multiple ? navSelect.tomselect : undefined;
+  if (category && nav) {
+    const syncCategory = () => {
+      const values = category.items.map(id => `${page}?category=${id}`);
+      category.items.forEach((id, index) => {
+        if (!nav.options[values[index]]) nav.addOption({ ...category.options[id], value: values[index] });
+      });
+      if (JSON.stringify(nav.items) !== JSON.stringify(values)) nav.setValue(values, true);
+    };
+    nav.on('change', () => {
+      const ids = nav.items.map(value => new URL(value, location.href).searchParams.get('category') ?? '').filter(Boolean);
+      ids.forEach(id => ensureTomSelectOption(category, id, nav.options[`${page}?category=${id}`]?.text ?? id));
+      category.setValue(ids);
+    });
+    entityFilters.subscribe(syncCategory);
+  }
+
+  // A favorite tag changes the store directly, rather than through Tom Select.
+  const tags = filterControls.find(entry => entry.param === 'tags[]')?.control;
+  if (tags) entityFilters.subscribe(params => {
+    const values = params.getAll('tags[]');
+    if (JSON.stringify(tags.items) === JSON.stringify(values)) return;
+    values.forEach(value => ensureTomSelectOption(tags, value, value));
+    tags.setValue(values, true);
+    renderActiveFilters();
+  });
 }

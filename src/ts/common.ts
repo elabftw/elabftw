@@ -323,13 +323,17 @@ document.querySelectorAll<HTMLSelectElement>('.navbar-category-select').forEach(
   select.closest('.navbar-category-picker')?.addEventListener('click', event => {
     event.stopPropagation();
   });
-  new TomSelect(select, { maxOptions: null, plugins: [
+  const page = select.id === 'nav-resources-category' ? '/database.php' : '/experiments.php';
+  const listing = location.pathname === page && !!document.getElementById('categoryFilter');
+  select.multiple = listing;
+  new TomSelect(select, { placeholder: select.options[0]?.text, maxOptions: null, plugins: [
     'no_active_items',
     'no_backspace_delete',
     'remove_button',
   ],
-  onChange(value: string | number) {
-    if (value) {
+  onChange(value: string | string[]) {
+    // The listing filter owns changes on its own page.
+    if (!listing && value) {
       window.location.href = String(value);
     }
   },

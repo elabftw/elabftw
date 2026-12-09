@@ -264,10 +264,14 @@ describe('Workspace sidebar', () => {
     cy.get('body').type('t');
     cy.get('#todolistPanel').should('be.visible');
     cy.viewport(390, 844);
+    cy.get('#workspace-drawer #workspace-sidebar').should('exist');
     cy.get('#workspace-drawer').should('not.have.attr', 'open');
+    cy.get('#todolistPanel').should('have.attr', 'hidden');
     cy.get('#main-navbar .navbar-toggler').should('be.visible').focus();
     cy.get('body').type('t');
-    cy.get('#workspace-drawer[open] #todolistPanel').should('be.visible');
+    cy.get('#workspace-drawer[open] #todolistPanelOpener').should('have.attr', 'aria-expanded', 'true');
+    cy.get('#workspace-drawer[open] #todolistPanel input.form-control').scrollIntoView();
+    cy.get('#workspace-drawer[open] #todolistPanel input.form-control').should('be.visible');
   });
 
   it('keeps the drawer open while interacting with utility panels on mobile', () => {
@@ -278,9 +282,12 @@ describe('Workspace sidebar', () => {
     cy.get('#todolistPanel #todolist input.form-control').should('be.visible').type('A new draft task');
     cy.get('#workspace-drawer').should('have.attr', 'open');
     cy.get('#stepsPanelOpener').click();
-    cy.get('#stepsPanel').should('be.visible');
+    cy.get('#stepsPanelOpener').should('have.attr', 'aria-expanded', 'true');
+    cy.get('#stepsPanel h3').scrollIntoView();
+    cy.get('#stepsPanel h3').should('be.visible');
     cy.get('#workspace-drawer').should('have.attr', 'open');
     cy.get('#favtagsPanelOpener').click();
+    cy.get('#createFavTagInput').scrollIntoView();
     cy.get('#createFavTagInput').should('be.visible').type('test');
     cy.get('#workspace-drawer').should('have.attr', 'open');
   });
@@ -309,6 +316,8 @@ describe('Workspace sidebar', () => {
       const visibility = ['experiments', 'items'].includes(type) ? 'be.visible' : 'not.be.visible';
       cy.get('#createTplToggleBtn').should(visibility);
       cy.get('#createNewTemplateDivider').should(visibility);
+      // Bootstrap ignores dismiss clicks during its opening transition.
+      cy.get('#createNewFormTitle').should('be.focused');
       cy.get('#createModal [data-dismiss="modal"]').last().click();
       cy.get('#createModal').should('not.be.visible');
       // The desktop Create disclosure remains open after selecting a type.

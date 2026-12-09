@@ -49,7 +49,7 @@ export default class FavTag extends SidePanel {
           name.dataset.tag = tag.tag;
           name.classList.toggle('selected', selected.includes(tag.tag));
           row.querySelectorAll<HTMLAnchorElement>('a').forEach(link => {
-            const url = new URL(link.href);
+            const url = new URL(link.getAttribute('href'), document.baseURI);
             url.searchParams.append('tags[]', tag.tag);
             link.href = url.href;
           });

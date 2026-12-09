@@ -1,22 +1,31 @@
 {% set accessKey = App.Request.query.getString('access_key') %}
 {% set uploadGroups = Entity.entityData.upload_groups|default([]) %}
 {% set defaultUploads = Entity.entityData.uploads|filter(u => u.group_id is null) %}
+{# the zip download goes through the API, so it is not offered to anonymous visitors #}
+{% set uploadGroupsZipPath = App.isAnonymous() ? '' : 'api/v2/' ~ Entity.entityType.value ~ '/' ~ Entity.id ~ '/upload_groups/' %}
 
-{% macro groupHeader(groupId, suffix, title, count, mode) %}
+{% macro groupHeader(groupId, suffix, title, count, mode, zipPath) %}
   <div class='step-group-header d-flex align-items-center px-2 py-2'>
     <button class='btn btn-transparent mr-2' data-action='toggle-next' data-toggle-target='upload_group_body_{{ suffix }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='upload_group_body_{{ suffix }}' title='{{ 'Toggle visibility'|trans }}'>
       <i class='fas fa-caret-down fa-fw'></i>
     </button>
     <strong class='{{ groupId is not null and mode == 'edit' ? 'upload-group-title editable hl-hover rounded' }}' {% if groupId is not null %}data-groupid='{{ groupId }}'{% endif %}>{{ title }}</strong>
     <span class='text-muted ml-2'>{{ count }} {{ 'Attached files'|trans|lower }}</span>
-    {% if groupId is not null and mode == 'edit' %}
-      <button type='button' class='btn btn-transparent draggable upload-group-sortable-handle ml-auto mr-2' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'>
-        <i class='fas fa-sort'></i>
-      </button>
-      <button class='btn btn-danger-ghost' data-action='destroy-upload-group' data-id='{{ groupId }}' title='{{ 'Delete group'|trans }}' aria-label='{{ 'Delete group'|trans }}' type='button'>
-        <i class='fas fa-trash-alt'></i>
-      </button>
-    {% endif %}
+    <div class='ml-auto d-flex align-items-center'>
+      {% if zipPath and count > 0 %}
+        <a class='btn btn-transparent mr-2' href='{{ zipPath }}{{ groupId is not null ? groupId : 'default' }}?format=zip' download title='{{ 'Download all'|trans }}' aria-label='{{ 'Download all'|trans }}'>
+          <i class='fas fa-download fa-fw mr-1'></i>{{ 'Download all'|trans }}
+        </a>
+      {% endif %}
+      {% if groupId is not null and mode == 'edit' %}
+        <button type='button' class='btn btn-transparent draggable upload-group-sortable-handle mr-2' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'>
+          <i class='fas fa-sort'></i>
+        </button>
+        <button class='btn btn-danger-ghost' data-action='destroy-upload-group' data-id='{{ groupId }}' title='{{ 'Delete group'|trans }}' aria-label='{{ 'Delete group'|trans }}' type='button'>
+          <i class='fas fa-trash-alt'></i>
+        </button>
+      {% endif %}
+    </div>
   </div>
 {% endmacro %}
 
@@ -124,7 +133,7 @@
 
         {% if defaultUploads is not empty %}
           <div class='step-group step-group-card mt-3 mb-3 upload-group'>
-            {{ _self.groupHeader(null, 'default', 'Default group'|trans, defaultUploads|length, mode) }}
+            {{ _self.groupHeader(null, 'default', 'Default group'|trans, defaultUploads|length, mode, uploadGroupsZipPath) }}
             <div id='upload_group_body_default' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_default'>
               <div class='table mb-0'>
                 <table class='table mb-0' aria-label='{{ 'Attached files'|trans }}'>
@@ -145,7 +154,7 @@
           {% for group in uploadGroups %}
             {% set groupUploads = Entity.entityData.uploads|filter(u => u.group_id == group.id) %}
             <div class='step-group step-group-card mb-3 upload-group' id='upload_group_{{ group.id }}' data-groupid='{{ group.id }}'>
-              {{ _self.groupHeader(group.id, group.id, group.title, groupUploads|length, mode) }}
+              {{ _self.groupHeader(group.id, group.id, group.title, groupUploads|length, mode, uploadGroupsZipPath) }}
               <div id='upload_group_body_{{ group.id }}' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_{{ group.id }}'>
                 <div class='table mb-0'>
                   <table class='table mb-0' aria-label='{{ 'Attached files'|trans }}'>
@@ -171,7 +180,7 @@
       <div class='w-100'>
         {% if defaultUploads is not empty %}
           <div class='step-group step-group-card mb-3 upload-group'>
-            {{ _self.groupHeader(null, 'default', 'Default group'|trans, defaultUploads|length, mode) }}
+            {{ _self.groupHeader(null, 'default', 'Default group'|trans, defaultUploads|length, mode, uploadGroupsZipPath) }}
             <div id='upload_group_body_default' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_default'>
               <div class='row mx-0 uploads-sortable' data-groupid=''>
                 {% for upload in defaultUploads %}
@@ -187,7 +196,7 @@
           {% for group in uploadGroups %}
             {% set groupUploads = Entity.entityData.uploads|filter(u => u.group_id == group.id) %}
             <div class='step-group step-group-card mb-3 upload-group' id='upload_group_{{ group.id }}' data-groupid='{{ group.id }}'>
-              {{ _self.groupHeader(group.id, group.id, group.title, groupUploads|length, mode) }}
+              {{ _self.groupHeader(group.id, group.id, group.title, groupUploads|length, mode, uploadGroupsZipPath) }}
               <div id='upload_group_body_{{ group.id }}' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_{{ group.id }}'>
                 <div class='row mx-0 uploads-sortable {{ groupUploads is empty and mode == 'edit' ? 'upload-group-drop-target' }}' data-groupid='{{ group.id }}'>
                   {% for upload in groupUploads %}

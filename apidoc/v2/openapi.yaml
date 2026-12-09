@@ -8947,14 +8947,29 @@ paths:
     get:
       tags: ['Upload groups']
       summary: Read a attachment group.
+      description: |
+        With `format=zip`, download all the files of the group as a zip archive named after the group,
+        with the files inside a folder of the same name. Use `default` as the group ID to get the files of the Default group.
       operationId: read-upload-group
+      parameters:
+        - name: format
+          in: query
+          description: Use `zip` to download all the files of the group.
+          required: false
+          schema:
+            type: string
+            enum: ['zip']
       responses:
         '200':
-          description: The group.
+          description: The group, or a zip archive of its files with `format=zip`.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/upload_group'
+            application/zip:
+              schema:
+                type: string
+                format: binary
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

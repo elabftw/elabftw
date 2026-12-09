@@ -10,16 +10,39 @@ describe('Workspace sidebar', () => {
     cy.get('#workspace-sidebar').should('be.visible');
   });
 
-  it('keeps the original profile dropdown in the topbar', () => {
+  it('keeps the simplified profile dropdown in the topbar', () => {
     cy.get('html').should('have.class', 'has-workspace-sidebar');
     cy.get('#workspace-sidebar #navbarDropdown').should('not.exist');
     cy.get('#main-navbar #navbarDropdown').should('be.visible').click();
     cy.get('#main-navbar #navbarDropdown').should('have.attr', 'aria-expanded', 'true');
-    cy.get('#main-navbar a[href="/profile.php"]').should('be.visible');
+    cy.get('#navbarDropdown + .dropdown-menu').within(() => {
+      cy.get('.profile-menu-header').should('be.visible');
+      cy.get('a[href="/profile.php"]').should('be.visible');
+      cy.get('a[href="/ucp.php?tab=3"]').should('be.visible');
+      cy.get('a[href="/dashboard.php"], a[href="/profile.php?tab=3"], a[href="/profile.php?tab=4"]').should('not.exist');
+      cy.get('a[href="admin.php"], a[href="sysconfig.php"], [data-target="todolist"]').should('not.exist');
+    });
     cy.get('#main-navbar #navbarDropdown').click();
     cy.viewport(390, 844);
     cy.get('#main-navbar #navbarDropdown').should('be.visible').click();
     cy.get('#main-navbar a[href="/profile.php"]').should('be.visible');
+    cy.get('#main-navbar a[href="/ucp.php?tab=3"]').click();
+    cy.location('pathname').should('eq', '/ucp.php');
+    cy.get('[data-tabcontent="3"]').should('be.visible');
+  });
+
+  it('opens Team tabs from the sidebar and keeps their selection in sync', () => {
+    cy.get('.sidebar-brand').should('have.attr', 'href', 'dashboard.php');
+    cy.get('.sidebar-navigation a[href="dashboard.php"]').should('not.exist');
+    cy.get('#navTeamDropdown').click().should('have.attr', 'aria-expanded', 'true');
+    cy.get('#navTeamDropdown-items a[href="team.php?tab=1"]').should('be.visible');
+    cy.get('#navTeamDropdown-items a[href="team.php?tab=3"]').should('be.visible');
+    cy.get('#navTeamDropdown-items a[href="team.php?tab=2"]').click();
+    cy.location('pathname').should('eq', '/team.php');
+    cy.get('#navTeamDropdown-items a[href="team.php?tab=2"]').should('have.attr', 'aria-current', 'page');
+    cy.get('[data-tabtarget="3"]').click();
+    cy.get('#navTeamDropdown-items a[href="team.php?tab=3"]').should('have.attr', 'aria-current', 'page');
+    cy.get('#navTeamDropdown-items a[href="team.php?tab=2"]').should('not.have.attr', 'aria-current');
   });
 
   it('adapts navigation chrome to all themes and keeps collapse outside the scroll area', () => {

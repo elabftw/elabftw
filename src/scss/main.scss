@@ -1751,6 +1751,20 @@ input:user-invalid {
   font-weight: bold;
 }
 
+.profile-menu-header {
+  color: var(--strongest);
+  max-width: 16rem;
+  overflow-wrap: anywhere;
+  white-space: normal;
+
+  .profile-menu-avatar {
+    background-color: var(--primary);
+    color: var(--primary-fg);
+    flex: 0 0 36px;
+    height: 36px;
+  }
+}
+
 /* opencloning iframe */
 #syc-root {
   height: 87vh;

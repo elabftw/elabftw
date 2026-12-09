@@ -1,7 +1,9 @@
 {% import 'sidebar-macros.html' as nav %}
 {% set query = App.Request.query %}
 <div class='{{ sidebar ? 'sidebar-navigation' : 'navbar-nav' }}'>
-    {{ nav.link(homePage, 'Go to dashboard'|trans, 'fa-house', scriptName == 'dashboard.php', false, sidebar, true, true) }}
+    {% if not sidebar %}
+      {{ nav.link(homePage, 'Go to dashboard'|trans, 'fa-house', scriptName == 'dashboard.php', false, sidebar, true, true) }}
+    {% endif %}
     {% set experimentsLabel %}{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}{% endset %}
     {% set resourcesLabel %}{% trans %}Resource{% plural 2 %}Resources{% endtrans %}{% endset %}
     {% for group in [
@@ -55,7 +57,15 @@
     {% endfor %}
     {{ nav.link('scheduler.php', 'Scheduler'|trans, 'fa-calendar-days', scriptName == 'scheduler.php', false, sidebar, true) }}
     {% if not App.isAnonymous() %}
-      {{ nav.link('team.php', 'Team'|trans, 'fa-users', scriptName == 'team.php', false, sidebar, true) }}
+      {% set teamActive = scriptName == 'team.php' %}
+      <div class='nav-item dropdown'>
+        {{ nav.disclosure('navTeamDropdown', 'navTeamDropdown-items', 'Team'|trans, 'fa-users', teamActive, sidebar, App.devMode) }}
+        <div class='{{ sidebar ? 'sidebar-menu' : 'dropdown-menu' }}' id='navTeamDropdown-items'{% if sidebar and not teamActive %} hidden{% endif %}>
+          {% for tab, link in {1: ['Members'|trans, 'fa-users'], 2: ['Email'|trans, 'fa-envelope'], 3: ['Procurement requests'|trans, 'fa-cart-shopping']} %}
+            {{ nav.link('team.php?tab=' ~ tab, link[0], link[1], teamActive and query.get('tab')|default(1) == tab, false, sidebar) }}
+          {% endfor %}
+        </div>
+      </div>
     {% endif %}
     {% set tools = {'compounds.php': ['Compounds'|trans, 'fa-flask'], 'syc.php': ['OpenCloning'|trans, 'fa-dna'], 'inventory.php': ['Inventory'|trans, 'fa-warehouse']} %}
     {% set groupActive = scriptName in tools|keys %}

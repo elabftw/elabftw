@@ -381,12 +381,12 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   });
 
 
-  // Keep the admin shortcut selection in sync with the page's existing tabs.
-  function syncAdminTab(): void {
+  // Keep the sidebar shortcut selection in sync with the page's existing tabs.
+  function syncNavigationTab(): void {
     const currentTab = new URLSearchParams(location.search).get('tab') ?? '1';
-    sidebar.querySelectorAll<HTMLAnchorElement>('.sidebar-admin a, #sidebar-pinned-items a').forEach(link => {
+    sidebar.querySelectorAll<HTMLAnchorElement>('.sidebar-admin a, #navTeamDropdown-items a, #sidebar-pinned-items a').forEach(link => {
       const url = new URL(link.href);
-      if (!['/admin.php', '/sysconfig.php'].some(path => url.pathname.endsWith(path))) return;
+      if (!['/team.php', '/admin.php', '/sysconfig.php'].some(path => url.pathname.endsWith(path))) return;
       const active = url.pathname === location.pathname && url.searchParams.get('tab') === currentTab;
       link.classList.toggle('active', active);
       if (active) link.setAttribute('aria-current', 'page');
@@ -394,9 +394,9 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     });
   }
   container.addEventListener('click', event => {
-    if (event.target instanceof Element && event.target.closest('[data-action="switch-tab"]')) requestAnimationFrame(syncAdminTab);
+    if (event.target instanceof Element && event.target.closest('[data-action="switch-tab"]')) requestAnimationFrame(syncNavigationTab);
   });
-  window.addEventListener('popstate', syncAdminTab);
+  window.addEventListener('popstate', syncNavigationTab);
 
   // Close only for navigation or an action outside the inline panels. The user
   // must be able to add tasks, filter tags and tick steps without losing the drawer.

@@ -16,12 +16,14 @@ use Elabftw\Elabftw\EntitySqlBuilder;
 use Elabftw\Elabftw\Tools;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\EntityType;
+use Elabftw\Enums\LinkDirectionality;
 use Elabftw\Enums\Metadata as MetadataEnum;
 use Elabftw\Enums\AccessType;
 use Elabftw\Enums\State;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\ResourceNotFoundException;
+use Elabftw\Factories\LinksFactory;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\AbstractRest;
@@ -29,9 +31,11 @@ use Elabftw\Models\Changelog;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\Templates;
 use Elabftw\Params\ContentParams;
+use Elabftw\Params\Guard;
 use Elabftw\Traits\SetIdTrait;
 use Override;
 use PDO;
+use Throwable;
 
 use function intval;
 use function json_encode;
@@ -102,6 +106,53 @@ abstract class AbstractLinks extends AbstractRest
             Action::Duplicate => $this->import(),
             default => throw new ImproperActionException('Invalid action for links create.'),
         };
+    }
+
+    /**
+     * Set the direction of the link to the target, as seen from the entity.
+     * The outgoing direction is stored on the entity and the incoming one on the target: changing the incoming one requires write access to the target.
+     * The state is absolute and the missing direction is added before the other one is removed, in one transaction:
+     * requests from outdated pages (e.g. both sides of a bidirectional link set to outgoing) cannot remove the link.
+     * Removing a link entirely is done with DELETE.
+     */
+    #[Override]
+    public function patch(Action $action, array $params): array
+    {
+        if ($action !== Action::Update) {
+            throw new ImproperActionException('Invalid action for links update.');
+        }
+        if ($this->id === null) {
+            throw new ImproperActionException('No id was set!');
+        }
+        $directionality = LinkDirectionality::tryFrom(Guard::getNonEmptyStringValueOfRequiredParam('directionality', $params))
+            ?? throw new ImproperActionException('Invalid directionality: use outgoing, incoming or bidirectional.');
+        $Reverse = $this->getReverseLinks();
+        if ($Reverse === null && $directionality !== LinkDirectionality::Outgoing) {
+            throw new ImproperActionException('A template cannot be linked to: its links can only be outgoing.');
+        }
+        $wantOutgoing = $directionality !== LinkDirectionality::Incoming;
+        $wantIncoming = $directionality !== LinkDirectionality::Outgoing;
+
+        $this->Db->beginTransaction();
+        try {
+            if ($wantOutgoing) {
+                $this->setRowPresence(true);
+            }
+            if ($wantIncoming) {
+                $Reverse?->setRowPresence(true);
+            }
+            if (!$wantOutgoing) {
+                $this->setRowPresence(false);
+            }
+            if (!$wantIncoming) {
+                $Reverse?->setRowPresence(false);
+            }
+            $this->Db->commit();
+        } catch (Throwable $e) {
+            $this->Db->rollBack();
+            throw $e;
+        }
+        return array('directionality' => $directionality->value);
     }
 
     #[Override]
@@ -200,6 +251,43 @@ abstract class AbstractLinks extends AbstractRest
     }
 
     // returns title of the new link
+    /**
+     * The links of the target to the entity, where its incoming links are stored
+     * Null for a template: it cannot be the target of a link
+     */
+    private function getReverseLinks(): ?self
+    {
+        if ($this->Entity instanceof Templates || $this->Entity instanceof ItemsTypes) {
+            return null;
+        }
+        // throws if the target cannot be read
+        $Target = $this->getTargetType()->toInstance($this->Entity->Users, $this->id);
+        return match ($this->Entity->entityType) {
+            EntityType::Experiments => LinksFactory::getExperimentsLinks($Target, $this->Entity->id),
+            default => LinksFactory::getItemsLinks($Target, $this->Entity->id),
+        };
+    }
+
+    /**
+     * Add or remove the row of this link, only if needed: an unchanged row does not require write access
+     */
+    private function setRowPresence(bool $present): void
+    {
+        // lock the row (or its gap) until the end of the transaction, for concurrent changes of the same link
+        $req = $this->Db->prepare('SELECT COUNT(*) FROM ' . $this->getTable() . ' WHERE item_id = :item_id AND link_id = :link_id FOR UPDATE');
+        $req->bindParam(':item_id', $this->Entity->id, PDO::PARAM_INT);
+        $req->bindParam(':link_id', $this->id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        if (((int) $req->fetchColumn() > 0) === $present) {
+            return;
+        }
+        if ($present) {
+            $this->create();
+            return;
+        }
+        $this->destroy();
+    }
+
     private function getTargetTitle(): string
     {
         $sql = 'SELECT title FROM ' . $this->getTargetType()->value . ' WHERE id = :id LIMIT 1';

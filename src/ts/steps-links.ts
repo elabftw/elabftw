@@ -174,38 +174,45 @@ on('import-links', (el: HTMLElement) => {
 const getOutgoingLinkQuery = (el: HTMLElement): string => `${entity.type}/${entity.id}/${el.dataset.targetType}_links/${el.dataset.target}`;
 const getIncomingLinkQuery = (el: HTMLElement): string => `${el.dataset.targetType}/${el.dataset.target}/${entity.type}_links/${entity.id}`;
 
-on('destroy-link', async (el: HTMLElement) => {
-  if (!confirm(i18next.t('link-delete-warning'))) {
+on('destroy-link', async (el: HTMLButtonElement) => {
+  if (el.disabled || !confirm(i18next.t('link-delete-warning'))) {
     return;
   }
+  el.disabled = true;
   const directionality = el.dataset.directionality;
-  if (directionality !== 'incoming') {
-    await ApiC.delete(getOutgoingLinkQuery(el));
-  }
-  if (directionality !== 'outgoing') {
-    await ApiC.delete(getIncomingLinkQuery(el));
-  }
-  el.parentElement.parentElement.remove();
-});
-
-// Clicking the arrow cycles the direction: outgoing -> incoming -> bidirectional -> outgoing
-on('toggle-link-direction', async (el: HTMLElement) => {
   try {
-    switch (el.dataset.directionality) {
-    case 'outgoing':
-      // create the new direction before removing the old one: if it is refused, the link is kept as it was
-      await ApiC.post(getIncomingLinkQuery(el));
+    if (directionality !== 'incoming') {
       await ApiC.delete(getOutgoingLinkQuery(el));
-      break;
-    case 'incoming':
-      await ApiC.post(getOutgoingLinkQuery(el));
-      break;
-    case 'bidirectional':
+    }
+    if (directionality !== 'outgoing') {
       await ApiC.delete(getIncomingLinkQuery(el));
-      break;
     }
   } finally {
-    // also after a refused request, as a first step may have succeeded
+    // also after a refused request: the first direction may have been deleted already
+    await reloadElements(['linksDiv']);
+  }
+});
+
+const nextDirectionality = new Map([
+  ['outgoing', 'incoming'],
+  ['incoming', 'bidirectional'],
+  ['bidirectional', 'outgoing'],
+]);
+
+// Clicking the arrow cycles the direction: outgoing -> incoming -> bidirectional -> outgoing
+// The server sets the new direction in one transaction and never removes the link entirely, even if this page is outdated.
+on('toggle-link-direction', async (el: HTMLButtonElement) => {
+  // disabled until the reload replaces the button: a second click would send the same, outdated, direction again
+  if (el.disabled) {
+    return;
+  }
+  el.disabled = true;
+  try {
+    await ApiC.patch(getOutgoingLinkQuery(el), {
+      action: Action.Update,
+      directionality: nextDirectionality.get(el.dataset.directionality),
+    });
+  } finally {
     await reloadElements(['linksDiv']);
   }
 });

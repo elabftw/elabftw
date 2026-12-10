@@ -6,7 +6,7 @@
  * @license AGPL-3.0
  * @package elabftw
 -->
-<html lang='{{ App.getLang()|slice(0, 2) }}' class='{{ App.getThemeVariant().toCssClass() }}{{ hasSidebar ? ' has-workspace-sidebar' }}'
+<html lang='{{ App.getLang()|slice(0, 2) }}' class='{{ App.getThemeVariant().toCssClass() }}{{ hasSidebar ? ' has-workspace-sidebar' : (not App.Session.has('is_auth') ? ' has-login-topbar' : '') }}'
   {% if App.Users.userData.primary_bg %}
     style='
       --primary: #{{ App.Users.userData.primary_bg }};
@@ -169,9 +169,9 @@
     </div>
   {% else %} {# not auth #}
     <div class='nav-item ml-auto'>
-      <a href='#' class='btn btn-ghost-chrome-inverted' data-action='toggle-modal' data-target='selectLanguageModal'>
-        <i title='Select language' class='fas fa-language fa-lg mr-2'></i>{{ 'Select language'|trans }}
-      </a>
+      <button type='button' class='btn nav-link' data-action='toggle-modal' data-target='selectLanguageModal'>
+        <i class='fas fa-language fa-lg mr-2' aria-hidden='true'></i>{{ 'Select language'|trans }}
+      </button>
     </div>
   {% endif %}
 </nav>

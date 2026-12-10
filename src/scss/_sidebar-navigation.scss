@@ -2,7 +2,8 @@
  * @copyright 2026 Deltablot
  * @license AGPL-3.0
  */
-.has-workspace-sidebar {
+.has-workspace-sidebar,
+.has-login-topbar {
   --sidebar-width: 248px;
   --sidebar-row-height: 40px;
 
@@ -47,7 +48,7 @@
     --sidebar-border: #2d394a;
   }
 
-  #container {
+  &:where(.has-workspace-sidebar) #container {
     padding-left: var(--sidebar-width);
   }
 
@@ -61,6 +62,20 @@
     outline-offset: -3px;
   }
 
+  &:where(.has-workspace-sidebar) #main-navbar {
+    transform: none;
+
+    > a:has(.logo-header),
+    > .navbar-toggler {
+      display: none;
+    }
+  }
+
+  &:where(.has-login-topbar) #main-navbar .nav-link {
+    margin: 0;
+    text-transform: none;
+  }
+
   #main-navbar {
     background-color: var(--sidebar-surface);
     background-image: var(--sidebar-topbar-image);
@@ -69,12 +84,6 @@
     flex-wrap: nowrap;
     min-height: 48px;
     padding: 0 12px;
-    transform: none;
-
-    > a:has(.logo-header),
-    > .navbar-toggler {
-      display: none;
-    }
 
     .nav-link,
     .navbar-toggler {

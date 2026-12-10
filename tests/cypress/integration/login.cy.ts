@@ -66,6 +66,8 @@ describe('Login page', () => {
     cy.get('#anon-login button[type="submit"]').click();
     cy.location('pathname').should('eq', '/experiments.php');
     cy.get('#workspace-sidebar').should('be.visible').and('have.attr', 'data-initialized', 'true');
+    cy.get('.sidebar-full-logo').its('0.naturalWidth').should('be.gt', 0);
+    cy.get('.sidebar-compact-logo').its('0.naturalWidth').should('be.gt', 0);
     cy.get('#sidebar-create-button, #sidebar-pinned-items, #sidepanel-buttons, #createModal, .sidebar-pin').should('not.exist');
     cy.get('#navToolsDropdown, #navTeamDropdown, #navDataDropdown, #workspace-sidebar a[href="scheduler.php"]').should('not.exist');
     cy.get('#navExperimentsDropdown').should('be.visible');

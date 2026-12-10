@@ -828,7 +828,8 @@ tr.upload-group-drop-target td {
   }
 }
 
-.sortable .sortableHandle {
+.sortable .draggable {
+  cursor: grabbing;
   touch-action: none;
 }
 

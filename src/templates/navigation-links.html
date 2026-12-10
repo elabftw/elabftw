@@ -80,6 +80,19 @@
     </div>
     {% endfor %}
     {{ nav.link('scheduler.php', 'Scheduler'|trans, 'fa-calendar-days', scriptName == 'scheduler.php', false, sidebar, true) }}
+    {% if sidebar %}
+      <div class='sidebar-quick' id='sidepanel-buttons'>
+        {% for key, panel in {favtags: ['Favorite tags'|trans, 'fa-folder-tree'], todolist: ['Todolist'|trans, 'fa-list-check'], steps: ['Steps'|trans, 'fa-list-ol']} %}
+          {{ nav.disclosure(key ~ 'PanelOpener', key ~ 'Panel', panel[0], panel[1], false) }}
+          <div class='sidebar-inline-panel sidebar-menu' id='{{ key }}Panel' hidden>
+            <div class='p-3'>
+              <h3 class='font-weight-bold mb-2'>{{ panel[0] }}</h3>
+              {% include key ~ '-panel.html' %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
     {% if not App.isAnonymous() %}
       {% set teamActive = scriptName == 'team.php' %}
       <div class='nav-item dropdown'>

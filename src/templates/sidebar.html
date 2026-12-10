@@ -48,17 +48,6 @@
         {% endif %}
       </div>
     {% endif %}
-    <div class='sidebar-quick' id='sidepanel-buttons'>
-      {% for key, panel in {favtags: ['Favorite tags'|trans, 'fa-folder-tree'], todolist: ['Todolist'|trans, 'fa-list-check'], steps: ['Steps'|trans, 'fa-list-ol']} %}
-        {{ nav.disclosure(key ~ 'PanelOpener', key ~ 'Panel', panel[0], panel[1], false) }}
-        <div class='sidebar-inline-panel sidebar-menu' id='{{ key }}Panel' hidden>
-          <div class='p-3'>
-            <h3 class='font-weight-bold mb-2'>{{ panel[0] }}</h3>
-            {% include key ~ '-panel.html' %}
-          </div>
-        </div>
-      {% endfor %}
-    </div>
   </div>
   <div class='sidebar-footer'>
     <button type='button' class='sidebar-collapse sidebar-icon-button' title='{{ 'Toggle navigation'|trans }}' aria-label='{{ 'Toggle navigation'|trans }}' aria-controls='workspace-sidebar' aria-expanded='true'><i class='fas fa-angles-left fa-fw' aria-hidden='true'></i></button>

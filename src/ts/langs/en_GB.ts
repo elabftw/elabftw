@@ -195,6 +195,7 @@ const t = {
     "reset": "Reset",
     "resource-not-found": "Nothing to show with this id",
     "restore-default-layout": "Restore default layout",
+    "restore-default-theme-colors": "Restore default theme colors",
     "revisions-error": "Select two revisions to compare them.",
     "ror-description": "These RORs apply to the whole instance and are inherited by all teams.",
     "ror-description-team": "These RORs apply only to the current team.",

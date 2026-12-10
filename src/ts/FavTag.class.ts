@@ -35,19 +35,23 @@ export default class FavTag extends SidePanel {
     const applyFilter = () => list.querySelectorAll<HTMLElement>('li').forEach(row => {
       row.hidden = !row.textContent.toLowerCase().includes(filter.value.trim().toLowerCase());
     });
+    const markSelected = () => {
+      const selected = new URLSearchParams(location.search).getAll('tags[]');
+      list.querySelectorAll<HTMLElement>('[data-favtag-name]').forEach(name => {
+        name.classList.toggle('selected', selected.includes(name.dataset.tag ?? ''));
+      });
+    };
     const load = async () => {
       const current = ++request;
       if (!list.childElementCount) status.textContent = status.dataset.loading;
       try {
         const tags = await ApiC.getJson<{tags_id: number; tag: string}[]>(Model.FavTag);
         if (current !== request) return;
-        const selected = new URLSearchParams(location.search).getAll('tags[]');
         list.replaceChildren(...tags.map(tag => {
           const row = template.content.firstElementChild.cloneNode(true) as HTMLElement;
           const name = row.querySelector<HTMLElement>('[data-favtag-name]');
           name.textContent = tag.tag;
           name.dataset.tag = tag.tag;
-          name.classList.toggle('selected', selected.includes(tag.tag));
           row.querySelectorAll<HTMLAnchorElement>('a').forEach(link => {
             const url = new URL(link.getAttribute('href'), document.baseURI);
             url.searchParams.append('tags[]', tag.tag);
@@ -68,6 +72,7 @@ export default class FavTag extends SidePanel {
           return row;
         }));
         status.textContent = tags.length ? '' : status.dataset.empty;
+        markSelected();
         applyFilter();
       } catch {
         if (current === request) status.textContent = status.dataset.error;
@@ -90,21 +95,8 @@ export default class FavTag extends SidePanel {
         submit.disabled = false;
       }
     });
-    window.addEventListener('entity-filters-changed', () => {
-      const selected = new URLSearchParams(location.search).getAll('tags[]');
-      list.querySelectorAll<HTMLElement>('[data-favtag-name]').forEach(name => {
-        name.classList.toggle('selected', selected.includes(name.dataset.tag ?? ''));
-      });
-    });
+    window.addEventListener('entity-filters-changed', markSelected);
     panel.addEventListener('sidebar-flyout-open', () => void load());
     if (!panel.hidden) void load();
-  }
-
-  reveal(): void {
-    document.dispatchEvent(new CustomEvent('sidebar-panel-open', {detail: this.panelId}));
-  }
-
-  toggle(): void {
-    this.reveal();
   }
 }

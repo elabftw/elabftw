@@ -106,7 +106,9 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   let flyout: { control: HTMLButtonElement; menu: HTMLElement; wasHidden: boolean } | null = null;
   let flyoutTimer: number | undefined;
   const isCompact = () => width === COMPACT && !mobile.matches;
-  const isUtility = (control: Element) => ['favtagsPanelOpener', 'todolistPanelOpener', 'stepsPanelOpener'].includes(control.id);
+  // Favorite tags, todolist and steps: lazily loaded utility panels shown in a flyout on desktop.
+  const quick = document.getElementById('sidepanel-buttons');
+  const isUtility = (control: Element) => control.parentElement === quick;
   const usesFlyout = (control: Element) => !mobile.matches && (isCompact() || isUtility(control));
   const cancelFlyoutClose = () => window.clearTimeout(flyoutTimer);
 
@@ -179,7 +181,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     if (width !== COMPACT) expandedWidth = width;
     root.style.setProperty('--sidebar-width', `${width}px`);
     root.classList.toggle('workspace-sidebar-compact', isCompact());
-    sidebar.querySelectorAll('.sidebar-disclosure, .sidebar-quick > button[aria-controls]').forEach(control => {
+    sidebar.querySelectorAll('.sidebar-disclosure').forEach(control => {
       const menu = controlled(control);
       if (menu) control.setAttribute('aria-expanded', String(!menu.hidden && !isCompact()));
     });
@@ -265,37 +267,22 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     else {
       closeDrawer(false);
       // An inline mobile utility panel must not become an inline desktop panel.
-      for (const id of ['favtagsPanel', 'todolistPanel', 'stepsPanel']) document.getElementById(id)?.setAttribute('hidden', '');
+      quick?.querySelectorAll<HTMLElement>('.sidebar-inline-panel').forEach(panel => { panel.hidden = true; });
       if (sidebar.parentElement !== container) container.insertBefore(sidebar, navbar);
     }
     applyWidth(width, false);
   }
   mobile.addEventListener('change', syncLayout);
 
-  const quick = document.getElementById('sidepanel-buttons');
-  // Restoring an already open panel during page load must not open the mobile
-  // drawer or override the saved compact width. Explicit actions can reveal it.
-  let ready = document.readyState === 'complete';
-  document.addEventListener('DOMContentLoaded', () => { ready = true; }, {once: true});
+  // Keyboard shortcuts reveal a utility panel: in the mobile drawer, or in its flyout.
   document.addEventListener('sidebar-panel-open', event => {
     const opener = document.getElementById(`${(event as CustomEvent<string>).detail}Opener`);
-    if (!opener || !quick?.contains(opener)) return;
-    if (!ready) {
-      if (isCompact()) queueMicrotask(() => opener.setAttribute('aria-expanded', 'false'));
-      return;
-    }
-    if (opener instanceof HTMLButtonElement && isUtility(opener)) {
-      if (mobile.matches) openDrawer();
-      opener.scrollIntoView({block: 'nearest'});
-      const menu = controlled(opener);
-      if (menu && usesFlyout(opener)) openFlyout(opener, menu, true);
-      else if (menu?.hidden) opener.click();
-      return;
-    }
-    closeFlyout();
+    const menu = opener && controlled(opener);
+    if (!(opener instanceof HTMLButtonElement) || !isUtility(opener) || !menu) return;
     if (mobile.matches) openDrawer();
-    else if (width === COMPACT) applyWidth(expandedWidth);
     opener.scrollIntoView({block: 'nearest'});
+    if (usesFlyout(opener)) openFlyout(opener, menu, true);
+    else if (menu.hidden) opener.click();
   });
 
   // Restrict pins to links that actually exist for this user/team. Never create an

@@ -1,26 +1,29 @@
-<div class='sidebar-inline-panel sidebar-menu' id='stepsPanel' hidden>
-  <div class='p-3'>
-    <h3 class='font-weight-bold mb-2'>{{ 'Steps'|trans }}</h3>
-    <fieldset class='mb-2'>
-      <legend class='sr-only'>{{ 'Show steps for team'|trans }}</legend>
-      <div class='d-flex flex-wrap'>
-        <label class='mr-3 mb-1'><input type='radio' name='todoStepsScope' value='user' autocomplete='off' checked> {{ 'My entries'|trans }}</label>
-        <label class='mb-1'><input type='radio' name='todoStepsScope' value='team' autocomplete='off'> {{ 'Team entries'|trans }}</label>
-      </div>
-    </fieldset>
-    <fieldset class='todo-step-tabs d-flex mb-2'>
-      <legend class='sr-only'>{{ 'Unfinished steps'|trans }}</legend>
-      <label class='flex-fill text-center mb-0 py-2'>
-        <input class='sr-only' type='radio' id='todoStepsExperimentsTab' name='todoStepsType' checked autocomplete='off'>
-        {% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}
-      </label>
-      <label class='flex-fill text-center mb-0 py-2'>
-        <input class='sr-only' type='radio' id='todoStepsItemsTab' name='todoStepsType' autocomplete='off'>
-        {% trans %}Resource{% plural 2 %}Resources{% endtrans %}
-      </label>
-    </fieldset>
-    {% for type in ['Experiments', 'Items'] %}
-      <div id='todoSteps{{ type }}' aria-live='polite' data-empty='{{ 'No unfinished steps'|trans }}' data-loading='{{ 'Loading'|trans }}' data-error='{{ 'Error'|trans }}'></div>
-    {% endfor %}
+<fieldset class='mb-2'>
+  <legend class='sr-only'>{{ 'Show steps for team'|trans }}</legend>
+  <div class='d-flex flex-wrap'>
+    <label class='mr-3 mb-1'><input type='radio' name='todoStepsScope' value='user' autocomplete='off' checked> {{ 'My entries'|trans }}</label>
+    <label class='mb-1'><input type='radio' name='todoStepsScope' value='team' autocomplete='off'> {{ 'Team entries'|trans }}</label>
   </div>
-</div>
+</fieldset>
+<fieldset class='todo-step-tabs d-flex mb-2'>
+  <legend class='sr-only'>{{ 'Unfinished steps'|trans }}</legend>
+  <label class='flex-fill text-center mb-0 py-2'>
+    <input class='sr-only' type='radio' id='todoStepsExperimentsTab' name='todoStepsType' checked autocomplete='off'>
+    {% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}
+  </label>
+  <label class='flex-fill text-center mb-0 py-2'>
+    <input class='sr-only' type='radio' id='todoStepsItemsTab' name='todoStepsType' autocomplete='off'>
+    {% trans %}Resource{% plural 2 %}Resources{% endtrans %}
+  </label>
+</fieldset>
+{% for type in ['Experiments', 'Items'] %}
+  <div id='todoSteps{{ type }}' aria-live='polite' data-empty='{{ 'No unfinished steps'|trans }}' data-loading='{{ 'Loading'|trans }}' data-error='{{ 'Error'|trans }}'></div>
+{% endfor %}
+<template id='todoStepTemplate'>
+  <div class='todo-step-group mb-3'><a class='d-block font-weight-bold mb-1'></a></div>
+  <div class='d-flex align-items-start py-1'>
+    <input type='checkbox' class='todo-stepbox mr-2 mt-1 flex-shrink-0'>
+    <label class='mb-0 flex-grow-1'></label>
+    <button type='button' class='btn btn-sm btn-danger-ghost border-0 ml-2 todo-step-delete' title='{{ 'Delete'|trans }}'><i class='fas fa-trash-alt fa-fw' aria-hidden='true'></i></button>
+  </div>
+</template>

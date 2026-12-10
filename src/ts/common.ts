@@ -78,7 +78,6 @@ import JsonEditorHelper from './JsonEditorHelper.class';
 import { fetchStorageHierarchy, renderStepperTree } from './storage-tree';
 import { Counter } from './Counter.class';
 import { getEditor } from './Editor.class';
-import Todolist from './Todolist.class';
 import { entity } from './getEntity';
 import { get, on } from './handlers';
 import Tab from './Tab.class';
@@ -377,9 +376,7 @@ if (core.isAuth) {
 // END HEARTBEAT
 
 
-const FavTagC = new FavTag();
-FavTagC.init();
-const TodolistC = new Todolist();
+(new FavTag()).init();
 
 const TableSortingC = new TableSorting();
 TableSortingC.init();
@@ -654,16 +651,6 @@ on('scroll-top', () => {
     top: 0,
     behavior: 'smooth',
   });
-});
-
-on('toggle-sidepanel', (el: HTMLElement, event: Event) => {
-  // this action might exist on a link: prevent jump to top
-  event.preventDefault();
-  const SidePanelC = el.dataset.target === Model.FavTag ? FavTagC : TodolistC;
-  if (el.dataset.purpose === 'hide') {
-    return SidePanelC.hide();
-  }
-  SidePanelC.toggle();
 });
 
 on('toggle-pin', (el: HTMLElement) => {

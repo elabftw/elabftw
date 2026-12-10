@@ -11,7 +11,6 @@ import SidePanel from './SidePanel.class';
 import { ApiC } from './api';
 import { mount } from 'svelte';
 import TodolistSv from './components/Todolist.svelte';
-import i18next from './i18n';
 
 export default class Todolist extends SidePanel {
 
@@ -48,42 +47,26 @@ export default class Todolist extends SidePanel {
     }
   }
 
+  // Fill the server-rendered templates, which carry the markup and translations.
   private renderEntity(type: EntityType, entity: UnfinishedEntities): HTMLElement {
-    const item = document.createElement('div');
-    item.className = 'todo-step-group mb-3';
-    const link = document.createElement('a');
-    link.className = 'd-block font-weight-bold mb-1';
+    const templates = (document.getElementById('todoStepTemplate') as HTMLTemplateElement).content.children;
+    const group = templates[0].cloneNode(true) as HTMLElement;
+    const link = group.querySelector('a');
     link.href = `${type === EntityType.Item ? 'database' : 'experiments'}.php?mode=view&id=${entity.id}`;
     link.textContent = entity.title;
-    item.append(link);
-
     for (const [stepId, stepBody] of entity.steps) {
-      const row = document.createElement('div');
-      row.className = 'd-flex align-items-start py-1';
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.className = 'todo-stepbox mr-2 mt-1 flex-shrink-0';
+      const row = templates[1].cloneNode(true) as HTMLElement;
+      const input = row.querySelector('input');
       input.id = `todo_step_${type}_${stepId}`;
-      input.dataset.id = String(entity.id);
-      input.dataset.type = type;
-      input.dataset.stepid = String(stepId);
-      const label = document.createElement('label');
+      Object.assign(input.dataset, { id: String(entity.id), type, stepid: String(stepId) });
+      const label = row.querySelector('label');
       label.htmlFor = input.id;
-      label.className = 'mb-0 flex-grow-1';
       label.textContent = stepBody;
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'btn btn-sm btn-danger-ghost border-0 ml-2 todo-step-delete';
-      remove.title = i18next.t('delete');
+      const remove = row.querySelector('button');
       remove.setAttribute('aria-label', `${remove.title}: ${stepBody}`);
-      const icon = document.createElement('i');
-      icon.className = 'fas fa-trash-alt fa-fw';
-      icon.setAttribute('aria-hidden', 'true');
-      remove.append(icon);
-      row.append(input, label, remove);
-      item.append(row);
+      group.append(row);
     }
-    return item;
+    return group;
   }
 
   load(): void {
@@ -92,13 +75,5 @@ export default class Todolist extends SidePanel {
       mount(TodolistSv, { target: host });
       Todolist.mounted = true;
     }
-  }
-
-  reveal(): void {
-    document.dispatchEvent(new CustomEvent('sidebar-panel-open', {detail: this.panelId}));
-  }
-
-  toggle(): void {
-    this.reveal();
   }
 }

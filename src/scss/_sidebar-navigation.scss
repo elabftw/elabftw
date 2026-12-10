@@ -426,11 +426,6 @@
       opacity: 1;
     }
 
-    .sidebar-quick .sidebar-link {
-      box-shadow: none;
-      margin: 0 !important;
-    }
-
     .sidebar-quick > button[aria-expanded='true'] {
       --sidebar-link-icon: currentColor;
 
@@ -484,10 +479,6 @@
         color: var(--primary) !important;
         cursor: initial;
         font-weight: 700;
-      }
-
-      [data-action='toggle-next']:hover {
-        color: var(--link);
       }
 
       a:not(.btn),
@@ -679,9 +670,7 @@
       height: min(420px, calc(100dvh - 16px));
     }
 
-    #favtagsPanel.sidebar-flyout,
-    #todolistPanel.sidebar-flyout,
-    #stepsPanel.sidebar-flyout {
+    .sidebar-inline-panel.sidebar-flyout:not([hidden]) {
       width: min(400px, calc(100vw - var(--sidebar-width) - 8px));
 
       &::before {
@@ -856,8 +845,7 @@
           min-height: 44px;
         }
 
-        #favtagsTagsDiv a,
-        h3[role='button'] {
+        #favtagsTagsDiv a {
           align-items: center;
           display: inline-flex;
           min-height: 44px;

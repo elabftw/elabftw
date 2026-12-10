@@ -58,12 +58,15 @@
       </div>
     {% endif %}
     <div class='sidebar-quick' id='sidepanel-buttons'>
-      {{ nav.disclosure('favtagsPanelOpener', 'favtagsPanel', 'Favorite tags'|trans, 'fa-folder-tree', false) }}
-      {% include 'favtags-panel.html' %}
-      {{ nav.disclosure('todolistPanelOpener', 'todolistPanel', 'Todolist'|trans, 'fa-list-check', false) }}
-      {% include 'todolist-panel.html' %}
-      {{ nav.disclosure('stepsPanelOpener', 'stepsPanel', 'Steps'|trans, 'fa-list-ol', false) }}
-      {% include 'steps-panel.html' %}
+      {% for key, panel in {favtags: ['Favorite tags'|trans, 'fa-folder-tree'], todolist: ['Todolist'|trans, 'fa-list-check'], steps: ['Steps'|trans, 'fa-list-ol']} %}
+        {{ nav.disclosure(key ~ 'PanelOpener', key ~ 'Panel', panel[0], panel[1], false) }}
+        <div class='sidebar-inline-panel sidebar-menu' id='{{ key }}Panel' hidden>
+          <div class='p-3'>
+            <h3 class='font-weight-bold mb-2'>{{ panel[0] }}</h3>
+            {% include key ~ '-panel.html' %}
+          </div>
+        </div>
+      {% endfor %}
     </div>
   </div>
   <div class='sidebar-footer'>

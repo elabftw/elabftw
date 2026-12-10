@@ -1,24 +1,19 @@
-<div class='sidebar-inline-panel sidebar-menu' id='favtagsPanel' hidden>
-  <div class='p-3'>
-    <h3 class='font-weight-bold mb-2'>{{ 'Favorite tags'|trans }}</h3>
-    <form id='createFavTagForm' class='input-group mb-3' aria-label='{{ 'Add a tag as favorite'|trans }}'>
-      <input id='createFavTagInput' data-autocomplete='tags' type='text' class='form-control' autocomplete='off' aria-label='{{ 'Add a tag as favorite'|trans }}' placeholder='{{ 'Add a tag as favorite'|trans }}' required>
-      <div class='input-group-append'>
-        <button class='btn btn-primary' type='submit' title='{{ 'Add'|trans }}' aria-label='{{ 'Add'|trans }}'><i class='fas fa-plus fa-fw' aria-hidden='true'></i></button>
-      </div>
-    </form>
-    <input id='filterFavTags' type='search' class='form-control mb-2' placeholder='{{ 'Filter'|trans }}' aria-label='{{ 'Filter'|trans }}'>
-    <p id='favtagsStatus' class='small text-muted mb-2' role='status' data-loading='{{ 'Loading'|trans }}' data-empty='{{ 'No favorite tags yet.'|trans }}' data-error='{{ 'Error'|trans }}'></p>
-    <ul id='favtagsTagsDiv' class='list-unstyled mb-0'></ul>
-    <template id='favtagRow'>
-      <li>
-        <div class='d-flex align-items-center py-1'>
-          <a class='flex-grow-1 side-panel-item rounded' href='{{ scriptName == 'database.php' ? '/database.php' : '/experiments.php' }}' data-favtag-name{% if scriptName in ['database.php', 'experiments.php'] and App.Request.query.get('mode')|default('show') == 'show' %} data-action='add-tag-filter'{% endif %}></a>
-          <a class='btn btn-sm btn-ghost border-0' href='/experiments.php' title='{{ 'Show tagged experiments'|trans }}' aria-label='{{ 'Show tagged experiments'|trans }}'><i class='fas fa-flask fa-fw' aria-hidden='true'></i></a>
-          <a class='btn btn-sm btn-ghost border-0' href='/database.php' title='{{ 'Show tagged resources'|trans }}' aria-label='{{ 'Show tagged resources'|trans }}'><i class='fas fa-cubes-stacked fa-fw' aria-hidden='true'></i></a>
-          <button class='btn btn-sm btn-danger-ghost border-0' type='button' title='{{ 'Remove from favorites'|trans }}' aria-label='{{ 'Remove from favorites'|trans }}' data-confirm='{{ 'Remove this tag from your favorites?'|trans }}'><i class='fas fa-trash-alt fa-fw' aria-hidden='true'></i></button>
-        </div>
-      </li>
-    </template>
+<form id='createFavTagForm' class='input-group mb-3' aria-label='{{ 'Add a tag as favorite'|trans }}'>
+  <input id='createFavTagInput' data-autocomplete='tags' type='text' class='form-control' autocomplete='off' aria-label='{{ 'Add a tag as favorite'|trans }}' placeholder='{{ 'Add a tag as favorite'|trans }}' required>
+  <div class='input-group-append'>
+    <button class='btn btn-primary' type='submit' title='{{ 'Add'|trans }}' aria-label='{{ 'Add'|trans }}'><i class='fas fa-plus fa-fw' aria-hidden='true'></i></button>
   </div>
-</div>
+</form>
+<input id='filterFavTags' type='search' class='form-control mb-2' placeholder='{{ 'Filter'|trans }}' aria-label='{{ 'Filter'|trans }}'>
+<p id='favtagsStatus' class='small text-muted mb-2' role='status' data-loading='{{ 'Loading'|trans }}' data-empty='{{ 'No favorite tags yet.'|trans }}' data-error='{{ 'Error'|trans }}'></p>
+<ul id='favtagsTagsDiv' class='list-unstyled mb-0'></ul>
+<template id='favtagRow'>
+  <li>
+    <div class='d-flex align-items-center py-1'>
+      <a class='flex-grow-1 side-panel-item rounded' href='{{ scriptName == 'database.php' ? '/database.php' : '/experiments.php' }}' data-favtag-name{% if scriptName in ['database.php', 'experiments.php'] and App.Request.query.get('mode')|default('show') == 'show' %} data-action='add-tag-filter'{% endif %}></a>
+      <a class='btn btn-sm btn-ghost border-0' href='/experiments.php' title='{{ 'Show tagged experiments'|trans }}' aria-label='{{ 'Show tagged experiments'|trans }}'><i class='fas fa-flask fa-fw' aria-hidden='true'></i></a>
+      <a class='btn btn-sm btn-ghost border-0' href='/database.php' title='{{ 'Show tagged resources'|trans }}' aria-label='{{ 'Show tagged resources'|trans }}'><i class='fas fa-cubes-stacked fa-fw' aria-hidden='true'></i></a>
+      <button class='btn btn-sm btn-danger-ghost border-0' type='button' title='{{ 'Remove from favorites'|trans }}' aria-label='{{ 'Remove from favorites'|trans }}' data-confirm='{{ 'Remove this tag from your favorites?'|trans }}'><i class='fas fa-trash-alt fa-fw' aria-hidden='true'></i></button>
+    </div>
+  </li>
+</template>

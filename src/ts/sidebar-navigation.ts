@@ -412,7 +412,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     sidebar.querySelectorAll<HTMLAnchorElement>('.sidebar-admin a, #navTeamDropdown-items a, #navDataDropdown-items a, #sidebar-pinned-items a').forEach(link => {
       const url = new URL(link.href);
       if (!['/team.php', '/admin.php', '/sysconfig.php', '/profile.php'].some(path => url.pathname.endsWith(path))) return;
-      const active = url.pathname === location.pathname && url.searchParams.get('tab') === currentTab;
+      const active = url.pathname === location.pathname && (!url.searchParams.has('tab') || url.searchParams.get('tab') === currentTab);
       link.classList.toggle('active', active);
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');

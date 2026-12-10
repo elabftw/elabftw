@@ -38,23 +38,14 @@
       <div class='sidebar-menu' id='sidebar-pinned-items' hidden><div class='sidebar-empty'>{{ 'No pinned links yet.'|trans }}</div></div>
     </div>
     {% include 'navigation-links.html' with {'sidebar': true, 'homePage': 'dashboard.php'} %}
-    {% set panels = {
-      admin: App.Users.isAdmin ? ['admin.php', 'Admin panel'|trans, 'fa-tools', {1: 'Team', 2: 'User Groups', 3: 'Users', 4: 'Export', 5: 'Tag manager', 6: 'Batch actions'}],
-      sysadmin: App.Users.userData.is_sysadmin ? ['sysconfig.php', 'Sysadmin panel'|trans, 'fa-server', {1: 'Server', 2: 'Teams', 3: 'Users', 4: 'Communication', 5: 'Email', 6: 'Security', 7: 'Policies', 8: 'Uploads', 9: 'Timestamp', 10: 'Local auth', 11: 'SAML', 12: 'LDAP', 13: 'External auth', 14: 'Audit Logs'}]
-    }|filter(p => p) %}
-    {% if panels %}
+    {% if App.Users.isAdmin or App.Users.userData.is_sysadmin %}
       <div class='sidebar-admin'>
-        {% for key, panel in panels %}
-          <div>
-            {% set active = scriptName == panel[0] %}
-            {{ nav.disclosure('sidebar-' ~ key ~ '-toggle', 'sidebar-' ~ key ~ '-items', panel[1], panel[2], active) }}
-            <div class='sidebar-menu' id='sidebar-{{ key }}-items'{% if not active %} hidden{% endif %}>
-              {% for tab, name in panel[3] %}
-                {{ nav.link(panel[0] ~ '?tab=' ~ tab, name|trans, 'fa-link', active and App.Request.query.get('tab')|default(1) == tab, false, true) }}
-              {% endfor %}
-            </div>
-          </div>
-        {% endfor %}
+        {% if App.Users.isAdmin %}
+          {{ nav.link('admin.php', 'Admin panel'|trans, 'fa-tools', scriptName == 'admin.php', false, true, true) }}
+        {% endif %}
+        {% if App.Users.userData.is_sysadmin %}
+          {{ nav.link('sysconfig.php', 'Sysadmin panel'|trans, 'fa-server', scriptName == 'sysconfig.php', false, true, true) }}
+        {% endif %}
       </div>
     {% endif %}
     <div class='sidebar-quick' id='sidepanel-buttons'>

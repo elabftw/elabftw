@@ -54,7 +54,7 @@
                 {% for entity in entries %}
                   {% set selected = onPage and query.get('mode')|default('show') == 'show' and entity.id in query.get(param)|default('')|split(',') %}
                   <a class='sidebar-link {{ selected ? 'font-weight-bold text-primary' }}' href='{{ group.page }}?{{ param }}={{ entity.id }}' data-filter-value='{{ entity.id }}'>
-                    <i class='fas fa-circle fa-fw' style='color: {{ entity.color }}' aria-hidden='true'></i><span class='sidebar-label'>{{ entity.title }}</span>
+                    <i class='fas fa-circle fa-fw' style='color: #{{ entity.color }}' aria-hidden='true'></i><span class='sidebar-label'>{{ entity.title }}</span>
                   </a>
                 {% endfor %}
               </div>

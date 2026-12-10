@@ -33,7 +33,7 @@
   {# see builder.js to see what gets inside these files #}
   {% if hasSidebar %}
     {# Reserve the workspace layout before the deferred application bundle runs. #}
-    <script src='/assets/sidebar-bootstrap.bundle.js?v={{ v }}' data-sidebar-user='{{ App.Users.userid|default(-1) }}' data-sidebar-team='{{ App.Users.userData.team|default(-1) }}'></script>
+    <script src='/assets/sidebar-bootstrap.bundle.js?v={{ v }}' data-sidebar-user='{{ App.isAnonymous() ? 0 : App.Users.userid|default(-1) }}' data-sidebar-team='{{ App.Users.userData.team|default(-1) }}'></script>
   {% endif %}
   {# CSS #}
   <link id='main-stylesheet' rel='stylesheet' media='all' href='/assets/main.min.css?v={{ v }}' />
@@ -94,13 +94,8 @@
       {% include 'sidebar-breadcrumb.html' %}
     {% endif %}
     <div class='collapse navbar-collapse' id='main-nav'>
-        {% if App.isAnonymous() %}
-          {% include 'navigation-links.html' with {'sidebar': false} %}
-        {% endif %}
-
-        {# Notification bell #}
-        {% if App.Session.has('is_auth') and not App.isAnonymous() %}
         <div class='ml-auto mt-2 d-flex'>
+        {% if not App.isAnonymous() %}
         {# Notification bell #}
         <div class='nav-item dropdown' id='navbarNotifDiv'>
           {% set hasUnread = App.notifsArr|filter(n => n.is_ack == 0)|length > 0 %}
@@ -122,7 +117,7 @@
         {% endif %}
 
         {# Help/Community dropdown #}
-        <div class='nav-item dropdown {{ App.isAnonymous() ? 'ml-auto' }}'>
+        <div class='nav-item dropdown'>
           <button class='btn nav-link border-0' id='navbarDropdownHelp' type='button' aria-label='{{ 'Help menu'|trans }}' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><i class='fas fa-circle-question fa-2x'></i></button>
           <div class='dropdown-menu dropdown-menu-right'>
             <a class='dropdown-item' href='{{ App.getWhatsnewLink(constant('Elabftw\\Elabftw\\BuildInfo::VERSION_INT')) }}' target='_blank' rel='noopener'><i class='fas fa-newspaper fa-fw'></i> {{ "What's new"|trans }}</a>
@@ -177,9 +172,11 @@
 </nav>
 
 {# Initialize the already-rendered navigation independently of main.bundle.js. #}
-{% if App.Session.has('is_auth') and not App.isAnonymous() %}
+{% if hasSidebar %}
   <div id='workspace-sidebar-ready' hidden></div>
-  {% include 'create-new-modal.html' %}
+  {% if not App.isAnonymous() %}
+    {% include 'create-new-modal.html' %}
+  {% endif %}
 {% endif %}
 
   {% set pageSupportsWide = scriptName in ['experiments.php', 'database.php', 'templates.php', 'experiments-categories.php', 'experiments-status.php', 'resources-templates.php', 'resources-categories.php', 'resources-status.php'] %}

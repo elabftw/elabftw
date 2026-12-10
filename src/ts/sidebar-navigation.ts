@@ -52,7 +52,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   const collapse = sidebar?.querySelector<HTMLButtonElement>('.sidebar-collapse');
   const close = sidebar?.querySelector<HTMLButtonElement>('.sidebar-close');
   const drawer = document.getElementById('workspace-drawer') as HTMLDialogElement | null;
-  if (!Number.isSafeInteger(userId) || userId <= 0 || !navbar || !container || !hamburger || !sidebar || !scroll || !grip || !collapse || !close || !drawer) return false;
+  if (!Number.isSafeInteger(userId) || userId < 0 || !navbar || !container || !hamburger || !sidebar || !scroll || !grip || !collapse || !close || !drawer) return false;
 
   const root = document.documentElement;
   const mobile = window.matchMedia(MOBILE_QUERY);
@@ -295,7 +295,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   // (the server renders no pin button for those).
   const pinnedMenu = document.getElementById('sidebar-pinned-items');
   const pinnedToggle = document.getElementById('sidebar-pinned-toggle') as HTMLButtonElement;
-  const empty = pinnedMenu.querySelector('.sidebar-empty');
+  const empty = pinnedMenu?.querySelector('.sidebar-empty');
   const pinGrip = document.getElementById('sidebar-pin-grip') as HTMLTemplateElement;
   const sources = new Map<string, { link: HTMLAnchorElement; pin: HTMLButtonElement }>();
   function bindPinButton(key: string, control: HTMLButtonElement): void {
@@ -325,7 +325,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       pin.title = title;
     });
     // Reuse the server-rendered rows and empty state, including their translations.
-    pinnedMenu.replaceChildren(...pins.length ? pins.map(key => {
+    pinnedMenu?.replaceChildren(...pins.length ? pins.map(key => {
       const row = sources.get(key).link.parentElement.cloneNode(true) as HTMLElement;
       bindPinButton(key, row.querySelector<HTMLButtonElement>('.sidebar-pin'));
       row.dataset.pinKey = key;
@@ -348,7 +348,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     .filter((key): key is string => typeof key === 'string' && sources.has(key));
   renderPins();
 
-  pinnedMenu.addEventListener('sortable-order-changed', event => {
+  pinnedMenu?.addEventListener('sortable-order-changed', event => {
     pins = (event as CustomEvent<string[]>).detail.filter(key => sources.has(key));
     writeStorage(storageKey, JSON.stringify(pins));
   });

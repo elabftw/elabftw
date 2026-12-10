@@ -10,7 +10,7 @@ const script = document.currentScript as HTMLScriptElement | null;
 const userId = Number(script?.dataset.sidebarUser);
 const teamId = Number(script?.dataset.sidebarTeam);
 const root = document.documentElement;
-if (root.classList.contains('has-workspace-sidebar') && Number.isSafeInteger(userId) && userId > 0 && Number.isSafeInteger(teamId)) {
+if (root.classList.contains('has-workspace-sidebar') && Number.isSafeInteger(userId) && userId >= 0 && Number.isSafeInteger(teamId)) {
   const width = readSidebarWidth(userId);
   root.style.setProperty('--sidebar-width', `${width}px`);
   root.style.setProperty('--navbar-height', '48px');

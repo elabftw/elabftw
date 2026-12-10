@@ -1,5 +1,5 @@
 {% set scriptName = App.Request.getScriptName|split('/')|last %}
-{% set hasSidebar = App.Session.has('is_auth') and not App.isAnonymous() %}
+{% set hasSidebar = App.Session.has('is_auth') %}
 {# HEAD (but when we load show.html from searchpage we don't want it #}
 {%- include 'head.html' -%}
 {# TITLE #}

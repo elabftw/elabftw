@@ -89,7 +89,7 @@ import { mount } from 'svelte';
 import PrimaryColorPicker from './components/PrimaryColorPicker.svelte';
 import TrainingMode from './components/TrainingMode.svelte';
 import { getContrastResult } from './a11y_utils';
-import { closeCatStatPickersOnMousedown, renderCatStatOption, toggleCatStatPicker } from './catstat-picker';
+import { closeCatStatPickersOnMousedown, toggleCatStatPicker } from './catstat-picker';
 import { initSidebarNavigation } from './sidebar-navigation';
 
 export const selectedEntities = writable<string[]>([]);
@@ -256,11 +256,10 @@ on('delete-selected-entities', async () => {
   });
 });
 
-// Keep the authenticated workspace header visible; retain the existing scroll
-// behavior for the login and anonymous navigation.
+// Keep the workspace header visible; retain the existing login scroll behavior.
 const root = document.documentElement;
 const navbar = document.getElementById('main-navbar');
-const hasWorkspaceSidebar = core.isAuth && !core.isAnon && initSidebarNavigation(core.currentUserid, core.currentTeam);
+const hasWorkspaceSidebar = core.isAuth && initSidebarNavigation(core.isAnon ? 0 : core.currentUserid, core.currentTeam);
 
 if (navbar && hasWorkspaceSidebar) {
   // also fires once on observe, which sets the initial height
@@ -315,30 +314,6 @@ if (entityToolbar) {
 }
 
 const container = document.getElementById('container')!;
-
-// tomSelect with searchable categories in the dropdown for the main Navbar
-document.querySelectorAll<HTMLSelectElement>('.navbar-category-select').forEach(select => {
-  // keep the Bootstrap navbar dropdown open while using TomSelect
-  select.closest('.navbar-category-picker')?.addEventListener('click', event => {
-    event.stopPropagation();
-  });
-  const page = select.id === 'nav-resources-category' ? '/database.php' : '/experiments.php';
-  const listing = location.pathname === page && !!document.getElementById('categoryFilter');
-  select.multiple = listing;
-  new TomSelect(select, { placeholder: select.options[0]?.text, maxOptions: null, plugins: [
-    'no_active_items',
-    'no_backspace_delete',
-    'remove_button',
-  ],
-  onChange(value: string | string[]) {
-    // The listing filter owns changes on its own page.
-    if (!listing && value) {
-      window.location.href = String(value);
-    }
-  },
-  render: { option: renderCatStatOption, item: renderCatStatOption },
-  });
-});
 
 on('set-theme', (el: HTMLElement) => {
   const targetTheme = Number.parseInt(el.dataset.themeVariant ?? '', 10);
@@ -401,8 +376,10 @@ if (userPrefs.scDisabled === '0') {
 // ACTIVATE REACTIVE COUNT OF .COUNTABLE ITEMS
 document.querySelectorAll('[data-count-for]').forEach((container: HTMLElement) => new Counter(container));
 
-// BACK TO TOP BUTTON
-new ScrollButtons().init();
+// Keep scroll shortcuts on workspace and shared entry pages.
+if (core.isAuth || document.querySelector('[data-scroll-btn]')) {
+  new ScrollButtons().init();
+}
 
 listenTrigger();
 adjustHiddenState();

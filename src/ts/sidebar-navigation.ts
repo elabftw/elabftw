@@ -392,9 +392,9 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   // Keep the sidebar shortcut selection in sync with the page's existing tabs.
   function syncNavigationTab(): void {
     const currentTab = new URLSearchParams(location.search).get('tab') ?? '1';
-    sidebar.querySelectorAll<HTMLAnchorElement>('.sidebar-admin a, #navTeamDropdown-items a, #sidebar-pinned-items a').forEach(link => {
+    sidebar.querySelectorAll<HTMLAnchorElement>('.sidebar-admin a, #navTeamDropdown-items a, #navDataDropdown-items a, #sidebar-pinned-items a').forEach(link => {
       const url = new URL(link.href);
-      if (!['/team.php', '/admin.php', '/sysconfig.php'].some(path => url.pathname.endsWith(path))) return;
+      if (!['/team.php', '/admin.php', '/sysconfig.php', '/profile.php'].some(path => url.pathname.endsWith(path))) return;
       const active = url.pathname === location.pathname && url.searchParams.get('tab') === currentTab;
       link.classList.toggle('active', active);
       if (active) link.setAttribute('aria-current', 'page');

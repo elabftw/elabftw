@@ -77,4 +77,14 @@
         {% endfor %}
       </div>
     </div>
+    {% if sidebar and not App.isAnonymous() %}
+      {% set dataActive = scriptName == 'profile.php' and query.get('tab') in [3, 4] %}
+      <div class='nav-item dropdown'>
+        {{ nav.disclosure('navDataDropdown', 'navDataDropdown-items', 'Data management'|trans, 'fa-right-left', dataActive, sidebar, App.devMode) }}
+        <div class='sidebar-menu' id='navDataDropdown-items'{% if not dataActive %} hidden{% endif %}>
+          {{ nav.link('profile.php?tab=3', 'Import'|trans, 'fa-file-arrow-up', dataActive and query.get('tab') == 3, false, sidebar) }}
+          {{ nav.link('profile.php?tab=4', 'Export'|trans, 'fa-file-arrow-down', dataActive and query.get('tab') == 4, false, sidebar) }}
+        </div>
+      </div>
+    {% endif %}
 </div>

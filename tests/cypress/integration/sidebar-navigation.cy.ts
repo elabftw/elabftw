@@ -181,7 +181,7 @@ describe('Workspace sidebar', () => {
     cy.get('#navExperimentsDropdown-items a[href="experiments.php?scope=1"] + .sidebar-pin').click({force: true});
     const menu = '#sidebar-pinned-items';
     cy.get('.sidebar-navigation .sidebar-pin-grip').should('not.exist');
-    cy.get(`${menu} .sidebar-pin-grip`).should('have.length', 2);
+    cy.get(`${menu} .sidebar-link + .sidebar-pin-grip + .sidebar-pin`).should('have.length', 2);
     cy.get(menu).should('have.class', 'ui-sortable');
     cy.get(`${menu} .sidebar-pin-grip`).last().focus().trigger('keydown', {key: 'ArrowUp'});
     cy.get(`${menu} a`).first().should('have.attr', 'href', 'experiments.php?scope=1');

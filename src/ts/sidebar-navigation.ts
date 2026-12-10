@@ -330,7 +330,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       handle.setAttribute('aria-label', handle.title);
       handle.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
       handle.innerHTML = '<i class="fas fa-grip-vertical fa-fw" aria-hidden="true"></i>';
-      row.prepend(handle);
+      row.querySelector('.sidebar-pin').before(handle);
       return row;
     }) : [empty]);
   }

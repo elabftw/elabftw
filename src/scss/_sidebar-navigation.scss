@@ -431,6 +431,11 @@
 
     .sidebar-pin-grip {
       flex-basis: 24px;
+      opacity: 0;
+    }
+
+    .sidebar-pin-row:is(:hover, :focus-within) .sidebar-pin-grip {
+      opacity: 1;
     }
 
     .sidebar-pin {

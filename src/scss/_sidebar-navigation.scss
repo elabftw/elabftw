@@ -638,7 +638,7 @@
         padding-inline: 0 !important;
       }
 
-      .sidebar-chevron,
+      .sidebar-chevron:not(.sidebar-flyout *),
       .sidebar-menu:not(.sidebar-flyout),
       .sidebar-pin:not(.sidebar-flyout *),
       .sidebar-inline-panel:not(.sidebar-flyout),

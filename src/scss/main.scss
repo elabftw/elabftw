@@ -1760,9 +1760,13 @@ input:user-invalid {
   font-weight: bold;
 }
 
+#navbarDropdown + .dropdown-menu {
+  min-width: 0;
+  width: min(20rem, calc(100vw - 1rem));
+}
+
 .profile-menu-header {
   color: var(--strongest);
-  max-width: 16rem;
   overflow-wrap: anywhere;
   white-space: normal;
 

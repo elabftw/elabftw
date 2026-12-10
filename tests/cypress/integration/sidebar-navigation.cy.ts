@@ -381,6 +381,10 @@ describe('Workspace sidebar', () => {
       ['/resources-templates.php', 'items_types'],
     ]) {
       cy.visit(page);
+      cy.get('h1#pageTitle').should('have.class', 'sr-only');
+      if (page !== '/dashboard.php') {
+        cy.get('[data-action="toggle-create-modal"]').should('have.length', 1);
+      }
       cy.get('#sidebar-create-button').should('not.have.attr', 'aria-expanded').click();
       cy.get('#createModal').should('be.visible');
       cy.get('#createModal input[name="type"]').should('have.length', 4).and('be.visible');

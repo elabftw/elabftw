@@ -6,7 +6,6 @@
  * @license AGPL-3.0
  * @package elabftw
 -->
-{% set hasSidebar = App.Session.has('is_auth') and not App.isAnonymous() %}
 <html lang='{{ App.getLang()|slice(0, 2) }}' class='{{ App.getThemeVariant().toCssClass() }}{{ hasSidebar ? ' has-workspace-sidebar' }}'
   {% if App.Users.userData.primary_bg %}
     style='

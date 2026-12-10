@@ -101,7 +101,7 @@ Cypress.Commands.add('createEntity', (
     item: { page: '/database.php', modal: '#createModal' },
   }[type];
   cy.visit(config.page);
-  cy.get('[data-action="toggle-create-modal"]').last().click();
+  cy.get('#sidebar-create-button').click();
   cy.get(config.modal).should('be.visible');
   // create modal -> enter title & confirm
   // do not use .type() here or for some reason the title won't be complete...

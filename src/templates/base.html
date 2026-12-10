@@ -1,10 +1,11 @@
 {% set scriptName = App.Request.getScriptName|split('/')|last %}
+{% set hasSidebar = App.Session.has('is_auth') and not App.isAnonymous() %}
 {# HEAD (but when we load show.html from searchpage we don't want it #}
 {%- include 'head.html' -%}
 {# TITLE #}
 {%- block title -%}
   {# this can be overridden by child templates #}
-  <h1 id='pageTitle' {%- if hideTitle %} hidden {%- endif %}>{{ pageTitle|default('eLabFTW') }}</h1>
+  <h1 id='pageTitle'{% if hasSidebar %} class='sr-only'{% endif %}{% if hideTitle %} hidden{% endif %}>{{ pageTitle|default('eLabFTW') }}</h1>
 {%- endblock -%}
 
 {# INFO BOX (FLASH MESSAGES) #}

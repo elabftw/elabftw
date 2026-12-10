@@ -402,6 +402,9 @@ describe('Workspace sidebar', () => {
     cy.get('.sidebar-page-title [data-filtered-results]').should('be.visible');
     cy.contains('a[href*="mode=view"]', title).click();
     cy.get('.sidebar-page-title [aria-current="page"]').should('contain', title);
+    cy.get('.sidebar-page-title [data-filtered-results] a').invoke('attr', 'href').then(href => {
+      cy.get('#topToolbar [data-back-to-listing]').should('have.attr', 'href', href);
+    });
     cy.get('.sidebar-page-title [data-filtered-results] a').click();
     cy.location('search').should(search => {
       const params = new URLSearchParams(search);

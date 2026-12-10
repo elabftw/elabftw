@@ -118,7 +118,6 @@ abstract class AbstractEntityController implements ControllerInterface
         );
 
         // store the query parameters in the Session
-        $this->App->Session->set('lastquery', $this->App->Request->getQueryString());
         $this->App->Session->set('lastquery_' . $this->App->Request->getScriptName(), $this->App->Request->getQueryString());
 
         // FAVTAGS

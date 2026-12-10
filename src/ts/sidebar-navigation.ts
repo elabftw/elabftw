@@ -69,12 +69,19 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
         if (query === null || (query && !query.startsWith('?'))) return;
         filtered.hidden = !query;
         filtered.querySelector('a')?.setAttribute('href', listingPage + query);
+        const syncBackLinks = () => document.querySelectorAll('[data-back-to-listing]').forEach(link => {
+          link.setAttribute('href', listingPage + query);
+        });
+        // The sidebar bootstrap can run before the entity toolbar is parsed.
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncBackLinks, {once: true});
+        else syncBackLinks();
       });
     } else {
       const rememberListing = () => {
         const query = location.search;
         session(() => sessionStorage.setItem(listingKey, query));
         filtered.hidden = !query;
+        filtered.querySelector('a')?.setAttribute('href', listingPage + query);
         const parent = filtered.previousElementSibling?.querySelector('a');
         if (query) parent?.removeAttribute('aria-current');
         else parent?.setAttribute('aria-current', 'page');

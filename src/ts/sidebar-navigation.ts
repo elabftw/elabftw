@@ -298,6 +298,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   const pinnedMenu = document.getElementById('sidebar-pinned-items');
   const pinnedToggle = document.getElementById('sidebar-pinned-toggle') as HTMLButtonElement;
   const empty = pinnedMenu.querySelector('.sidebar-empty');
+  const pinGrip = document.getElementById('sidebar-pin-grip') as HTMLTemplateElement;
   const sources = new Map<string, { link: HTMLAnchorElement; pin: HTMLButtonElement }>();
   function bindPinButton(key: string, control: HTMLButtonElement): void {
     control.addEventListener('click', () => {
@@ -330,13 +331,9 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       const row = sources.get(key).link.parentElement.cloneNode(true) as HTMLElement;
       bindPinButton(key, row.querySelector<HTMLButtonElement>('.sidebar-pin'));
       row.dataset.pinKey = key;
-      const handle = document.createElement('button');
-      handle.type = 'button';
-      handle.className = 'sidebar-icon-button sidebar-pin-grip draggable sortableHandle';
-      handle.title = `${sidebar.dataset.reorder}: ${sources.get(key).link.title}`;
+      const handle = pinGrip.content.firstElementChild.cloneNode(true) as HTMLButtonElement;
+      handle.title = `${handle.title}: ${sources.get(key).link.title}`;
       handle.setAttribute('aria-label', handle.title);
-      handle.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
-      handle.innerHTML = '<i class="fas fa-grip-vertical fa-fw" aria-hidden="true"></i>';
       row.querySelector('.sidebar-pin').before(handle);
       return row;
     }) : [empty]);
@@ -353,9 +350,6 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     .filter((key): key is string => typeof key === 'string' && sources.has(key));
   renderPins();
 
-  pinnedMenu.classList.add('sortable');
-  pinnedMenu.dataset.axis = 'y';
-  pinnedMenu.dataset.orderingAttribute = 'data-pin-key';
   pinnedMenu.addEventListener('sortable-order-changed', event => {
     pins = (event as CustomEvent<string[]>).detail.filter(key => sources.has(key));
     writeStorage(storageKey, JSON.stringify(pins));
@@ -437,10 +431,10 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   // Keep the sidebar shortcut selection in sync with the page's existing tabs.
   function syncNavigationTab(): void {
     const currentTab = new URLSearchParams(location.search).get('tab') ?? '1';
-    sidebar.querySelectorAll<HTMLAnchorElement>('.sidebar-admin a, #navTeamDropdown-items a, #navDataDropdown-items a, #sidebar-pinned-items a').forEach(link => {
+    sidebar.querySelectorAll<HTMLAnchorElement>('#navTeamDropdown-items a, #navDataDropdown-items a, #sidebar-pinned-items a').forEach(link => {
       const url = new URL(link.href);
-      if (!['/team.php', '/admin.php', '/sysconfig.php', '/profile.php'].some(path => url.pathname.endsWith(path))) return;
-      const active = url.pathname === location.pathname && (!url.searchParams.has('tab') || url.searchParams.get('tab') === currentTab);
+      if (!['/team.php', '/profile.php'].some(path => url.pathname.endsWith(path))) return;
+      const active = url.pathname === location.pathname && url.searchParams.get('tab') === currentTab;
       link.classList.toggle('active', active);
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');

@@ -37,30 +37,25 @@
         {% set categories = group.categories|filter(c => c.is_current_team == 1) %}
         {% for kind, glyph in {categories: 'fa-rectangle-list', status: 'fa-list-check'} %}
           {% set page = group.type ~ '-' ~ kind ~ '.php' %}
-          {% set disabled = not App.Teams.teamArr['users_canwrite_' ~ group.type ~ '_' ~ kind] and not App.Users.isAdmin %}
+          {% if sidebar %}<div class='sidebar-browse-row'>{% endif %}
+          {{ nav.link(page, group.t[kind], glyph, scriptName == page, not App.Teams.teamArr['users_canwrite_' ~ group.type ~ '_' ~ kind] and not App.Users.isAdmin, sidebar) }}
           {% if sidebar %}
-            {% set entries = kind == 'categories' ? categories : App.getSidebarStatuses(group.type)|filter(s => s.is_current_team == 1) %}
-            {% set param = kind == 'categories' ? 'category' : 'status' %}
             {% set browseId = 'nav-' ~ group.type ~ '-' ~ kind ~ '-browse' %}
-            <div class='sidebar-browse-row'>
-              {{ nav.link(page, group.t[kind], glyph, scriptName == page, disabled, sidebar) }}
               <button type='button' class='sidebar-icon-button sidebar-browse-toggle' aria-controls='{{ browseId }}' aria-expanded='false' title='{{ group.t[kind] }}' aria-label='{{ group.t[kind] }}: {{ 'Filter'|trans }}'>
                 <i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i>
               </button>
             </div>
+            {% set param = kind == 'categories' ? 'category' : 'status' %}
             <div id='{{ browseId }}' class='sidebar-browse-panel' data-filter-page='/{{ group.page }}' data-filter-param='{{ param }}' hidden>
               <input type='search' class='form-control form-control-sm mb-1' placeholder='{{ 'Filter'|trans }}' aria-label='{{ group.t[kind] }}: {{ 'Filter'|trans }}'>
               <div class='sidebar-browse-list'>
-                {% for entity in entries %}
-                  {% set selected = onPage and query.get('mode')|default('show') == 'show' and entity.id in query.get(param)|default('')|split(',') %}
-                  <a class='sidebar-link {{ selected ? 'font-weight-bold text-primary' }}' href='{{ group.page }}?{{ param }}={{ entity.id }}' data-filter-value='{{ entity.id }}'>
+                {% for entity in kind == 'categories' ? categories : App.getSidebarStatuses(group.type)|filter(s => s.is_current_team == 1) %}
+                  <a class='sidebar-link' href='{{ group.page }}?{{ param }}={{ entity.id }}' data-filter-value='{{ entity.id }}'>
                     <i class='fas fa-circle fa-fw' style='color: #{{ entity.color }}' aria-hidden='true'></i><span class='sidebar-label'>{{ entity.title }}</span>
                   </a>
                 {% endfor %}
               </div>
             </div>
-          {% else %}
-            {{ nav.link(page, group.t[kind], glyph, scriptName == page, disabled, sidebar) }}
           {% endif %}
         {% endfor %}
         {% if not sidebar and categories|length %}

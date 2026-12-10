@@ -345,6 +345,10 @@
       padding: 8px 0;
     }
 
+    .sidebar-quick {
+      border-bottom: 1px solid var(--sidebar-border);
+    }
+
     .sidebar-pinned-header {
       display: flex;
 

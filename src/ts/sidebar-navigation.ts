@@ -370,6 +370,10 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       openFlyout(control, menu, true);
     });
     control.addEventListener('click', event => {
+      if (isCompact() && pointerType === 'mouse' && event.detail !== 0 && menu.dataset.compactHref) {
+        location.assign(menu.dataset.compactHref);
+        return;
+      }
       if (usesFlyout(control)) {
         // A mouse click after hover should not immediately dismiss the flyout.
         if (flyout?.menu === menu && event.detail !== 0 && pointerType !== 'mouse') closeFlyout(true);

@@ -144,6 +144,17 @@ describe('Workspace sidebar', () => {
     cy.get('html').should('have.class', 'workspace-sidebar-compact');
   });
 
+  it('opens all entries with one click on a compact entity icon', () => {
+    cy.get('.sidebar-collapse').click();
+    cy.get('#navResourcesDropdown').click();
+    cy.location('pathname').should('eq', '/database.php');
+    cy.location('search').should('eq', '?scope=3');
+    cy.get('html').should('have.class', 'workspace-sidebar-compact');
+    cy.get('#navExperimentsDropdown').click();
+    cy.location('pathname').should('eq', '/experiments.php');
+    cy.location('search').should('eq', '?scope=3');
+  });
+
   it('pins a navigation link and remembers it across pages', () => {
     // Headless browsers can report no hover capability even at desktop widths.
     cy.get('.sidebar-pin-edit').then($edit => {

@@ -25,6 +25,8 @@ use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\AuthenticatedUser;
 use Elabftw\Models\Config;
 use Elabftw\Models\ExperimentsCategories;
+use Elabftw\Models\ExperimentsStatus;
+use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ResourcesCategories;
 use Elabftw\Models\Notifications\UserNotifications;
 use Elabftw\Models\Teams;
@@ -165,6 +167,12 @@ final class App
             $this->itemsCategoryArr = $ResourcesCategory->readAll($ResourcesCategory->getQueryParams(new InputBag(array('limit' => 9999))));
         }
         $this->initi18n();
+    }
+
+    public function getSidebarStatuses(string $type): array
+    {
+        $Status = $type === 'experiments' ? new ExperimentsStatus($this->Teams) : new ItemsStatus($this->Teams);
+        return $Status->readAll($Status->getQueryParams(new InputBag(array('limit' => 9999))));
     }
 
     public function isAnonymous(): bool

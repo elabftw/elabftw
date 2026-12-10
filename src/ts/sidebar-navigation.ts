@@ -388,6 +388,23 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     if (menu) bindDisclosure(control, menu);
   });
 
+  // Nested browse lists stay inside the parent menu, including in compact mode.
+  sidebar.querySelectorAll<HTMLButtonElement>('.sidebar-browse-toggle').forEach(control => {
+    const panel = controlled(control);
+    if (!panel) return;
+    const input = panel.querySelector<HTMLInputElement>('input');
+    const links = panel.querySelectorAll<HTMLAnchorElement>('[data-filter-value]');
+    control.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      control.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+    input?.addEventListener('input', () => {
+      const term = input.value.trim().toLocaleLowerCase();
+      links.forEach(link => {
+        link.hidden = !(link.textContent ?? '').toLocaleLowerCase().includes(term);
+      });
+    });
+  });
 
   // Keep the sidebar shortcut selection in sync with the page's existing tabs.
   function syncNavigationTab(): void {

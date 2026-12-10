@@ -98,6 +98,31 @@ describe('Workspace sidebar', () => {
     cy.get('#navExperimentsDropdown-items a[href="experiments.php?scope=1"]').should('be.visible');
   });
 
+  it('browses categories and statuses from the sidebar', () => {
+    for (const type of ['experiments', 'resources']) {
+      const group = type === 'experiments' ? '#navExperimentsDropdown' : '#navResourcesDropdown';
+      cy.get(group).click();
+      for (const kind of ['categories', 'status']) {
+        const panel = `#nav-${type}-${kind}-browse`;
+        cy.get(`[aria-controls="${panel.slice(1)}"]`).click().should('have.attr', 'aria-expanded', 'true');
+        cy.get(panel).scrollIntoView().should('be.visible');
+        cy.get(`${panel} input`).type('__no_matching_sidebar_filter__');
+        cy.get(`${panel} a:visible`).should('not.exist');
+        cy.get(`${panel} input`).clear();
+        cy.get(`${panel} a`).first().scrollIntoView().should('be.visible');
+        cy.get(`[aria-controls="${panel.slice(1)}"]`).click().should('have.attr', 'aria-expanded', 'false');
+      }
+      if (type === 'experiments') cy.get(group).click();
+    }
+    cy.get('[aria-controls="nav-resources-status-browse"]').click();
+    cy.get('#nav-resources-status-browse a').first().then($link => {
+      const href = $link.attr('href') ?? '';
+      cy.wrap($link).click();
+      cy.location('pathname').should('eq', '/database.php');
+      cy.location('search').should('include', href.split('?')[1]);
+    });
+  });
+
   it('opens compact flyouts without resizing the sidebar', () => {
     cy.get('.sidebar-collapse').click();
     cy.get('#navResourcesDropdown').trigger('pointerenter', { eventConstructor: 'PointerEvent', pointerType: 'mouse' });

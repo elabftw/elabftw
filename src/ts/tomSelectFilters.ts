@@ -561,6 +561,29 @@ export function initTomSelectFilters({
     entityFilters.subscribe(syncCategory);
   }
 
+  // Browse links use the existing category/status filter controls on their listing.
+  document.querySelectorAll<HTMLElement>('.sidebar-browse-panel').forEach(panel => {
+    if (panel.dataset.filterPage !== location.pathname) return;
+    const entry = filterControls.find(({ param }) => param === panel.dataset.filterParam);
+    if (!entry) return;
+    const links = panel.querySelectorAll<HTMLAnchorElement>('[data-filter-value]');
+    links.forEach(link => {
+      link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+        toggleTomSelectItem(entry.control, link.dataset.filterValue ?? '', (link.textContent ?? '').trim());
+      });
+    });
+    entityFilters.subscribe(() => {
+      const selected = getEntityFilterParamValues(entry.param);
+      links.forEach(link => {
+        const active = selected.includes(link.dataset.filterValue ?? '');
+        link.classList.toggle('font-weight-bold', active);
+        link.classList.toggle('text-primary', active);
+      });
+    });
+  });
+
   // A favorite tag changes the store directly, rather than through Tom Select.
   const tags = filterControls.find(entry => entry.param === 'tags[]')?.control;
   if (tags) entityFilters.subscribe(params => {

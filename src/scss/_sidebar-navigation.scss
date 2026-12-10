@@ -289,8 +289,7 @@
         margin: 4px 8px;
       }
 
-      .sidebar-search,
-      .navbar-category-picker {
+      .sidebar-search {
         padding: 4px 6px;
       }
 
@@ -372,6 +371,32 @@
         flex: 1;
         width: auto;
       }
+    }
+
+    .sidebar-browse-row {
+      align-items: stretch;
+      display: flex;
+      min-width: 0;
+
+      > .sidebar-pin-row,
+      > .sidebar-link {
+        flex: 1;
+        min-width: 0;
+      }
+    }
+
+    .sidebar-browse-panel {
+      padding: 4px 6px 4px 12px;
+    }
+
+    .sidebar-browse-list {
+      max-height: 220px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .sidebar-browse-list .sidebar-link[hidden] {
+      display: none;
     }
 
     .sidebar-pin,
@@ -635,22 +660,6 @@
       top: var(--flyout-top, 8px);
       width: min(300px, calc(100vw - var(--sidebar-width) - 8px));
       z-index: 2;
-    }
-
-    @supports (position-area: bottom) and (position-try-fallbacks: flip-block) {
-      .sidebar-menu.sidebar-flyout:not([hidden]) .navbar-category-picker .ts-control {
-        anchor-name: --sidebar-category;
-      }
-
-      .sidebar-menu.sidebar-flyout:not([hidden]) .navbar-category-picker .ts-dropdown {
-        inset: auto;
-        position: fixed;
-        position-anchor: --sidebar-category;
-        position-area: bottom;
-        position-try-fallbacks: flip-block;
-        position-visibility: anchors-visible;
-        width: anchor-size(width);
-      }
     }
 
     .sidebar-menu.sidebar-flyout:not([hidden])::before {

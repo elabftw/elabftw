@@ -1,0 +1,105 @@
+parameters:
+- name: entity_type
+  in: path
+  required: true
+  schema:
+    type: string
+    enum:
+    - experiments
+    - items
+    - experiments_templates
+    - items_types
+- name: id
+  in: path
+  required: true
+  schema:
+    type: integer
+get:
+  tags:
+  - Reactions
+  operationId: read-reactions
+  summary: Read current reactions or immutable revision snapshots.
+  parameters:
+  - name: history_of
+    in: query
+    schema:
+      type: integer
+    description: Read revision snapshots of this reaction, including deleted records; scoped to the owning entry. Not available to anonymous users.
+      Snapshots have no preview_png. The entry itself (GET /{entity_type}/{id}) only has reaction summaries, without scheme, rxn, preview_png
+      and component molfile, but with has_preview.
+  responses:
+    '200':
+      description: Reaction records or revision snapshots.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              type: object
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+post:
+  tags:
+  - Reactions
+  operationId: create-reaction
+  summary: Create a reaction owned by this entry.
+  description: Requires write access to an unlocked entry. No changes are made to the shared Compounds database
+    or inventory.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/reaction.yaml'
+  responses:
+    '201':
+      description: Created.
+      headers:
+        Location:
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags:
+  - Reactions
+  operationId: calculate-reaction
+  summary: Calculate quantities without persisting changes.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          allOf:
+          - $ref: '../components/schemas/reaction.yaml'
+          - type: object
+            required:
+            - action
+            properties:
+              action:
+                type: string
+                enum:
+                - calculate
+  responses:
+    '200':
+      description: Object with calculated components.
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

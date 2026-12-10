@@ -1,0 +1,44 @@
+summary: Todolist for current user.
+get:
+  tags: ['Todolist']
+  summary: Read all todo items.
+  operationId: read-todolist
+  responses:
+    '200':
+      description: A list of things to do.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/todoitem.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+post:
+  tags: ['Todolist']
+  summary: Create a todo item
+  operationId: post-todolist
+  requestBody:
+    description: Parameters for creating a todo item.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            content:
+              type: string
+              description: What to do
+  responses:
+    '201':
+      description: The todo entry has been created.
+      headers:
+        location:
+          description: A URL to the todo item that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

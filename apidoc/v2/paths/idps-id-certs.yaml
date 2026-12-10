@@ -1,0 +1,58 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the idp
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Idps']
+  summary: Read all certs for an IdP.
+  operationId: read-idp-certs
+  responses:
+    '200':
+      description: A list of certs for this IdP.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/idp_cert.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+post:
+  tags: ['Idps']
+  summary: Add a cert to this IdP.
+  operationId: post-idp-cert
+  requestBody:
+    description: Parameters for adding a cert to an IdP.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: ['x509']
+          properties:
+            x509:
+              type: string
+              description: PEM representation of the certificate
+            purpose:
+              type: integer
+              description: |
+                Purpose for this cert: `0` for Signing, `1` for Encryption.
+              enum: [0, 1]
+  responses:
+    '201':
+      description: The idp cert has been created.
+      headers:
+        location:
+          description: A URL to the idp cert that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

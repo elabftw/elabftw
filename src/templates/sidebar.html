@@ -1,7 +1,6 @@
 {% import 'sidebar-macros.html' as nav %}
 <nav id='workspace-sidebar' aria-label='{{ 'Main menu'|trans }}' data-pin='{{ 'Pin'|trans }}' data-unpin='{{ 'Unpin'|trans }}'>
   <div class='sidebar-header'>
-    {% set homePage = App.isAnonymous() ? 'experiments.php?scope=3' : 'dashboard.php' %}
     {% set homeLabel = App.isAnonymous() ? 'All experiments'|trans : 'Go to dashboard'|trans %}
     <a class='sidebar-brand' href='{{ homePage }}' title='{{ homeLabel }}' aria-label='{{ homeLabel }}'>
       <img class='logo-header sidebar-full-logo' src='/api/v2/instance/branding/{{ constant('Elabftw\\Enums\\Branding::Header').value }}?format=binary' alt='eLabFTW' width='110' height='40' decoding='sync' fetchpriority='high'>

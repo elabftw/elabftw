@@ -65,7 +65,7 @@
       </div>
     </div>
     {% endfor %}
-    {% if not App.isAnonymous() %}
+    {% if pinnable %}
       {{ nav.link('scheduler.php', 'Scheduler'|trans, 'fa-calendar-days', scriptName == 'scheduler.php', false) }}
       <div class='sidebar-quick' id='sidepanel-buttons'>
         {% for key, panel in {favtags: ['Favorite tags'|trans, 'fa-folder-tree'], todolist: ['Todolist'|trans, 'fa-list-check'], steps: ['Steps'|trans, 'fa-list-ol']} %}
@@ -83,7 +83,7 @@
         {{ nav.disclosure('navTeamDropdown', 'navTeamDropdown-items', 'Team'|trans, 'fa-users', teamActive) }}
         <div class='sidebar-menu' id='navTeamDropdown-items'{% if not teamActive %} hidden{% endif %}>
           {% for tab, link in {1: ['Members'|trans, 'fa-users'], 2: ['Email'|trans, 'fa-envelope'], 3: ['Procurement requests'|trans, 'fa-cart-shopping']} %}
-            {{ nav.link('team.php?tab=' ~ tab, link[0], link[1], teamActive and query.get('tab')|default(1) == tab, false, pinnable) }}
+            {{ nav.link('team.php?tab=' ~ tab, link[0], link[1], teamActive and query.get('tab')|default(1) == tab, false) }}
           {% endfor %}
         </div>
       </div>
@@ -93,7 +93,7 @@
         {{ nav.disclosure('navToolsDropdown', 'navToolsDropdown-items', 'Tools'|trans, 'fa-wrench', groupActive) }}
         <div class='sidebar-menu' id='navToolsDropdown-items'{% if not groupActive %} hidden{% endif %}>
           {% for page, link in tools %}
-            {{ nav.link(page, link[0], link[1], scriptName == page, page == 'syc.php' and not envAsBool('USE_OPENCLONING'), pinnable) }}
+            {{ nav.link(page, link[0], link[1], scriptName == page, page == 'syc.php' and not envAsBool('USE_OPENCLONING')) }}
           {% endfor %}
         </div>
       </div>
@@ -101,8 +101,8 @@
       <div class='nav-item dropdown'>
         {{ nav.disclosure('navDataDropdown', 'navDataDropdown-items', 'Data management'|trans, 'fa-right-left', dataActive) }}
         <div class='sidebar-menu' id='navDataDropdown-items'{% if not dataActive %} hidden{% endif %}>
-          {{ nav.link('profile.php?tab=3', 'Import'|trans, 'fa-file-arrow-up', dataActive and query.get('tab') == 3, false, pinnable) }}
-          {{ nav.link('profile.php?tab=4', 'Export'|trans, 'fa-file-arrow-down', dataActive and query.get('tab') == 4, false, pinnable) }}
+          {{ nav.link('profile.php?tab=3', 'Import'|trans, 'fa-file-arrow-up', dataActive and query.get('tab') == 3, false) }}
+          {{ nav.link('profile.php?tab=4', 'Export'|trans, 'fa-file-arrow-down', dataActive and query.get('tab') == 4, false) }}
         </div>
       </div>
     {% endif %}

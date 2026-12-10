@@ -1,0 +1,132 @@
+summary: Display information about users on the instance.
+get:
+  tags: ['Users']
+  summary: Read users from instance.
+  description: Get a list of users with an active account on the instance.
+  operationId: read-users
+  parameters:
+    - name: team
+      in: query
+      description: Add a filter on the team
+      required: false
+      schema:
+        type: integer
+    - name: currentTeam
+      in: query
+      description: If set to 1, use the requester's current team as filter.
+      required: false
+      schema:
+        type: integer
+        enum: [0, 1]
+        default: 0
+    - name: onlyAdmins
+      in: query
+      description: Return only team admins.
+      required: false
+      schema:
+        type: boolean
+        default: false
+    - name: onlyArchived
+      in: query
+      description: Return only archived users.
+      required: false
+      schema:
+        type: boolean
+        default: false
+    - name: onlyActive
+      in: query
+      description: Return only users that are not archived.
+      required: false
+      schema:
+        type: boolean
+        default: false
+  responses:
+    '200':
+      description: A list of users. Returned columns will depend if requester is Admin somewhere or not.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              oneOf:
+                - $ref: '../components/schemas/users.yaml'
+                - $ref: '../components/schemas/users_full.yaml'
+          examples:
+            asUser:
+              summary: Response given to a regular user
+              value:
+                - userid: 4
+                  firstname: Brook
+                  lastname: Hegmann
+                  email: brook@example.com
+                  fullname: Brook Hegmann
+                  initials: "BH"
+                  orcid: "0000-0002-7494-5555"
+                  sig_pubkey: "untrusted comment: elabftw/50300: public key 320dd30997373737\nRWQyDdMJlzc3N2zRpeiHjGYQe4cBYxw6Zh43+zc5Nm4v9gwypeYjSxai\n"
+            asAdmin:
+              summary: Response given to an Admin
+              value:
+                - userid: 5
+                  firstname: Lara
+                  lastname: Croft
+                  email: lara@tombraider.com
+                  validated: 1
+                  created_at: "1996-10-25 20:34:04"
+                  valid_until: "2025-08-29"
+                  is_sysadmin: 0
+                  fullname: Lara Croft
+                  initials: "LC"
+                  orcid: "0000-0002-7494-5555"
+                  auth_service: 10
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+post:
+  tags: ['Users']
+  summary: Create a new user.
+  description: |
+    An Admin can create a user in its own team only. A sysadmin can specify the team.
+  operationId: post-user
+  requestBody:
+    description: Parameters for creating a user.
+    content:
+      application/json:
+        schema:
+          required: ['firstname', 'lastname', 'email']
+          type: object
+          properties:
+            firstname:
+              type: string
+              description: User's first name.
+            lastname:
+              type: string
+              description: User's last name.
+            email:
+              type: string
+              description: User's email address.
+            team:
+              type: integer
+              description: The team id.
+            valid_until:
+              type: string
+              description: Date in the YYYY-MM-DD format for account expiration date.
+            orgid:
+              type: string
+              description: Internal id.
+            usergroup:
+              type: integer
+              description: Which permissions level the user will get? `1` is Sysadmin, `2` is Admin, `4` is user (default)
+              enum: [1, 2, 4]
+  responses:
+    '201':
+      description: The user has been created.
+      headers:
+        location:
+          description: A URL to the user that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '403':
+       $ref: '../components/responses/Forbidden.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

@@ -1,0 +1,40 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the idp
+    required: true
+    schema:
+      type: integer
+  - name: endpoint_id
+    in: path
+    description: ID of the idp endpoint
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Idps']
+  summary: Read an endpoint for an IdP.
+  operationId: read-idp-endpoint
+  responses:
+    '200':
+      description: IdP endpoint
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/idp_endpoint.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Idps']
+  summary: Delete an idp endpoint.
+  description: The idp endpoint gets deleted.
+  operationId: delete-idp-endpoint
+  responses:
+    '204':
+      description: The idp endpoint was deleted.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

@@ -1,0 +1,9 @@
+allOf:
+  - $ref: './ror.yaml'
+  - type: object
+    required: ['users_id']
+    properties:
+      users_id:
+        type: integer
+        description: ID of the associated user.
+        example: 42

@@ -1,0 +1,60 @@
+summary: Actions on comments of an entity
+parameters:
+  - name: entity_type
+    in: path
+    description: Entity type
+    required: true
+    schema:
+      type: string
+      enum: ['experiments', 'items']
+  - name: id
+    in: path
+    description: ID of the entity
+    required: true
+    schema:
+      type: integer
+post:
+  tags: ['Comments']
+  summary: Create a comment.
+  operationId: post-entity-comments
+  requestBody:
+    description: Parameters for creating a comment
+    content:
+      application/json:
+        schema:
+          required: ['comment']
+          type: object
+          properties:
+            comment:
+              type: string
+  responses:
+    '201':
+      description: The comment has been created.
+      headers:
+        location:
+          description: A URL to the comment that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+get:
+  tags: ['Comments']
+  summary: Read all comments of that entity.
+  operationId: read-entity-comments
+  responses:
+    '200':
+      description: A list of comments
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/comment.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

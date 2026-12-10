@@ -1,0 +1,7 @@
+name: reaction_role
+in: query
+schema:
+  type: string
+  enum: [reactant, reagent, catalyst, solvent, product]
+description: |
+  Restrict reaction_structure, reaction_compound and reaction_item to components with this role.

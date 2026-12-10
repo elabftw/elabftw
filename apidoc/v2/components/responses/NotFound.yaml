@@ -1,0 +1,9 @@
+description: Resource not found
+content:
+  application/json:
+    schema:
+      $ref: '../schemas/Error.yaml'
+    example:
+      code: '404'
+      message: Nothing to show with this id
+      description: ""

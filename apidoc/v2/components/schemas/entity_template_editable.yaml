@@ -1,0 +1,12 @@
+allOf:
+  - $ref: './entity_editable.yaml'
+  - type: object
+    properties:
+      canread_is_immutable:
+        type: integer
+        description: Set to 1 to prevent further changes to the permissions setting for read access
+        default: 0
+      canwrite_is_immutable:
+        type: integer
+        description: Set to 1 to prevent further changes to the permissions setting for write access
+        default: 0

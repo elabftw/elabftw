@@ -1,0 +1,25 @@
+summary: Unfinished steps from the user or the team, in experiments or items.
+parameters:
+  - name: scope
+    in: query
+    description: |
+      Set to "team" to extend the list to other members.
+    schema:
+      type: string
+      default: 'user'
+      enum: ['team', 'user']
+get:
+  tags: ['Unfinished steps']
+  summary: Read all unfinished steps.
+  operationId: read-unfinished-steps
+  responses:
+    '200':
+      description: A list of unfinished steps
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/unfinished_steps.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

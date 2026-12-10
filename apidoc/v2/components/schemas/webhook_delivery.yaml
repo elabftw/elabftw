@@ -1,0 +1,69 @@
+type: object
+description: |
+  Body of an outgoing delivery: what eLabFTW POSTs to the webhook url. It carries
+  identifiers only, never the content of the entry, so a subscriber fetches the url
+  with its own api key and sees exactly what that key is allowed to see.
+
+  Three headers come with it:
+    - `X-Elabftw-Event`: the event name, same as the `event` field.
+    - `X-Elabftw-Delivery`: the event id, same as the `event_id` field.
+    - `X-Elabftw-Signature`: `sha256=` followed by the HMAC-SHA256 of the raw body,
+      keyed with the webhook secret. Verify it over the bytes as received, before
+      parsing.
+
+  A delivery counts as successful on a 2xx answer. Anything else, including a
+  timeout, is tried again: 5 attempts in all, the first one and then four retries
+  after 1, 2, 4 and 8 minutes, so a target that stays unreachable loses the delivery
+  about a quarter of an hour after the event. Redirects are not followed.
+
+  Those delays are when a retry becomes due, not when it is made. A target that fails
+  is set aside for the rest of that drain, so of several deliveries waiting for the
+  same target only one is attempted per run and the rest keep their turn for the next
+  one. A target that is down while its deliveries pile up therefore takes longer than
+  a quarter of an hour to give up on them, and longer to be disabled.
+
+  One save produces one delivery per subscribed webhook, even when it changed
+  several fields. A retry repeats the same `event_id`, so a receiver can recognise a
+  delivery it has already processed. Receivers should be idempotent: a reply that is
+  lost on the way back makes eLabFTW retry a delivery that did arrive.
+properties:
+  event:
+    $ref: './webhook_event.yaml'
+  event_id:
+    type: string
+    description: Identifies this event, 32 hexadecimal characters. Stays the same across retries.
+    example: 9f2c4d6a8b0e1f3a5c7d9e2f4a6b8c0d
+  id:
+    type: integer
+    description: ID of the entry that changed.
+    example: 42
+  team:
+    type: integer
+    description: Team the entry belongs to.
+    example: 1
+  url:
+    type: string
+    description: API url of the entry, to fetch it with your own api key.
+    example: https://eln.example.org/api/v2/experiments/42
+  at:
+    type: string
+    format: date-time
+    description: When the event was emitted.
+    example: "2026-09-22T15:26:54+00:00"
+  actor:
+    type: object
+    description: Who caused the change.
+    properties:
+      userid:
+        type: integer
+        nullable: true
+        example: 4
+      apikey_id:
+        type: integer
+        nullable: true
+        description: |
+          ID of the api key the change came through, null when it came from the web
+          interface. This is the key's id, never the key itself. An integration that
+          writes back through the api compares it with its own key id to skip the
+          events it caused itself.
+        example: 7

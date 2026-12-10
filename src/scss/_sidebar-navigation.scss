@@ -429,6 +429,10 @@
       }
     }
 
+    .sidebar-pin-grip {
+      flex-basis: 24px;
+    }
+
     .sidebar-pin {
       opacity: 0;
 
@@ -526,14 +530,6 @@
       .form-control,
       .flex-grow-1 {
         min-width: 0;
-      }
-
-      .draggable {
-        cursor: grab;
-      }
-
-      .draggable:active {
-        cursor: grabbing;
       }
 
       .todo-step-tabs label {
@@ -716,7 +712,8 @@
       min-height: 44px;
     }
 
-    .sidebar-pin {
+    .sidebar-pin,
+    .sidebar-pin-grip {
       flex-basis: 44px;
       min-height: 44px;
       opacity: 1;

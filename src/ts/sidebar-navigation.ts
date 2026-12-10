@@ -322,6 +322,15 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     pinnedMenu.replaceChildren(...pins.length ? pins.map(key => {
       const row = sources.get(key).link.parentElement.cloneNode(true) as HTMLElement;
       bindPinButton(key, row.querySelector<HTMLButtonElement>('.sidebar-pin'));
+      row.dataset.pinKey = key;
+      const handle = document.createElement('button');
+      handle.type = 'button';
+      handle.className = 'sidebar-icon-button sidebar-pin-grip draggable sortableHandle';
+      handle.title = `${sidebar.dataset.reorder}: ${sources.get(key).link.title}`;
+      handle.setAttribute('aria-label', handle.title);
+      handle.setAttribute('aria-keyshortcuts', 'ArrowUp ArrowDown');
+      handle.innerHTML = '<i class="fas fa-grip-vertical fa-fw" aria-hidden="true"></i>';
+      row.prepend(handle);
       return row;
     }) : [empty]);
   }
@@ -336,6 +345,14 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
   let pins = [...new Set(readJson<unknown[]>(storageKey, [], Array.isArray))]
     .filter((key): key is string => typeof key === 'string' && sources.has(key));
   renderPins();
+
+  pinnedMenu.classList.add('sortable');
+  pinnedMenu.dataset.axis = 'y';
+  pinnedMenu.dataset.orderingAttribute = 'data-pin-key';
+  pinnedMenu.addEventListener('sortable-order-changed', event => {
+    pins = (event as CustomEvent<string[]>).detail.filter(key => sources.has(key));
+    writeStorage(storageKey, JSON.stringify(pins));
+  });
 
   // Bind the server-rendered disclosure, preserving saved accordion state.
   function bindDisclosure(control: HTMLButtonElement, menu: HTMLElement): void {

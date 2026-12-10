@@ -172,6 +172,36 @@ describe('Workspace sidebar', () => {
     cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('not.exist');
   });
 
+  it('reorders only pinned links and remembers their order', () => {
+    cy.get('.sidebar-pin-edit').then($edit => {
+      if ($edit.is(':visible')) cy.wrap($edit).click();
+    });
+    cy.get('.sidebar-navigation a[href="scheduler.php"] + .sidebar-pin').click({force: true});
+    cy.get('#navExperimentsDropdown').click();
+    cy.get('#navExperimentsDropdown-items a[href="experiments.php?scope=1"] + .sidebar-pin').click({force: true});
+    const menu = '#sidebar-pinned-items';
+    cy.get('.sidebar-navigation .sidebar-pin-grip').should('not.exist');
+    cy.get(`${menu} .sidebar-pin-grip`).should('have.length', 2);
+    cy.get(menu).should('have.class', 'ui-sortable');
+    cy.get(`${menu} .sidebar-pin-grip`).last().focus().trigger('keydown', {key: 'ArrowUp'});
+    cy.get(`${menu} a`).first().should('have.attr', 'href', 'experiments.php?scope=1');
+    cy.reload();
+    cy.get(`${menu} a`).first().should('have.attr', 'href', 'experiments.php?scope=1');
+    cy.get(menu).should('have.class', 'ui-sortable').then($menu => {
+      const handle = $menu[0].querySelector('.sortableHandle').getBoundingClientRect();
+      const target = $menu[0].lastElementChild.getBoundingClientRect();
+      const clientX = handle.left + handle.width / 2;
+      const mouse = {eventConstructor: 'MouseEvent', which: 1, button: 0, clientX};
+      cy.get(`${menu} .sortableHandle`).first().trigger('mousedown', {...mouse, clientY: handle.top + handle.height / 2, buttons: 1});
+      cy.get(menu).trigger('mousemove', {...mouse, clientY: target.top, buttons: 1});
+      cy.get(menu).trigger('mousemove', {...mouse, clientY: target.bottom - 1, buttons: 1});
+      cy.get(menu).trigger('mouseup', {...mouse, clientY: target.bottom - 1, buttons: 0});
+    });
+    cy.get(`${menu} a`).first().should('have.attr', 'href', 'scheduler.php');
+    cy.reload();
+    cy.get(`${menu} a`).first().should('have.attr', 'href', 'scheduler.php');
+  });
+
   it('shows unpinned buttons on mobile only while managing pins', () => {
     cy.viewport(390, 844);
     cy.get('#main-navbar .navbar-toggler').click();

@@ -821,7 +821,15 @@ tr.upload-group-drop-target td {
 }
 
 .draggable {
-  cursor: move;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.sortable .sortableHandle {
+  touch-action: none;
 }
 
 /* fix for bootstrap's thumbnail class */

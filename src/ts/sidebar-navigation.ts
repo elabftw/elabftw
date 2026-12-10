@@ -96,8 +96,6 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     disclosureKey, {}, saved => !!saved && typeof saved === 'object' && !Array.isArray(saved),
   )).filter((entry): entry is [string, boolean] => typeof entry[1] === 'boolean'));
   function rememberDisclosure(id: string, open: boolean): void {
-    // Create is a transient menu, not a preference.
-    if (id === 'createNewDropdown') return;
     openGroups.set(id, open);
     writeStorage(disclosureKey, JSON.stringify(Object.fromEntries(openGroups)));
   }

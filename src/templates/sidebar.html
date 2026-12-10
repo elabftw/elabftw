@@ -9,26 +9,9 @@
   </div>
   <div class='sidebar-scroll'>
     <div class='sidebar-create'>
-      {{ nav.disclosure('createNewDropdown', 'navbar-create-dropdown', 'Create'|trans, 'fa-plus', false) }}
-      <div class='sidebar-menu' id='navbar-create-dropdown' hidden>
-        {% for type, entry in {
-          experiments: ['Experiment'|trans, 'fa-flask', App.Teams.teamArr.users_canwrite_experiments],
-          items: ['Resource'|trans, 'fa-cubes-stacked', App.Teams.teamArr.users_canwrite_resources],
-          experiments_templates: ['Experiment template'|trans, 'fa-flask', App.Teams.teamArr.users_canwrite_experiments_templates],
-          items_types: ['Resource template'|trans, 'fa-cubes-stacked', App.Teams.teamArr.users_canwrite_resources_templates]
-        } %}
-          {% if loop.index == 3 %}<div class='dropdown-divider'></div>{% endif %}
-          {% set disabled = not (App.Users.isAdmin or entry[2]) %}
-          <button type='button' data-action='toggle-create-modal' data-type='{{ type }}' class='sidebar-link {{ disabled ? 'disabled' }}' {{ disabled ? 'disabled' }}>
-            {% if loop.index > 2 %}
-              <span class='fa-stack sidebar-template-icon mr-1' aria-hidden='true'><i class='far fa-file fa-stack-2x'></i><i class='fas {{ entry[1] }} fa-stack-1x'></i></span>
-            {% else %}
-              <i class='fas {{ entry[1] }} fa-fw mr-1' aria-hidden='true'></i>
-            {% endif %}
-            {{ entry[0] }}
-          </button>
-        {% endfor %}
-      </div>
+      <button type='button' id='sidebar-create-button' class='sidebar-link' data-action='toggle-create-modal' title='{{ 'Create'|trans }}' aria-label='{{ 'Create'|trans }}'>
+        <i class='fas fa-plus fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ 'Create'|trans }}</span>
+      </button>
     </div>
     <div class='sidebar-pinned'>
       <div class='sidebar-pinned-header'>

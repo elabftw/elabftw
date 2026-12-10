@@ -372,23 +372,35 @@ describe('Workspace sidebar', () => {
     cy.get('#todolist input.form-control').should('have.css', 'font-size', '16px');
   });
 
-  it('opens the selected create type with only the applicable controls', () => {
-    for (const type of ['experiments', 'items', 'experiments_templates', 'items_types']) {
-      cy.get('#createNewDropdown').click();
-      cy.get(`#navbar-create-dropdown [data-type="${type}"]`).click();
+  it('opens Create directly and preselects the type of the current page', () => {
+    for (const [page, type] of [
+      ['/dashboard.php', 'experiments'],
+      ['/experiments.php', 'experiments'],
+      ['/database.php', 'items'],
+      ['/templates.php', 'experiments_templates'],
+      ['/resources-templates.php', 'items_types'],
+    ]) {
+      cy.visit(page);
+      cy.get('#sidebar-create-button').should('not.have.attr', 'aria-expanded').click();
       cy.get('#createModal').should('be.visible');
-      cy.get('#createNewTypeSelection').should('not.be.visible');
+      cy.get('#createModal input[name="type"]').should('have.length', 4).and('be.visible');
+      cy.get(`#createModal input[name="type"][value="${type}"]`).should('be.checked');
       cy.get('#createNewSubmitBtn').should('have.attr', 'data-type', type);
-      const visibility = ['experiments', 'items'].includes(type) ? 'be.visible' : 'not.be.visible';
-      cy.get('#createTplToggleBtn').should(visibility);
-      cy.get('#createNewTemplateDivider').should(visibility);
-      // Bootstrap ignores dismiss clicks during its opening transition.
+      const disabled = ['experiments_templates', 'items_types'].includes(type);
+      cy.get('#createTplToggleBtn').should('be.visible').and(disabled ? 'be.disabled' : 'not.be.disabled');
+      cy.get('#createModal .modal-body hr').should('be.visible');
       cy.get('#createNewFormTitle').should('be.focused');
       cy.get('#createModal [data-dismiss="modal"]').last().click();
       cy.get('#createModal').should('not.be.visible');
-      // The desktop Create disclosure remains open after selecting a type.
-      cy.get('#createNewDropdown[aria-expanded="true"]').click();
     }
+  });
+
+  it('keeps the template chooser visible when changing type', () => {
+    cy.get('#sidebar-create-button').click();
+    cy.get('#createNewTypeExperimentsTemplates').check();
+    cy.get('#createTplToggleBtn').should('be.visible').and('be.disabled');
+    cy.get('#createNewTypeItems').check();
+    cy.get('#createTplToggleBtn').should('be.visible').and('not.be.disabled');
   });
 
   it('returns from an entry to its filtered listing using the breadcrumb', () => {
@@ -422,8 +434,7 @@ describe('Workspace sidebar', () => {
     cy.get('#workspace-drawer').should('not.have.attr', 'open');
     cy.get('#main-navbar .navbar-toggler').should('be.focused');
     cy.get('#main-navbar .navbar-toggler').click();
-    cy.get('#createNewDropdown').click();
-    cy.get('#navbar-create-dropdown [data-type="experiments"]').click();
+    cy.get('#sidebar-create-button').click();
     cy.get('#workspace-drawer').should('not.have.attr', 'open');
     cy.get('#createModal').should('be.visible');
   });

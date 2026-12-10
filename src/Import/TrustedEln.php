@@ -12,14 +12,17 @@ declare(strict_types=1);
 
 namespace Elabftw\Import;
 
+use Elabftw\Enums\BinaryValue;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\ResourceNotFoundException;
+use Elabftw\Make\MakeEln;
 use Elabftw\Models\TeamGroups;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users\ExistingUser;
 use Elabftw\Models\Users\UltraAdmin;
 use Elabftw\Models\Users\Users;
 use Elabftw\Models\Users\ValidatedUser;
+use Elabftw\Services\UserArchiver;
 use Override;
 
 use function sprintf;
@@ -116,8 +119,15 @@ final class TrustedEln extends Eln
         try {
             $Author = ExistingUser::fromEmail($person['email'] ?? 'undefined');
         } catch (ResourceNotFoundException) {
-            $Author = ValidatedUser::createFromPerson($person, $this->requester->team ?? 0);
+            $team = $this->requester->team ?? 0;
+            $Author = ValidatedUser::createFromPerson($person, $team);
             $this->logger->info(sprintf('Created user with email: %s', $person['email']));
+            // only a created user gets the exported status: an existing user keeps their membership on this instance
+            if (($person['memberOf'][0][MakeEln::ARCHIVED_PROPERTY] ?? false) === true) {
+                // the requester can be a regular user (--userid option), but archiving is done on behalf of the CLI
+                new UserArchiver(new UltraAdmin(team: $team), new Users($Author->getUserid(), $team))
+                    ->setArchived(BinaryValue::True);
+            }
         }
         return $Author;
     }

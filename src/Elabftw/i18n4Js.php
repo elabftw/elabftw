@@ -241,6 +241,7 @@ final class i18n4Js
             'reset' => _('Reset'),
             'resource-not-found' => _('Nothing to show with this id'),
             'restore-default-layout' => _('Restore default layout'),
+            'restore-default-theme-colors' => _('Restore default theme colors'),
             'revisions-error' => _('Select two revisions to compare them.'),
             'ror-description' => _('These RORs apply to the whole instance and are inherited by all teams.'),
             'ror-description-team' => _('These RORs apply only to the current team.'),

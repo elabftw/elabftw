@@ -44,6 +44,11 @@ function session(action: () => void): void {
 
 const controlled = (control: Element) => document.getElementById(control.getAttribute('aria-controls') ?? '');
 
+// Open a sidebar utility panel from a keyboard shortcut.
+export function revealSidebarPanel(panelId: string): void {
+  document.dispatchEvent(new CustomEvent('sidebar-panel-open', {detail: panelId}));
+}
+
 // The server owns the static layout. This module only hydrates interactions.
 export function initSidebarNavigation(userId: number, teamId: number): boolean {
   const sidebar = document.getElementById('workspace-sidebar');

@@ -6,15 +6,9 @@
  * @package elabftw
  */
 import { Model } from './interfaces';
-import SidePanel from './SidePanel.class';
 import { ApiC } from './api';
 
-export default class FavTag extends SidePanel {
-
-  constructor() {
-    super(Model.FavTag);
-    this.panelId = 'favtagsPanel';
-  }
+export default class FavTag {
 
   // ADD A TAG AS FAVORITE
   create(content: string): Promise<Response> {
@@ -22,7 +16,7 @@ export default class FavTag extends SidePanel {
   }
 
   init(): void {
-    const panel = document.getElementById(this.panelId);
+    const panel = document.getElementById('favtagsPanel');
     if (!panel) return;
     const form = panel.querySelector<HTMLFormElement>('#createFavTagForm');
     const input = panel.querySelector<HTMLInputElement>('#createFavTagInput');

@@ -1,4 +1,4 @@
-describe('Todolist', () => {
+describe('Unfinished steps', () => {
   beforeEach(() => {
     cy.viewport(1440, 900);
     cy.login();
@@ -18,7 +18,7 @@ describe('Todolist', () => {
 
   // regression test for https://github.com/elabftw/elabftw/issues/7814
   it('finishes a step from the dashboard Steps flyout', () => {
-    cy.request('POST', '/api/v2/experiments', { title: `Cypress todolist step ${Date.now()}` }).then(resp => {
+    cy.request('POST', '/api/v2/experiments', { title: `Cypress unfinished step ${Date.now()}` }).then(resp => {
       cy.extractIdFromLocation(resp).then(id => {
         cy.request('POST', `/api/v2/experiments/${id}/steps`, { body: 'step to finish' }).then(stepResp => {
           cy.extractIdFromLocation(stepResp).then(stepId => {

@@ -1,0 +1,88 @@
+# users seen as an admin
+description: Response for when requester has Admin privilege.
+allOf:
+  - $ref: './users.yaml'
+  - type: object
+    properties:
+      created_at:
+        type: string
+        description: Account creation timestamp.
+      modified_at:
+        type: string
+        description: Last time the user row was modified, including logins and settings changes. Only visible to Sysadmins.
+      validated:
+        type: integer
+      valid_until:
+        type: string
+        nullable: true
+      last_login:
+        type: string
+        nullable: true
+        description: Last time a full authentication happened.
+      orgid:
+        type: string
+        nullable: true
+        description: Internal organization id used to match user with something other than email.
+      auth_service:
+        type: integer
+        nullable: true
+        description: What mechanism was used to login, see AuthMethod Enum.
+      is_sysadmin:
+        type: integer
+        default: 0
+      default_read:
+          type: string
+          example: '{"teams": [4], "users": [42,32], "teamgroups": [1,5]}'
+          default: '{"teams": [], "users": [], "teamgroups": []}'
+      default_read_base:
+          type: number
+          nullable: true
+          description: |
+            Base permission for default read access:
+              - 10: Owner only
+              - 20: Owner + Admins
+              - 30: Team members
+              - 40: Everyone with an account
+              - 50: Everyone including anonymous users
+          example: 20
+          enum: [10, 20, 30, 40, 50]
+      default_read_base_human:
+          type: string
+          description: Default read base permission as human readable value
+      default_write:
+          type: string
+          example: '{"teams": [4], "users": [42,32], "teamgroups": [1,5]}'
+          default: '{"teams": [], "users": [], "teamgroups": []}'
+      default_write_base:
+          type: number
+          nullable: true
+          description: |
+            Base permission for default write access:
+              - 10: Owner only
+              - 20: Owner + Admins
+              - 30: Team members
+              - 40: Everyone with an account
+              - 50: Everyone including anonymous users
+          example: 20
+          enum: [10, 20, 30, 40, 50]
+      default_write_base_human:
+          type: string
+          description: Default write base permission as human readable value
+      teams:
+        type: array
+        items:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+            is_admin:
+              type: integer
+            is_owner:
+              type: integer
+            is_archived:
+              type: integer
+            is_restricted:
+              type: integer
+              description: While acting in this team, the user only sees entries they own or that are explicitly shared with them (user or teamgroup). Modified by an Admin of the team or a Sysadmin.

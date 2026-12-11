@@ -1,0 +1,119 @@
+summary: Display information about a particular user.
+parameters:
+  - name: id
+    in: path
+    description: ID of the user or `me`.
+    required: true
+    schema:
+      oneOf:
+        - type: integer
+        - type: string
+          enum: ['me']
+    examples:
+      first:
+        summary: Access our own user.
+        value: 'me'
+      second:
+        summary: Access user with ID 42.
+        value: 42
+get:
+  tags: ['Users']
+  summary: Read information of a user.
+  description: |
+    Note: it is possible to use "me" instead of the userid to access the user of the API key.
+  operationId: read-user
+  responses:
+    '200':
+      description: Public properties of a user.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/users.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Users']
+  summary: Modify a user.
+  description: |
+    Note: it is possible to use "me" instead of the userid to access the user of the API key.
+  operationId: patch-user
+  requestBody:
+    description: Parameters for modifying a user.
+    content:
+      application/json:
+        schema:
+          oneOf:
+            - $ref: '../components/schemas/users.yaml'
+            - type: object
+              description: Archive or validate a user (will toggle the attribute). Archive will archive user in all teams and requires Sysadmin rights.
+              properties:
+                action:
+                  type: string
+                  enum: ['archive', 'validate']
+            - type: object
+              description: Add or remove a user from a team.
+              properties:
+                action:
+                  enum: ['add', 'unreference']
+                  type: string
+                team:
+                  type: integer
+                  description: ID of the team
+            - type: object
+              description: Disable 2FA (requires Sysadmin privilege or acting on ourself)
+              properties:
+                action:
+                  enum: ['disable2fa']
+                  type: string
+            - type: object
+              description: Change the password
+              properties:
+                action:
+                  enum: ['updatepassword']
+                  type: string
+                current_password:
+                  type: string
+                  description: |
+                    Current password. Note: Sysadmin user doesn't need to provide it.
+                password:
+                  type: string
+                  description: New password.
+            - type: object
+              description: Modify ownership of a team
+              properties:
+                action:
+                  enum: ['patchuser2team']
+                  type: string
+                team:
+                  type: integer
+                  description: ID of the team
+                userid:
+                  type: integer
+                  description: Target userid
+                target:
+                  type: string
+                  enum: ['is_admin', 'is_owner', 'is_archived', 'is_restricted']
+                  description: The attribute to modify
+                content:
+                  type: integer
+                  enum: [0, 1]
+                  description: Binary value for the target attributes.
+  responses:
+    '200':
+      description: Public properties of a user.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/users.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+       $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+    '422':
+      $ref: '../components/responses/Unprocessable.yaml'

@@ -1,0 +1,20 @@
+type: object
+required: ['url', 'events']
+properties:
+  url:
+    type: string
+    description: |
+      Where deliveries are sent. Must be https, without credentials or fragment, and
+      must not resolve to a private, loopback, link-local or otherwise reserved
+      address.
+    example: https://lims.example.org/elabftw-hook
+  events:
+    type: array
+    description: Events to subscribe to. At least one valid event is required.
+    items:
+      $ref: './webhook_event.yaml'
+    example: ['experiment.updated']
+  name:
+    type: string
+    description: Free text label, to tell webhooks apart.
+    example: LIMS handover

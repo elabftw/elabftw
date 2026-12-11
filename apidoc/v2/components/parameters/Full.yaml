@@ -1,0 +1,7 @@
+name: full
+in: query
+schema:
+  type: integer
+  enum: [0, 1]
+description: |
+  Return all columns of each entry when set to 1.

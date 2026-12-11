@@ -21,8 +21,6 @@ use Elabftw\Auth\External;
 use Elabftw\Auth\InitialTeamSelectionRequired;
 use Elabftw\Auth\Ldap;
 use Elabftw\Auth\Local;
-use OneLogin\Saml2\Response as SamlResponse;
-use OneLogin\Saml2\Settings as SamlSettings;
 use Elabftw\Auth\LoginFlow;
 use Elabftw\Auth\LoginHelper;
 use Elabftw\Auth\MfaRateLimiter;
@@ -33,6 +31,7 @@ use Elabftw\Auth\Saml as SamlAuth;
 use Elabftw\Auth\SamlRequestState;
 use Elabftw\Auth\TeamRequestRequired;
 use Elabftw\Auth\TeamSelectionRequired;
+use Elabftw\Auth\TosAcceptanceRequired;
 use Elabftw\Auth\UserLoginContext;
 use Elabftw\Elabftw\App;
 use Elabftw\Elabftw\Authentication;
@@ -112,6 +111,7 @@ final class LoginController implements ControllerInterface
             LoginAction::InitTeam => $this->handleInitialTeamSelection(),
             LoginAction::SamlStart => $this->handleSamlStart(),
             LoginAction::PasswordRenewal => $this->handlePasswordRenewal(),
+            LoginAction::AcceptTos => $this->handleTosAcceptance(),
             LoginAction::SamlResponse => $this->handleSamlResponse(),
 
             LoginAction::Local,
@@ -193,6 +193,7 @@ final class LoginController implements ControllerInterface
             'team_selection',
             'team_request_selection_required',
             'initial_team_selection_required',
+            'tos_acceptance_required',
             'teaminit_user_info',
         ) as $key) {
             $this->Session->remove($key);
@@ -217,6 +218,7 @@ final class LoginController implements ControllerInterface
     {
         return match (true) {
             $step instanceof MfaRequired => $this->requireMfa($step),
+            $step instanceof TosAcceptanceRequired => $this->requireTosAcceptance($step),
             $step instanceof PasswordRenewalRequired => $this->requirePasswordRenewal($step),
             $step instanceof TeamSelectionRequired => $this->requireTeamSelection($step),
             $step instanceof TeamRequestRequired => $this->requireTeamRequest($step),
@@ -257,6 +259,45 @@ final class LoginController implements ControllerInterface
         $this->Session->set('mfa_auth_required', true);
 
         return new RedirectResponse('/login.php');
+    }
+
+    private function requireTosAcceptance(
+        TosAcceptanceRequired $step,
+    ): Response {
+        $this->storePendingAuthentication($step->authentication);
+
+        $this->Session->set('tos_acceptance_required', true);
+
+        return new RedirectResponse('/login.php');
+    }
+
+    private function handleTosAcceptance(): Response
+    {
+        if (!$this->Session->has('tos_acceptance_required')) {
+            throw new UnauthorizedException();
+        }
+
+        // declining the terms aborts the login
+        if ($this->Request->request->get('Decline') === 'decline') {
+            $this->Session->clear();
+            return new RedirectResponse('/login.php');
+        }
+
+        if ($this->Request->request->getString('accept_tos') !== 'on') {
+            throw new ImproperActionException(_('You must accept the terms of service to continue.'));
+        }
+
+        $authentication = $this->getPendingAuthentication();
+
+        $step = $this->loginFlow->acceptTos(
+            $authentication,
+            $this->Request->request->getString('tos_hash'),
+        );
+
+        // This continuation must only be consumable once.
+        $this->Session->remove('tos_acceptance_required');
+
+        return $this->handleLoginStep($step);
     }
 
     private function requirePasswordRenewal(
@@ -581,31 +622,12 @@ final class LoginController implements ControllerInterface
             new Idps(new Users()),
         );
 
-        // We first need temporary settings to decode the response and discover
-        // which IdP sent it.
-        $temporarySettings = $IdpsHelper->getSettings();
-
-        $response = new SAMLResponse(
-            new SamlSettings($temporarySettings),
-            $this->Request->request->getString('SAMLResponse'),
-        );
-
-        $issuers = $response->getIssuers();
-        if (empty($issuers)) {
-            throw new ImproperActionException(
-                'Could not find an Issuer in the response sent by the IdP!',
-            );
-        }
-
-        $settings = $IdpsHelper->getSettingsByEntityId($issuers[0]);
-        $idpId = (int) $settings['idp_id'];
-
-        // get expected request and idp from cookie
+        // The IdP is the one the login was started with, not one guessed from the response:
+        // the response is then only parsed (and its assertion decrypted) with that IdP's settings,
+        // and strict mode rejects it if it was issued by another IdP.
         $expectedRequestId = $this->samlRequestState->getRequestId();
-        $expectedIdpId = $this->samlRequestState->getIdpId();
-        if ($idpId !== $expectedIdpId) {
-            throw new UnauthorizedException();
-        }
+        $idpId = $this->samlRequestState->getIdpId();
+        $settings = $IdpsHelper->getSettings($idpId);
 
         $authenticator = new SamlAuth(
             new SamlAuthLib($settings),

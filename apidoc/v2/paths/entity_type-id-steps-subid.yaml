@@ -1,0 +1,90 @@
+summary: Actions on step of an entity
+parameters:
+  - name: entity_type
+    in: path
+    description: Entity type
+    required: true
+    schema:
+      type: string
+      enum: ['experiments', 'items', 'experiments_templates', 'items_types']
+  - name: id
+    in: path
+    description: ID of the entity
+    required: true
+    schema:
+      type: integer
+  - name: subid
+    in: path
+    description: ID of the step
+    required: true
+    schema:
+      type: integer
+patch:
+  tags: ['Steps']
+  summary: |
+    Actions on a step.
+  operationId: patch-step
+  requestBody:
+    description: Parameters for modifying a step
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            action:
+              type: string
+              enum: ['finish', 'notif', 'update']
+            is_immutable:
+              type: integer
+              enum: [ 0, 1 ]
+            body:
+              type: string
+              description: The text content of the step.
+            group_id:
+              type: integer
+              nullable: true
+              description: Move this step to a group belonging to the entity, or use null for Default group. Appends it at the end of the target group. Omit action when updating this field. Immutable steps in experiments and resources cannot be moved.
+            finished:
+              type: integer
+        examples:
+          first:
+            summary: Make a step "immutable"
+            value:
+              is_immutable: 1
+          second:
+            summary: Edit the body of a step
+            value:
+              body: Put on the safety gloves first.
+          third:
+            summary: Move a step into a named group
+            value:
+              group_id: 2
+          fourth:
+            summary: Move a step back to Default group
+            value:
+              group_id: null
+  responses:
+    '200':
+      description: The updated step.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/step.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Steps']
+  summary: Delete a step.
+  description: The step gets deleted.
+  operationId: delete-step
+  responses:
+    '204':
+      description: The step was deleted.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

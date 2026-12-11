@@ -19,7 +19,9 @@ use Elabftw\Exceptions\MissingRequiredKeyException;
 use function array_filter;
 use function array_key_exists;
 use function is_string;
+use function mb_strlen;
 use function sprintf;
+use function _;
 
 final class Guard
 {
@@ -76,5 +78,16 @@ final class Guard
         if ($values === array()) {
             throw new ImproperActionException(sprintf("The array '%s' should not be empty", $name));
         }
+    }
+
+    /**
+     * Return the string if its length in characters does not exceed $maxLength, throw otherwise
+     */
+    public static function getStringWithMaxLength(string $value, int $maxLength): string
+    {
+        if (mb_strlen($value) > $maxLength) {
+            throw new ImproperActionException(sprintf(_('Input is too long. Maximum length is %d characters.'), $maxLength));
+        }
+        return $value;
     }
 }

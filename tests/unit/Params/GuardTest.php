@@ -74,4 +74,19 @@ class GuardTest extends \PHPUnit\Framework\TestCase
         $this->expectException(MissingRequiredKeyException::class);
         Guard::ensurePositiveInts(array('k', 'kk'), array('k' => 3, 'kk' => -12));
     }
+
+    public function testGetStringWithMaxLength(): void
+    {
+        $this->assertSame('abc', Guard::getStringWithMaxLength('abc', 3));
+        $this->assertSame('', Guard::getStringWithMaxLength('', 0));
+        // multibyte characters count as one
+        $this->assertSame('éèà', Guard::getStringWithMaxLength('éèà', 3));
+    }
+
+    public function testGetStringWithMaxLengthTooLong(): void
+    {
+        $this->expectException(ImproperActionException::class);
+        $this->expectExceptionMessage('Maximum length is 3 characters');
+        Guard::getStringWithMaxLength('abcd', 3);
+    }
 }

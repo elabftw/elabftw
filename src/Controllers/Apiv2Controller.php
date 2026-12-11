@@ -20,7 +20,6 @@ use Elabftw\Elabftw\SchemaVersionChecker;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\ApiEndpoint;
 use Elabftw\Enums\ApiSubModels;
-use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\ExportFormat;
 use Elabftw\Enums\Storage;
@@ -58,6 +57,7 @@ use Elabftw\Models\Info;
 use Elabftw\Models\Instance;
 use Elabftw\Models\Instance2Rors;
 use Elabftw\Models\InstanceWebhooks;
+use Elabftw\Models\InvenioRdm;
 use Elabftw\Models\Items;
 use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\Links\AbstractContainersLinks;
@@ -249,8 +249,14 @@ final class Apiv2Controller extends AbstractApiController
             $this->reqBody['category'] = $this->Request->request->get('category'); // can be null
             $this->reqBody['owner'] = $this->Request->request->getInt('owner');
             $this->reqBody['template'] = $this->Request->request->get('template'); // can be null
-            $this->reqBody['canread_base'] = (BasePermissions::tryFrom($this->Request->request->getInt('canread_base')) ?? BasePermissions::Team)->value;
-            $this->reqBody['canwrite_base'] = (BasePermissions::tryFrom($this->Request->request->getInt('canwrite_base')) ?? BasePermissions::User)->value;
+            // not sent when the permissions of the .eln are kept
+            $this->reqBody['canread_base'] = $this->Request->request->get('canread_base'); // can be null
+            $this->reqBody['canwrite_base'] = $this->Request->request->get('canwrite_base'); // can be null
+            // only for a .eln whose permissions are replaced
+            $this->reqBody['canread'] = $this->Request->request->get('canread'); // can be null
+            $this->reqBody['canwrite'] = $this->Request->request->get('canwrite'); // can be null
+            $this->reqBody['canbook_base'] = $this->Request->request->get('canbook_base'); // can be null
+            $this->reqBody['canbook'] = $this->Request->request->get('canbook'); // can be null
             $this->action = Action::tryFrom($this->Request->request->getString('action')) ?? Action::Create;
         }
 
@@ -365,6 +371,14 @@ final class Apiv2Controller extends AbstractApiController
                     $user = $Config->configArr['dspace_user'] ?? '';
                     $password = $Config->configArr['dspace_password'] ?? '';
                     return new Dspace($this->requester, $httpGetter, $host, $user, $password);
+                }
+            )(),
+            ApiEndpoint::InvenioRdm => (
+                function () {
+                    $Config = Config::getConfig();
+                    $httpGetter = new HttpGetter(new Client(), $Config->configArr['proxy'], !Env::asBool('DEV_MODE'));
+                    $host = $Config->configArr['inveniordm_host'] ?? '';
+                    return new InvenioRdm($this->requester, $httpGetter, $host);
                 }
             )(),
             ApiEndpoint::Idps => new Idps($this->requester, $this->id),

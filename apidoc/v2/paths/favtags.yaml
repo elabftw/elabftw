@@ -1,0 +1,48 @@
+summary: Favorite tags for the logged-in user.
+get:
+  tags: ['Favorite tags']
+  summary: Read all favorite tags for the user.
+  operationId: read-favtags
+  responses:
+    '200':
+      description: A list of favorite tags.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              users_id:
+                type: integer
+              tags_id:
+                type: integer
+              tag:
+                type: string
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+post:
+  tags: ['Favorite tags']
+  summary: Add a tag as favorite.
+  operationId: post-favtags
+  requestBody:
+    description: Parameters for adding a favorite tag.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            tag:
+              type: string
+              description: An existing tag
+  responses:
+    '201':
+      description: The favtag has been created.
+      headers:
+        location:
+          description: |
+            Favorite tags don't have an ID, so the returned URL in Location in invalid.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

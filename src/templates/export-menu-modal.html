@@ -30,8 +30,22 @@
               <label class='d-inline mr-1' for='exportToggle_links'>{{ 'Include links'|trans }}</label>
               <p class='smallgray'>{{ 'The files will contain the attached links.'|trans }}</p>
             </div>
-            <label class='switch' title='{{ 'Include attached links'|trans }}'><span class='sr-only'>{{ 'Include attached links'|trans }}</span>
+            <label class='switch' title='{{ 'Include links'|trans }}'><span class='sr-only'>{{ 'Include links'|trans }}</span>
               <input type='checkbox' id='exportToggle_links'>
+              <span class='slider'></span>
+            </label>
+          </div>
+        </div>
+
+        {# PERMISSIONS #}
+        <div hidden id='exportToggleDiv_permissions'>
+          <div class='d-flex justify-content-between mb-2'>
+            <div>
+              <label class='d-inline mr-1' for='exportToggle_permissions'>{{ 'Include permissions'|trans }}</label>
+              <p class='smallgray'>{{ 'The files will contain who can read, write and book the entries.'|trans }}</p>
+            </div>
+            <label class='switch' title='{{ 'Include permissions'|trans }}'><span class='sr-only'>{{ 'Include permissions'|trans }}</span>
+              <input type='checkbox' id='exportToggle_permissions'>
               <span class='slider'></span>
             </label>
           </div>

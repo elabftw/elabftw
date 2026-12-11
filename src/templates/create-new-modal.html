@@ -4,7 +4,7 @@
 {% set canWriteResourcesTemplates = App.Users.isAdmin or App.Teams.teamArr.users_canwrite_resources_templates %}
 {# Modal window for creating a new entity #}
 <div class='modal fade' id='createModal' tabindex='-1' role='dialog' aria-labelledby='createModalLabel'>
-  <div class='modal-dialog modal-lg' role='document'>
+  <div class='modal-dialog modal-lg modal-dialog-scrollable' role='document'>
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='createModalLabel'>{{ 'Create a new entry'|trans }}</h5>
@@ -17,34 +17,36 @@
         <div class='modal-body mb-3'>
           <div class='mb-4'>
             <label class='d-block'>{{ 'Select a type'|trans }}</label>
-            {% macro createTypeOption(value, id, label, canWrite) %}
+            {% macro createTypeOption(value, id, label, canWrite, createLabel) %}
               <div class='form-check-inline'>
                 {% set disabled = not canWrite %}
-                <input type='radio' class='form-check-input' name='type' required autocomplete='off' value='{{ value }}' id='{{ id }}' {{ disabled ? 'disabled' }}/>
+                <input type='radio' class='form-check-input' name='type' required autocomplete='off' value='{{ value }}' id='{{ id }}' data-create-label='{{ createLabel }}' {{ disabled ? 'disabled' }}/>
                 <div class='{{ disabled ? 'infotip' }}'>
                   <label class='form-check-label {{ disabled ? 'color-weak infotip-icon' }}' for='{{ id }}'>{{ label|trans }}</label>
                   {% if disabled %}<p class='infotip-text'>{{ 'This option has been disabled by your admin.'|trans }}</p>{% endif %}
                 </div>
               </div>
             {% endmacro %}
-            {{ _self.createTypeOption('experiments', 'createNewTypeExperiments', 'Experiment', canWriteExperiments) }}
-            {{ _self.createTypeOption('items', 'createNewTypeItems', 'Resource', canWriteResources) }}
-            {{ _self.createTypeOption('experiments_templates', 'createNewTypeExperimentsTemplates', 'Experiment template', canWriteExperimentsTemplates) }}
-            {{ _self.createTypeOption('items_types', 'createNewTypeItemsTypes', 'Resource template', canWriteResourcesTemplates) }}
+            {{ _self.createTypeOption('experiments', 'createNewTypeExperiments', 'Experiment', canWriteExperiments, 'Create experiment'|trans) }}
+            {{ _self.createTypeOption('items', 'createNewTypeItems', 'Resource', canWriteResources, 'Create resource'|trans) }}
+            {{ _self.createTypeOption('experiments_templates', 'createNewTypeExperimentsTemplates', 'Experiment template', canWriteExperimentsTemplates, 'Create experiment template'|trans) }}
+            {{ _self.createTypeOption('items_types', 'createNewTypeItemsTypes', 'Resource template', canWriteResourcesTemplates, 'Create resource template'|trans) }}
           </div>
           <div class='my-2'>
             <label for='createNewFormTitle'>{{ 'Enter a title'|trans }}</label>
             <input name='title' placeholder='{{ 'Type a descriptive title...'|trans }}' class='form-control' type='text' id='createNewFormTitle' />
+            {# aria-describedby is only set from js while a template is selected #}
+            <p id='createNewTitleHint' class='smallgray mt-1 mb-0' hidden>{{ 'Leave the title empty to use the title of the selected template.'|trans }}</p>
           </div>
           <hr>
-          <div class='d-lg-flex'>
-            <div>
-              <button type='button' data-action='toggle-templates' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='btn btn-ghost mt-1' id='createTplToggleBtn'>
-               <i class='fas fa-caret-right mr-1'></i>{{ 'Start from a template'|trans }}
-              </button>
-            </div>
-            <div class='ml-auto'>
-              <button type='submit' data-cy='create-entity' data-action='create-entity' data-type='' class='btn btn-secondary mt-1' id='createNoTplBtn'>{{ 'Create without template'|trans }}</button>
+          <button type='button' data-action='toggle-templates' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='btn btn-ghost mt-1' id='createTplToggleBtn' aria-expanded='false' aria-controls='createNewTemplatesDiv'>
+            <i class='fas fa-caret-right mr-1'></i>{{ 'Choose a template (optional)'|trans }}
+          </button>
+          {# d-flex is on an inner element, as its !important display would override the hidden attribute #}
+          <div id='createNewSelectedTplDiv' class='mt-2' hidden>
+            <div class='d-flex flex-wrap align-items-center'>
+              <span class='mr-2 text-break' aria-live='polite'>{{ 'Selected template:'|trans }} <strong id='createNewSelectedTplTitle'></strong></span>
+              <button type='button' class='btn btn-ghost btn-sm' data-action='clear-template-selection'>{{ 'Clear selection'|trans }}</button>
             </div>
           </div>
           <div id='createNewTemplatesDiv' class='mt-2' hidden>
@@ -90,8 +92,9 @@
                 <table class='table' aria-describedby='createModalLabel' data-table-sort='true'>
                   <thead>
                   <tr>
+                    <th scope='col' class='no-sort'><span class='sr-only'>{{ 'Select'|trans }}</span></th>
                     <th scope='col'>{{ 'Title'|trans }}</th>
-                    <th scope='col'>{{ 'Owner'|trans }}</th>
+                    <th scope='col' class='d-none d-sm-table-cell'>{{ 'Owner'|trans }}</th>
                     <th scope='col' class='no-sort'><span class='sr-only'>{{ 'Actions'|trans }}</span></th>
                   </tr>
                   </thead>
@@ -99,13 +102,15 @@
                   </tbody>
                 </table>
               <template id='templateRow'>
-                <tr>
-                  <td></td>
-                  <td></td>
+                <tr class='create-new-tpl-row'>
+                  {# data-ignore: the selected template is read from js state, not collected with the form #}
+                  <td><input type='radio' class='create-new-tpl-radio' name='createNewTemplate' value='' data-ignore='1' autocomplete='off' /></td>
+                  <td><label class='mb-0'></label></td>
+                  <td class='d-none d-sm-table-cell'></td>
                   <td><span class='sr-only'>{{ 'Actions'|trans }}</span>
                     <div class='d-flex flex-nowrap'>
-                      <button type='submit' class='btn btn-primary mr-1' data-action='create-entity' title='{{ 'Create from template'|trans }}' data-type='' data-tplid='' ><i class='fas fa-file-circle-plus'></i></button>
-                      <a href='replacedinjs' class='btn btn-ghost' title='{{ 'View template'|trans }}' aria-label='{{ 'View template'|trans }}'>
+                      {# new tab: previewing must not discard what is entered in the modal #}
+                      <a href='replacedinjs' class='btn btn-ghost' target='_blank' rel='noopener' title='{{ 'View template'|trans }}' aria-label='{{ 'View template'|trans }}'>
                         <i class='fas fa-eye fa-fw'></i>
                       </a>
                     </div>
@@ -116,10 +121,10 @@
             <a href='replacedinjs' class='btn btn-ghost' id='manageTplLink'><i class='fas fa-cogs mr-1'></i>{{ 'Manage templates'|trans }}</a>
           </div>
         </div>
-        <div class='modal-footer d-flex'>
-          <div class='ml-auto'>
-            <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-          </div>
+        <div class='modal-footer'>
+          <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          {# only submit button of the form, so pressing Enter in the form triggers it #}
+          <button type='submit' data-cy='create-entity' data-action='create-entity' data-type='' class='btn btn-primary' id='createNewSubmitBtn'>{{ 'Create experiment'|trans }}</button>
         </div>
       </form>
     </div>

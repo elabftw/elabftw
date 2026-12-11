@@ -22,12 +22,62 @@ import { showModalAndFocusFirstInput } from './common';
 // CREATE NEW CODE                  //
 // code related to create new modal //
 //////////////////////////////////////
+
+interface SelectedTemplate {
+  id: number;
+  title: string;
+  // templates endpoint the template comes from, to detect incompatible entity types
+  endpoint: EntityType;
+}
+
+// the selected template lives here and not in the DOM, because its row can be hidden or removed by search, filter or scope changes
+let selectedTemplate: SelectedTemplate | null = null;
+
+// templates endpoint for a given entity type, or null if this type cannot be created from a template
+function getTemplatesEndpoint(type: EntityType): EntityType | null {
+  if (type === EntityType.Experiment) {
+    return EntityType.Template;
+  }
+  if (type === EntityType.Item) {
+    return EntityType.ItemType;
+  }
+  return null;
+}
+
+function setSelectedTemplate(template: SelectedTemplate | null): void {
+  selectedTemplate = template;
+  const submitBtn = document.getElementById('createNewSubmitBtn');
+  if (template) {
+    submitBtn.dataset.tplid = String(template.id);
+  } else {
+    delete submitBtn.dataset.tplid;
+  }
+  document.getElementById('createNewSelectedTplTitle').textContent = template?.title ?? '';
+  document.getElementById('createNewSelectedTplDiv').hidden = !template;
+  document.getElementById('createNewTitleHint').hidden = !template;
+  const titleInput = getInput('createNewFormTitle');
+  if (template) {
+    titleInput.setAttribute('aria-describedby', 'createNewTitleHint');
+  } else {
+    titleInput.removeAttribute('aria-describedby');
+  }
+  syncTemplateRadios();
+}
+
+function syncTemplateRadios(): void {
+  document.querySelectorAll<HTMLInputElement>('#tplCreateNewTable .create-new-tpl-radio').forEach(radio => {
+    radio.checked = selectedTemplate !== null && radio.value === String(selectedTemplate.id);
+  });
+}
+
 function setTypeRadio(type: EntityType, scope: string = '') {
-  // change text of create button
-  const createBtn = document.getElementById('createNoTplBtn');
-  createBtn.innerText = i18next.t(`create-one-${type}`);
+  const createBtn = document.getElementById('createNewSubmitBtn');
   // set type on create button
   createBtn.dataset.type = type;
+  const templatesEndpoint = getTemplatesEndpoint(type);
+  if (selectedTemplate && selectedTemplate.endpoint !== templatesEndpoint) {
+    setSelectedTemplate(null);
+  }
   const templateToggleBtn = document.getElementById('createTplToggleBtn');
   const createNewTemplatesDiv = document.getElementById('createNewTemplatesDiv');
   templateToggleBtn.removeAttribute('disabled');
@@ -36,15 +86,18 @@ function setTypeRadio(type: EntityType, scope: string = '') {
   if (selectedRadio) {
     selectedRadio.checked = true;
     createBtn.toggleAttribute('disabled', selectedRadio.disabled);
+    // label depends only on the entity type, not on the selected template
+    createBtn.innerText = selectedRadio.dataset.createLabel;
   }
   const manageTplLink = document.getElementById('manageTplLink') as HTMLAnchorElement;
   manageTplLink.href = type === EntityType.Experiment || type === EntityType.Template ? 'templates.php' : 'resources-templates.php';
-  if (type === EntityType.Template || type === EntityType.ItemType) {
+  if (templatesEndpoint === null) {
     templateToggleBtn.setAttribute('disabled', 'disabled');
     toggleIcon(templateToggleBtn, true);
+    templateToggleBtn.setAttribute('aria-expanded', 'false');
     createNewTemplatesDiv.setAttribute('hidden', 'hidden');
   } else {
-    const templatesEndpoint = type === EntityType.Experiment ? EntityType.Template : EntityType.ItemType;
+    document.getElementById('tplCreateNewTable').replaceChildren();
     ApiC.getJson(`${templatesEndpoint}/?fastq&scope=${scope}`).then(templates => {
       renderTemplates(templates);
       toggleCategoryList(type);
@@ -130,6 +183,8 @@ on('filter-category', (el: HTMLElement) => {
 on('toggle-create-modal', async (el: HTMLElement) => {
   // allow data-type to override selected type (for instance on dashboard)
   const entityType = el.dataset.type ? el.dataset.type as EntityType : getEntityTypeFromPage(window.location);
+  // a previous selection must not carry over when the modal is opened again
+  setSelectedTemplate(null);
   setTypeRadio(entityType);
   if (el.dataset.getCompoundIdFrom) {
     const compoundId = (document.getElementById(el.dataset.getCompoundIdFrom) as HTMLElement).dataset.compoundId;
@@ -146,6 +201,13 @@ on('toggle-templates', (el: HTMLElement) => {
   const createNewTemplatesDiv = document.getElementById('createNewTemplatesDiv');
   toggleIcon(el, !createNewTemplatesDiv.hasAttribute('hidden'));
   createNewTemplatesDiv.toggleAttribute('hidden');
+  el.setAttribute('aria-expanded', String(!createNewTemplatesDiv.hidden));
+});
+
+on('clear-template-selection', () => {
+  setSelectedTemplate(null);
+  // the clear button gets hidden, so keep keyboard focus nearby
+  document.getElementById('createTplToggleBtn').focus();
 });
 
 interface Templates {
@@ -162,69 +224,78 @@ interface Templates {
   type: EntityType;
 }
 
-const templateCols: (keyof Templates)[] = [
-  'title',
-  'fullname',
-  'id',
-];
-
 function renderTemplates(templates: Templates[]): void {
   const tbody = document.getElementById('tplCreateNewTable') as HTMLTableSectionElement;
   const templateRow = document.getElementById('templateRow') as HTMLTemplateElement;
   // pass the type of the selected entity (either experiments, or items)
-  const type = document.querySelector('input[name="type"]:checked') as HTMLSelectElement;
+  const type = document.querySelector('input[name="type"]:checked') as HTMLInputElement;
 
   tbody.replaceChildren(
     ...templates.map(template => {
       const row = templateRow.content.firstElementChild!.cloneNode(true) as HTMLTableRowElement;
       row.dataset.catid = String(template.category ?? -1);
-      const cells = Array.from(row.children) as HTMLTableCellElement[];
+      const [selectCell, titleCell, ownerCell, actionsCell] = Array.from(row.children) as HTMLTableCellElement[];
 
-      templateCols.forEach((key, i) => {
-        // ACTIONS
-        if (key === 'id') {
-          const createBtn = cells[i].querySelector('button[data-action="create-entity"]') as HTMLButtonElement;
-          createBtn.dataset.type = type.value;
-          createBtn.dataset.tplid = String(template[key]);
-          const viewLink = cells[i].querySelector('a') as HTMLAnchorElement;
-          const page = type.value === EntityType.Experiment ? 'templates.php' : 'resources-templates.php';
-          viewLink.href = `${page}?mode=view&id=${template.id}`;
-          viewLink.classList.add('btn', 'btn-ghost');
-          viewLink.title = i18next.t('view-template');
-          viewLink.ariaLabel = i18next.t('view-template');
+      // SELECT
+      const radioId = `createNewTpl_${template.id}`;
+      const radio = selectCell.querySelector('input') as HTMLInputElement;
+      radio.id = radioId;
+      radio.value = String(template.id);
+      radio.dataset.title = template.title;
+      radio.checked = selectedTemplate !== null && selectedTemplate.id === template.id;
 
-        // TITLE
-        } else if (key === 'title') {
-          const catspan = document.createElement('span');
-          if (template.category_title) {
-            catspan.classList.add('catstat-btn', 'category-btn', 'mr-2');
-            catspan.title = i18next.t('filter-category');
-            catspan.dataset.action = 'filter-category';
-            catspan.dataset.target = 'tplCreateNewTable';
-            catspan.dataset.catid = String(template.category);
-            catspan.style.setProperty('--bg', `#${template.category_color}`);
-            catspan.style.setProperty('--fg', `#${template.category_color_fg ?? 'ffffff'}`);
-            catspan.innerText = template.category_title;
-          }
-          const statusspan = document.createElement('span');
-          if (template.status_title) {
-            statusspan.classList.add('catstat-btn', 'status-btn', 'mr-2');
-            statusspan.style.setProperty('--bg', `#${template.status_color}`);
-            statusspan.innerText = template.status_title;
-          }
-          cells[i].textContent = String(template[key]);
-          cells[i].prepend(statusspan);
-          cells[i].prepend(catspan);
-        } else {
-          cells[i].textContent = String(template[key]);
-        }
+      // TITLE: the label makes the title select the template
+      const label = titleCell.querySelector('label') as HTMLLabelElement;
+      label.htmlFor = radioId;
+      label.textContent = template.title;
+      const catspan = document.createElement('span');
+      if (template.category_title) {
+        catspan.classList.add('catstat-btn', 'category-btn', 'mr-2');
+        catspan.title = i18next.t('filter-category');
+        catspan.dataset.action = 'filter-category';
+        catspan.dataset.target = 'tplCreateNewTable';
+        catspan.dataset.catid = String(template.category);
+        catspan.style.setProperty('--bg', `#${template.category_color}`);
+        catspan.style.setProperty('--fg', `#${template.category_color_fg ?? 'ffffff'}`);
+        catspan.innerText = template.category_title;
+      }
+      const statusspan = document.createElement('span');
+      if (template.status_title) {
+        statusspan.classList.add('catstat-btn', 'status-btn', 'mr-2');
+        statusspan.style.setProperty('--bg', `#${template.status_color}`);
+        statusspan.innerText = template.status_title;
+      }
+      titleCell.prepend(statusspan);
+      titleCell.prepend(catspan);
 
-      });
+      // OWNER
+      ownerCell.textContent = template.fullname;
+
+      // ACTIONS: preview only, it neither selects the template nor creates an entry
+      const viewLink = actionsCell.querySelector('a') as HTMLAnchorElement;
+      const page = type.value === EntityType.Experiment ? 'templates.php' : 'resources-templates.php';
+      viewLink.href = `${page}?mode=view&id=${template.id}`;
+      viewLink.title = i18next.t('view-template');
+      viewLink.ariaLabel = i18next.t('view-template');
 
       return row;
     }),
   );
 }
+
+// selecting a template only updates the form state
+document.getElementById('tplCreateNewTable')?.addEventListener('change', (event: Event) => {
+  const radio = event.target;
+  if (!(radio instanceof HTMLInputElement) || !radio.classList.contains('create-new-tpl-radio') || !radio.checked) {
+    return;
+  }
+  const type = document.querySelector<HTMLInputElement>('input[name="type"]:checked');
+  setSelectedTemplate({
+    id: parseInt(radio.value, 10),
+    title: radio.dataset.title,
+    endpoint: getTemplatesEndpoint(type.value as EntityType),
+  });
+});
 
 const typeRadios = document.querySelectorAll<HTMLInputElement>(
   'input[type="radio"][name="type"]',

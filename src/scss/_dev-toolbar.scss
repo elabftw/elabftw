@@ -1,7 +1,8 @@
 // Development-only performance toolbar.
 #devPerfDiv {
+  --dev-perf-fg: #edf4fb;
   bottom: max(8px, env(safe-area-inset-bottom));
-  color: #edf4fb;
+  color: var(--dev-perf-fg);
   font-size: 0.75rem;
   position: fixed;
   right: 8px;

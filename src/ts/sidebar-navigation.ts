@@ -1,6 +1,10 @@
 /**
- * @copyright 2026 Deltablot
+ * @author Nicolas CARPi <Deltablot>
+ * @author Mouss <Deltablot>
+ * @copyright 2026 Nicolas CARPi
+ * @see https://www.elabftw.net Official website
  * @license AGPL-3.0
+ * @package elabftw
  */
 import { readStorage, writeStorage } from './localStorage';
 

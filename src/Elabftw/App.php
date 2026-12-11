@@ -38,7 +38,6 @@ use Monolog\Handler\ErrorLogHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
@@ -162,9 +161,9 @@ final class App
         $this->Teams = new Teams($this->Users, $this->Users->team);
         if ($this->Users->team) {
             $ExperimentsCategory = new ExperimentsCategories($this->Teams);
-            $this->experimentsCategoryArr = $ExperimentsCategory->readAll($ExperimentsCategory->getQueryParams(new InputBag(array('limit' => 9999))));
+            $this->experimentsCategoryArr = $ExperimentsCategory->selectAll();
             $ResourcesCategory = new ResourcesCategories($this->Teams);
-            $this->itemsCategoryArr = $ResourcesCategory->readAll($ResourcesCategory->getQueryParams(new InputBag(array('limit' => 9999))));
+            $this->itemsCategoryArr = $ResourcesCategory->selectAll();
         }
         $this->initi18n();
     }
@@ -173,7 +172,7 @@ final class App
     public function getSidebarStatuses(string $type): array
     {
         $Status = $type === 'experiments' ? new ExperimentsStatus($this->Teams) : new ItemsStatus($this->Teams);
-        return $Status->readAll($Status->getQueryParams(new InputBag(array('limit' => 9999))));
+        return $Status->selectAll();
     }
 
     public function isAnonymous(): bool

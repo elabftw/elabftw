@@ -45,7 +45,6 @@ use Elabftw\Params\BaseQueryParams;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Override;
-use Symfony\Component\HttpFoundation\InputBag;
 
 use function sprintf;
 use function array_column;
@@ -299,7 +298,7 @@ abstract class AbstractEntityController implements ControllerInterface
     // only the statuses of the entity type of the page are needed, see the child controllers
     protected function readAllStatus(ExperimentsStatus | ItemsStatus $Status): array
     {
-        return $Status->readAll($Status->getQueryParams(new InputBag(array('limit' => 9999))));
+        return $Status->selectAll();
     }
 
     // the permissions modal and the user groups filter list every user group the user can see

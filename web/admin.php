@@ -28,7 +28,6 @@ use Elabftw\Services\Filter;
 use Elabftw\Services\UsersHelper;
 use Exception;
 use GuzzleHttp\Client;
-use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 
 use function array_filter;
@@ -63,7 +62,7 @@ try {
         $ContainersLinks = LinksFactory::getContainersLinks($ItemsTypes);
         $ItemsTypes->entityData['containers'] = $ContainersLinks->readAll();
     }
-    $statusArr = $Status->readAll($Status->getQueryParams(new InputBag(array('limit' => 9999))));
+    $statusArr = $Status->selectAll();
     $teamGroupsArr = $TeamGroups->readAll();
     $allTeamUsersArr = $App->Users->readAllFromTeam();
     // only the unvalidated ones
@@ -113,7 +112,7 @@ try {
         'metadataGroups' => $metadataGroups,
         'allTeamgroupsArr' => $TeamGroups->readAllEverything(),
         'statusArr' => $statusArr,
-        'itemsStatusArr' => $ItemsStatus->readAll(),
+        'itemsStatusArr' => $ItemsStatus->selectAll(),
         'favTagsArr' => $favTagsArr,
         'pageTitle' => _('Admin panel'),
         'passwordInputHelp' => $passwordComplexity->toHuman(),

@@ -27,7 +27,6 @@ use Elabftw\Models\Templates;
 use Elabftw\Models\UserRequestActions;
 use Elabftw\Params\DisplayParams;
 use Override;
-use Symfony\Component\HttpFoundation\InputBag;
 
 use function array_merge;
 use function _;
@@ -88,9 +87,9 @@ final class DashboardController extends AbstractHtmlController
             parent::getData(),
             array(
                 'bookingsArr' => $Scheduler->readAll(maskPending: false),
-                'itemsStatusArr' => $ItemsStatus->readAll(),
+                'itemsStatusArr' => $ItemsStatus->selectAll(),
                 'experimentsArr' => $Experiments->readLatestForDashboard($DisplayParamsExp),
-                'experimentsStatusArr' => $ExperimentsStatus->readAll($ExperimentsStatus->getQueryParams(new InputBag(array('limit' => 9999)))),
+                'experimentsStatusArr' => $ExperimentsStatus->selectAll(),
                 'favTagsArr' => $favTagsArr,
                 'itemsArr' => $Items->readLatestForDashboard($DisplayParamsItems),
                 'itemsTemplatesArr' => $ItemsTypes->readAllSimple($DisplayParamsItemsTypes),

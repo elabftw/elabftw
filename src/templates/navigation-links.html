@@ -56,9 +56,7 @@
             <input type='search' class='form-control form-control-sm mb-1' placeholder='{{ 'Filter'|trans }}' aria-label='{{ group.t[kind] }}: {{ 'Filter'|trans }}'>
             <div class='sidebar-browse-list'>
               {% for entity in kind == 'categories' ? categories : App.getSidebarStatuses(group.type)|filter(s => s.is_current_team == 1) %}
-                <a class='sidebar-link' href='{{ group.page }}?{{ param }}={{ entity.id }}' data-filter-value='{{ entity.id }}'>
-                  <i class='fas fa-circle fa-fw' style='color: #{{ entity.color }}' aria-hidden='true'></i><span class='sidebar-label'>{{ entity.title }}</span>
-                </a>
+                {{ nav.link(group.page ~ '?' ~ param ~ '=' ~ entity.id, entity.title, 'fa-circle', false, false, pinnable, entity.color, entity.id) }}
               {% endfor %}
             </div>
           </div>

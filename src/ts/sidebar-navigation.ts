@@ -331,6 +331,7 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     // Reuse the server-rendered rows and empty state, including their translations.
     pinnedMenu?.replaceChildren(...pins.length ? pins.map(key => {
       const row = sources.get(key).link.parentElement.cloneNode(true) as HTMLElement;
+      row.hidden = false;
       bindPinButton(key, row.querySelector<HTMLButtonElement>('.sidebar-pin'));
       row.dataset.pinKey = key;
       const handle = pinGrip.content.firstElementChild.cloneNode(true) as HTMLButtonElement;
@@ -425,7 +426,8 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     input?.addEventListener('input', () => {
       const term = input.value.trim().toLocaleLowerCase();
       links.forEach(link => {
-        link.hidden = !(link.textContent ?? '').toLocaleLowerCase().includes(term);
+        const row = link.closest<HTMLElement>('.sidebar-pin-row') ?? link;
+        row.hidden = !(link.textContent ?? '').toLocaleLowerCase().includes(term);
       });
     });
   });

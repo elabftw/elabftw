@@ -144,15 +144,15 @@ describe('Workspace sidebar', () => {
     cy.get('html').should('have.class', 'workspace-sidebar-compact');
   });
 
-  it('opens all entries with one click on a compact entity icon', () => {
+  it('opens the listing with one click on a compact entity icon', () => {
     cy.get('.sidebar-collapse').click();
     cy.get('#navResourcesDropdown').click();
     cy.location('pathname').should('eq', '/database.php');
-    cy.location('search').should('eq', '?scope=3');
+    cy.location('search').should('eq', '');
     cy.get('html').should('have.class', 'workspace-sidebar-compact');
     cy.get('#navExperimentsDropdown').click();
     cy.location('pathname').should('eq', '/experiments.php');
-    cy.location('search').should('eq', '?scope=3');
+    cy.location('search').should('eq', '');
   });
 
   it('pins a navigation link and remembers it across pages', () => {
@@ -188,14 +188,23 @@ describe('Workspace sidebar', () => {
     cy.reload();
     cy.get(`${menu} a`).first().should('have.attr', 'href', 'experiments.php?scope=1');
     cy.get(menu).should('have.class', 'ui-sortable').then($menu => {
-      const handle = $menu[0].querySelector('.sortableHandle').getBoundingClientRect();
-      const target = $menu[0].lastElementChild.getBoundingClientRect();
-      const clientX = handle.left + handle.width / 2;
-      const mouse = {eventConstructor: 'MouseEvent', which: 1, button: 0, clientX};
-      cy.get(`${menu} .sortableHandle`).first().trigger('mousedown', {...mouse, clientY: handle.top + handle.height / 2, buttons: 1});
-      cy.get(menu).trigger('mousemove', {...mouse, clientY: target.top, buttons: 1});
-      cy.get(menu).trigger('mousemove', {...mouse, clientY: target.bottom - 1, buttons: 1});
-      cy.get(menu).trigger('mouseup', {...mouse, clientY: target.bottom - 1, buttons: 0});
+      const list = $menu[0];
+      const doc = list.ownerDocument;
+      const win = doc.defaultView as Window & {jQuery: JQueryStatic};
+      const $ = win.jQuery;
+      const grip = list.querySelector('.sortableHandle');
+      const handle = grip.getBoundingClientRect();
+      const target = list.lastElementChild.getBoundingClientRect();
+      const x = handle.left + handle.width / 2 + win.scrollX;
+      const startY = handle.top + handle.height / 2 + win.scrollY;
+      const endY = target.bottom - 1 + win.scrollY;
+      // jQuery UI listens for mouse movement on the document and uses page coordinates.
+      const mouse = (type: string, pageY: number) => $.Event(type, {which: 1, button: 0, pageX: x, pageY});
+      $(grip).trigger(mouse('mousedown', startY));
+      $(doc).trigger(mouse('mousemove', startY + 5));
+      $(doc).trigger(mouse('mousemove', endY));
+      $(doc).trigger(mouse('mousemove', endY + 1));
+      $(doc).trigger(mouse('mouseup', endY + 1));
     });
     cy.get(`${menu} a`).first().should('have.attr', 'href', 'scheduler.php');
     cy.reload();
@@ -385,7 +394,8 @@ describe('Workspace sidebar', () => {
       if (page !== '/dashboard.php') {
         cy.get('[data-action="toggle-create-modal"]').should('have.length', 1);
       }
-      cy.get('#sidebar-create-button').should('not.have.attr', 'aria-expanded').click();
+      cy.get('#sidebar-create-button').should('not.have.attr', 'aria-expanded');
+      cy.get('#sidebar-create-button').click();
       cy.get('#createModal').should('be.visible');
       cy.get('#createModal input[name="type"]').should('have.length', 4).and('be.visible');
       cy.get(`#createModal input[name="type"][value="${type}"]`).should('be.checked');

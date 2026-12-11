@@ -77,7 +77,7 @@
   {% set devMemory = memoryUsage() %}
   <details id='devPerfDiv'>
     <summary>
-      <span class='dev-perf-badge'><i class='fas fa-code fa-fw' aria-hidden='true'></i> DEV</span>
+      <strong><i class='fas fa-code fa-fw' aria-hidden='true'></i> DEV</strong>
       <span class='dev-perf-metric' title='Server page generation time'><i class='fas fa-stopwatch fa-fw' aria-hidden='true'></i> {{ (devGeneration * 1000)|number_format(2, '.', '') }} ms</span>
       <span class='dev-perf-metric' title='SQL queries'><i class='fas fa-database fa-fw' aria-hidden='true'></i> {{ devQueries }} SQL</span>
       <span class='dev-perf-metric' title='PHP memory usage'><i class='fas fa-memory fa-fw' aria-hidden='true'></i> {{ devMemory|formatBytes }}</span>

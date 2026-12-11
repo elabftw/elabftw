@@ -1,7 +1,7 @@
 // Development-only performance toolbar.
 #devPerfDiv {
   bottom: max(8px, env(safe-area-inset-bottom));
-  color: var(--mediumstrong);
+  color: #edf4fb;
   font-size: 0.75rem;
   position: fixed;
   right: 8px;
@@ -9,8 +9,8 @@
 
   &,
   .dev-perf-details {
-    background-color: var(--white);
-    border: 1px solid var(--thirdlevel);
+    background-color: #18212e;
+    border: 1px solid #40516a;
     border-radius: 8px;
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
     max-width: calc(100vw - 16px);
@@ -24,24 +24,11 @@
     gap: 6px;
     list-style: none;
     padding: 6px 8px;
-
-    &:focus-visible {
-      outline: 2px solid currentColor;
-      outline-offset: 2px;
-    }
-
-    &::marker {
-      content: '';
-    }
   }
 
   i,
   h3 {
     color: inherit;
-  }
-
-  .dev-perf-badge {
-    font-weight: 700;
   }
 
   .dev-perf-metric,
@@ -53,10 +40,6 @@
     border-left: 1px solid var(--thirdlevel);
     padding-left: 6px;
     white-space: nowrap;
-  }
-
-  .dev-perf-chevron {
-    margin-left: auto;
   }
 
   &[open] .dev-perf-chevron {

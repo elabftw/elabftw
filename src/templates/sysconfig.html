@@ -604,6 +604,17 @@
     {% include 'binary-setting.html' with {'label': 'Enforce 2FA only for local authentication'|trans, 'slug': 'enforce_mfa_local_only', 'help': 'If enabled, users logging in with another method (SAML, LDAP, external authentication) will not be forced to use 2FA. Useful when your identity provider already enforces MFA. Users that have enabled 2FA themselves will still be asked for it.'|trans} %}
 
     <div class='d-flex justify-content-between'>
+      <label for='enforce_webauthn' class='col-form-label'>{{ 'Enforce security keys (WebAuthn)'|trans }}</label>
+      <select class='form-control col-md-3' data-trigger='change' data-model='config' data-target='enforce_webauthn' id='enforce_webauthn'>
+        {% for value, human in enforceMfaArr %}
+          <option value='{{ value }}' {{- App.Config.configArr.enforce_webauthn == value ? ' selected' }}>{{ human }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <p class='smallgray'>{{ 'Force certain accounts to use a security key (FIDO2/WebAuthn) or a passkey as second factor. An authenticator application will not be accepted for them. This applies to every authentication method.'|trans }}</p>
+    <hr>
+
+    <div class='d-flex justify-content-between'>
       <label for='email_domain' class='col-form-label'>{{ 'Enforce a domain name for emails'|trans }}</label>
       <input id='email_domain' class='form-control col-md-3' type='text' placeholder='example.de' value='{{ App.Config.configArr.email_domain }}' data-trigger='blur' data-model='config' data-target='email_domain' />
     </div>

@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+/**
+ * @author Nicolas CARPi / Deltablot
+ * @copyright 2026 Nicolas CARPi
+ * @see https://www.elabftw.net Official website
+ * @license AGPL-3.0
+ * @package elabftw
+ */
+
+namespace Elabftw\Models;
+
+use Elabftw\Elabftw\Db;
+use Elabftw\Exceptions\ResourceNotFoundException;
+use PHPUnit\Framework\TestCase;
+
+use function random_bytes;
+use function str_repeat;
+
+class WebAuthnCredentialsTest extends TestCase
+{
+    private Db $Db;
+
+    protected function setUp(): void
+    {
+        $this->Db = Db::getConnection();
+        $this->Db->beginTransaction();
+        new WebAuthnCredentials(1)->destroyAll();
+        new WebAuthnCredentials(2)->destroyAll();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->Db->rollBack();
+    }
+
+    public function testCreateAndRead(): void
+    {
+        $Credentials = new WebAuthnCredentials(1);
+        self::assertFalse($Credentials->hasAny());
+
+        // binary ids, including bytes that are not valid utf-8
+        $credentialId = "\xff\x00\xfe" . random_bytes(29);
+        $id = $Credentials->create($credentialId, 'pem', null, '  ');
+
+        self::assertTrue($Credentials->hasAny());
+        self::assertSame(array($credentialId), $Credentials->getCredentialIds());
+        $all = $Credentials->readAll();
+        self::assertCount(1, $all);
+        // empty names get a default one
+        self::assertNotSame('', $all[0]['name']);
+        self::assertArrayNotHasKey('public_key', $all[0]);
+
+        $credential = $Credentials->readOneByCredentialId($credentialId);
+        self::assertSame($id, $credential['id']);
+        self::assertSame('pem', $credential['public_key']);
+        self::assertNull($credential['sign_count']);
+    }
+
+    public function testCredentialIdsAreCaseSensitive(): void
+    {
+        $Credentials = new WebAuthnCredentials(1);
+        $Credentials->create(str_repeat('a', 16), 'pem', null, 'lower');
+        $Credentials->create(str_repeat('A', 16), 'pem', null, 'upper');
+
+        self::assertCount(2, $Credentials->getCredentialIds());
+    }
+
+    public function testCannotReadCredentialOfAnotherUser(): void
+    {
+        $credentialId = random_bytes(32);
+        new WebAuthnCredentials(2)->create($credentialId, 'pem', null, 'other');
+
+        $this->expectException(ResourceNotFoundException::class);
+        new WebAuthnCredentials(1)->readOneByCredentialId($credentialId);
+    }
+
+    public function testRecordUse(): void
+    {
+        $Credentials = new WebAuthnCredentials(1);
+        $credentialId = random_bytes(32);
+        $id = $Credentials->create($credentialId, 'pem', 3, 'key');
+
+        $Credentials->recordUse($id, 7);
+        self::assertSame(7, $Credentials->readOneByCredentialId($credentialId)['sign_count']);
+
+        // authenticators without counter keep the previous value
+        $Credentials->recordUse($id, null);
+        self::assertSame(7, $Credentials->readOneByCredentialId($credentialId)['sign_count']);
+        self::assertNotNull($Credentials->readAll()[0]['last_used_at']);
+    }
+
+    public function testDestroy(): void
+    {
+        $Credentials = new WebAuthnCredentials(1);
+        $id = $Credentials->create(random_bytes(32), 'pem', null, 'key');
+
+        // a user cannot delete the key of someone else
+        try {
+            new WebAuthnCredentials(2)->destroy($id);
+            self::fail('Expected ResourceNotFoundException.');
+        } catch (ResourceNotFoundException) {
+            self::assertTrue($Credentials->hasAny());
+        }
+
+        $Credentials->destroy($id);
+        self::assertFalse($Credentials->hasAny());
+    }
+}

@@ -12,13 +12,16 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
+use Elabftw\Auth\MfaEnrollment;
 use Elabftw\Auth\SelectableTeamsProvider;
 use Elabftw\Auth\TosAcceptancePolicy;
+use Elabftw\Auth\TotpEnrollmentProof;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\Idps;
 use Elabftw\Models\Users\Users;
+use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\MfaHelper;
 use Exception;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -50,19 +53,33 @@ try {
         $App->Session->remove('teaminit_done');
     }
 
-    // if user already has an mfa_secret, we ask for it, otherwise they will be shown the QR code
+    // second factor: TOTP code and/or security key (WebAuthn), and enrollment of one of them if the user has none yet
     if ($App->Session->has('mfa_auth_required')) {
 
         $halfLoggedInUser = new Users($App->Session->get('auth_userid'));
+        $userid = $halfLoggedInUser->getUserid();
+        $hasTotp = !empty($halfLoggedInUser->userData['mfa_secret']);
+        $webAuthnRequired = $App->Session->has('webauthn_required');
+
         $mfaQRCodeImageDataUri = '';
         $mfaNewSecret = '';
+        $App->Session->remove('mfa_secret');
 
-        $App->Session->set('mfa_secret', $halfLoggedInUser->userData['mfa_secret']);
+        // the options for the key are fetched by the browser when the user clicks the button
+        $webAuthnLogin = new WebAuthnCredentials($userid)->hasAny();
+        $webAuthnEnroll = !$webAuthnLogin && new MfaEnrollment($userid)->canEnrollKeyAtLogin(
+            new TotpEnrollmentProof($App->Session)->isValidFor($userid),
+        );
+        // users with a key can still use their TOTP, and users without any second factor can choose TOTP, unless a key is required.
+        // Users with TOTP only who cannot enroll a key yet must enter their code first.
+        $showTotp = $webAuthnLogin ? $hasTotp && !$webAuthnRequired : !$webAuthnEnroll || !$webAuthnRequired;
+
         // if no secret exists already, we will need to display a qrcode
-        if ($halfLoggedInUser->userData['mfa_secret'] === null) {
+        if ($showTotp && !$hasTotp) {
             $MfaHelper = new MfaHelper();
             $mfaQRCodeImageDataUri = $MfaHelper->getQRCodeImageAsDataUri($halfLoggedInUser->userData['email']);
             $mfaNewSecret = $MfaHelper->secret;
+            // the verifier only saves it if the account still has no second factor
             $App->Session->set('mfa_secret', $mfaNewSecret);
         }
 
@@ -72,6 +89,10 @@ try {
             'pageTitle' => _('Two Factor Authentication'),
             'mfaQRCodeImageDataUri' => $mfaQRCodeImageDataUri,
             'mfaNewSecret' => $mfaNewSecret,
+            'showTotp' => $showTotp,
+            'webAuthnRequired' => $webAuthnRequired,
+            'webAuthnLogin' => $webAuthnLogin,
+            'webAuthnEnroll' => $webAuthnEnroll,
         )));
         $Response->send();
         exit;

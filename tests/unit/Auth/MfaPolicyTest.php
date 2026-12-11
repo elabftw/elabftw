@@ -16,8 +16,11 @@ use Elabftw\Elabftw\Db;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Enums\EnforceMfa;
 use Elabftw\Models\Users\Users;
+use Elabftw\Models\WebAuthnCredentials;
 use PDO;
 use PHPUnit\Framework\TestCase;
+
+use function random_bytes;
 
 final class MfaPolicyTest extends TestCase
 {
@@ -28,6 +31,7 @@ final class MfaPolicyTest extends TestCase
         $this->Db = Db::getConnection();
         $this->Db->beginTransaction();
         $this->setMfaSecret(null);
+        new WebAuthnCredentials(1)->destroyAll();
     }
 
     protected function tearDown(): void
@@ -113,6 +117,39 @@ final class MfaPolicyTest extends TestCase
         self::assertTrue(
             new MfaPolicy(EnforceMfa::Everyone)->isRequired(new Users(1), AuthMethod::Saml),
         );
+    }
+
+    public function testRegisteredSecurityKeyAlwaysRequiresMfa(): void
+    {
+        new WebAuthnCredentials(1)->create(random_bytes(16), 'pem', null, 'test key');
+
+        $Policy = new MfaPolicy(EnforceMfa::Disabled, true);
+        self::assertTrue($Policy->isRequired(new Users(1), AuthMethod::Local));
+        self::assertTrue($Policy->isRequired(new Users(1), AuthMethod::Saml));
+        self::assertFalse($Policy->isWebAuthnRequired(new Users(1)));
+    }
+
+    public function testEnforcedSecurityKeyAppliesToAllAuthMethods(): void
+    {
+        // enforcing 2FA only for local auth does not exempt users from the security key requirement
+        $Policy = new MfaPolicy(EnforceMfa::Disabled, true, EnforceMfa::Everyone);
+        foreach (AuthMethod::cases() as $authMethod) {
+            self::assertTrue($Policy->isRequired(new Users(1), $authMethod));
+        }
+        self::assertTrue($Policy->isWebAuthnRequired(new Users(1)));
+    }
+
+    public function testEnforcedSecurityKeyFollowsRoles(): void
+    {
+        $Policy = new MfaPolicy(EnforceMfa::Disabled, false, EnforceMfa::SysAdmins);
+
+        $this->setSysadmin(1);
+        self::assertTrue($Policy->isWebAuthnRequired(new Users(1)));
+        self::assertTrue($Policy->isRequired(new Users(1), AuthMethod::Ldap));
+
+        $this->setSysadmin(0);
+        self::assertFalse($Policy->isWebAuthnRequired(new Users(1)));
+        self::assertFalse($Policy->isRequired(new Users(1), AuthMethod::Ldap));
     }
 
     private function setMfaSecret(?string $secret): void

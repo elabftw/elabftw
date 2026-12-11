@@ -31,6 +31,13 @@ if (window.location.pathname === '/ucp.php') {
   );
 }
 
+if (document.querySelector('[data-webauthn-context]')) {
+  void import(
+    /* webpackChunkName: 'webauthn' */
+    './webauthn'
+  );
+}
+
 if (window.location.pathname === '/scheduler.php') {
   void import(
     /* webpackChunkName: 'scheduler' */

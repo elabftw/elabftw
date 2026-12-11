@@ -263,6 +263,8 @@ const t = {
     "value": "Nilai",
     "view-template": "Lihat templat",
     "view-upgrade-guide": "Lihat panduan peningkatan",
+    "webauthn-error": "The security key operation failed or was cancelled.",
+    "webauthn-unsupported": "This browser does not support security keys.",
   },
 };
 export default t;

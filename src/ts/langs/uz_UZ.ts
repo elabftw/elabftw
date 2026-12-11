@@ -263,6 +263,8 @@ const t = {
     "value": "Qiymat",
     "view-template": "Shablonni ko‘rish",
     "view-upgrade-guide": "Yangilash qo‘llanmasini ko‘rish",
+    "webauthn-error": "The security key operation failed or was cancelled.",
+    "webauthn-unsupported": "This browser does not support security keys.",
   },
 };
 export default t;

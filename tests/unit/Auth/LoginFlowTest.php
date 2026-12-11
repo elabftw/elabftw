@@ -53,6 +53,23 @@ final class LoginFlowTest extends TestCase
         );
 
         self::assertInstanceOf(MfaRequired::class, $step);
+        self::assertFalse($step->webAuthnRequired);
+    }
+
+    public function testStartRequiresSecurityKeyWhenPolicyRequiresIt(): void
+    {
+        $flow = new LoginFlow(
+            new MfaPolicy(EnforceMfa::Disabled, true, EnforceMfa::Everyone),
+            new PasswordRenewalPolicy(0),
+            new SelectableTeamsProvider(),
+            new UserLoginValidator(),
+            new TosAcceptancePolicy(false, self::TERMS),
+        );
+
+        $step = $flow->start(new Authentication(1, AuthMethod::External));
+
+        self::assertInstanceOf(MfaRequired::class, $step);
+        self::assertTrue($step->webAuthnRequired);
     }
 
     public function testStartContinuesWhenMfaIsNotRequired(): void

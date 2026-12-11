@@ -263,6 +263,8 @@ const t = {
     "value": "Vrednost",
     "view-template": "Ogled predloge",
     "view-upgrade-guide": "Oglej si vodnik za nadgradnjo",
+    "webauthn-error": "The security key operation failed or was cancelled.",
+    "webauthn-unsupported": "This browser does not support security keys.",
   },
 };
 export default t;

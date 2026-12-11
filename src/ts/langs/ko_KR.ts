@@ -263,6 +263,8 @@ const t = {
     "value": "값",
     "view-template": "템플릿 보기",
     "view-upgrade-guide": "업그레이드 가이드 보기",
+    "webauthn-error": "The security key operation failed or was cancelled.",
+    "webauthn-unsupported": "This browser does not support security keys.",
   },
 };
 export default t;

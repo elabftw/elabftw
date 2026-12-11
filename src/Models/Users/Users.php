@@ -47,6 +47,7 @@ use Elabftw\Models\Notifications\UserNeedValidation;
 use Elabftw\Models\TeamGroups;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users2Teams;
+use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Params\UserParams;
 use Elabftw\Services\EmailValidator;
 use Elabftw\Services\Filter;
@@ -384,7 +385,7 @@ class Users extends AbstractRest
           u.modified_at,
           u.orgid,
           u.email,
-          (u.mfa_secret IS NOT NULL)       AS has_mfa_enabled,
+          (u.mfa_secret IS NOT NULL OR EXISTS (SELECT 1 FROM webauthn_credentials AS wc WHERE wc.users_id = u.userid)) AS has_mfa_enabled,
           u.validated,
           u.last_login,
           u.valid_until,
@@ -910,7 +911,7 @@ class Users extends AbstractRest
                 LEFT(IFNULL(u.firstname, 'Anonymous'), 1),
                 LEFT(IFNULL(u.lastname, 'Anonymous'), 1)
             ) AS initials,
-          (u.mfa_secret IS NOT NULL)       AS has_mfa_enabled,
+          (u.mfa_secret IS NOT NULL OR EXISTS (SELECT 1 FROM webauthn_credentials AS wc WHERE wc.users_id = u.userid)) AS has_mfa_enabled,
           JSON_ARRAYAGG(
              JSON_OBJECT(
                'id',   u2t.teams_id,
@@ -1115,6 +1116,11 @@ class Users extends AbstractRest
         // only sysadmin or same user can disable 2fa
         if ($this->isSelf() || $this->requester->isSysadmin()) {
             $this->update(new UserParams('mfa_secret', null));
+            // a sysadmin resetting the 2FA of a locked out user removes every second factor,
+            // while users manage their security keys one by one from their settings
+            if (!$this->isSelf()) {
+                new WebAuthnCredentials($this->getUserid())->destroyAll();
+            }
             return $this->readOne();
         }
         throw new ForbiddenException('User tried to disable 2fa but is not sysadmin or same user.');

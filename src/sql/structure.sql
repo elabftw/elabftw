@@ -1464,6 +1464,30 @@ CREATE TABLE `mfa_rate_limits` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `webauthn_credentials`
+--
+
+CREATE TABLE `webauthn_credentials` (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `users_id` int(10) UNSIGNED NOT NULL,
+  -- base64url encoded, so case-sensitive
+  `credential_id` VARCHAR(1400) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `public_key` TEXT NOT NULL,
+  `sign_count` int(10) UNSIGNED NULL DEFAULT NULL,
+  `name` VARCHAR(255) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_used_at` datetime NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `unique_webauthn_credential_id` (`credential_id`),
+  KEY `idx_webauthn_credentials_users_id` (`users_id`),
+  CONSTRAINT `fk_webauthn_credentials_users_userid`
+    FOREIGN KEY (`users_id`) REFERENCES `users` (`userid`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `users2team_groups`
 --
 

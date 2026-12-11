@@ -1,4 +1,4 @@
-{% macro catstatidx(type, table, subtitle, infotip, sourceArr, emptyWarning, modalTitle, newNamePlaceholder, teamName, isAdmin) %}
+{% macro catstatidx(type, table, subtitle, infotip, sourceArr, emptyWarning, modalTitle, newNamePlaceholder, teamName, isAdmin, canWrite) %}
 {% set hasForegroundColor = type in ['experiments_categories', 'resources_categories'] %}
 <h2>{{ teamName }}</h2>
 <div class='mb-5 d-flex justify-content-between'>
@@ -8,7 +8,8 @@
   </div>
   {# CREATE NEW BUTTON the div around the button is necessary or the button itself gets resized on small viewports #}
   <div>
-    <button type='button' class='btn btn-primary' data-action='toggle-modal' data-target='createCatStatModal'>{{ 'Create'|trans }}</button>
+    {# without write access the page stays visible but read-only #}
+    <button type='button' class='btn btn-primary' {% if canWrite %}data-action='toggle-modal' data-target='createCatStatModal'{% else %}disabled{% endif %}>{{ 'Create'|trans }}</button>
   </div>
 </div>
 
@@ -16,10 +17,11 @@
   {% if sourceArr|length == 0 %}
     <p>{{ emptyWarning|raw }}</p>
   {% endif %}
-  <ul class='list-group sortable d-flex' data-axis='y' data-table='{{ table }}'>
+  <ul class='list-group {{ canWrite ? 'sortable' }} d-flex' data-axis='y' data-table='{{ table }}'>
     {% for cat in sourceArr %}
       <li id='expcat_{{ cat.id }}' data-statusid='expcat_{{ cat.id }}' data-catstat-row class='list-group-item'>
       <ul class='list-inline d-flex flex-wrap align-items-start mb-0'>
+          {% if canWrite %}
           <li class='list-inline-item'>
             <span class='draggable sortableHandle'>
               <i class='fas fa-grip-vertical fa-fw'></i>
@@ -49,6 +51,16 @@
                   </div>
               </li>
           {% endif %}
+          {% else %}
+            {# READ-ONLY: show the title in its colors instead of inputs #}
+            <li class='list-inline-item align-self-center'>
+              {% if hasForegroundColor %}
+                <span class='catstat-btn category-btn d-inline-block' style='--bg: #{{ cat.color }}; --fg: #{{ cat.color_fg|default('ffffff') }}' data-cy='expcatName'>{{ cat.title }}</span>
+              {% else %}
+                <span class='catstat-btn status-btn d-inline-block' data-cy='expcatName'><i class='fas fa-circle fa-fw' style='--bg: #{{ cat.color }}'></i>{{ cat.title }}</span>
+              {% endif %}
+            </li>
+          {% endif %}
 
           {# MARK AS PRIVATE #}
           <li class='list-inline-item ml-auto d-flex align-items-center align-self-center'>
@@ -64,7 +76,7 @@
                       <span class='slider'></span>
                   </label>
               </div>
-              <button type='button' data-id='{{ cat.id }}' data-endpoint='{{ type }}' data-action='destroy-catstat' class='btn btn-danger-ghost' title='{{ 'Delete'|trans }}' aria-label='{{ 'Delete'|trans }}'><i class='fas fa-fw fa-trash-alt'></i></button>
+              <button type='button' data-id='{{ cat.id }}' data-endpoint='{{ type }}' {% if canWrite %}data-action='destroy-catstat'{% else %}disabled{% endif %} class='btn btn-danger-ghost' title='{{ 'Delete'|trans }}' aria-label='{{ 'Delete'|trans }}'><i class='fas fa-fw fa-trash-alt'></i></button>
           </li>
         </ul>
       </li>
@@ -73,6 +85,7 @@
 </div>
 
 {# MODAL FOR CREATION: name and color #}
+{% if canWrite %}
 <div class='modal fade' id='createCatStatModal' tabindex='-1' role='dialog' aria-labelledby='createCatStatModalLabel'>
   <div class='modal-dialog' role='document'>
     <div class='modal-content'>
@@ -115,4 +128,5 @@
     </div>
   </div>
 </div>
+{% endif %}
 {% endmacro %}

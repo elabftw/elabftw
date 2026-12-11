@@ -145,14 +145,18 @@ describe('Workspace sidebar', () => {
   });
 
   it('opens the listing with one click on a compact entity icon', () => {
+    cy.intercept({method: 'GET', pathname: '/api/v2/items'}).as('resourcesListing');
+    cy.intercept({method: 'GET', pathname: '/api/v2/experiments'}).as('experimentsListing');
     cy.get('.sidebar-collapse').click();
     cy.get('#navResourcesDropdown').click();
     cy.location('pathname').should('eq', '/database.php');
     cy.location('search').should('eq', '');
     cy.get('html').should('have.class', 'workspace-sidebar-compact');
+    cy.wait('@resourcesListing').its('response.statusCode').should('eq', 200);
     cy.get('#navExperimentsDropdown').click();
     cy.location('pathname').should('eq', '/experiments.php');
     cy.location('search').should('eq', '');
+    cy.wait('@experimentsListing').its('response.statusCode').should('eq', 200);
   });
 
   it('pins a navigation link and remembers it across pages', () => {
@@ -190,21 +194,24 @@ describe('Workspace sidebar', () => {
     cy.get(menu).should('have.class', 'ui-sortable').then($menu => {
       const list = $menu[0];
       const doc = list.ownerDocument;
-      const win = doc.defaultView as Window & {jQuery: JQueryStatic};
-      const $ = win.jQuery;
-      const grip = list.querySelector('.sortableHandle');
+      const win = doc.defaultView as Window & typeof globalThis;
+      const grip = list.querySelector<HTMLButtonElement>('.sortableHandle');
+      list.scrollIntoView({block: 'nearest'});
+      grip.focus({preventScroll: true});
       const handle = grip.getBoundingClientRect();
       const target = list.lastElementChild.getBoundingClientRect();
-      const x = handle.left + handle.width / 2 + win.scrollX;
-      const startY = handle.top + handle.height / 2 + win.scrollY;
-      const endY = target.bottom - 1 + win.scrollY;
-      // jQuery UI listens for mouse movement on the document and uses page coordinates.
-      const mouse = (type: string, pageY: number) => $.Event(type, {which: 1, button: 0, pageX: x, pageY});
-      $(grip).trigger(mouse('mousedown', startY));
-      $(doc).trigger(mouse('mousemove', startY + 5));
-      $(doc).trigger(mouse('mousemove', endY));
-      $(doc).trigger(mouse('mousemove', endY + 1));
-      $(doc).trigger(mouse('mouseup', endY + 1));
+      const x = handle.left + handle.width / 2;
+      const startY = handle.top + handle.height / 2;
+      const endY = target.bottom - 1;
+      const mouse = (type: string, y: number, element: EventTarget = doc) => element.dispatchEvent(new win.MouseEvent(type, {
+        view: win, bubbles: true, cancelable: true, button: 0, buttons: type === 'mouseup' ? 0 : 1, clientX: x, clientY: y,
+      }));
+      mouse('mousedown', startY, grip);
+      mouse('mousemove', startY + 6);
+      expect(list.querySelector('.ui-sortable-helper'), 'mouse drag started').not.to.eq(null);
+      for (let y = startY + 12; y < endY; y += 6) mouse('mousemove', y);
+      mouse('mousemove', endY);
+      mouse('mouseup', endY);
     });
     cy.get(`${menu} a`).first().should('have.attr', 'href', 'scheduler.php');
     cy.reload();

@@ -60,6 +60,12 @@ use function array_map;
 require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 $Request = Request::createFromGlobals();
+// refuse SAML logout requests that can never be processed before a session is created for them
+$Rejection = new SamlSloRequestGuard()->getRejection($Request);
+if ($Rejection !== null) {
+    $Rejection->send();
+    exit;
+}
 $Session = new Session();
 $Session->start();
 $Request->setSession($Session);
@@ -211,6 +217,12 @@ try {
         $Response = $App->getResponseFromException($e);
         $Response->setStatusCode(Response::HTTP_FORBIDDEN);
         $Response->send();
+        exit;
+    }
+
+    // a SAML logout message is answered here: going to the logout page could start a new logout with the IdP, and loop
+    if (SamlSloRequestGuard::isSloRequest($Request)) {
+        new SamlSloRequestGuard()->getErrorResponse('SAML Single Logout request refused.', Response::HTTP_FORBIDDEN)->send();
         exit;
     }
 

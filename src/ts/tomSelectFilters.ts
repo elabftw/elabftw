@@ -474,6 +474,8 @@ export function initTomSelectFilters({
         }, hasOtherTeamsOptions);
       },
 
+      clearAfterSelect: true,
+
       onChange(value: string | string[] | null | undefined) {
         onTeamScopedFilterChange(cfg.param, value);
       },

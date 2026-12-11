@@ -1,11 +1,15 @@
 /**
- * @copyright 2026 Deltablot
+ * @author Nicolas CARPi <Deltablot>
+ * @author Mouss <Deltablot>
+ * @copyright 2026 Nicolas CARPi
+ * @see https://www.elabftw.net Official website
  * @license AGPL-3.0
+ * @package elabftw
  */
 import { COMPACT, MOBILE_QUERY, initSidebarNavigation, readSidebarWidth } from './sidebar-navigation';
 
-// Restore the width before the first paint. Twig already renders the navigation,
-// so there is no placeholder, hidden navbar, or DOM reconstruction to wait for.
+// This file makes the navbar consistent in width. Twig already renders the nav so there's no placeholder, hidden
+// navbar or Dom to wait for.
 const script = document.currentScript as HTMLScriptElement | null;
 const userId = Number(script?.dataset.sidebarUser);
 const teamId = Number(script?.dataset.sidebarTeam);

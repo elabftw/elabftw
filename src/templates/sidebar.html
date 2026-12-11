@@ -21,7 +21,7 @@
         <button type='button' class='sidebar-pin-edit sidebar-icon-button' aria-pressed='false' aria-label='{{ 'Manage pinned links'|trans }}' title='{{ 'Manage pinned links'|trans }}'><i class='fas fa-pen-to-square fa-fw' aria-hidden='true'></i></button>
       </div>
       <div class='sidebar-menu sortable' id='sidebar-pinned-items' data-axis='y' data-ordering-attribute='data-pin-key' hidden><div class='sidebar-empty'>{{ 'No pinned links yet.'|trans }}</div></div>
-      <template id='sidebar-pin-grip'><button type='button' class='sidebar-icon-button sidebar-pin-grip draggable sortableHandle' title='{{ 'Drag to reorder'|trans }}' aria-keyshortcuts='ArrowUp ArrowDown'><i class='fas fa-grip-vertical fa-fw' aria-hidden='true'></i></button></template>
+      <template id='sidebar-pin-grip'><button type='button' class='sidebar-icon-button sidebar-pin-grip draggable sortableHandle' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}' aria-keyshortcuts='ArrowUp ArrowDown'><i class='fas fa-grip-vertical fa-fw' aria-hidden='true'></i></button></template>
     </div>
     {% endif %}
     {% include 'navigation-links.html' %}

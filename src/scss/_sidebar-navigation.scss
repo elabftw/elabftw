@@ -1,5 +1,8 @@
 /**
- * @copyright 2026 Deltablot
+ * @author Nicolas CARPi <Deltablot>
+ * @author Mouss <Deltablot>
+ * @copyright 2026 Nicolas CARPi
+ * @see https://www.elabftw.net Official website
  * @license AGPL-3.0
  */
 .has-workspace-sidebar,
@@ -85,21 +88,18 @@
     min-height: 48px;
     padding: 0 12px;
 
-    .nav-link,
-    .navbar-toggler {
+    :is(.nav-link, .navbar-toggler) {
       border: 0;
       border-radius: 4px;
       color: var(--sidebar-icon);
     }
 
-    .nav-link > i,
-    .navbar-toggler > i,
+    :is(.nav-link, .navbar-toggler) > i,
     .initials {
       color: inherit;
     }
 
-    .nav-link:hover,
-    .navbar-toggler:hover {
+    :is(.nav-link, .navbar-toggler):hover {
       background: color-mix(in srgb, var(--sidebar-fg) 8%, var(--sidebar-surface));
       color: var(--sidebar-fg) !important;
     }
@@ -112,11 +112,9 @@
       color: var(--sidebar-fg);
       flex: 0 1 auto;
       font-size: 0.875rem;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
       white-space: nowrap;
 
+      &,
       li {
         min-width: 0;
         overflow: hidden;
@@ -199,8 +197,7 @@
     .sidebar-scroll {
       flex: 1;
       min-height: 0;
-      overflow-x: hidden;
-      overflow-y: auto;
+      overflow: hidden auto;
       overscroll-behavior: contain;
       padding: 4px 8px 16px;
       scrollbar-width: thin;
@@ -250,9 +247,7 @@
         color: var(--sidebar-fg) !important;
       }
 
-      &.active,
-      &[aria-current='page'],
-      &.sidebar-current-group,
+      &:is(.active, [aria-current='page'], .sidebar-current-group),
       &:is(.active, [aria-current='page'], .sidebar-current-group):hover {
         --sidebar-link-icon: currentColor;
 
@@ -367,27 +362,21 @@
       padding: 8px 12px;
     }
 
-    .sidebar-pin-row {
-      align-items: stretch;
-      display: flex;
-      min-width: 0;
-
-      > a {
-        flex: 1;
-        width: auto;
-      }
-    }
-
+    .sidebar-pin-row,
     .sidebar-browse-row {
       align-items: stretch;
       display: flex;
       min-width: 0;
+    }
 
-      > .sidebar-pin-row,
-      > .sidebar-link {
-        flex: 1;
-        min-width: 0;
-      }
+    .sidebar-pin-row > a {
+      flex: 1;
+      width: auto;
+    }
+
+    .sidebar-browse-row > :is(.sidebar-pin-row, .sidebar-link) {
+      flex: 1;
+      min-width: 0;
     }
 
     .sidebar-browse-panel {
@@ -456,8 +445,7 @@
       }
     }
 
-    .sidebar-pin-row:hover .sidebar-pin,
-    .sidebar-pin-row:has(> :focus-visible) .sidebar-pin {
+    .sidebar-pin-row:is(:hover, :has(> :focus-visible)) .sidebar-pin {
       opacity: 1;
     }
 
@@ -643,7 +631,6 @@
       .sidebar-pin-edit {
         display: none !important;
       }
-
     }
 
     // Fixed positioning escapes the independently scrolling sidebar.
@@ -662,15 +649,15 @@
       top: var(--flyout-top, 8px);
       width: min(300px, calc(100vw - var(--sidebar-width) - 8px));
       z-index: 2;
-    }
 
-    .sidebar-menu.sidebar-flyout:not([hidden])::before {
-      color: var(--sidebar-fg);
-      content: attr(data-flyout-title);
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 700;
-      padding: 6px 9px;
+      &::before {
+        color: var(--sidebar-fg);
+        content: attr(data-flyout-title);
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 700;
+        padding: 6px 9px;
+      }
     }
 
     #favtagsPanel:not(.sidebar-flyout) {
@@ -829,9 +816,6 @@
 
       .sidebar-close {
         display: inline-flex;
-      }
-
-      .sidebar-close {
         flex-basis: 44px;
         min-height: 44px;
       }

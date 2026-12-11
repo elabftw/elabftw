@@ -169,6 +169,7 @@ final class App
         $this->initi18n();
     }
 
+    // Provide experiment and resource statuses for the sidebar's quick filters
     public function getSidebarStatuses(string $type): array
     {
         $Status = $type === 'experiments' ? new ExperimentsStatus($this->Teams) : new ItemsStatus($this->Teams);

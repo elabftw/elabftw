@@ -50,6 +50,7 @@
               <i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i>
             </button>
           </div>
+          {# Reuse the same markup for browsing categories and statuses of experiments and resources #}
           {% set param = kind == 'categories' ? 'category' : 'status' %}
           <div id='{{ browseId }}' class='sidebar-browse-panel' data-filter-page='/{{ group.page }}' data-filter-param='{{ param }}' hidden>
             <input type='search' class='form-control form-control-sm mb-1' placeholder='{{ 'Filter'|trans }}' aria-label='{{ group.t[kind] }}: {{ 'Filter'|trans }}'>

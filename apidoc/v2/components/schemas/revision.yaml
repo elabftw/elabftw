@@ -1,0 +1,25 @@
+type: object
+properties:
+  id:
+    type: integer
+  item_id:
+    type: integer
+  parent_id:
+    type: integer
+    nullable: true
+  depth:
+    type: integer
+  body:
+    type: string
+  body_html:
+    type: string
+  content_type:
+    type: integer
+  created_at:
+    type: string
+  userid:
+    type: integer
+    nullable: true
+  fullname:
+    type: string
+    nullable: true

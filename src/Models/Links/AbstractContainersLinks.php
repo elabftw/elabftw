@@ -19,6 +19,7 @@ use Elabftw\Enums\Metadata as MetadataEnum;
 use Elabftw\Enums\AccessType;
 use Elabftw\Enums\State;
 use Elabftw\Enums\Units;
+use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Models\Changelog;
@@ -28,11 +29,13 @@ use Elabftw\Models\Items;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\StorageUnits;
 use Elabftw\Models\Teams;
+use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Params\ContentParams;
 use Override;
 use PDO;
 use Throwable;
 
+use function array_column;
 use function array_key_exists;
 use function intval;
 use function json_encode;
@@ -62,6 +65,10 @@ abstract class AbstractContainersLinks extends AbstractLinks
     #[Override]
     public function readAll(?QueryParamsInterface $queryParams = null): array
     {
+        // the storage locations are not shown to anonymous users, even on a public entry: same as the page and the storage endpoints
+        if ($this->Entity->Users instanceof AnonymousUser) {
+            return array();
+        }
         // do not ORDER BY entity.date as items_types don't have date column
         $sql = 'SELECT
             main.id,
@@ -87,11 +94,10 @@ abstract class AbstractContainersLinks extends AbstractLinks
         $this->Db->execute($req);
 
         $results = $req->fetchAll();
-        // Note: currently it's easier to loop on the storage and do a readOne() rather than include the full_path here
-        $StorageUnits = new StorageUnits($this->Entity->Users, false);
+        // all the paths in one query instead of a readOne() per container
+        $fullPaths = new StorageUnits($this->Entity->Users, false)->readFullPaths(array_column($results, 'storage_id'));
         foreach ($results as &$result) {
-            $StorageUnits->setId($result['storage_id']);
-            $result['full_path'] = $StorageUnits->readOne()['full_path'];
+            $result['full_path'] = $fullPaths[$result['storage_id']] ?? '';
         }
         return $results;
     }
@@ -218,6 +224,9 @@ abstract class AbstractContainersLinks extends AbstractLinks
     #[Override]
     public function readOne(): array
     {
+        if ($this->Entity->Users instanceof AnonymousUser) {
+            throw new ForbiddenException();
+        }
         $sql = 'SELECT
             main.id,
             main.qty_stored,
@@ -466,7 +475,7 @@ abstract class AbstractContainersLinks extends AbstractLinks
         // reject rather than truncate: a silently shortened audit record is worse than a refused deletion
         if (mb_strlen($comment) > self::MAX_DELETION_COMMENT_LENGTH) {
             throw new ImproperActionException(sprintf(
-                _('The comment is too long: %d characters maximum.'),
+                _('Input is too long. Maximum length is %d characters.'),
                 self::MAX_DELETION_COMMENT_LENGTH,
             ));
         }

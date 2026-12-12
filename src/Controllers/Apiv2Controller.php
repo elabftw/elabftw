@@ -20,7 +20,6 @@ use Elabftw\Elabftw\SchemaVersionChecker;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\ApiEndpoint;
 use Elabftw\Enums\ApiSubModels;
-use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\ExportFormat;
 use Elabftw\Enums\Storage;
@@ -33,6 +32,7 @@ use Elabftw\Import\Handler as ImportHandler;
 use Elabftw\Interfaces\RestInterface;
 use Elabftw\Make\ReportsHandler;
 use Elabftw\Make\Exports;
+use Elabftw\Make\MakeStorageHazardsPdf;
 use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\ApiKeys;
 use Elabftw\Models\AuditLogs;
@@ -41,12 +41,14 @@ use Elabftw\Models\BodyRevisions;
 use Elabftw\Models\Branding;
 use Elabftw\Models\Comments;
 use Elabftw\Models\Compounds;
+use Elabftw\Models\CompoundsGhsStatements;
 use Elabftw\Models\Config;
 use Elabftw\Models\Dspace;
 use Elabftw\Models\ExperimentsCategories;
 use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\ExtraFieldsKeys;
 use Elabftw\Models\FavTags;
+use Elabftw\Models\GhsStatements;
 use Elabftw\Models\Idps;
 use Elabftw\Models\IdpsCerts;
 use Elabftw\Models\IdpsEndpoints;
@@ -55,6 +57,7 @@ use Elabftw\Models\Info;
 use Elabftw\Models\Instance;
 use Elabftw\Models\Instance2Rors;
 use Elabftw\Models\InstanceWebhooks;
+use Elabftw\Models\InvenioRdm;
 use Elabftw\Models\Items;
 use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\Links\AbstractContainersLinks;
@@ -62,6 +65,7 @@ use Elabftw\Models\Notifications\EventDeleted;
 use Elabftw\Models\Notifications\UserNotifications;
 use Elabftw\Models\ProcurementRequests;
 use Elabftw\Models\RequestActions;
+use Elabftw\Models\Reactions;
 use Elabftw\Models\ResourcesCategories;
 use Elabftw\Models\Scheduler;
 use Elabftw\Models\SigKeys;
@@ -86,6 +90,7 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Models\UserUploads;
 use Elabftw\Services\Email;
 use Elabftw\Services\HttpGetter;
+use Elabftw\Services\MpdfProvider;
 use Elabftw\Services\OpenBabelFingerprinter;
 use Exception;
 use GuzzleHttp\Client;
@@ -98,6 +103,7 @@ use Override;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
 
+use function array_map;
 use function dirname;
 use function implode;
 use function in_array;
@@ -243,8 +249,14 @@ final class Apiv2Controller extends AbstractApiController
             $this->reqBody['category'] = $this->Request->request->get('category'); // can be null
             $this->reqBody['owner'] = $this->Request->request->getInt('owner');
             $this->reqBody['template'] = $this->Request->request->get('template'); // can be null
-            $this->reqBody['canread_base'] = (BasePermissions::tryFrom($this->Request->request->getInt('canread_base')) ?? BasePermissions::Team)->value;
-            $this->reqBody['canwrite_base'] = (BasePermissions::tryFrom($this->Request->request->getInt('canwrite_base')) ?? BasePermissions::User)->value;
+            // not sent when the permissions of the .eln are kept
+            $this->reqBody['canread_base'] = $this->Request->request->get('canread_base'); // can be null
+            $this->reqBody['canwrite_base'] = $this->Request->request->get('canwrite_base'); // can be null
+            // only for a .eln whose permissions are replaced
+            $this->reqBody['canread'] = $this->Request->request->get('canread'); // can be null
+            $this->reqBody['canwrite'] = $this->Request->request->get('canwrite'); // can be null
+            $this->reqBody['canbook_base'] = $this->Request->request->get('canbook_base'); // can be null
+            $this->reqBody['canbook'] = $this->Request->request->get('canbook'); // can be null
             $this->action = Action::tryFrom($this->Request->request->getString('action')) ?? Action::Create;
         }
 
@@ -277,11 +289,11 @@ final class Apiv2Controller extends AbstractApiController
             $containersCount = $this->Model->countContainersForEntity();
             return array('has_containers' => $containersCount > 0, 'containers_count' => $containersCount);
         }
+        $queryParams = $this->Model->getQueryParams($this->Request->query);
         // events nested under an entity must stay scoped to that entity, not every readable resource
         if ($this->Model instanceof Scheduler && $this->hasSubmodel) {
-            return $this->Model->readOne();
+            return $this->Model->readOne($queryParams);
         }
-        $queryParams = $this->Model->getQueryParams($this->Request->query);
         return $this->Model->readAll($queryParams);
     }
 
@@ -290,14 +302,21 @@ final class Apiv2Controller extends AbstractApiController
         return match ($this->format) {
             ExportFormat::Binary => (
                 function () {
-                    if ($this->Model instanceof Uploads || $this->Model instanceof Exports || $this->Model instanceof Branding) {
+                    if ($this->Model instanceof Uploads || $this->Model instanceof Exports || $this->Model instanceof Branding || $this->Model instanceof Reactions) {
                         $response = $this->Model->readBinary();
                         $response->isNotModified($this->Request);
                         return $response;
                     }
-                    throw new ImproperActionException('Incorrect format (binary): only available for uploads/exports/branding endpoints.');
+                    throw new ImproperActionException('Incorrect format (binary): only available for uploads/exports/branding/reactions endpoints.');
                 }
             )(),
+            // the hazards sheet of a location, for firefighters
+            ExportFormat::Pdf => $this->Model instanceof StorageUnits
+                ? new MakeStorageHazardsPdf(
+                    new MpdfProvider($this->requester->userData['fullname'], $this->requester->userData['pdf_format']),
+                    $this->Model,
+                )->getResponse()
+                : (new MakeController($this->requester, $this->Request))->getResponse(),
             ExportFormat::Csv,
             ExportFormat::Eln,
             ExportFormat::ElnHtml,
@@ -305,7 +324,6 @@ final class Apiv2Controller extends AbstractApiController
             ExportFormat::QrPdf,
             ExportFormat::QrPng,
             ExportFormat::QrSvg,
-            ExportFormat::Pdf,
             ExportFormat::PdfA,
             ExportFormat::ZipA,
             ExportFormat::Zip => (new MakeController($this->requester, $this->Request))->getResponse(),
@@ -355,6 +373,14 @@ final class Apiv2Controller extends AbstractApiController
                     return new Dspace($this->requester, $httpGetter, $host, $user, $password);
                 }
             )(),
+            ApiEndpoint::InvenioRdm => (
+                function () {
+                    $Config = Config::getConfig();
+                    $httpGetter = new HttpGetter(new Client(), $Config->configArr['proxy'], !Env::asBool('DEV_MODE'));
+                    $host = $Config->configArr['inveniordm_host'] ?? '';
+                    return new InvenioRdm($this->requester, $httpGetter, $host);
+                }
+            )(),
             ApiEndpoint::Idps => new Idps($this->requester, $this->id),
             ApiEndpoint::IdpsSources => new IdpsSources($this->requester, $this->id),
             ApiEndpoint::Import => new ImportHandler($this->requester, App::getDefaultLogger()),
@@ -377,8 +403,10 @@ final class Apiv2Controller extends AbstractApiController
                 $this->requester,
                 trim($this->Request->query->getString('q')),
                 $this->Request->query->getInt('limit'),
+                $this->getExtraFieldsKeysEntityType(),
             ),
             ApiEndpoint::FavTags => new FavTags($this->requester, $this->id),
+            ApiEndpoint::GhsStatements => new GhsStatements(),
             ApiEndpoint::Reports => new ReportsHandler($this->requester),
             ApiEndpoint::StorageUnits => new StorageUnits($this->requester, Config::getConfig()->configArr['inventory_require_edit_rights'] === '1', $this->id),
             // Temporary informational endpoint, can be removed in 5.2
@@ -393,6 +421,23 @@ final class Apiv2Controller extends AbstractApiController
                 ? new AnonymousUser($this->requester->getTeam())
                 : new Users($this->id, $this->requester->getTeam(), $this->requester),
         };
+    }
+
+    /**
+     * The optional type parameter of extra_fields_keys: an empty value means experiments and items
+     */
+    private function getExtraFieldsKeysEntityType(): ?EntityType
+    {
+        $type = $this->Request->query->getString('type');
+        if ($type === '') {
+            return null;
+        }
+        return EntityType::tryFrom($type) ?? throw new ImproperActionException(
+            sprintf(
+                'Invalid type parameter. Must be one of: %s',
+                implode(', ', array_map(static fn(EntityType $case): string => $case->value, EntityType::cases())),
+            ),
+        );
     }
 
     private function getEmail(): Email
@@ -425,6 +470,7 @@ final class Apiv2Controller extends AbstractApiController
                 ApiSubModels::CompoundsLinks => LinksFactory::getCompoundsLinks($this->Model, $this->subId),
                 ApiSubModels::ItemsLinks => LinksFactory::getItemsLinks($this->Model, $this->subId),
                 ApiSubModels::RequestActions => new RequestActions($this->requester, $this->Model, $this->subId),
+                ApiSubModels::Reactions => new Reactions($this->Model, $this->subId),
                 ApiSubModels::Revisions => new BodyRevisions($this->Model, $this->subId),
                 ApiSubModels::StepGroups => new StepGroups($this->Model, $this->subId),
                 ApiSubModels::Steps => new Steps($this->Model, $this->subId),
@@ -432,6 +478,12 @@ final class Apiv2Controller extends AbstractApiController
                 ApiSubModels::UploadGroups => new UploadGroups($this->Model, $this->subId),
                 ApiSubModels::Uploads => new Uploads($this->Model, $this->subId),
                 default => throw new InvalidApiSubModelException(ApiEndpoint::from($this->Model->entityType->value)),
+            };
+        }
+        if ($this->Model instanceof Compounds) {
+            return match ($submodel) {
+                ApiSubModels::GhsStatements => new CompoundsGhsStatements($this->Model, $this->subId),
+                default => throw new InvalidApiSubModelException(ApiEndpoint::Compounds),
             };
         }
         if ($this->Model instanceof Teams) {
@@ -538,6 +590,10 @@ final class Apiv2Controller extends AbstractApiController
     private function applyAnonymousRestrictions(): void
     {
         if (!($this->requester instanceof AnonymousUser)) {
+            return;
+        }
+        // Branding images are public, including for logged-in anonymous visitors.
+        if ($this->Model instanceof Branding && $this->format === ExportFormat::Binary && $this->Request->isMethod(Request::METHOD_GET)) {
             return;
         }
         $allowedEndpoints = array(

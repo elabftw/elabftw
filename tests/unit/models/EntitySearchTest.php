@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
-use Codeception\Attribute\DataProvider;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
@@ -26,6 +26,8 @@ use GuzzleHttp\Client;
 use Symfony\Component\HttpFoundation\InputBag;
 
 use function array_column;
+use function array_intersect;
+use function array_values;
 use function bin2hex;
 use function json_encode;
 use function random_bytes;
@@ -135,6 +137,75 @@ class EntitySearchTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    // the title matches on a substring, the elabid on a prefix, the body only on whole words or word starts (#7360)
+    #[DataProvider('entityTypes')]
+    public function testSubstringSearchOnTitlePrefixOnElabid(EntityType $entityType): void
+    {
+        $user = $this->getRandomUserInTeam(1, admin: 1);
+        $Entity = $entityType->toInstance($user);
+        $suffix = bin2hex(random_bytes(8));
+        $id = $Entity->create(title: 'Quantum' . $suffix, body: '<p>Entanglement' . $suffix . '</p>');
+        $Entity->setId($id);
+        $elabid = (string) $Entity->readOne()['elabid'];
+
+        try {
+            $search = static function (string $query) use ($entityType, $user): array {
+                return array_column($entityType->toInstance($user)->readAll(new DisplayParams(
+                    $user,
+                    $entityType,
+                    new InputBag(array('q' => $query, 'scope' => Scope::Everything->value)),
+                )), 'id');
+            };
+            // middle of the title
+            $this->assertContains($id, $search('uantum' . $suffix));
+            // full elabid and start of the elabid
+            $this->assertContains($id, $search($elabid));
+            $this->assertContains($id, $search(substr($elabid, 0, 15)));
+            // start of a word in the body
+            $this->assertContains($id, $search('Entanglement' . substr($suffix, 0, 8)));
+            // middle of a word in the body is not found by the fulltext index
+            $this->assertNotContains($id, $search('ntanglement' . $suffix));
+        } finally {
+            $Entity->destroy();
+        }
+    }
+
+    // a simple search orders by how well the title matches, not by last change (#7360)
+    #[DataProvider('entityTypes')]
+    public function testSimpleSearchOrdersByRelevance(EntityType $entityType): void
+    {
+        $user = $this->getRandomUserInTeam(1, admin: 1);
+        $query = 'Quark' . bin2hex(random_bytes(8));
+        // created from best to worst match, so the worst one is the newest and would come first by last change
+        $titles = array(
+            'exact' => $query,
+            'prefix' => $query . ' calibration',
+            'containsShort' => 'Old ' . $query,
+            'containsLong' => 'A much longer title that mentions ' . $query . ' somewhere',
+            'bodyOnly' => 'Unrelated title',
+        );
+        $ids = array();
+        foreach ($titles as $key => $title) {
+            $Entity = $entityType->toInstance($user);
+            $ids[$key] = $Entity->create(title: $title, body: $key === 'bodyOnly' ? '<p>' . $query . '</p>' : null);
+        }
+
+        try {
+            $results = array_column($entityType->toInstance($user)->readAll(new DisplayParams(
+                $user,
+                $entityType,
+                new InputBag(array('q' => strtolower($query), 'scope' => Scope::Everything->value)),
+            )), 'id');
+            $this->assertSame(array_values($ids), array_values(array_intersect($results, $ids)));
+        } finally {
+            foreach ($ids as $id) {
+                $Entity = $entityType->toInstance($user);
+                $Entity->setId($id);
+                $Entity->destroy();
+            }
+        }
+    }
+
     // a CAS number like 81-30-1 must not match an entry with custom_id 81 (#5655)
     #[DataProvider('concreteEntityTypes')]
     public function testCasNumberDoesNotMatchCustomId(EntityType $entityType): void
@@ -190,6 +261,34 @@ class EntitySearchTest extends \PHPUnit\Framework\TestCase
         } finally {
             $Linked->destroy();
             $Unlinked->destroy();
+        }
+    }
+
+    #[DataProvider('concreteEntityTypes')]
+    public function testCompoundFilterNeedsReadAccessToTheCompound(EntityType $entityType): void
+    {
+        $owner = $this->getRandomUserInTeam(1, admin: 1);
+        $Compounds = new Compounds(new HttpGetter(new Client()), $owner, new NullFingerprinter(), false);
+        $compoundId = $Compounds->create(name: 'Private compound' . bin2hex(random_bytes(8)), canreadBase: BasePermissions::UserOnly);
+        // an entry everyone can read, linked to a compound only its owner can read
+        $Linked = $entityType->toInstance($owner);
+        $Linked->setId($Linked->create());
+        $Linked->patch(Action::Update, array('canread_base' => BasePermissions::Organization->value));
+        LinksFactory::getCompoundsLinks($Linked, $compoundId)->postAction(Action::Create, array());
+        $reader = $this->getUserInTeam(2);
+        $this->assertNotSame($owner->userid, $reader->userid);
+
+        $search = fn($user): array => array_column($entityType->toInstance($user)->readAll(new DisplayParams(
+            $user,
+            $entityType,
+            new InputBag(array('compound' => $compoundId, 'scope' => Scope::Everything->value)),
+        )), 'id');
+        try {
+            $this->assertSame(array($Linked->id), $search($owner));
+            // the entry is readable, but the filter must not reveal its link to the compound
+            $this->assertSame(array(), $search($reader));
+        } finally {
+            $Linked->destroy();
         }
     }
 }

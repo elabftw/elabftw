@@ -5,34 +5,20 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import Todolistc from './Todolist.class';
-import { Model } from './interfaces';
+import { mount } from 'svelte';
+import Todolist from './components/Todolist.svelte';
 
-let unfinishedStepsScope = 'user';
-// unfinished steps scopeSwitch i.e. user (0) or team (1)
-let scopeSwitch = document.getElementById(Model.Todolist + 'StepsShowTeam') as HTMLInputElement;
-const storageScopeSwitch = localStorage.getItem(Model.Todolist + 'StepsShowTeam');
-// adjust scope from localStorage
-if (scopeSwitch.checked && storageScopeSwitch === '0') {
-  scopeSwitch.checked = false;
+const panel = document.getElementById('todolistPanel');
+let mounted = false;
 
-// set storage value if default setting is team
-} else if (scopeSwitch.checked) {
-  localStorage.setItem(Model.Todolist + 'StepsShowTeam', '1');
-  unfinishedStepsScope = 'team';
-
-// check box if it was checked before
-} else if (storageScopeSwitch === '1') {
-  scopeSwitch.checked = true;
-  unfinishedStepsScope = 'team';
+function load(): void {
+  const host = document.getElementById('todolist');
+  if (host && !mounted) {
+    mount(Todolist, { target: host });
+    mounted = true;
+  }
 }
 
-const TodolistC = new Todolistc();
-TodolistC.unfinishedStepsScope = unfinishedStepsScope;
-
-scopeSwitch = document.getElementById(TodolistC.model + 'StepsShowTeam') as HTMLInputElement;
-scopeSwitch.addEventListener('change', () => {
-  if (!document.getElementById(TodolistC.panelId).hasAttribute('hidden')){
-    TodolistC.toggleUnfinishedStepsScope();
-  }
-});
+// The compact flyout can open before this lazy-loaded module has arrived.
+panel?.addEventListener('sidebar-flyout-open', load);
+if (panel && !panel.hidden) load();

@@ -6889,3 +6889,7 @@ msgstr "已滿"
 #: src/templates/storage-list.html:50
 msgid "Capacity"
 msgstr "容量"
+
+#: src/Elabftw/i18n4Js.php:244
+msgid "Restore default theme colors"
+msgstr "還原預設主題色彩"

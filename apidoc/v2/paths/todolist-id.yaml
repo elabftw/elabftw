@@ -1,0 +1,62 @@
+summary: Manage a todo entry.
+parameters:
+  - name: id
+    in: path
+    description: ID of the todo item.
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Todolist']
+  summary: Read a todo entry.
+  operationId: read-todoitem
+  responses:
+    '200':
+      description: A todo item.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/todoitem.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Todolist']
+  summary: |
+    Actions on a todo item.
+  operationId: patch-todoitem
+  requestBody:
+    description: Parameters for modifying a todo item.
+    content:
+      application/json:
+        schema:
+          required: ['body']
+          type: object
+          properties:
+            body:
+              type: string
+  responses:
+    '200':
+      description: The updated todo item.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/todoitem.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Todolist']
+  summary: Delete a todo item.
+  operationId: delete-todoitem
+  responses:
+    '204':
+      description: The todo item was removed.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

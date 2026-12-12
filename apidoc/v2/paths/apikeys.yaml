@@ -1,0 +1,58 @@
+summary: Manage API keys
+description: Handle operations on API keys.
+get:
+  tags: ['Api keys']
+  summary: Read API keys
+  description: Get list of API keys for currently logged in user.
+  operationId: get-apikeys
+  responses:
+    '200':
+      description: List API keys for user
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/apikey.yaml'
+    '401':
+       $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+       $ref: '../components/responses/Forbidden.yaml'
+post:
+  tags: ['Api keys']
+  summary: Create an API key
+  description: |
+    Create an API key. The cleartext key is sent back in the location
+    header.
+  operationId: post-apikeys
+  requestBody:
+    required: false
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
+              description: A name for the API key.
+              default: An API key
+            canwrite:
+              type: integer
+              description: Set to 1 to allow the key to do write actions.
+              default: 0
+  responses:
+    '201':
+      description: The key has been created.
+      headers:
+        location:
+          description: A fake URL that contains the API key in cleartext
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+       $ref: '../components/responses/Forbidden.yaml'
+    '422':
+       $ref: '../components/responses/Unprocessable.yaml'

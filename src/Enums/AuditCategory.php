@@ -16,11 +16,14 @@ enum AuditCategory: int
 {
     case Login = 10;
     case Logout = 11;
+    case ImpersonationStarted = 12;
+    case ImpersonationStopped = 13;
     case AccountCreated = 20;
     case AccountValidated = 21;
     case AccountArchived = 22;
     case AccountDeleted = 23;
     case AccountModified = 24;
+    case TosAccepted = 25;
     case PasswordChanged = 30;
     case PasswordResetRequested = 31;
     case Users2TeamsModified = 40;

@@ -18,7 +18,8 @@ import {
   sendSpreadsheetMessage,
 } from './spreadsheet-utils';
 import type { SpreadsheetWorkbook } from './spreadsheet-utils';
-import { adjustHiddenState, collectForm, ensureTogglableSectionIsOpen, relativeMoment, reloadElements } from './misc';
+import { adjustHiddenState, collectForm, errorMessage, relativeMoment, reloadElements } from './misc';
+import { showTab } from './tabbed-sections';
 import DOMPurify from 'dompurify';
 import { displayPlasmidViewer } from './ove';
 import { displayMoleculeViewer, get3dmol } from './3dmol';
@@ -247,7 +248,7 @@ on('xls-load-file', async (el: HTMLElement) => {
   spreadsheetUpload = { id: Number(el.dataset.uploadid), name: el.dataset.name };
   replaceSpreadsheetButton.disabled = spreadsheetSaving;
   spreadsheetDirty = false;
-  ensureTogglableSectionIsOpen('sheetEditorIcon', 'spreadsheetEditorDiv');
+  showTab('spreadsheet', { scroll: true });
 });
 
 // ARCHIVE UPLOAD
@@ -268,6 +269,9 @@ on('destroy-upload', (el: HTMLElement) => {
 
 on('toggle-modal', async (el: HTMLElement) => {
   if (el.dataset.target !== 'plainTextModal') return;
+  // the modal is reused: don't show the previous file under the new title while this one loads
+  const plainTextContentDiv = document.getElementById('plainTextContentDiv');
+  plainTextContentDiv.replaceChildren();
   // set the title for modal window
   document.getElementById('plainTextModalLabel').textContent = el.dataset.name;
   // get the file content
@@ -286,7 +290,6 @@ on('toggle-modal', async (el: HTMLElement) => {
   const response = await fetch(
     `app/download.php?${params.toString()}`,
   );
-  const plainTextContentDiv = document.getElementById('plainTextContentDiv');
   if (el.dataset.ext === 'md') {
     plainTextContentDiv.innerHTML = DOMPurify.sanitize(await marked(await response.text()), { USE_PROFILES: { html: true }, FORBID_TAGS: ['style', 'script', 'iframe', 'form'] });
   } else if (el.dataset.ext === 'json') {
@@ -393,7 +396,7 @@ const withSpreadsheetData = async (callback: (
     if (revision !== spreadsheetRevision) return;
     await callback(workbook, revision, documentRevision);
   } catch (error) {
-    notify.error(error instanceof Error ? error.message : 'Unexpected spreadsheet error.');
+    notify.error(errorMessage(error, 'Unexpected spreadsheet error.'));
   } finally {
     spreadsheetSaving = false;
     saveSpreadsheetButton.disabled = false;
@@ -440,7 +443,7 @@ if (spreadsheetIframe) {
       spreadsheetUpload = null;
       replaceSpreadsheetButton.disabled = true;
     }
-  }).catch(error => notify.error(error instanceof Error ? error.message : 'Spreadsheet editor is not available.'));
+  }).catch(error => notify.error(errorMessage(error, 'Spreadsheet editor is not available.')));
 }
 
 window.addEventListener('beforeunload', event => {

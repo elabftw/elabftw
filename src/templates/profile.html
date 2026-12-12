@@ -2,6 +2,8 @@
 
 {% block body %}
 {% include 'export-modal.html' %}
+{# the search of the permissions offers all the visible teams, not only the ones of the user #}
+{% include 'permissions-modal.html' with {context: 'import', teamsArr: visibleTeamsArr} %}
 <ul class='tabbed-menu'>
   <li><button type='button' class='btn btn-transparent' data-action='switch-tab' data-tabtarget='1'>{{ 'Information'|trans }}</button></li>
   <li><button type='button' class='btn btn-transparent' data-action='switch-tab' data-tabtarget='2'>{{ 'Attachments'|trans }}</button></li>
@@ -96,73 +98,7 @@
 <div data-tabcontent='2' hidden>
   <h2 class='p-2 pl-3 section-title' id='attachedFiles'>{{ 'Attached files'|trans }}</h2>
   <div class='pl-3 mt-2'>
-    {% set currentLimit = App.Request.query.get('limit')|default(42) %}
-    {% set currentOrderBy = App.Request.query.get('order')|default('created_at') %}
-    {% set currentSort = App.Request.query.get('sort')|default('desc') %}
-    <p id='countDisplay'>{{ 'Displaying %d of %d attached files.'|trans|format(min(currentLimit, uploadsTotal), uploadsTotal) }}</p>
-    {# FILTERS #}
-    <div class='d-flex form-group form-inline'>
-      {# FILTER BY NAME #}
-      {% include 'filter-input-snippet.html' with {'target': 'attachedFilesTable'} %}
-
-      {# FILTER BY STATE #}
-      <div class="ml-2">
-        {% include 'select-state.html' with {'dataReload': 'attachedFilesTable,countDisplay'} %}
-      </div>
-
-      {# ORDER BY FILTER #}
-      {% set Orderby = enum('Elabftw\\Enums\\Orderby') %}
-      {% set byFilesize = Orderby.Filesize.value %}
-      {% set byCreated = Orderby.CreatedAt.value %}
-      {% set byFilename = Orderby.Filename.value %}
-      <select name='orderby' class='form-control ml-2' aria-label='{{ 'Order by'|trans }}'>
-        <option value='' data-action='clear'>{{ 'Order by'|trans }}</option>
-        <option data-reload='attachedFilesTable,countDisplay' data-action='insert-param-and-reload' data-target='order' value='{{ byFilesize }}' {{ currentOrderBy == byFilesize ? 'selected' }}>{{ 'File size'|trans }}</option>
-        <option data-reload='attachedFilesTable,countDisplay' data-action='insert-param-and-reload' data-target='order' value='{{ byCreated }}' {{ currentOrderBy == byCreated ? 'selected' }}>{{ 'Creation date'|trans }}</option>
-        <option data-reload='attachedFilesTable,countDisplay' data-action='insert-param-and-reload' data-target='order' value='{{ byFilename }}' {{ currentOrderBy == byFilename ? 'selected' }}>{{ 'File name'|trans }}</option>
-      </select>
-
-      {# SORT FILTER #}
-      {% set sortAsc = enum('Elabftw\\Enums\\Sort').Asc.value %}
-      {% set sortDesc = enum('Elabftw\\Enums\\Sort').Desc.value %}
-      <select name='sort' class='form-control ml-2' aria-label='{{ 'Sort'|trans }}'>
-        <option value='' data-action='clear'>{{ 'Sort'|trans }}</option>
-        <option data-reload='attachedFilesTable,countDisplay' data-action='insert-param-and-reload' data-target='sort' value='{{ sortAsc }}' {{ currentSort == sortAsc ? 'selected' }}>{{ 'Asc'|trans }}</option>
-        <option data-reload='attachedFilesTable,countDisplay' data-action='insert-param-and-reload' data-target='sort' value='{{ sortDesc }}' {{ currentSort == sortDesc ? 'selected' }}>{{ 'Desc'|trans }}</option>
-      </select>
-
-      {# LIMIT NUMBER OF RESULTS #}
-      <select name='limit' class='form-control ml-2' aria-label='{{ 'Results per page'|trans }}'>
-        <option value='' data-action='clear'>{{ 'Results per page'|trans }}</option>
-        {% for option in limitOptions(75) %}
-          <option data-reload='attachedFilesTable,countDisplay' data-action='insert-param-and-reload' data-target='limit' value='{{ option }}' {{ currentLimit == option ? 'selected' }}>{{ option }}</option>
-        {% endfor %}
-        <option data-action='insert-param-and-reload' data-target='limit' value='{{ uploadsTotal }}' {{ currentLimit == uploadsTotal ? 'selected' }}>{{ 'Show all'|trans }}</option>
-      </select>
-    </div>
-
-    <div class='table-container'>
-      <table class='table' aria-describedby='attachedFiles' data-table-sort='true' id='attachmentsTable'>
-        <thead>
-          <tr>
-            <th scope='col'>{{ 'File name'|trans }}</th>
-            <th scope='col'>{{ 'Creation date'|trans }}</th>
-            <th scope='col'>{{ 'Parent entry'|trans }}</th>
-            <th scope='col'>{{ 'File size'|trans }}</th>
-          </tr>
-        </thead>
-        <tbody id='attachedFilesTable'>
-          {% for file in attachedFiles %}
-            <tr>
-              <td data-label='{{ 'File name'|trans }}'><a target='_blank' href='/api/v2/{{ file.type }}/{{ file.entity_id }}/uploads/{{ file.id }}?format=binary'>{{ file.real_name }}</a><p class='smallgray'>{{ file.comment }}</p></td>
-              <td data-label='{{ 'Creation date'|trans }}'><span class='relative-moment' title='{{ file.created_at }}'></span></td>
-              <td data-label='{{ 'Parent entry'|trans }}'><a href='{{ file.page }}.php?mode=view&id={{ file.entity_id }}{{ file.page == 'ucp' ? '&tab=3&templateid=' ~ file.entity_id }}'>{{ file.entity_title }}</a></td>
-              <td data-label='{{ 'File size'|trans }}'>{{ file.filesize|default(0)|formatBytes }}</td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
+    <div id='uploads-table'></div>
   </div>
 </div>
 
@@ -256,24 +192,34 @@
         {% endif %}
 
         <hr>
-        <label for='importModalCanread'>{{ 'Set read permissions'|trans }}</label>
-        <select class='form-control' id='importModalCanread' autocomplete='off' name='canread_base'>
-          {% for key, value in visibilityArr %}
-            <option value='{{ key }}'
-            {{ 30 == key ? ' selected' }}
-            >{{ value|trans }}</option>
-            {% endfor %}
-        </select>
+        <div hidden data-showif='eln'>
+          <div class='form-check'>
+            <input class='form-check-input' checked type='checkbox' id='importKeepPermissions' autocomplete='off'>
+            <label class='form-check-label' for='importKeepPermissions'>{{ 'Keep the original permissions'|trans }}</label>
+          </div>
+          <p class='smallgray'>{{ 'Permissions of the exported entries, including the access given to users, teams and groups that exist on this instance.'|trans }}</p>
+        </div>
+        {# only for a .csv: the permissions of a .eln are set in the permissions modal #}
+        <div id='importBasePermissionsDiv'>
+          <label for='importModalCanread'>{{ 'Set read permissions'|trans }}</label>
+          <select class='form-control' id='importModalCanread' autocomplete='off' name='canread_base'>
+            {% for key, value in visibilityArr %}
+              <option value='{{ key }}'
+              {{ 30 == key ? ' selected' }}
+              >{{ value|trans }}</option>
+              {% endfor %}
+          </select>
 
-        <hr>
-        <label for='importModalCanwrite'>{{ 'Set write permissions'|trans }}</label>
-        <select class='form-control' id='importModalCanwrite' autocomplete='off' name='canwrite_base'>
-          {% for key, value in visibilityArr %}
-            <option value='{{ key }}'
-            {{ 20 == key ? ' selected' }}
-            >{{ value|trans }}</option>
-          {% endfor %}
-        </select>
+          <hr>
+          <label for='importModalCanwrite'>{{ 'Set write permissions'|trans }}</label>
+          <select class='form-control' id='importModalCanwrite' autocomplete='off' name='canwrite_base'>
+            {% for key, value in visibilityArr %}
+              <option value='{{ key }}'
+              {{ 20 == key ? ' selected' }}
+              >{{ value|trans }}</option>
+            {% endfor %}
+          </select>
+        </div>
 
         <hr>
         <div class='mt-2'>
@@ -345,7 +291,7 @@
 
   <h2 class='p-2 pl-3 section-title' id='compoundsUsageTitle'>{{ 'Compounds usage'|trans }}</h2>
   <div class='pl-3 mt-2'>
-    <p class='smallgrey'>{{ 'Generate a CSV export of all compounds linked to experiments you own over a period of time.'|trans }}</p>
+    <p class='smallgrey'>{{ 'Generate a CSV export of all compounds used in experiments you own over a period of time: linked to them directly or through a resource, or used in their reactions, with quantities and hazards.'|trans }}</p>
     <form id='compoundsHistoryForm' aria-labelledby='compoundsUsageTitle'>
       <div class='row'>
         <div class='col-md-6'>

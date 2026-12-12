@@ -1,0 +1,6 @@
+name: reaction_compound
+in: query
+schema:
+  type: integer
+description: |
+  Only entries with a reaction component linked to this compound.

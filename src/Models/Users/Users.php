@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Models\Users;
 
 use Elabftw\AuditEvent\PasswordChanged;
+use Elabftw\AuditEvent\TosAccepted;
 use Elabftw\AuditEvent\UserAttributeChanged;
 use Elabftw\AuditEvent\UserDeleted;
 use Elabftw\AuditEvent\UserRegister;
@@ -43,6 +44,7 @@ use Elabftw\Models\Notifications\SelfIsValidated;
 use Elabftw\Models\Notifications\SelfNeedValidation;
 use Elabftw\Models\Notifications\UserCreated;
 use Elabftw\Models\Notifications\UserNeedValidation;
+use Elabftw\Models\TeamGroups;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users2Teams;
 use Elabftw\Params\UserParams;
@@ -93,15 +95,24 @@ class Users extends AbstractRest
      */
     public ?int $apiKeyId = null;
 
+    /**
+     * Userid of the Sysadmin or Admin currently impersonating this user, if any.
+     * Only set for session based requests, it makes the session read-only (see ImpersonationGuard).
+     */
+    public ?int $impersonatorId = null;
+
+    // ids of the team groups of the user, read once per request, see getTeamGroupIds()
+    private ?array $teamGroupIds = null;
+
     public function __construct(public ?int $userid = null, public ?int $team = null, ?self $requester = null)
     {
         parent::__construct();
-        if ($team !== null && $userid !== null) {
-            $TeamsHelper = new TeamsHelper($this->team ?? 0);
-            $this->isAdmin = $TeamsHelper->isAdmin($userid);
-        }
         if ($userid !== null) {
             $this->readOneFull();
+            if ($team !== null) {
+                // the memberships come with the user data, so no need for another query like TeamsHelper::isAdmin()
+                $this->isAdmin = $this->isActiveAdminInTeam($team);
+            }
         }
         $this->requester = $requester === null ? $this : $requester;
     }
@@ -354,7 +365,10 @@ class Users extends AbstractRest
             $archived = 'AND u2t_all.is_archived = 1';
         }
         if ($onlyActive) {
-            $archived = 'AND u2t_all.is_archived = 0';
+            // when filtering on a team, the user must be active in that team, not just in any team
+            $archived = $teamId > 0
+                ? 'AND u2t_filter.is_archived = 0'
+                : 'AND u2t_all.is_archived = 0';
         }
 
         $admins = '';
@@ -393,7 +407,8 @@ class Users extends AbstractRest
                'name', t.name,
                'is_admin', u2t_all.is_admin,
                'is_owner', u2t_all.is_owner,
-               'is_archived', u2t_all.is_archived
+               'is_archived', u2t_all.is_archived,
+               'is_restricted', u2t_all.is_restricted
              )
            ) AS teams
 
@@ -510,6 +525,7 @@ class Users extends AbstractRest
             $team,
             $Request->query->getBoolean('onlyAdmins'),
             $Request->query->getBoolean('onlyArchived'),
+            $Request->query->getBoolean('onlyActive'),
         );
         $isSysadmin = $this->requester->isSysadmin();
         $removeKeys = array('auth_service', 'created_at', 'orgid', 'has_mfa_enabled', 'validated', 'valid_until', 'is_sysadmin', 'teams');
@@ -558,12 +574,13 @@ class Users extends AbstractRest
         unset($userData['salt']);
         unset($userData['mfa_secret']);
         unset($userData['token_hash']);
+        unset($userData['inveniordm_token']);
         // modified_at changes on every login, so it is as sensitive as last_login
         if (!$this->requester->isSysadmin()) {
             unset($userData['last_login'], $userData['modified_at']);
         }
-        // keep sig_privkey in response if requester is target
-        if ($this->requester->getUserid() !== $this->getUserid()) {
+        // keep sig_privkey in response if requester is target, but never for an impersonator: it could be kept and cracked offline
+        if ($this->requester->getUserid() !== $this->getUserid() || $this->requester->impersonatorId !== null) {
             unset($userData['sig_privkey']);
         }
         return $userData;
@@ -639,9 +656,7 @@ class Users extends AbstractRest
                     }
                     // need to be admin to "import" a user in a team
                     $team = (int) ($params['team'] ?? $this->requester->userData['team']);
-                    $TeamsHelper = new TeamsHelper($team);
-                    $isAdmin = $TeamsHelper->isAdmin($this->requester->userData['userid']);
-                    if (!$hasPermission && $isAdmin === false) {
+                    if (!$hasPermission && !$this->requester->isActiveAdminInTeam($team)) {
                         throw new ForbiddenException('Only Admin can add a user to a team (where they are Admin)');
                     }
                     new Users2Teams($this->requester)->create($this->userData['userid'], $team, isValidated: $this->userData['validated'] === 1);
@@ -856,6 +871,14 @@ class Users extends AbstractRest
             $EmailValidator->validate();
         }
 
+        // the InvenioRDM token is personal, and an impersonator must not be able to plant one
+        if ($params->getTarget() === UsersColumn::InvenioRdmToken->value) {
+            $this->isSelfOrExplode();
+            if ($this->requester->impersonatorId !== null) {
+                throw new ForbiddenException();
+            }
+        }
+
         // columns that can only be modified by Sysadmin requester
         if (in_array($params->getTarget(), array('can_manage_compounds', 'can_manage_inventory_locations', 'can_manage_users2teams', 'is_sysadmin'), true)) {
             $this->requester->isSysadminOrExplode();
@@ -894,7 +917,8 @@ class Users extends AbstractRest
                'name', t.name,
                'is_admin', u2t.is_admin,
                'is_owner', u2t.is_owner,
-               'is_archived', u2t.is_archived
+               'is_archived', u2t.is_archived,
+               'is_restricted', u2t.is_restricted
              )
            ) AS teams
             FROM users AS u
@@ -928,6 +952,8 @@ class Users extends AbstractRest
         $this->Db->execute($req);
 
         $this->userData = $this->Db->fetch($req);
+        // fresh user data: the team groups are read again too
+        $this->teamGroupIds = null;
         $this->userData['team'] = $this->team;
         $this->userData['teams'] = json_decode($this->userData['teams'], true, 3, JSON_THROW_ON_ERROR);
         $this->userData['default_read_base_human'] = BasePermissions::from($this->userData['default_read_base'])->toHuman();
@@ -938,6 +964,24 @@ class Users extends AbstractRest
     public function isSysadmin(): bool
     {
         return ($this->userData['is_sysadmin'] ?? 0) === 1;
+    }
+
+    /**
+     * A user restricted in the team they are acting in only has access to entries they own
+     * or that are explicitly shared with them (user or teamgroup)
+     * Base permissions (public, organization, team, user + admins) and team-wide sharing are ignored for them
+     */
+    public function isRestricted(): bool
+    {
+        if ($this->team === null) {
+            return false;
+        }
+        foreach ($this->userData['teams'] ?? array() as $team) {
+            if ((int) $team['id'] === $this->team) {
+                return (int) ($team['is_restricted'] ?? 0) === 1;
+            }
+        }
+        return false;
     }
 
     public function isSysadminOrExplode(): void
@@ -961,7 +1005,7 @@ class Users extends AbstractRest
         if ($team === $this->team) {
             return $this->isAdmin;
         }
-        return new TeamsHelper($team)->isAdminInTeam($this->userData['userid'] ?? 0);
+        return $this->isActiveAdminInTeam($team);
     }
 
     public function isAdminOrExplode(): void
@@ -983,6 +1027,18 @@ class Users extends AbstractRest
         }
     }
 
+    /**
+     * Ids of the team groups the user is in. The permission checks and the can filters of every query
+     * need them, so they are read once and kept, like the teams of the user in userData
+     */
+    public function getTeamGroupIds(): array
+    {
+        if ($this->teamGroupIds === null) {
+            $this->teamGroupIds = array_map('intval', array_column(new TeamGroups($this)->readGroupsFromUser(), 'id'));
+        }
+        return $this->teamGroupIds;
+    }
+
     // Return IDs of teams where the user has an active membership
     public function getActiveTeamIds(): array
     {
@@ -993,6 +1049,36 @@ class Users extends AbstractRest
             }
         }
         return $teamIds;
+    }
+
+    /**
+     * IDs of the teams through which an entry explicitly shared with a team grants access
+     * Being restricted in a team means sharing with that team must not include this user
+     */
+    public function getTeamIdsForSharing(): array
+    {
+        $teamIds = array();
+        foreach ($this->userData['teams'] ?? array() as $team) {
+            if ((int) $team['is_archived'] === 0 && (int) ($team['is_restricted'] ?? 0) === 0) {
+                $teamIds[] = (int) $team['id'];
+            }
+        }
+        return $teamIds;
+    }
+
+    /**
+     * Record that this user explicitly accepted the terms of service identified by this hash.
+     * Not reachable through update(): it is only called by the login flow on the user's own behalf.
+     */
+    public function acceptTos(string $tosHash): void
+    {
+        $sql = 'UPDATE users SET tos_accepted_at = NOW(), tos_accepted_hash = :hash WHERE userid = :userid';
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':hash', $tosHash);
+        $req->bindValue(':userid', $this->getUserid(), PDO::PARAM_INT);
+        $this->Db->execute($req);
+        AuditLogs::create(new TosAccepted($this->getUserid(), $tosHash));
+        $this->readOneFull();
     }
 
     protected static function search(UsersColumn $column, string $term, bool $filterValidated = false): self
@@ -1043,7 +1129,7 @@ class Users extends AbstractRest
     {
         // a sysadmin or reset password page request doesn't need to provide the current password
         if (!$this->requester->isSysadmin() && $isReset === false) {
-            $this->checkCurrentPasswordOrExplode($params['current_password']);
+            $this->checkCurrentPasswordOrExplode($params['current_password'] ?? null);
         }
         if (empty($params['password'])) {
             throw new ImproperActionException('New password must be provided by "password" parameter.');
@@ -1179,5 +1265,16 @@ class Users extends AbstractRest
             default => $localPart[0] . '***' . substr($localPart, -1),
         };
         return sprintf('%s@%s', $maskedLocalPart, $domain);
+    }
+
+    // same as TeamsHelper::isAdmin(), but from the teams of userData: an archived membership does not count
+    private function isActiveAdminInTeam(int $teamId): bool
+    {
+        foreach ($this->userData['teams'] ?? array() as $team) {
+            if ((int) $team['id'] === $teamId) {
+                return (int) $team['is_admin'] === 1 && (int) $team['is_archived'] === 0;
+            }
+        }
+        return false;
     }
 }

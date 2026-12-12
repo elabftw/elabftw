@@ -1,0 +1,58 @@
+summary: The instance level compounds database
+get:
+  tags: ['Compounds']
+  summary: Read compounds
+  description: Get the list of the compounds the requester can read
+  operationId: get-compounds
+  responses:
+    '200':
+      description: List compounds
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/compound.yaml'
+    '401':
+       $ref: '../components/responses/Unauthorized.yaml'
+post:
+  tags: ['Compounds']
+  summary: Create or import a compound
+  description: |
+    - If `action=duplicate`, import (or match) a compound from PubChem using `cid` or `cas`. If both parameters are present, only the `cid` is used.
+    - Otherwise, create a compound directly from the provided fields.
+    - If a compound with the same unique identifier already exists (e.g `cas_number`, `pubchem_cid`), the API will return the existing compound instead of creating a new one.
+      It is updated with the new data only if the requester can write to it. If the requester cannot read it, the request fails.
+    - The permissions of the new compound can be given with `canread_base`, `canwrite_base`, `canread` and `canwrite`, like for an entry.
+  operationId: post-compounds
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          oneOf:
+            - $ref: '../components/schemas/CompoundDuplicateRequest.yaml'
+            - $ref: '../components/schemas/CompoundCreateRequest.yaml'
+  responses:
+    '200':
+      description: OK
+      headers:
+        location:
+          description: OK
+          schema:
+            type: string
+    '201':
+      description: Created compound or existing compound returned (match on unique identifier)
+      headers:
+        location:
+          description: URL to the created or matched compound
+          schema:
+            type: string
+    '400':
+       $ref: '../components/responses/BadRequest.yaml'
+    '401':
+       $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+       $ref: '../components/responses/Forbidden.yaml'
+    '422':
+       $ref: '../components/responses/Unprocessable.yaml'

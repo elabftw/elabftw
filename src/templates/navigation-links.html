@@ -1,0 +1,109 @@
+{% import 'sidebar-macros.html' as nav %}
+{% set query = App.Request.query %}
+<div class='sidebar-navigation'>
+    {% set pinnable = not App.isAnonymous() %}
+    {% set experimentsLabel %}{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}{% endset %}
+    {% set resourcesLabel %}{% trans %}Resource{% plural 2 %}Resources{% endtrans %}{% endset %}
+    {% for group in [
+      {id: 'navExperimentsDropdown', type: 'experiments', page: 'experiments.php', templates: 'templates.php', glyph: 'fa-flask', label: experimentsLabel, categories: App.experimentsCategoryArr, statuses: App.experimentsStatusArr,
+        t: {quick: 'Quick search experiments'|trans, search: 'Search experiments'|trans, mine: 'My experiments'|trans, team: 'Team experiments'|trans, all: 'All experiments'|trans, templates: 'Experiment templates'|trans, categories: 'Experiment categories'|trans, status: 'Experiment status'|trans}},
+      {id: 'navResourcesDropdown', type: 'resources', page: 'database.php', templates: 'resources-templates.php', glyph: 'fa-cubes-stacked', label: resourcesLabel, categories: App.itemsCategoryArr, statuses: App.itemsStatusArr,
+        t: {quick: 'Quick search resources'|trans, search: 'Search resources'|trans, mine: 'My resources'|trans, team: 'Team resources'|trans, all: 'All resources'|trans, templates: 'Resource templates'|trans, categories: 'Resource categories'|trans, status: 'Resource status'|trans}}
+    ] %}
+    {% set onPage = scriptName == group.page %}
+    {% set groupActive = scriptName in [group.page, group.templates, group.type ~ '-categories.php', group.type ~ '-status.php'] %}
+    <div class='nav-item dropdown'>
+      {{ nav.disclosure(group.id, group.id ~ '-items', group.label, group.glyph, groupActive) }}
+      <div class='sidebar-menu' id='{{ group.id }}-items' data-compact-href='{{ group.page }}'{% if not groupActive %} hidden{% endif %}>
+        <form class='sidebar-search form-inline' action='{{ group.page }}' aria-label='{{ group.t.quick }}'>
+          <label for='nav-search-{{ group.type }}' class='sr-only'>{{ group.t.search }}</label>
+          <div class='input-group'>
+            <input id='nav-search-{{ group.type }}' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' aria-label='{{ 'Search'|trans }}' />
+            <div class='input-group-append'>
+              <button type='submit' class='btn btn-sm btn-primary' aria-label='{{ 'Search'|trans }}'><i class='fas fa-magnifying-glass' aria-hidden='true'></i></button>
+            </div>
+          </div>
+        </form>
+        {% for scope, link in {1: [group.t.mine, 'fa-user'], 2: [group.t.team, 'fa-users'], 3: [group.t.all, 'fa-globe']} %}
+          {% if scope != 1 or pinnable %}
+            {{ nav.link(group.page ~ '?scope=' ~ scope, link[0], link[1], onPage and query.get('scope') == scope, false, pinnable) }}
+          {% endif %}
+        {% endfor %}
+        {% if group.type == 'resources' %}
+          {{ nav.link('database.php?bookable=1', 'Bookable resources'|trans, 'fa-calendar-check', onPage and query.get('bookable') == 1, false, pinnable) }}
+        {% endif %}
+        <div class='dropdown-divider'></div>
+        {% if pinnable %}
+          {{ nav.link(group.templates, group.t.templates, 'fa-copy', scriptName == group.templates, false) }}
+        {% endif %}
+        {% set categories = group.categories|filter(c => c.is_current_team == 1) %}
+        {% for kind, glyph in {categories: 'fa-rectangle-list', status: 'fa-list-check'} %}
+          {% set page = group.type ~ '-' ~ kind ~ '.php' %}
+          <div class='sidebar-browse-row'>
+            {% if pinnable %}
+              {{ nav.link(page, group.t[kind], glyph, scriptName == page, not App.Teams.teamArr['users_canwrite_' ~ group.type ~ '_' ~ kind] and not App.Users.isAdmin) }}
+            {% else %}
+              <span class='sidebar-link'><i class='fas {{ glyph }} fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ group.t[kind] }}</span></span>
+            {% endif %}
+            {% set browseId = 'nav-' ~ group.type ~ '-' ~ kind ~ '-browse' %}
+            <button type='button' class='sidebar-icon-button sidebar-browse-toggle' aria-controls='{{ browseId }}' aria-expanded='false' title='{{ group.t[kind] }}' aria-label='{{ group.t[kind] }}: {{ 'Filter'|trans }}'>
+              <i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i>
+            </button>
+          </div>
+          {# Reuse the same markup for browsing categories and statuses of experiments and resources #}
+          {% set param = kind == 'categories' ? 'category' : 'status' %}
+          <div id='{{ browseId }}' class='sidebar-browse-panel' data-filter-page='/{{ group.page }}' data-filter-param='{{ param }}' hidden>
+            <input type='search' class='form-control form-control-sm mb-1' placeholder='{{ 'Filter'|trans }}' aria-label='{{ group.t[kind] }}: {{ 'Filter'|trans }}'>
+            <div class='sidebar-browse-list'>
+              {% for entity in kind == 'categories' ? categories : group.statuses|filter(s => s.is_current_team == 1) %}
+                {{ nav.link(group.page ~ '?' ~ param ~ '=' ~ entity.id, entity.title, 'fa-circle', false, false, pinnable, entity.color, entity.id) }}
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+    {% if pinnable %}
+      {{ nav.link('scheduler.php', 'Scheduler'|trans, 'fa-calendar-days', scriptName == 'scheduler.php', false) }}
+      <div class='sidebar-quick' id='sidepanel-buttons'>
+        {% for key, panel in {favtags: ['Favorite tags'|trans, 'fa-folder-tree'], todolist: ['Todolist'|trans, 'fa-list-check'], steps: ['Steps'|trans, 'fa-list-ol']} %}
+          {{ nav.disclosure(key ~ 'PanelOpener', key ~ 'Panel', panel[0], panel[1], false) }}
+          <div class='sidebar-inline-panel sidebar-menu' id='{{ key }}Panel' hidden>
+            <div class='p-3'>
+              <h3 class='font-weight-bold mb-2'>{{ panel[0] }}</h3>
+              {# todolist-panel & favtags-panel and steps are all included here #}
+              {% include key ~ '-panel.html' %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      {% set teamActive = scriptName == 'team.php' %}
+      <div class='nav-item dropdown'>
+        {{ nav.disclosure('navTeamDropdown', 'navTeamDropdown-items', 'Team'|trans, 'fa-users', teamActive) }}
+        <div class='sidebar-menu' id='navTeamDropdown-items'{% if not teamActive %} hidden{% endif %}>
+          {% for tab, link in {1: ['Members'|trans, 'fa-users'], 2: ['Email'|trans, 'fa-envelope'], 3: ['Procurement requests'|trans, 'fa-cart-shopping']} %}
+            {{ nav.link('team.php?tab=' ~ tab, link[0], link[1], teamActive and query.get('tab')|default(1) == tab, false) }}
+          {% endfor %}
+        </div>
+      </div>
+      {% set tools = {'compounds.php': ['Compounds'|trans, 'fa-flask'], 'syc.php': ['OpenCloning'|trans, 'fa-dna'], 'inventory.php': ['Inventory'|trans, 'fa-warehouse']} %}
+      {% set groupActive = scriptName in tools|keys %}
+      <div class='nav-item dropdown'>
+        {{ nav.disclosure('navToolsDropdown', 'navToolsDropdown-items', 'Tools'|trans, 'fa-wrench', groupActive) }}
+        <div class='sidebar-menu' id='navToolsDropdown-items'{% if not groupActive %} hidden{% endif %}>
+          {% for page, link in tools %}
+            {{ nav.link(page, link[0], link[1], scriptName == page, page == 'syc.php' and not envAsBool('USE_OPENCLONING')) }}
+          {% endfor %}
+        </div>
+      </div>
+      {% set dataActive = scriptName == 'profile.php' and query.get('tab') in [3, 4] %}
+      <div class='nav-item dropdown'>
+        {{ nav.disclosure('navDataDropdown', 'navDataDropdown-items', 'Data management'|trans, 'fa-right-left', dataActive) }}
+        <div class='sidebar-menu' id='navDataDropdown-items'{% if not dataActive %} hidden{% endif %}>
+          {{ nav.link('profile.php?tab=3', 'Import'|trans, 'fa-file-arrow-up', dataActive and query.get('tab') == 3, false) }}
+          {{ nav.link('profile.php?tab=4', 'Export'|trans, 'fa-file-arrow-down', dataActive and query.get('tab') == 4, false) }}
+        </div>
+      </div>
+    {% endif %}
+</div>

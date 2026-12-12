@@ -11,12 +11,10 @@
  */
 const mode = new URLSearchParams(window.location.search).get('mode');
 import { core } from './core';
+import { initChemistryLoader } from './chem-loader';
 
 if (document.getElementById('ketcher-root')) {
-  void import(
-    /* webpackChunkName: 'chem-editor' */
-    './chem-editor'
-  );
+  initChemistryLoader();
 }
 
 if (document.getElementById('syc-root')) {
@@ -65,6 +63,13 @@ if (document.getElementById('compounds-table')) {
   void import(
     /* webpackChunkName: 'compounds-table' */
     './compounds-table'
+  );
+}
+
+if (document.getElementById('uploads-table')) {
+  void import(
+    /* webpackChunkName: 'uploads-table' */
+    './uploads-table'
   );
 }
 
@@ -128,5 +133,12 @@ if (document.getElementById('todolistPanel') && !core.isAnon) {
   void import(
     /* webpackChunkName: 'todolist' */
     './todolist'
+  );
+}
+
+if (document.getElementById('stepsPanel') && !core.isAnon) {
+  void import(
+    /* webpackChunkName: 'unfinished-steps' */
+    './unfinished-steps'
   );
 }

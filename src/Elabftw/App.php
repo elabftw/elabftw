@@ -12,16 +12,21 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
+use Elabftw\Auth\Impersonation;
+use Elabftw\Auth\ImpersonationGuard;
 use Elabftw\Enums\Language;
 use Elabftw\Enums\Messages;
 use Elabftw\Enums\ThemeVariant;
 use Elabftw\Exceptions\AppException;
 use Elabftw\Exceptions\ForbiddenException;
+use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\AuthenticatedUser;
 use Elabftw\Models\Config;
 use Elabftw\Models\ExperimentsCategories;
+use Elabftw\Models\ExperimentsStatus;
+use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ResourcesCategories;
 use Elabftw\Models\Notifications\UserNotifications;
 use Elabftw\Models\Teams;
@@ -33,7 +38,6 @@ use Monolog\Handler\ErrorLogHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
@@ -66,6 +70,11 @@ final class App
     public array $experimentsCategoryArr = array();
 
     public array $itemsCategoryArr = array();
+
+    // statuses of the current team, read once per request for the sidebar filters and the pages listing them
+    public array $experimentsStatusArr = array();
+
+    public array $itemsStatusArr = array();
 
     public Teams $Teams;
 
@@ -118,10 +127,18 @@ final class App
                         throw new ForbiddenException();
                     }
                     $this->loadUser(new AuthenticatedUser($userid, $team));
+                    $this->loadImpersonation();
                 }
             } catch (ForbiddenException) {
                 $this->Session->invalidate();
                 throw new UnauthorizedException();
+            }
+            // outside of the try block above: a refused request must not kill the session
+            if ($this->Users->impersonatorId !== null) {
+                $Guard = new ImpersonationGuard();
+                $Guard->assertAllowed($this->Request);
+                // whatever happens next in this request, nothing can be written in the name of the impersonated user
+                Db::getConnection()->setReadOnly(!$Guard->canWrite($this->Request));
             }
 
             if ($this->Session->get('is_anon') === 1) {
@@ -149,9 +166,11 @@ final class App
         $this->Teams = new Teams($this->Users, $this->Users->team);
         if ($this->Users->team) {
             $ExperimentsCategory = new ExperimentsCategories($this->Teams);
-            $this->experimentsCategoryArr = $ExperimentsCategory->readAll($ExperimentsCategory->getQueryParams(new InputBag(array('limit' => 9999))));
+            $this->experimentsCategoryArr = $ExperimentsCategory->selectAll();
             $ResourcesCategory = new ResourcesCategories($this->Teams);
-            $this->itemsCategoryArr = $ResourcesCategory->readAll($ResourcesCategory->getQueryParams(new InputBag(array('limit' => 9999))));
+            $this->itemsCategoryArr = $ResourcesCategory->selectAll();
+            $this->experimentsStatusArr = new ExperimentsStatus($this->Teams)->selectAll();
+            $this->itemsStatusArr = new ItemsStatus($this->Teams)->selectAll();
         }
         $this->initi18n();
     }
@@ -304,6 +323,27 @@ final class App
 
         $this->sessionExpiresAt = $now + $autologoutTime;
         $this->Session->set('session_expires_at', $this->sessionExpiresAt);
+    }
+
+    /**
+     * If a Sysadmin/Admin is impersonating the loaded user, make sure it is still allowed and keep track of it
+     */
+    private function loadImpersonation(): void
+    {
+        $Impersonation = new Impersonation(
+            $this->Session,
+            $this->Config->configArr[Impersonation::CONFIG_KEY] === '1',
+        );
+        if (!$Impersonation->isActive()) {
+            return;
+        }
+        try {
+            $Impersonation->validate();
+        } catch (ImproperActionException) {
+            // treat any reason to stop as a permission issue: the session will be killed
+            throw new ForbiddenException();
+        }
+        $this->Users->impersonatorId = $Impersonation->getImpersonatorId();
     }
 
     /**

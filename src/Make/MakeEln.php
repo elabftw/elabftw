@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Make;
 
 use DateTimeImmutable;
+use Elabftw\Elabftw\Compound;
 use Elabftw\Elabftw\Env;
 use Elabftw\Elabftw\Tools;
 use Elabftw\Enums\EntityType;
@@ -28,6 +29,9 @@ use Elabftw\Models\Compounds;
 use Elabftw\Models\Experiments;
 use Elabftw\Models\Instance2Rors;
 use Elabftw\Models\Items;
+use Elabftw\Models\Reactions;
+use Elabftw\Models\TeamGroups;
+use Elabftw\Models\Teams;
 use Elabftw\Models\Teams2Rors;
 use Elabftw\Models\Users2Rors;
 use Elabftw\Models\Users\Users;
@@ -43,6 +47,8 @@ use RuntimeException;
 use function array_push;
 use function ksort;
 use function array_column;
+use function array_filter;
+use function array_is_list;
 use function array_key_exists;
 use function array_key_first;
 use function array_merge;
@@ -55,6 +61,7 @@ use function hash;
 use function hash_file;
 use function implode;
 use function in_array;
+use function is_string;
 use function json_decode;
 use function json_encode;
 use function random_bytes;
@@ -73,6 +80,11 @@ class MakeEln extends AbstractMakeEln
 {
     use TwigTrait;
 
+    public const string PERMISSIONS_PROPERTY = 'https://www.elabftw.net/ns#permissions';
+
+    // permission columns holding a JSON list of teams, teamgroups and users. Their base is in the <column>_base column
+    public const array PERMISSIONS_COLUMNS = array('canread', 'canwrite', 'canread_target', 'canwrite_target', 'canbook');
+
     private ?array $entityArrSlugs = null;
 
     private ?array $requesterTeams = null;
@@ -88,6 +100,7 @@ class MakeEln extends AbstractMakeEln
         protected Compounds $Compounds,
         protected bool $includeLinkedEntities = true,
         protected bool $includeChangelog = true,
+        protected bool $includePermissions = false,
     ) {
         parent::__construct($Zip, $instance2Rors);
     }
@@ -351,7 +364,13 @@ class MakeEln extends AbstractMakeEln
             }
             $datasetNode['about'] = array('@id' => $categoryAtId);
         }
-
+        // JSON-LD's @json preserves nested local snapshots without interpreting
+        // their installation-local ids as references to other crate nodes.
+        // The entry only has their summaries: an import needs the drawings too.
+        $reactions = new Reactions($entity)->readFull();
+        if ($reactions !== array()) {
+            $datasetNode['https://www.elabftw.net/ns#reactions'] = array('@type' => '@json', '@value' => $reactions);
+        }
         // METADATA (extra fields)
         if ($e['metadata']) {
             $metadataReferences = $this->processMetadataReferences($e['metadata'], $metadataReferences);
@@ -376,6 +395,11 @@ class MakeEln extends AbstractMakeEln
             }
             $datasetNode['hasPart'] = array_merge($datasetNode['hasPart'] ?? array(), $processedSteps['group_ids']);
             array_push($this->dataEntities, ...$processedSteps['nodes']);
+        }
+
+        // PERMISSIONS
+        if ($this->includePermissions) {
+            $datasetNode[self::PERMISSIONS_PROPERTY] = array('@type' => '@json', '@value' => $this->permissionsToJsonLd($e));
         }
 
         $this->dataEntities[] = $datasetNode;
@@ -496,8 +520,8 @@ class MakeEln extends AbstractMakeEln
         if (empty($metadata[Metadata::ExtraFields->value])) {
             return $res;
         }
-        // now add one for all the extra fields
-        foreach ($metadata[Metadata::ExtraFields->value] as $name => $props) {
+        // now add one (or several for multi-value fields) for all the extra fields
+        foreach ($this->flattenExtraFields($metadata[Metadata::ExtraFields->value]) as [$name, $fieldName, $valueLabel, $props]) {
             if (!array_key_exists('value', $props)) {
                 $props['value'] = null;
             } elseif ($props['value'] === '') {
@@ -511,7 +535,6 @@ class MakeEln extends AbstractMakeEln
             $pv['@type'] = 'PropertyValue';
             $pv['@id'] = $id;
             $pv['propertyID'] = $name;
-            $pv['valueReference'] = $props['type'];
             $pv['value'] = $props['value'] ?? '';
             // replace the database ids by references to nodes of the crate, when they could be exported
             $referenceType = ExtraFieldReference::tryFrom((string) ($props['type'] ?? ''));
@@ -532,7 +555,46 @@ class MakeEln extends AbstractMakeEln
             if (!empty($props['unit'])) {
                 $pv['unitText'] = $props['unit'];
             }
+            $pv['name'] = $fieldName;
+            // the type of the extra field (text, number, email, ...). valueReference is meant to point to a related node, not hold a type string
+            if (!empty($props['type'])) {
+                $pv['additionalType'] = $props['type'];
+            }
+            if ($valueLabel !== null) {
+                $pv['alternateName'] = $valueLabel;
+            }
             $res['nodes'][] = $pv;
+        }
+        return $res;
+    }
+
+    /**
+     * A multi-value field is exported as one PropertyValue per value, with ".0", ".1", ... appended to the propertyID
+     * see "Nested metadata" in https://github.com/TheELNConsortium/TheELNFileFormat/blob/master/SPECIFICATION.md
+     *
+     * @return list<array{0: string, 1: string, 2: ?string, 3: array}> propertyID, field name, value label, field holding a single value
+     */
+    protected function flattenExtraFields(array $extraFields): array
+    {
+        $res = array();
+        foreach ($extraFields as $name => $props) {
+            $name = (string) $name;
+            $value = $props['value'] ?? null;
+            if (!is_array($value)) {
+                $res[] = array($name, $name, null, $props);
+                continue;
+            }
+            if (!array_is_list($value) || empty($value)) {
+                $props['value'] = null;
+                $res[] = array($name, $name, null, $props);
+                continue;
+            }
+            $labels = $props['value_labels'] ?? array();
+            foreach ($value as $index => $subValue) {
+                $label = is_array($labels) && isset($labels[$index]) && is_string($labels[$index]) && $labels[$index] !== '' ? $labels[$index] : null;
+                $props['value'] = is_scalar($subValue) ? $subValue : null;
+                $res[] = array(sprintf('%s.%d', $name, $index), $name, $label, $props);
+            }
         }
         return $res;
     }
@@ -617,7 +679,7 @@ class MakeEln extends AbstractMakeEln
                 ExtraFieldReference::Compounds => $this->processMetadataCompounds($sourceId),
                 ExtraFieldReference::Experiments => $this->processMetadataEntity($sourceId, EntityType::Experiments),
                 ExtraFieldReference::Items => $this->processMetadataEntity($sourceId, EntityType::Items),
-                ExtraFieldReference::Users => $this->processMetadataUser($sourceId),
+                ExtraFieldReference::Users => $this->userToJsonLd($sourceId, 'metadata reference users'),
             };
         } catch (ResourceNotFoundException) {
             $this->logger->warning(sprintf('Skipping metadata reference %s: %d during ELN export: not found', $type->value, $sourceId));
@@ -629,16 +691,74 @@ class MakeEln extends AbstractMakeEln
         }
     }
 
-    private function processMetadataUser(int $userId): ?array
+    /**
+     * Database ids only make sense on this instance: teams and teamgroups are exported by name, users as Person nodes.
+     * Only templates have target permissions, and only resources and resources templates have booking permissions.
+     * Teams and teamgroups the requester cannot know about are dropped, as they are when displaying the permissions.
+     *
+     * @param array $entityData a row of the entity table, as in AbstractEntity::$entityData
+     */
+    private function permissionsToJsonLd(array $entityData): array
+    {
+        $entityTeam = (int) $entityData['team'];
+        $Teams = new Teams($this->requester);
+        $TeamGroups = new TeamGroups($this->requester);
+        $permissions = array();
+        foreach (self::PERMISSIONS_COLUMNS as $column) {
+            if (!array_key_exists($column, $entityData)) {
+                continue;
+            }
+            $can = is_string($entityData[$column])
+                ? json_decode($entityData[$column], true, 3, JSON_THROW_ON_ERROR)
+                : $entityData[$column];
+            $permission = array(
+                'base' => (int) $entityData[$column . '_base'],
+                'teams' => array_map(
+                    fn(array $team): array => array(
+                        'name' => $team['name'],
+                        'is_entity_team' => (int) $team['id'] === $entityTeam,
+                    ),
+                    $Teams->readNamesFromIds($can['teams'] ?? array()),
+                ),
+                'teamgroups' => array_map(
+                    fn(array $teamgroup): array => array(
+                        'name' => $teamgroup['name'],
+                        'team_name' => $teamgroup['team_name'],
+                        'is_entity_team' => (int) $teamgroup['team'] === $entityTeam,
+                    ),
+                    $TeamGroups->readNamesFromIds($can['teamgroups'] ?? array()),
+                ),
+                // a user that cannot be exported is dropped, not kept with an id meaningless elsewhere
+                'users' => array_values(array_filter(array_map(
+                    fn($userId): ?array => $this->userToJsonLd((int) $userId, 'permissions user'),
+                    $can['users'] ?? array(),
+                ))),
+            );
+            $immutableColumn = $column . '_is_immutable';
+            if (array_key_exists($immutableColumn, $entityData)) {
+                $permission['is_immutable'] = (int) $entityData[$immutableColumn] === 1;
+            }
+            $permissions[$column] = $permission;
+        }
+        return $permissions;
+    }
+
+    /**
+     * A user referenced by an extra field or a permission, as a reference to its Person node
+     * The user may have been deleted since: their id can stay in a JSON column
+     */
+    private function userToJsonLd(int $userId, string $context): ?array
     {
         if (!$this->canExportUser($userId)) {
-            $this->logger->warning(sprintf(
-                'Skipping metadata reference users: %d during ELN export: insufficient permissions',
-                $userId
-            ));
+            $this->logger->warning(sprintf('Skipping %s: %d during ELN export: insufficient permissions', $context, $userId));
             return null;
         }
-        return array('@id' => $this->getAuthorId(new Users($userId)));
+        try {
+            return array('@id' => $this->getAuthorId(new Users($userId)));
+        } catch (ResourceNotFoundException) {
+            $this->logger->warning(sprintf('Skipping %s: %d during ELN export: not found', $context, $userId));
+            return null;
+        }
     }
 
     /**
@@ -724,7 +844,7 @@ class MakeEln extends AbstractMakeEln
                 'sameAs' => sprintf('https://pubchem.ncbi.nlm.nih.gov/#query=%d', $compound['pubchem_cid']),
             );
         }
-        $this->dataEntities[] = array(
+        $node = array(
             '@id' => $id,
             '@type' => 'MolecularEntity',
             'name' => $compound['name'],
@@ -736,7 +856,36 @@ class MakeEln extends AbstractMakeEln
             'smiles' => $compound['smiles'],
             'identifier' => $identifiers,
         );
+        $ghsProperties = $this->ghsToPropertyValues($compound);
+        if ($ghsProperties !== array()) {
+            $node['additionalProperty'] = $ghsProperties;
+        }
+        $this->dataEntities[] = $node;
         return $reference;
+    }
+
+    /**
+     * The GHS signal word and statements: the import reads them back from the codes
+     */
+    private function ghsToPropertyValues(array $compound): array
+    {
+        $properties = array();
+        if (!empty($compound['ghs_signal_word'])) {
+            $properties[] = array(
+                '@type' => 'PropertyValue',
+                'propertyID' => Compound::ELN_GHS_SIGNAL_WORD,
+                'value' => $compound['ghs_signal_word'],
+            );
+        }
+        foreach ($compound['ghs_statements'] ?? array() as $statement) {
+            $properties[] = array(
+                '@type' => 'PropertyValue',
+                'propertyID' => $statement['kind'] === 'P' ? Compound::ELN_GHS_PRECAUTIONARY_STATEMENT : Compound::ELN_GHS_HAZARD_STATEMENT,
+                'value' => $statement['code'],
+                'description' => $statement['statement'],
+            );
+        }
+        return $properties;
     }
 
     // convert changelog actions to schema.org valid fields UpdateAction

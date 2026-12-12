@@ -63,20 +63,36 @@
 
 #navbarNotifDropdown {
   position: relative;
-}
 
-#navbarNotifDropdown.notif-active::after {
-  background-color: var(--red);
-  border: 2px solid var(--chrome-fg);
-  border-radius: 50%;
-  content: '';
-  height: 10px;
-  position: absolute;
-  right: 3px;
-  top: 8px;
-  width: 10px;
+  &.notif-active::after {
+    background-color: var(--red);
+    border: 2px solid var(--chrome-fg);
+    border-radius: 50%;
+    content: '';
+    height: 10px;
+    position: absolute;
+    right: 3px;
+    top: 8px;
+    width: 10px;
+  }
 }
 
 .navbar-toggler i {
   color: var(--chrome-fg);
+}
+
+/* shown on top of every page while a Sysadmin/Admin is impersonating a user */
+.impersonation-banner {
+  background-color: var(--darkred);
+  color: var(--white);
+  gap: 10px;
+  padding: 6px 5%;
+
+  form {
+    margin: 0;
+  }
+
+  > span i {
+    color: var(--white);
+  }
 }

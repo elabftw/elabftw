@@ -1,0 +1,9 @@
+description: Insufficient permissions
+content:
+  application/json:
+    schema:
+      $ref: '../schemas/Error.yaml'
+    example:
+      code: '403'
+      message: Forbidden
+      description: Insufficient permissions

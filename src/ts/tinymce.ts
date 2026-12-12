@@ -185,6 +185,19 @@ const imagesUploadHandler = (blobInfo: TinyMCEBlobInfo) => new Promise((resolve,
   }
 });
 
+// a tiled, faint background telling the user they are editing a template and not a real entry
+// the label comes from the server so it is translated; empty string if the editor has no watermark
+export function getEditorWatermark(): string {
+  const label = document.getElementById('entityBodyEditorDiv')?.dataset.watermark;
+  if (!label) {
+    return '';
+  }
+  const escaped = label.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  // mid gray at low opacity reads on both light and dark themes
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='240'><text x='180' y='120' text-anchor='middle' dominant-baseline='middle' transform='rotate(-30 180 120)' font-family='sans-serif' font-size='48' font-weight='bold' letter-spacing='4' fill='#888' fill-opacity='0.15'>${escaped.toUpperCase()}</text></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
 // options for tinymce to pass to tinymce.init()
 export function getTinymceBaseConfig(page: string): object {
   let plugins = 'accordion advlist anchor autolink autoresize table searchreplace code fullscreen insertdatetime charmap lists save image media link pagebreak codesample template mention visualblocks visualchars emoticons preview';
@@ -215,6 +228,7 @@ export function getTinymceBaseConfig(page: string): object {
   const bodyArea = document.getElementById('body_area') as HTMLTextAreaElement | null;
   const minHeight = page === 'edit' && !bodyArea?.value.trim() ? 500 : 100;
   const primaryColor = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+  const watermark = page === 'edit' ? getEditorWatermark() : '';
 
   return {
     selector: '.mceditable',
@@ -261,6 +275,7 @@ export function getTinymceBaseConfig(page: string): object {
   .mce-accordion .mce-accordion .mce-accordion {
     --accordion-border-tint: 30%;
   }
+  ${watermark ? `body { background-image: ${watermark}; background-repeat: repeat; }` : ''}
 `,
     emoticons_database_url: 'assets/tinymce_emojis.js',
     // remove the "Upgrade" button
@@ -294,7 +309,6 @@ export function getTinymceBaseConfig(page: string): object {
         callback(res);
       });
     },
-    contextmenu: false,
     paste_data_images: Boolean(page === 'edit'),
     // use the preprocessing function on paste event to fix the bgcolor attribute from libreoffice into proper background-color style
     paste_preprocess: function(plugin, args) {
@@ -349,8 +363,8 @@ export function getTinymceBaseConfig(page: string): object {
           return;
         }
         // grab experiments and items
-        const expjson = ApiC.getJson(`${EntityType.Experiment}?limit=12&scope=3&fastq=${query}`);
-        const itemjson = ApiC.getJson(`${EntityType.Item}?limit=12&scope=3&fastq=${query}`);
+        const expjson = ApiC.getJson(EntityType.Experiment, { limit: 12, scope: 3, fastq: query });
+        const itemjson = ApiC.getJson(EntityType.Item, { limit: 12, scope: 3, fastq: query });
         // and merge them into one
         Promise.all([expjson, itemjson]).then(values => {
           process(values[0].concat(values[1]));
@@ -407,12 +421,14 @@ export function getTinymceBaseConfig(page: string): object {
       // set default line height to 1 (is 1.4 for some reason)
       editor.on('init', () => {
         // doing this will give focus to the editor, which is OK for entities but on admin page it's not wanted, so avoid it
+        // init ends after the page is usable: do not take the focus from what the user already focused
         if (page !== 'admin' && page !== 'sysconfig') {
-          editor.execCommand('lineheight', false, '1');
+          editor.execCommand('lineheight', false, '1', { skip_focus: document.activeElement !== document.body });
         }
         // recalculate after the initial layout to avoid an oversized editor. See #7301.
+        // a layout change must not move the focus into the editor
         if (page === 'edit' && editor.plugins.autoresize) {
-          window.requestAnimationFrame(() => editor.execCommand('mceAutoResize'));
+          window.requestAnimationFrame(() => editor.execCommand('mceAutoResize', false, undefined, { skip_focus: true }));
         }
       });
       // Take over image pastes: when the clipboard also has html (e.g. "Copy Image" in a browser), tinymce

@@ -84,7 +84,7 @@ It is possible to allow Anonymous access to an eLabFTW installation, but this fu
   <figcaption>Registration and authentication configuration (Sysadmin panel).</figcaption>
 </figure>
 
-Then, Users will have the possibility to generate a link with an access key in its URL, from the Visibility permissions window of an entry, near the bottom:
+Then, Users will have the possibility to generate a link with an access key in its URL, from the **Who can view** section of the **Permissions** window of an entry:
 
 <figure>
   <img src="/img/user-anonymous-link.png" alt="user-anonymous-link" />
@@ -96,43 +96,18 @@ Sharing this link will give read access to the recipient. If the checkbox is unc
 For this feature to work, the instance must be accessible from an external network.
 
 ### Option 3: Share with a user on the instance
-You might want to share some entries with a specific user, group, or team present on the Instance. For that, go to the Permissions section of an entry:
+You might want to share some entries with a specific user, group, or team present on the Instance. For that, click the **Permissions** button (share icon) in the toolbar of an entry:
 
 <figure>
-  <img src="/img/user-permission-view.png" alt="user-permission-view" />
-  <figcaption>Permissions for an entry.</figcaption>
+  <img src="/img/toolbar-permissions-btn.webp" alt="permissions button" />
+  <figcaption>Display permissions for an entry.</figcaption>
 </figure>
 
-Click the + sign to display a modal window. From there you can for instance select a Team to add to the base permissions:
+Each permission (**Who can view**, **Who can edit**...) has a **General access** setting in its top right corner, and a search input below it. Type the name of a Team, a User group or a user in the search input: each suggestion is tagged with its kind. Selecting one gives it access at once, and it appears below the input. Click the cross next to an entry to remove its access.
 
+Adding a Team gives access to all the members of that Team. If you want to be more precise, you can select a User group, or a single user.
 
-<figure>
-  <img src="/img/user-permission-view-team.png" alt="user-permission-view-team" />
-  <figcaption>Adding a full team.</figcaption>
-</figure>
-
-This will add all the members of that Team. If you want to be more precise, you can select a Group, or a single user by typing their name in the section at the bottom:
-
-<figure>
-  <img src="/img/user-permission-view-user1.png" alt="user-permission-view-user1" />
-  <figcaption>Start typing the name of the collaborator.</figcaption>
-</figure>
-
-Select the autocompleted user and click "Add".
-
-<figure>
-  <img src="/img/user-permission-view-user2.png" alt="user-permission-view-user2" />
-  <figcaption>Collaborator is now selected.</figcaption>
-</figure>
-
-Click "Save" and it will look similar to this now:
-
-<figure>
-  <img src="/img/user-permission-view-user3.png" alt="user-permission-view-user3" />
-  <figcaption>All members of Team "External Collaborators" + Tata Rohan now have access to this entry.</figcaption>
-</figure>
-
-You can also do something similar for edition permissions.
+The changes are saved as soon as they are made.
 
 ## Search tips and quirks
 
@@ -147,31 +122,45 @@ The simple search field searches the following content of experiments and resour
 
 Custom field names, descriptions, available options, and other metadata settings are not searched.
 
-The search uses full-text word matching. Search terms are treated as word prefixes, meaning that a term can only match from the beginning of a word.
+How a search term is matched depends on where it is searched:
 
-For example, searching for:
+- **Title**: the search term can appear anywhere in the title, including in the middle or at the end of a word.
+- **eLabID**: the search term must match the start of the eLabID. Pasting the full eLabID, or only its beginning, finds the entry.
+- **Main text and custom field values**: the search uses full-text word matching, where search terms are treated as word prefixes, meaning that a term can only match from the beginning of a word.
 
-- `chem` will match `chem`, `chemical` and `chemistry`;
-- `micro` will match `microscope`;
-- `scope` will not match `microscope`;
-- `istry` will not match `chemistry`.
+For example, with an experiment titled `Microscope calibration` whose main text mentions `chemistry`, searching for:
 
-The simple search is therefore not a substring search: it cannot find arbitrary sequences of characters located in the middle or at the end of a word.
+- `scope` will match, because `scope` appears in the title;
+- `chem` will match, because a word of the main text begins with `chem`;
+- `istry` will not match, because `istry` is only found in the middle of a word of the main text.
+
+In other words, the title supports substring search, while the main text and custom field values do not: they cannot be searched for arbitrary sequences of characters located in the middle or at the end of a word.
 
 A substring is simply a sequence of characters that appears anywhere inside a word. For example, `scope` is a substring of `microscope`, because the letters scope appear at the end of that word.
 
-This behavior is intentional and is used to improve search performance. Prefix-based full-text searches can use the database full-text index efficiently, whereas arbitrary substring searches generally cannot and would require much more expensive scans of the stored text, especially on installations containing a large number of entries.
+This behavior is intentional and is used to improve search performance. Prefix-based full-text searches can use the database full-text index efficiently, whereas arbitrary substring searches generally cannot and would require much more expensive scans of the stored text, especially on installations containing a large number of entries. Titles are short and indexed separately, so they can be searched for substrings without this cost.
 
-When several words are entered, each word is treated as a search token and all tokens must be present in the matching entry.
+When several words are entered, each word is treated as a search token and, for the main text and custom field values, all tokens must be present in the matching entry. For the title, the search term is matched as a whole, spaces included.
 
 For example:
 
 - cell culture
 
-will search for entries containing a word beginning with cell and a word beginning with culture.
+will search for entries containing a word beginning with cell and a word beginning with culture, as well as entries whose title contains `cell culture`.
+
+#### Order of the results
+
+The results of a simple search are sorted by relevance rather than by the sort order selected on the page:
+
+1. entries whose title is exactly the search term;
+2. entries whose title begins with the search term;
+3. entries whose title contains the search term, shorter titles first;
+4. entries that only match in the main text, eLabID or custom field values.
+
+Within each group, the most recently modified entries come first. Pinned entries are not moved to the top of the results. The comparison with the title ignores case and accents, so `quantum` is an exact match for `Quantum`.
 
 #### Other identifiers
 
 The simple search also recognizes an exact custom ID when the search term corresponds to one.
 
-Very short search terms (one or two characters) receive special handling because they cannot normally be used by the full-text index. In that case, eLabFTW also performs a substring search against the title, date, eLabID, and custom field values.
+Very short search terms (one or two characters) receive special handling because they cannot normally be used by the full-text index. In that case, eLabFTW also performs a substring search against the date and custom field values.

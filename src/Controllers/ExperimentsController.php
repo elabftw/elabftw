@@ -30,7 +30,7 @@ final class ExperimentsController extends AbstractEntityController
         parent::__construct($app, $entity);
 
         $this->categoryArr = $app->experimentsCategoryArr;
-        $this->statusArr = $this->experimentsStatusArr;
+        $this->statusArr = $app->experimentsStatusArr;
     }
 
     #[Override]

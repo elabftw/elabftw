@@ -37,6 +37,7 @@ use function array_keys;
 use function count;
 use function is_array;
 use function random_bytes;
+use function str_repeat;
 use function strtoupper;
 
 class UsersTest extends \PHPUnit\Framework\TestCase
@@ -91,6 +92,24 @@ class UsersTest extends \PHPUnit\Framework\TestCase
         $this->assertIsArray($this->Users->readFromQuery('', 0, false, true));
         $this->assertIsArray($this->Users->readFromQuery('', 0, false, false));
         $this->assertIsArray($this->Users->readFromQuery('Toto', 1, false, false));
+    }
+
+    public function testReadFromQueryOnlyActiveInGivenTeam(): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $email = 'titi@yopmail.com';
+            $userid = $this->getUserIdFromEmail($email);
+            // active in team 1, archived in team 2
+            $this->setTeamMembership($userid, 1);
+            $this->setTeamMembership($userid, 2, isArchived: 1);
+            $this->assertCount(1, $this->Users->readFromQuery($email, 1, onlyActive: true));
+            $this->assertCount(0, $this->Users->readFromQuery($email, 2, onlyActive: true));
+            $this->assertCount(1, $this->Users->readFromQuery($email, 0, onlyActive: true));
+        } finally {
+            $Db->rollBack();
+        }
     }
 
     public function testUpdateAccount(): void
@@ -150,10 +169,10 @@ class UsersTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals('0000-0002-7494-5555', $this->Users->userData['orcid']);
 
         $this->Users->patch(Action::Update, array('orcid' => null));
-        $this->assertEmpty($this->Users->userData['orcid'], message: 'Orcid is not empty.');
+        $this->assertEmpty($this->Users->userData['orcid'], 'Orcid is not empty.');
 
         $this->Users->patch(Action::Update, array('orcid' => ''));
-        $this->assertEmpty($this->Users->userData['orcid'], message: 'Orcid is not empty.');
+        $this->assertEmpty($this->Users->userData['orcid'], 'Orcid is not empty.');
     }
 
     public function testUpdatePreferences(): void
@@ -183,6 +202,44 @@ class UsersTest extends \PHPUnit\Framework\TestCase
         $user = $this->getRandomUserInTeam(1);
         $this->expectException(ForbiddenException::class);
         $user->update(new UserParams('can_manage_users2teams', '1'));
+    }
+
+    public function testUpdateInvenioRdmTokenOfAnotherUser(): void
+    {
+        $other = $this->getRandomUserInTeam(1);
+        $target = new Users($other->userData['userid'], 1, $this->Users);
+        $this->expectException(ForbiddenException::class);
+        $target->update(new UserParams('inveniordm_token', 'sometoken'));
+    }
+
+    public function testImpersonatorCannotSetInvenioRdmToken(): void
+    {
+        $user = $this->getRandomUserInTeam(1);
+        $requester = new Users($user->userData['userid'], 1);
+        $requester->impersonatorId = 1;
+        $self = new Users($user->userData['userid'], 1, $requester);
+        $this->expectException(ForbiddenException::class);
+        $self->update(new UserParams('inveniordm_token', 'sometoken'));
+    }
+
+    public function testTooLongInvenioRdmTokenThrows(): void
+    {
+        $user = $this->getRandomUserInTeam(1);
+        $self = new Users($user->userData['userid'], 1);
+        $this->expectException(ImproperActionException::class);
+        $self->update(new UserParams('inveniordm_token', str_repeat('a', 200)));
+    }
+
+    public function testClearInvenioRdmTokenStoresNull(): void
+    {
+        $user = $this->getRandomUserInTeam(1);
+        $self = new Users($user->userData['userid'], 1);
+        $self->update(new UserParams('inveniordm_token', 'sometoken'));
+        // a new request reads fresh user data
+        $self = new Users($user->userData['userid'], 1);
+        $this->assertNotNull($self->userData['inveniordm_token']);
+        $self->update(new UserParams('inveniordm_token', ''));
+        $this->assertNull((new Users($user->userData['userid'], 1))->userData['inveniordm_token']);
     }
 
     public function testReadAll(): void

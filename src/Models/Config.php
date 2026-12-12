@@ -129,6 +129,7 @@ final class Config extends AbstractRest
             ('privacy_policy_name', 'Privacy policy'),
             ('terms_of_service', NULL),
             ('terms_of_service_name', 'Terms of service'),
+            ('tos_acceptance_required', '0'),
             ('a11y_statement', NULL),
             ('a11y_statement_name', 'Accessibility statement'),
             ('legal_notice', NULL),
@@ -162,6 +163,7 @@ final class Config extends AbstractRest
             ('allow_permission_useronly', '1'),
             ('admins_import_users', '0'),
             ('admins_archive_users', '1'),
+            ('admins_impersonate_users', '0'),
             ('extauth_remote_user', ''),
             ('extauth_firstname', ''),
             ('extauth_lastname', ''),
@@ -202,6 +204,7 @@ final class Config extends AbstractRest
             ('blox_anon', '0'),
             ('blox_enabled', '1'),
             ('enforce_mfa', '0'),
+            ('enforce_mfa_local_only', '0'),
             ('emit_audit_logs', '0'),
             ('admins_create_users_remote_dir', '0'),
             ('min_password_length', '12'),
@@ -221,7 +224,9 @@ final class Config extends AbstractRest
             ('users_validity_is_externally_managed', '0'),
             ('dspace_host', ''),
             ('dspace_user', ''),
-            ('dspace_password', '')";
+            ('dspace_password', ''),
+            ('inveniordm_host', ''),
+            ('inveniordm_name', 'InvenioRDM')";
 
         $req = $this->Db->prepare($sql);
         $req->bindValue(':schema', SchemaVersionChecker::REQUIRED_SCHEMA);

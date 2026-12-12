@@ -1,0 +1,44 @@
+{% import 'sidebar-macros.html' as nav %}
+<nav id='workspace-sidebar' aria-label='{{ 'Main menu'|trans }}' data-pin='{{ 'Pin'|trans }}' data-unpin='{{ 'Unpin'|trans }}'>
+  <div class='sidebar-header'>
+    {% set homeLabel = App.isAnonymous() ? 'All experiments'|trans : 'Go to dashboard'|trans %}
+    <a class='sidebar-brand' href='{{ homePage }}' title='{{ homeLabel }}' aria-label='{{ homeLabel }}'>
+      <img class='logo-header sidebar-full-logo' src='/api/v2/instance/branding/{{ constant('Elabftw\\Enums\\Branding::Header').value }}?format=binary' alt='eLabFTW' width='110' height='40' decoding='sync' fetchpriority='high'>
+      <img class='logo-header sidebar-compact-logo' src='/api/v2/instance/branding/{{ constant('Elabftw\\Enums\\Branding::Favicon').value }}?format=binary' alt='' width='40' height='40'>
+    </a>
+    <button type='button' class='sidebar-close sidebar-icon-button' title='{{ 'Close'|trans }}' aria-label='{{ 'Close'|trans }}'><i class='fas fa-xmark fa-fw' aria-hidden='true'></i></button>
+  </div>
+  <div class='sidebar-scroll'>
+    {% if not App.isAnonymous() %}
+    <div class='sidebar-create'>
+      <button type='button' id='sidebar-create-button' class='sidebar-link' data-action='toggle-create-modal' title='{{ 'Create'|trans }}' aria-label='{{ 'Create'|trans }}'>
+        <i class='fas fa-plus fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ 'Create'|trans }}</span>
+      </button>
+    </div>
+    <div class='sidebar-pinned'>
+      <div class='sidebar-pinned-header'>
+        {{ nav.disclosure('sidebar-pinned-toggle', 'sidebar-pinned-items', 'Pinned'|trans, 'fa-thumbtack', false) }}
+        <button type='button' class='sidebar-pin-edit sidebar-icon-button' aria-pressed='false' aria-label='{{ 'Manage pinned links'|trans }}' title='{{ 'Manage pinned links'|trans }}'><i class='fas fa-pen-to-square fa-fw' aria-hidden='true'></i></button>
+      </div>
+      <div class='sidebar-menu sortable' id='sidebar-pinned-items' data-axis='y' data-ordering-attribute='data-pin-key' hidden><div class='sidebar-empty'>{{ 'No pinned links yet.'|trans }}</div></div>
+      <template id='sidebar-pin-grip'><button type='button' class='sidebar-icon-button sidebar-pin-grip draggable sortableHandle' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}' aria-keyshortcuts='ArrowUp ArrowDown'><i class='fas fa-grip-vertical fa-fw' aria-hidden='true'></i></button></template>
+    </div>
+    {% endif %}
+    {% include 'navigation-links.html' %}
+    {% if App.Users.isAdmin or App.Users.userData.is_sysadmin %}
+      <div class='sidebar-admin'>
+        {% if App.Users.isAdmin %}
+          {{ nav.link('admin.php', 'Admin panel'|trans, 'fa-tools', scriptName == 'admin.php', false) }}
+        {% endif %}
+        {% if App.Users.userData.is_sysadmin %}
+          {{ nav.link('sysconfig.php', 'Sysadmin panel'|trans, 'fa-server', scriptName == 'sysconfig.php', false) }}
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+  <div class='sidebar-footer'>
+    <button type='button' class='sidebar-collapse sidebar-icon-button' title='{{ 'Toggle navigation'|trans }}' aria-label='{{ 'Toggle navigation'|trans }}' aria-controls='workspace-sidebar' aria-expanded='true'><i class='fas fa-angles-left fa-fw' aria-hidden='true'></i></button>
+  </div>
+  <div class='sidebar-resize' role='separator' tabindex='0' aria-orientation='vertical' aria-label='{{ 'Resize navigation'|trans }}' aria-controls='workspace-sidebar' aria-valuemin='64' aria-valuemax='360' aria-valuenow='248'></div>
+</nav>
+<dialog id='workspace-drawer' aria-label='{{ 'Main menu'|trans }}'></dialog>

@@ -16,6 +16,8 @@ use Elabftw\Enums\Messages;
 use Elabftw\Exceptions\DatabaseErrorException;
 use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\Config;
+use Elabftw\Models\ExperimentsStatus;
+use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\Users\Users;
 use Elabftw\Traits\TestsUtilsTrait;
 use Exception;
@@ -109,6 +111,22 @@ class AppTest extends \PHPUnit\Framework\TestCase
         self::assertStringContainsString(Messages::CriticalError->toHuman(), $content);
         self::assertStringContainsString('request-id-unexpected-exception', $content);
         self::assertStringNotContainsString('Sensitive internal error', $content);
+    }
+
+    public function testBootLoadsTeamStatuses(): void
+    {
+        $User = $this->getRegularUserInTeam(1);
+        $Session = new Session(new MockArraySessionStorage());
+        $Session->set('is_auth', 1);
+        $Session->set('userid', $User->getUserid());
+        $Session->set('team', $User->getTeam());
+        $App = new App(Request::create('/dashboard.php'), $Session, Config::getConfig(), App::getDefaultLogger(), new Users());
+        $App->boot();
+
+        self::assertNotEmpty($App->experimentsStatusArr);
+        self::assertNotEmpty($App->itemsStatusArr);
+        self::assertSame(new ExperimentsStatus($App->Teams)->readAll(), $App->experimentsStatusArr);
+        self::assertSame(new ItemsStatus($App->Teams)->readAll(), $App->itemsStatusArr);
     }
 
     public function testArchivedUserSessionIsRejected(): void

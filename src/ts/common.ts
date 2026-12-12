@@ -8,13 +8,13 @@
 import $ from 'jquery';
 import { initAutocompletes } from './autocomplete';
 import { ApiC } from './api';
-import { Malle, InputType } from '@deltablot/malle';
-import type { SelectOptions } from '@deltablot/malle';
+import { Malle } from '@deltablot/malle';
 import 'bootstrap/js/src/modal.js';
 import FavTag from './FavTag.class';
 import Heartbeat from './Heartbeat.class';
 import ScrollButtons from './ScrollButtons.class';
-import { clearLocalStorage, rememberLastSelected, selectLastSelected } from './localStorage';
+import { clearLocalStorage, readStorage, rememberLastSelected, selectLastSelected, writeStorage } from './localStorage';
+import { renderReactionSummaries } from './reaction-summary';
 import {
   adjustHiddenState,
   clearForm,
@@ -29,7 +29,6 @@ import {
   makeSortableGreatAgain,
   mkSpin,
   mkSpinStop,
-  permissionsToJson,
   relativeMoment,
   reloadElements,
   replaceWithTitle,
@@ -38,14 +37,20 @@ import {
   toggleIcon,
   TomSelect,
   updateEntityBody,
-  updateCatStat,
-  makeMalleableColumnsGreatAgain, rebuildTomSelectOptions,
+  makeMalleableColumnsGreatAgain,
   mountRors,
   delayConfirmation,
   initPermissionsTomSelects,
-  PERMISSION_SELECT_IDS,
+  initPermissionsSearch,
+  loadPermissionsModal,
+  permissionsSectionParams,
+  savePermissionsChange,
+  setPermissionsReloader,
+  setPermissionsSectionBase,
   reloadEntitiesShow,
+  renderCompoundGhsStatements,
 } from './misc';
+import type { GhsStatement, PermissionsSectionValue } from './misc';
 import i18next from './i18n';
 import { Metadata } from './Metadata.class';
 import { DateTime } from 'luxon';
@@ -73,7 +78,6 @@ import JsonEditorHelper from './JsonEditorHelper.class';
 import { fetchStorageHierarchy, renderStepperTree } from './storage-tree';
 import { Counter } from './Counter.class';
 import { getEditor } from './Editor.class';
-import Todolist from './Todolist.class';
 import { entity } from './getEntity';
 import { get, on } from './handlers';
 import Tab from './Tab.class';
@@ -85,14 +89,8 @@ import { mount } from 'svelte';
 import PrimaryColorPicker from './components/PrimaryColorPicker.svelte';
 import TrainingMode from './components/TrainingMode.svelte';
 import { getContrastResult } from './a11y_utils';
-
-// we need to extend the interface from malle to add more properties
-interface Status extends SelectOptions {
-  id: number;
-  color: string;
-  title: string;
-  is_current_team: number;
-}
+import { closeCatStatPickersOnMousedown, toggleCatStatPicker } from './catstat-picker';
+import { initSidebarNavigation } from './sidebar-navigation';
 
 export const selectedEntities = writable<string[]>([]);
 
@@ -156,6 +154,7 @@ const exportOptions = new Map<string, string[]>([
   ['eln', [
     'changelog',
     'links',
+    'permissions',
   ]],
   ['json', [
     'changelog',
@@ -257,11 +256,19 @@ on('delete-selected-entities', async () => {
   });
 });
 
-// code to hide navbar on scroll down, and show it on scroll up.
+// Keep the workspace header visible; retain the existing login scroll behavior.
 const root = document.documentElement;
 const navbar = document.getElementById('main-navbar');
+const hasWorkspaceSidebar = core.isAuth && initSidebarNavigation(core.isAnon ? 0 : core.currentUserid, core.currentTeam);
 
-if (navbar) {
+if (navbar && hasWorkspaceSidebar) {
+  // also fires once on observe, which sets the initial height
+  new ResizeObserver(() => {
+    root.style.setProperty('--navbar-height', `${navbar.offsetHeight}px`);
+    const toolbar = document.getElementById('entityToolbar');
+    if (toolbar) root.style.setProperty('--step-scroll-offset', `${navbar.offsetHeight + toolbar.offsetHeight}px`);
+  }).observe(navbar);
+} else if (navbar) {
   const navbarHeight = `${navbar.offsetHeight}px`;
   root.style.setProperty('--navbar-height', navbarHeight);
   let lastScroll = Math.max(0, window.scrollY);
@@ -277,7 +284,15 @@ if (navbar) {
 
     window.requestAnimationFrame(() => {
       const currentScroll = Math.max(0, window.scrollY);
-      const shouldHide = currentScroll > 0 && currentScroll > lastScroll;
+      const delta = currentScroll - lastScroll;
+
+      // Ignore small movements until they accumulate, but always show the navbar at the top.
+      if (currentScroll > 0 && Math.abs(delta) < 8) {
+        ticking = false;
+        return;
+      }
+
+      const shouldHide = currentScroll > 0 && delta > 0;
 
       if (shouldHide !== isNavbarHidden) {
         navbar.classList.toggle('hidden', shouldHide);
@@ -299,35 +314,6 @@ if (entityToolbar) {
 }
 
 const container = document.getElementById('container')!;
-
-// tomSelect with searchable categories in the dropdown for the main Navbar
-const renderNavbarCategory = (
-  data: Record<string, unknown>,
-  escape: (value: string) => string,
-): string => {
-  const rawColor = String(data['color'] ?? '');
-  const color = /^[a-f0-9]{6}$/i.test(rawColor) ? rawColor : 'bdbdbd';
-  return `<div><span class="round-spot mr-1" style="background-color: #${color}"></span>${escape(String(data['text'] ?? ''))}</div>`;
-};
-
-document.querySelectorAll<HTMLSelectElement>('.navbar-category-select').forEach(select => {
-  // keep the Bootstrap navbar dropdown open while using TomSelect
-  select.closest('.navbar-category-picker')?.addEventListener('click', event => {
-    event.stopPropagation();
-  });
-  new TomSelect(select, { maxOptions: null, plugins: [
-    'no_active_items',
-    'no_backspace_delete',
-    'remove_button',
-  ],
-  onChange(value: string | number) {
-    if (value) {
-      window.location.href = String(value);
-    }
-  },
-  render: { option: renderNavbarCategory, item: renderNavbarCategory },
-  });
-});
 
 on('set-theme', (el: HTMLElement) => {
   const targetTheme = Number.parseInt(el.dataset.themeVariant ?? '', 10);
@@ -365,8 +351,7 @@ if (core.isAuth) {
 // END HEARTBEAT
 
 
-const FavTagC = new FavTag();
-const TodolistC = new Todolist();
+(new FavTag()).init();
 
 const TableSortingC = new TableSorting();
 TableSortingC.init();
@@ -388,21 +373,13 @@ if (userPrefs.scDisabled === '0') {
   kbd.init();
 }
 
-// SIDE PANEL STATE
-// Login and register pages do not render side panels.
-const openedSidePanel = localStorage.getItem('opened-sidepanel');
-if (openedSidePanel === Model.FavTag && document.getElementById(FavTagC.panelId)) {
-  FavTagC.toggle();
-}
-if (openedSidePanel === Model.Todolist && document.getElementById(TodolistC.panelId)) {
-  TodolistC.toggle();
-}
-
 // ACTIVATE REACTIVE COUNT OF .COUNTABLE ITEMS
 document.querySelectorAll('[data-count-for]').forEach((container: HTMLElement) => new Counter(container));
 
-// BACK TO TOP BUTTON
-new ScrollButtons().init();
+// Keep scroll shortcuts on workspace and shared entry pages.
+if (core.isAuth || document.querySelector('[data-scroll-btn]')) {
+  new ScrollButtons().init();
+}
 
 listenTrigger();
 adjustHiddenState();
@@ -450,7 +427,7 @@ const isSafari = (): boolean => {
   return true;
 };
 
-const isDismissedSafari = localStorage.getItem('dismiss_safari_warning_v1') === '1';
+const isDismissedSafari = readStorage('dismiss_safari_warning_v1') === '1';
 if (isSafari() && !isDismissedSafari) {
   document.getElementById('safariWarning').removeAttribute('hidden');
 }
@@ -458,7 +435,7 @@ if (isSafari() && !isDismissedSafari) {
 
 // generic announcement/admin announcement messages
 document.querySelectorAll('[data-dismiss-key]').forEach((msg: HTMLElement) => {
-  if (localStorage.getItem(`dismiss_${msg.dataset.dismissKey}`) !== '1') {
+  if (readStorage(`dismiss_${msg.dataset.dismissKey}`) !== '1') {
     msg.parentElement.removeAttribute('hidden');
   }
 });
@@ -466,52 +443,7 @@ document.querySelectorAll('[data-dismiss-key]').forEach((msg: HTMLElement) => {
 makeMalleableColumnsGreatAgain();
 
 initPermissionsTomSelects();
-
-on('team-scope-change', async (el: HTMLElement) => {
-  const scope = Number(el.dataset.value);
-  const identifier = el.dataset.identifier;
-  if (!identifier) return;
-  // custom scope button for team select
-  const menu = el.parentElement;
-  if (menu) {
-    menu.querySelectorAll('.dropdown-item').forEach((item) => {
-      item.classList.remove('active');
-    });
-  }
-  el.classList.add('active');
-
-  const btn = el.closest('.btn-group')?.querySelector('button.dropdown-toggle');
-  if (btn) {
-    // clear existing content
-    btn.replaceChildren();
-    const icon = document.createElement('i');
-    icon.classList.add('fas', 'fa-fw', scope === 1 ? 'fa-user' : 'fa-globe', 'mx-1');
-    const text = document.createTextNode(scope === 1 ? i18next.t('my-teams') : i18next.t('all-teams'));
-    btn.append(text, icon);
-  }
-  let teams;
-
-  if (scope === 1) {
-    const user = await ApiC.getJson(`${Model.User}/me`);
-    teams = user.teams;
-  } else {
-    const allTeams = await ApiC.getJson('teams');
-    teams = allTeams.filter((t) => t.visible !== 0);
-  }
-  const select = document.querySelector(`#${identifier}_select_teams`) as HTMLSelectElement;
-  if (!select) return;
-  rebuildTomSelectOptions(select, {
-    options: teams.map(team => ({
-      value: `team:${team.id}`,
-      text: team.name,
-    })),
-  });
-});
-
-document.addEventListener('scope-changed', () => {
-  const permissionSelects = document.querySelectorAll<HTMLSelectElement>(PERMISSION_SELECT_IDS);
-  permissionSelects.forEach(select => rebuildTomSelectOptions(select));
-});
+initPermissionsSearch();
 
 // tom-select for team selection on login and register page, and idp selection
 ['init_team_select', 'team', 'team_selection_select', 'idp_login_select'].forEach(id =>{
@@ -564,102 +496,9 @@ if (entity.type !== EntityType.Other && (pageMode === 'view' || pageMode === 'ed
     tooltip: i18next.t('click-to-edit'),
   }).listen();
 
-  // CATEGORY AND STATUS
-  const notsetOpts = {id: null, title: i18next.t('not-set'), color: 'bdbdbd', is_current_team: 1};
-  let statusEndpoint = `${Model.Team}/current/items_status`;
-  let categoryEndpoint = `${Model.Team}/current/resources_categories`;
-  if (entity.type === EntityType.Experiment || entity.type === EntityType.Template) {
-    categoryEndpoint = `${Model.Team}/current/experiments_categories`;
-    statusEndpoint = `${Model.Team}/current/experiments_status`;
-  }
-
-  // this is a cache for category or status for malle
-  const optionsCache = [];
-  // this promise will fetch the categories or status on click
-  const getCatStatArr = (endpoint: string): Promise<Status[]> => {
-    if (!optionsCache[endpoint]) {
-      optionsCache[endpoint] = ApiC.getJson(`${endpoint}?limit=9000`)
-        .then(json => {
-          const arr = Array.from(json) as Status[];
-          arr.unshift(notsetOpts);
-          return arr as SelectOptions[];
-        });
-    }
-    return optionsCache[endpoint];
-  };
-
-  // Ensure the select opens with the currently displayed category/status selected
-  // for both category & status malleables
-  const selectCurrentCatStatOption = (original: HTMLElement, _: Event, input: HTMLInputElement | HTMLSelectElement): boolean => {
-    const select = input as HTMLSelectElement;
-    const currentId = original.dataset.id?.trim();
-    if (currentId && Array.from(select.options).some(option => option.value === currentId)) {
-      select.value = currentId;
-      return true;
-    }
-    const currentText = original.textContent?.trim() ?? '';
-    for (let i = 0; i < select.options.length; i++) {
-      const option = select.options.item(i);
-      if ((option?.textContent?.trim() ?? '') === currentText) {
-        option.selected = true;
-        select.value = option.value;
-        break;
-      }
-    }
-    return true;
-  };
-
-  const getCurrentTeamCatStatOptions = async (endpoint: string): Promise<Status[]> =>
-    ((await getCatStatArr(endpoint)) as Status[])
-      .filter((catStat: Status) => catStat.is_current_team === 1);
-
-  // MALLEABLE STATUS
-  new Malle({
-    after: (elem: HTMLElement, _: Event, value: string) => {
-      const icon = document.createElement('i');
-      icon.classList.add('fas', 'fa-circle', 'mr-1');
-      const splitValue = value.split('|');
-      icon.style.color = `#${splitValue[1]}`;
-      elem.insertBefore(icon, elem.firstChild);
-      return true;
-    },
-    onEdit: selectCurrentCatStatOption,
-    inputClasses: ['form-control', 'ml-2'],
-    formClasses: ['form-inline'],
-    fun: (value: string, original: HTMLElement) => updateCatStat(original.dataset.target, entity, value).then(color => {
-      original.style.setProperty('--bg', `#${color}`);
-      return color;
-    }),
-    inputType: InputType.Select,
-    selectOptionsValueKey: 'id',
-    selectOptionsTextKey: 'title',
-    selectOptions: () => getCurrentTeamCatStatOptions(statusEndpoint),
-    listenOn: '.malleableStatus',
-    returnedValueIsTrustedHtml: false,
-    tooltip: i18next.t('click-to-edit'),
-  }).listen();
-
-  // MALLEABLE CATEGORY
-  new Malle({
-    after: (elem: HTMLElement, _: Event, value: string) => {
-      const splitValue = value.split('|');
-      elem.dataset.id = splitValue[0];
-      elem.style.setProperty('--bg', `#${splitValue[1]}`);
-      elem.style.setProperty('--fg', `#${splitValue[2] ?? 'ffffff'}`);
-      return true;
-    },
-    onEdit: selectCurrentCatStatOption,
-    inputClasses: ['form-control'],
-    formClasses: ['form-inline'],
-    fun: (value: string, original: HTMLElement) => updateCatStat(original.dataset.target, entity, value),
-    inputType: InputType.Select,
-    selectOptionsValueKey: 'id',
-    selectOptionsTextKey: 'title',
-    selectOptions: () => getCurrentTeamCatStatOptions(categoryEndpoint),
-    listenOn: '.malleableCategory',
-    returnedValueIsTrustedHtml: false,
-    tooltip: i18next.t('click-to-edit'),
-  }).listen();
+  // CATEGORY AND STATUS: one click opens the picker, one click on an option saves it
+  on('toggle-catstat-picker', (el: HTMLElement) => toggleCatStatPicker(el, entity));
+  document.addEventListener('mousedown', closeCatStatPickersOnMousedown);
 }
 
 /**
@@ -754,11 +593,6 @@ on('show-policy', (el: HTMLElement) => {
 
 on('reload-on-click', (el: HTMLElement) => reloadElements([el.dataset.target]));
 on('switch-editor', () => getEditor().switch(entity).then(() => window.location.reload()));
-on('destroy-favtags', (el: HTMLElement) => {
-  if (confirm(i18next.t('generic-delete-warning'))) {
-    ApiC.delete(`${Model.FavTag}/${el.dataset.id}`).then(() => reloadElements(['favtagsTagsDiv']));
-  }
-});
 
 on('insert-param-and-reload', async (el: HTMLElement) => {
   const params = new URLSearchParams(document.location.search.slice(1));
@@ -777,7 +611,7 @@ on('insert-param-and-reload', async (el: HTMLElement) => {
 // used on displayMessage divs: we save the fact that it was closed
 on('save-dismiss', (el: HTMLElement) => {
   if (el.dataset.dismissKey) {
-    localStorage.setItem(`dismiss_${el.dataset.dismissKey}`, '1');
+    writeStorage(`dismiss_${el.dataset.dismissKey}`, '1');
   }
 });
 
@@ -794,16 +628,6 @@ on('scroll-top', () => {
     top: 0,
     behavior: 'smooth',
   });
-});
-
-on('toggle-sidepanel', (el: HTMLElement, event: Event) => {
-  // this action might exist on a link: prevent jump to top
-  event.preventDefault();
-  const SidePanelC = el.dataset.target === Model.FavTag ? FavTagC : TodolistC;
-  if (el.dataset.purpose === 'hide') {
-    return SidePanelC.hide();
-  }
-  SidePanelC.toggle();
 });
 
 on('toggle-pin', (el: HTMLElement) => {
@@ -917,64 +741,148 @@ on('clear-form', (el: HTMLElement) => {
   inputs.forEach(input => input.value = '');
 });
 
-on('save-permissions', (el: HTMLElement) => {
-  const params = {};
-  params[el.dataset.rw] = collectPermissionsFromModal(el.dataset.identifier);
-  const baseSelect = getSafeElementById(`${el.dataset.identifier}_select_base`) as HTMLSelectElement;
-  params[baseSelect.name] = baseSelect.value;
-
-  if (el.dataset.withSelected) {
-    const checked = getFromSvelte(selectedEntities);
-    if (checked.length === 0) {
-      notify.error('nothing-selected');
-      return;
-    }
-    if (!confirm(i18next.t('multi-changes-confirm', { num: checked.length }))) {
-      return;
-    }
-    const requests = checked.map(id => ApiC.patch(`${entity.type}/${id}`, {...params, notifOnSaved: 0}));
-    Promise.allSettled(requests).then(() => {
-      notify.success();
-      reloadEntitiesShow();
-    });
-    return;
-  }
-
-  const divId = el.dataset.identifier + 'Div';
-  // if we're editing the default read/write permissions for experiments, this data attribute will be set
-  if (el.dataset.isUserDefault) {
-    // we need to replace canread/canwrite with default_read/default_write for user attribute
-    let paramKey = 'default_read';
-    if (el.dataset.rw === 'canwrite') {
-      paramKey = 'default_write';
-    }
-    // create a new key and delete the old one
-    params[paramKey] = params[el.dataset.rw];
-    delete params[el.dataset.rw];
-    ApiC.patch(`${Model.User}/me`, params).then(() => reloadElements([divId]));
-  } else {
-    ApiC.patch(`${entity.type}/${entity.id}`, params).then(() => reloadElements([divId]));
-  }
+// general access (base permission) dropdown of the permissions modal
+on('set-permission-base', (el: HTMLElement) => {
+  const section = el.closest<HTMLElement>('.permissions-section');
+  if (!section) return;
+  setPermissionsSectionBase(section, Number(el.dataset.value));
+  savePermissionsChange(section, 'base');
 });
 
-function collectPermissionsFromModal(identifier: string): string {
-  const teams = ($('#' + identifier + '_select_teams').val() as string[] | null) ?? [];
-  const teamgroups = ($('#' + identifier + '_select_teamgroups').val() as string[] | null) ?? [];
-  const users = ($('#' + identifier + '_select_users').val() as string[] | null) ?? [];
-  return permissionsToJson(
-    teams.concat(teamgroups).concat(users),
-  );
+// PERMISSIONS OF THE COMPOUNDS
+// the modal of a compound modal is shown instead of it, and the compound modal comes back when it is closed
+const compoundPermissionsSelector = '#compoundPermissionsModal';
+
+// where a new compound comes from: they have different default permissions, see Compounds::PUBCHEM_CANREAD_BASE
+type NewCompoundOrigin = 'manual' | 'pubchem';
+
+// the permissions chosen for the next compounds to create or import, sent with them:
+// empty if the modal was not opened for that, and the server applies the defaults of the origin
+function newCompoundPermissions(origin: NewCompoundOrigin): Record<string, string> {
+  const modal = document.querySelector<HTMLElement>(compoundPermissionsSelector);
+  if (!modal || modal.dataset.forNewCompound !== origin) {
+    return {};
+  }
+  const params = {};
+  modal.querySelectorAll<HTMLElement>('.permissions-section').forEach(section => {
+    Object.assign(params, permissionsSectionParams(section, ['list', 'base']));
+  });
+  return params;
 }
 
-// change both read & write permissions in one go
-on('save-permissions-both', (el: HTMLElement) => {
-  if (!confirm(i18next.t('entity-apply-both-permissions-warning'))) {
+// once a compound is created with them, the next one starts from the defaults again
+function resetNewCompoundPermissions(): void {
+  const modal = document.querySelector<HTMLElement>(compoundPermissionsSelector);
+  if (modal) {
+    delete modal.dataset.forNewCompound;
+  }
+}
+
+async function loadExistingCompoundPermissions(modal: HTMLElement, compoundId: string): Promise<void> {
+  const compound = await ApiC.getJson(`${Model.Compounds}/${compoundId}`);
+  const value = (can: string): PermissionsSectionValue => ({
+    base: compound[`${can}_base`],
+    baseLabel: compound[`${can}_base_human`],
+    can: compound[`${can}_human`],
+  });
+  loadPermissionsModal(modal, {
+    endpoint: `${Model.Compounds}/${compoundId}`,
+    mode: 'auto',
+    readOnly: compound.has_write_access !== 1,
+    values: { canread: value('canread'), canwrite: value('canwrite') },
+  });
+}
+
+on('compound-permissions', async (el: HTMLElement) => {
+  const modal = document.querySelector<HTMLElement>(compoundPermissionsSelector);
+  if (!modal) return;
+  const from = `#${el.dataset.from}`;
+  try {
+    if (el.dataset.from === 'editCompoundModal') {
+      const compoundId = getSafeElementById('editCompoundModalSaveBtn').dataset.compoundId;
+      delete modal.dataset.forNewCompound;
+      await loadExistingCompoundPermissions(modal, compoundId);
+      setPermissionsReloader(modal, () => loadExistingCompoundPermissions(modal, compoundId));
+    } else {
+      const origin: NewCompoundOrigin = el.dataset.from === 'importFromPubChemModal' ? 'pubchem' : 'manual';
+      if (modal.dataset.forNewCompound !== origin) {
+        // a new compound starts from the defaults of its origin, then keeps what was chosen until it is created:
+        // public for a compound from PubChem, restricted for one added manually
+        const empty = { teams: [], teamgroups: [], users: [] };
+        const defaultValue = (can: 'canread' | 'canwrite'): PermissionsSectionValue => {
+          if (origin === 'pubchem') {
+            const key = can === 'canread' ? 'pubchemCanreadBase' : 'pubchemCanwriteBase';
+            return { base: Number(modal.dataset[key]), baseLabel: modal.dataset[`${key}Human`], can: empty };
+          }
+          return {
+            base: Number(modal.querySelector<HTMLElement>(`.permissions-section[data-param="${can}"]`)?.dataset.defaultBase),
+            can: empty,
+          };
+        };
+        loadPermissionsModal(modal, { endpoint: '', mode: 'manual', values: { canread: defaultValue('canread'), canwrite: defaultValue('canwrite') } });
+        modal.dataset.forNewCompound = origin;
+      }
+    }
+  } catch (error) {
+    notify.error(error);
     return;
   }
-  const permissions = collectPermissionsFromModal(el.dataset.identifier);
-  const baseSelect = getSafeElementById(`${el.dataset.identifier}_select_base`) as HTMLSelectElement;
-  const params = {canread: permissions, canread_base: baseSelect.value, canwrite: permissions, canwrite_base: baseSelect.value};
-  ApiC.patch(`${entity.type}/${entity.id}`, params).then(() => reloadElements(['canreadDiv', 'canwriteDiv']));
+  // one modal at a time: bootstrap 4 does not stack them
+  modal.dataset.switching = '1';
+  onModalEventOnce(from, 'hidden', () => {
+    delete modal.dataset.switching;
+    onModalEventOnce(compoundPermissionsSelector, 'hidden', () => showModal(from));
+    showModal(compoundPermissionsSelector);
+  });
+  hideModal(from);
+});
+
+// closing the modal of a new compound (not to choose its permissions) forgets them
+['#createCompoundModal', '#importFromPubChemModal'].forEach(selector => onModalEvent(selector, 'hidden', () => {
+  if (document.querySelector<HTMLElement>(compoundPermissionsSelector)?.dataset.switching !== '1') {
+    resetNewCompoundPermissions();
+  }
+}));
+
+// permissions modal of the show page: what changed is applied to all the selected entries
+on('apply-permissions-selected', async (el: HTMLElement) => {
+  const modal = el.closest<HTMLElement>('[data-permissions-endpoint]');
+  if (!modal) return;
+  const params = {};
+  modal.querySelectorAll<HTMLElement>('.permissions-section').forEach(section => {
+    const changes: ('list' | 'base')[] = [];
+    if (section.dataset.listChanged) changes.push('list');
+    if (section.dataset.baseChanged) changes.push('base');
+    Object.assign(params, permissionsSectionParams(section, changes));
+  });
+  if (Object.keys(params).length === 0) {
+    hideModal('#permissionsModal');
+    return;
+  }
+  const checked = getFromSvelte(selectedEntities);
+  if (checked.length === 0) {
+    notify.error('nothing-selected');
+    return;
+  }
+  if (!confirm(i18next.t('multi-changes-confirm', { num: checked.length }))) {
+    return;
+  }
+  const results = await Promise.allSettled(checked.map(id => ApiC.patch(`${entity.type}/${id}`, {...params, notifOnSaved: 0, notifOnError: 0})));
+  const failedIds = checked.filter((_id, index) => results[index].status === 'rejected');
+  hideModal('#permissionsModal');
+  // render the modal again, empty: the changes of this batch must not be applied again to the next selection
+  await reloadElements(['permissionsDiv']).catch(error => notify.error(error));
+  if (failedIds.length === 0) {
+    notify.success();
+    reloadEntitiesShow();
+    return;
+  }
+  // no reload of the list here: it would remove the marks on the entries that could not be modified
+  failedIds.forEach(id => {
+    const elem = document.querySelector<HTMLElement>(`[data-entity-id="${id}"]`);
+    if (elem) elem.style.backgroundColor = 'var(--lightred)';
+  });
+  notify.warning('entity-patch-multi-warning', {count: checked.length - failedIds.length, failed: failedIds.length});
 });
 
 on('select-lang', () => {
@@ -1004,7 +912,7 @@ on('toggle-next', (el: HTMLElement) => {
 
   // save the hidden state of the target element in localStorage
   if (targetEl.dataset.saveHidden) {
-    localStorage.setItem(`${targetEl.dataset.saveHidden}-isHidden`, isHidden ? '1' : '0');
+    writeStorage(`${targetEl.dataset.saveHidden}-isHidden`, isHidden ? '1' : '0');
   }
 
   // now deal with icon of executor element
@@ -1652,6 +1560,43 @@ export function showModalAndFocusFirstInput(modalSelector: string) {
   showModal(modalSelector);
 }
 
+export function hideModal(modalSelector: string): void {
+  const modal = document.querySelector<HTMLElement>(modalSelector);
+  if (!modal) return;
+  // bootstrap 4 ignores hide while the modal is still fading in, and it would stay open: hide it once it is shown
+  const instance = $(modal).data('bs.modal') as { _isShown?: boolean; _isTransitioning?: boolean } | undefined;
+  if (instance?._isShown && instance._isTransitioning) {
+    $(modal).one('shown.bs.modal', () => $(modal).modal('hide'));
+    return;
+  }
+  $(modal).modal('hide');
+}
+
+export function isModalShown(modalSelector: string): boolean {
+  return document.querySelector(modalSelector)?.classList.contains('show') ?? false;
+}
+
+// bootstrap 4 fires its modal events through jquery only, so native listeners never see them
+export function onModalEvent(
+  modalSelector: string,
+  event: 'show' | 'shown' | 'hide' | 'hidden',
+  handler: (event: JQuery.TriggeredEvent) => void,
+): void {
+  const modal = document.querySelector<HTMLElement>(modalSelector);
+  if (!modal) return;
+  $(modal).on(`${event}.bs.modal`, handler);
+}
+
+export function onModalEventOnce(
+  modalSelector: string,
+  event: 'show' | 'shown' | 'hide' | 'hidden',
+  handler: (event: JQuery.TriggeredEvent) => void,
+): void {
+  const modal = document.querySelector<HTMLElement>(modalSelector);
+  if (!modal) return;
+  $(modal).one(`${event}.bs.modal`, handler);
+}
+
 on('update-entity-body', async (el: HTMLElement) => {
   const redirect = el.dataset.redirect === 'view';
   await updateEntityBody(redirect);
@@ -1671,7 +1616,7 @@ on('search-pubchem', (el: HTMLElement) => {
   const elOldHTML = mkSpin(el);
   const resultTableDiv = document.getElementById('pubChemSearchResultTableDiv');
   // we will handle errors differently here
-  ApiC.getJson(`compounds?search_pubchem_${el.dataset.from}=${inputEl.value}`, { notifOnError: 0 }).then(json => {
+  ApiC.getJson('compounds', { [`search_pubchem_${el.dataset.from}`]: inputEl.value, notifOnError: 0 }).then(json => {
     const compounds = Array.isArray(json) ? json : [json];
     const table = document.createElement('table');
     table.classList.add('table');
@@ -1788,8 +1733,9 @@ on('show-compound-molecule', async (el: HTMLElement) => {
 
 on('import-compound', (el: HTMLElement) => {
   const elOldHTML = mkSpin(el);
-  const params = {cid: parseInt(el.dataset.cid, 10), action: Action.Duplicate};
+  const params = {cid: parseInt(el.dataset.cid, 10), action: Action.Duplicate, ...newCompoundPermissions('pubchem')};
   ApiC.post2location('compounds', params).then(() => {
+    // the same permissions apply to the other compounds imported from this search
     document.dispatchEvent(new CustomEvent('dataReload'));
   }).catch(err => {
     console.error(err);
@@ -1820,6 +1766,38 @@ on('create-resource-from-compound', (el: HTMLElement) => {
   });
 });
 
+// GHS STATEMENTS OF A COMPOUND: saved right away, like tags
+function reloadCompoundGhsStatements(compoundId: string): void {
+  ApiC.getJson<GhsStatement[]>(`${Model.Compounds}/${compoundId}/${Model.GhsStatements}`).then(statements => {
+    renderCompoundGhsStatements(statements, true);
+    // the codes are shown in the compounds table
+    document.dispatchEvent(new CustomEvent('dataReload'));
+  });
+}
+
+on('add-compound-ghs-statement', () => {
+  const input = getSafeElementById('compoundGhsInput') as HTMLInputElement;
+  const typed = input.value.trim();
+  if (!typed) {
+    return;
+  }
+  // codes are case-sensitive (H360FD is not H360Fd): use the exact code when only the case differs
+  const codes = Array.from(document.querySelectorAll<HTMLOptionElement>('#ghsStatementsList option')).map(option => option.value);
+  const code = codes.find(c => c === typed) ?? codes.find(c => c.toLowerCase() === typed.toLowerCase()) ?? typed;
+  const compoundId = getSafeElementById('editCompoundModalSaveBtn').dataset.compoundId;
+  ApiC.post(`${Model.Compounds}/${compoundId}/${Model.GhsStatements}`, { code }).then(() => {
+    input.value = '';
+    reloadCompoundGhsStatements(compoundId);
+  });
+});
+
+on('remove-compound-ghs-statement', (el: HTMLElement) => {
+  const compoundId = getSafeElementById('editCompoundModalSaveBtn').dataset.compoundId;
+  ApiC.delete(`${Model.Compounds}/${compoundId}/${Model.GhsStatements}/${el.dataset.id}`).then(() => {
+    reloadCompoundGhsStatements(compoundId);
+  });
+});
+
 on('save-compound', (el: HTMLElement, event: Event) => {
   event.preventDefault();
   try {
@@ -1833,8 +1811,9 @@ on('save-compound', (el: HTMLElement, event: Event) => {
       });
     } else { // create
       const form = document.getElementById('createCompoundForm') as HTMLFormElement;
-      const params = collectForm(form);
+      const params = { ...collectForm(form), ...newCompoundPermissions('manual') };
       ApiC.post2location('compounds', params).then(id => {
+        resetNewCompoundPermissions();
         ApiC.getJson(`compounds/${id}`).then((json) => {
           setTimeout(() => {
             toggleEditCompound(json);
@@ -1883,13 +1862,16 @@ on('toggle-password', (el: HTMLElement) => {
   input.type = attribute;
 });
 
+// the form submits normally, just don't keep UI state from the impersonated user
+on('stop-impersonation', () => clearLocalStorage());
+
 on('logout', () => {
-  localStorage.setItem('logout_msg', '1');
+  writeStorage('logout_msg', '1');
   window.location.href = 'app/logout.php';
 });
 
 const logoutMessageDiv = document.getElementById('logoutMessage');
-if (logoutMessageDiv  && localStorage.getItem('logout_msg')) {
+if (logoutMessageDiv  && readStorage('logout_msg')) {
   logoutMessageDiv.removeAttribute('hidden');
   clearLocalStorage();
 }
@@ -2063,6 +2045,10 @@ on('toggle-body', (el: HTMLElement) => {
     }
     // add html content
     contentDiv.innerHTML = json.body_html;
+    // the reactions are not part of the main text, but like it they are what the entry is about (absent from revisions)
+    if (Array.isArray(json.reactions) && json.reactions.length > 0) {
+      contentDiv.append(renderReactionSummaries(json.reactions, el.dataset.type, entityId));
+    }
 
     // adjust the width of the children
     // get the width of the parent. The -30 is to make it smaller than parent even with the margins
@@ -2147,7 +2133,6 @@ on('scope-change', async (el: HTMLElement) => {
   userParams[el.dataset.target] = el.dataset.value;
   await ApiC.patch('users/me', userParams);
   await handleReloads(el.dataset.reload);
-  document.dispatchEvent(new Event('scope-changed'));
 });
 
 /**

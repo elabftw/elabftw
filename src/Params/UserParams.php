@@ -12,6 +12,9 @@ declare(strict_types=1);
 
 namespace Elabftw\Params;
 
+use Defuse\Crypto\Crypto;
+use Defuse\Crypto\Key;
+use Elabftw\Elabftw\Env;
 use Elabftw\Enums\DisplayMode;
 use Elabftw\Enums\Entrypoint;
 use Elabftw\Enums\Language;
@@ -60,8 +63,7 @@ final class UserParams extends ContentParams
             UsersColumn::ScopeExperiments->value,
             UsersColumn::ScopeEvents->value,
             UsersColumn::ScopeItems->value,
-            UsersColumn::ScopeItemsTypes->value,
-            UsersColumn::ScopeTeamgroups->value => (string) (Scope::tryFrom($this->asInt()) ?? Scope::Team)->value,
+            UsersColumn::ScopeItemsTypes->value => (string) (Scope::tryFrom($this->asInt()) ?? Scope::Team)->value,
             UsersColumn::ScCreate->value,
             UsersColumn::ScFavorite->value,
             UsersColumn::ScTodo->value,
@@ -108,6 +110,20 @@ final class UserParams extends ContentParams
             UsersColumn::DefaultReadBase->value,
             UsersColumn::DefaultWriteBase->value => $this->getCanBase(),
             UsersColumn::PdfFormat->value => (PdfFormat::tryFrom($this->content) ?? PdfFormat::A4)->value,
+            UsersColumn::InvenioRdmToken->value => (
+                function () {
+                    $val = $this->asString();
+                    if (empty($val)) {
+                        return;
+                    }
+                    // the hex ciphertext is 168 characters plus twice the token length, and the column is VARCHAR(510)
+                    // so the token itself can be at most (510 - 168) / 2 = 171 characters
+                    return Crypto::encrypt(
+                        Guard::getStringWithMaxLength($val, 171),
+                        Key::loadFromAsciiSafeString(Env::asString('SECRET_KEY')),
+                    );
+                }
+            )(),
             default => throw new ImproperActionException('Invalid target for user update.'),
         };
     }

@@ -35,6 +35,7 @@ enum UsersColumn: string
     case Entrypoint = 'entrypoint';
     case Firstname = 'firstname';
     case IncFilesPdf = 'inc_files_pdf';
+    case InvenioRdmToken = 'inveniordm_token';
     case IsSysadmin = 'is_sysadmin';
     case Lang = 'lang';
     case Lastname = 'lastname';
@@ -68,7 +69,6 @@ enum UsersColumn: string
     case ScopeItems = 'scope_items';
     case ScopeItemsTypes = 'scope_items_types';
     case ScopeExperimentsTemplates = 'scope_experiments_templates';
-    case ScopeTeamgroups = 'scope_teamgroups';
     case ScFavorite = 'sc_favorite';
     case SchedulerLayout = 'scheduler_layout';
     case ScSearch = 'sc_search';

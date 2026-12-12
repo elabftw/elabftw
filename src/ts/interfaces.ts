@@ -36,7 +36,7 @@ interface Todoitem {
 interface UnfinishedEntities {
   id: number;
   title: string;
-  steps: Array<string>;
+  steps: [string, string][];
 }
 
 interface CheckableItem {
@@ -130,6 +130,10 @@ enum Action {
   // Dspace Actions
   GetCollections = 'getcollections',
   GetTypes = 'gettypes',
+  // InvenioRDM Actions
+  GetCommunities = 'getcommunities',
+  GetResourceTypes = 'getresourcetypes',
+  GetLicenses = 'getlicenses',
 }
 
 enum Model {
@@ -139,6 +143,7 @@ enum Model {
   Compounds = 'compounds',
   Config = 'config',
   FavTag = 'favtags',
+  GhsStatements = 'ghs_statements',
   Idp = 'idps',
   IdpsSources = 'idps_sources',
   ItemsStatus = 'items_status',
@@ -236,6 +241,9 @@ export {
   LinkSubModel,
   Target,
 };
+
+// query params of the reaction search in show mode, read by ReactionSearch on the server
+export const REACTION_SEARCH_PARAMS = ['reaction_q', 'reaction_structure', 'reaction_structure_type', 'reaction_exact', 'reaction_role', 'reaction_compound', 'reaction_item', 'reaction_key'];
 
 export type PasswordLabels = {
   length: string;

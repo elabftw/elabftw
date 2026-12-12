@@ -20,6 +20,7 @@ use Elabftw\Auth\PasswordRenewalPolicy;
 use Elabftw\Auth\RememberMe;
 use Elabftw\Auth\SamlRequestState;
 use Elabftw\Auth\SelectableTeamsProvider;
+use Elabftw\Auth\TosAcceptancePolicy;
 use Elabftw\Auth\UserLoginValidator;
 use Elabftw\Controllers\LoginController;
 use Elabftw\Enums\EnforceMfa;
@@ -47,10 +48,17 @@ $Response = new RedirectResponse($location);
 try {
     $enforceMfa = EnforceMfa::from((int) $App->Config->configArr['enforce_mfa']);
     $loginFlow = new LoginFlow(
-        new MfaPolicy($enforceMfa),
+        new MfaPolicy(
+            $enforceMfa,
+            $App->Config->configArr['enforce_mfa_local_only'] === '1',
+        ),
         new PasswordRenewalPolicy((int) $App->Config->configArr['max_password_age_days']),
         new SelectableTeamsProvider(),
         new UserLoginValidator(),
+        new TosAcceptancePolicy(
+            $App->Config->configArr['tos_acceptance_required'] === '1',
+            $App->Config->configArr['terms_of_service'],
+        ),
     );
     $Response = new LoginController(
         $App->Config->configArr,

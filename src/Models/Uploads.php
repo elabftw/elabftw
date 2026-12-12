@@ -66,6 +66,8 @@ use function rawurlencode;
 use function rewind;
 use function sprintf;
 use function str_replace;
+use function substr;
+use function strpos;
 use function stream_copy_to_stream;
 use function stream_get_meta_data;
 use function str_contains;
@@ -551,20 +553,26 @@ final class Uploads extends AbstractRest
         if ($ownTransaction) {
             $this->Db->beginTransaction();
         }
+        $newUpload = null;
         try {
             // create the new version first: if it fails, the current file is left untouched
             $newId = $this->create($params, groupId: $groupId);
+            $newUpload = new self($this->Entity, $newId)->uploadData;
             // set the state explicitly: archive() toggles, and would restore an already archived file
             if ($this->uploadData['state'] !== State::Archived->value) {
                 $this->update(new UploadParams('state', (string) State::Archived->value));
             }
-            $this->rewriteBodyReferences(new self($this->Entity, $newId)->uploadData);
+            $this->rewriteBodyReferences($newUpload);
             if ($ownTransaction) {
                 $this->Db->commit();
             }
         } catch (Throwable $e) {
             if ($ownTransaction) {
                 $this->Db->rollBack();
+                // the rollback removes the row of the new version, but not its files in the storage
+                if ($newUpload !== null) {
+                    $this->removeStoredFiles($newUpload);
+                }
             }
             throw $e;
         }
@@ -610,15 +618,45 @@ final class Uploads extends AbstractRest
     }
 
     /**
+     * The storage is not part of the database transaction: remove the files of an upload whose row was rolled back
+     */
+    private function removeStoredFiles(array $upload): void
+    {
+        try {
+            $storageFs = Storage::from((int) $upload['storage'])->getStorage()->getFs();
+            $storageFs->delete((string) $upload['long_name']);
+            // there is not always a thumbnail, but deleting a missing file doesn't throw
+            $storageFs->delete($upload['long_name'] . '_th.jpg');
+        } catch (Throwable $e) {
+            // the caller rethrows the error that caused the rollback: a failed cleanup must not replace it
+            App::getDefaultLogger()->warning(sprintf('Could not remove the files of a cancelled upload replace: %s', $e->getMessage()));
+        }
+    }
+
+    /**
      * Point the download links of a file to its copy: the copy can have another name encoding and live in another storage
      */
     private function rewriteDownloadLinks(string $body, string $oldLongName, string $newLongName, int $newStorage): string
     {
         return (string) preg_replace_callback(
-            '/(download\.php\?)([^"\'\s<>)]+)/',
+            // in a double quoted html attribute the link ends at the quote, so a file name with ")" or "'" is matched whole
+            // otherwise (markdown, unquoted) it ends at the first whitespace, quote, or ")"
+            '/(download\.php\?)(?:([^"<>\s]+)(?=")|([^"\'\s<>)]+))/',
             function (array $matches) use ($oldLongName, $newLongName, $newStorage): string {
+                // only one of the two alternatives matched: the other group is empty or absent
+                $query = $matches[2] ?? '';
+                if ($query === '') {
+                    $query = $matches[3] ?? '';
+                }
+                // a fragment (#preview) is not part of the parameters: set it aside and put it back at the end
+                $fragment = '';
+                $hashPos = strpos($query, '#');
+                if ($hashPos !== false) {
+                    $fragment = substr($query, $hashPos);
+                    $query = substr($query, 0, $hashPos);
+                }
                 // query separator is "&amp;" in html and "&" in markdown
-                $parts = preg_split('/(&amp;|&)/', $matches[2], -1, PREG_SPLIT_DELIM_CAPTURE) ?: array();
+                $parts = preg_split('/(&amp;|&)/', $query, -1, PREG_SPLIT_DELIM_CAPTURE) ?: array();
                 $isLink = false;
                 foreach ($parts as $part) {
                     $param = explode('=', $part, 2);
@@ -639,7 +677,7 @@ final class Uploads extends AbstractRest
                         $parts[$key] = 'storage=' . $newStorage;
                     }
                 }
-                return $matches[1] . implode('', $parts);
+                return $matches[1] . implode('', $parts) . $fragment;
             },
             $body,
         );

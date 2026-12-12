@@ -28,6 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 use function count;
 use function dirname;
+use function file_get_contents;
 use function ob_start;
 use function rawurlencode;
 use function sprintf;
@@ -234,6 +235,28 @@ class UploadsTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString(rawurlencode($oldLongName), $body);
         $this->assertStringContainsString('src="app/download.php?f=' . $newLongName, $body);
         $this->assertStringContainsString(sprintf('f=%s&amp;storage=%d', rawurlencode($newLongName), $New->uploadData['storage']), $body);
+    }
+
+    public function testReplaceRewritesLinkWithParenthesisInNameAndFragment(): void
+    {
+        $Uploads = new Uploads($this->Entity);
+        $id = $Uploads->create(new CreateUploadFromLocalFile('sample (1).png', dirname(__DIR__, 2) . '/_data/example.png'));
+        $Uploads->setId($id);
+        $oldLongName = $Uploads->uploadData['long_name'];
+        // the editor encodes the name with encodeURIComponent(), which keeps the parenthesis
+        $this->Entity->patch(Action::Update, array('body' => sprintf(
+            '<p><img src="app/download.php?name=sample%%20(1).png&amp;f=%s&amp;storage=%d#preview" /></p>',
+            rawurlencode($oldLongName),
+            $Uploads->uploadData['storage'],
+        )));
+        $fs = new Tmp()->getFs();
+        $fs->write('replace-parenthesis.png', (string) file_get_contents(dirname(__DIR__, 2) . '/_data/example.png'));
+
+        $newId = $Uploads->postAction(Action::Replace, array('real_name' => 'sample (1).png', 'filePath' => Tmp::getFolder() . '/replace-parenthesis.png'));
+        $New = new Uploads($this->Entity, $newId);
+        $body = $this->Entity->readOne()['body'];
+        $this->assertStringNotContainsString(rawurlencode($oldLongName), $body);
+        $this->assertStringContainsString(sprintf('f=%s&amp;storage=%d#preview', rawurlencode($New->uploadData['long_name']), $New->uploadData['storage']), $body);
     }
 
     public function testReplaceArchivedUploadKeepsItArchived(): void

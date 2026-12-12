@@ -945,7 +945,17 @@ export function rewriteDownloadLinks(body: string, oldLongName: string, newLongN
       return value;
     }
   };
-  return body.replace(/(download\.php\?)([^"'\s<>)]+)/g, (match: string, prefix: string, query: string) => {
+  // in a double quoted html attribute the link ends at the quote, so a file name with ")" or "'" is matched whole
+  // otherwise (markdown, unquoted) it ends at the first whitespace, quote, or ")"
+  return body.replace(/(download\.php\?)(?:([^"<>\s]+)(?=")|([^"'\s<>)]+))/g, (match: string, prefix: string, quotedQuery?: string, bareQuery?: string) => {
+    let query = quotedQuery ?? bareQuery ?? '';
+    // a fragment (#preview) is not part of the parameters: set it aside and put it back at the end
+    let fragment = '';
+    const hashIndex = query.indexOf('#');
+    if (hashIndex !== -1) {
+      fragment = query.slice(hashIndex);
+      query = query.slice(0, hashIndex);
+    }
     // query separator is "&amp;" in html and "&" in markdown
     const parts = query.split(/(&amp;|&)/);
     const isLink = parts.some(part => {
@@ -965,7 +975,7 @@ export function rewriteDownloadLinks(body: string, oldLongName: string, newLongN
         return `storage=${newStorage}`;
       }
       return part;
-    }).join('');
+    }).join('') + fragment;
   }).split(oldLongName).join(newLongName);
 }
 

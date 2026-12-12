@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Models\Users;
 
 use Elabftw\AuditEvent\PasswordChanged;
+use Elabftw\AuditEvent\TosAccepted;
 use Elabftw\AuditEvent\UserAttributeChanged;
 use Elabftw\AuditEvent\UserDeleted;
 use Elabftw\AuditEvent\UserRegister;
@@ -364,7 +365,10 @@ class Users extends AbstractRest
             $archived = 'AND u2t_all.is_archived = 1';
         }
         if ($onlyActive) {
-            $archived = 'AND u2t_all.is_archived = 0';
+            // when filtering on a team, the user must be active in that team, not just in any team
+            $archived = $teamId > 0
+                ? 'AND u2t_filter.is_archived = 0'
+                : 'AND u2t_all.is_archived = 0';
         }
 
         $admins = '';
@@ -521,6 +525,7 @@ class Users extends AbstractRest
             $team,
             $Request->query->getBoolean('onlyAdmins'),
             $Request->query->getBoolean('onlyArchived'),
+            $Request->query->getBoolean('onlyActive'),
         );
         $isSysadmin = $this->requester->isSysadmin();
         $removeKeys = array('auth_service', 'created_at', 'orgid', 'has_mfa_enabled', 'validated', 'valid_until', 'is_sysadmin', 'teams');
@@ -569,6 +574,7 @@ class Users extends AbstractRest
         unset($userData['salt']);
         unset($userData['mfa_secret']);
         unset($userData['token_hash']);
+        unset($userData['inveniordm_token']);
         // modified_at changes on every login, so it is as sensitive as last_login
         if (!$this->requester->isSysadmin()) {
             unset($userData['last_login'], $userData['modified_at']);
@@ -865,6 +871,14 @@ class Users extends AbstractRest
             $EmailValidator->validate();
         }
 
+        // the InvenioRDM token is personal, and an impersonator must not be able to plant one
+        if ($params->getTarget() === UsersColumn::InvenioRdmToken->value) {
+            $this->isSelfOrExplode();
+            if ($this->requester->impersonatorId !== null) {
+                throw new ForbiddenException();
+            }
+        }
+
         // columns that can only be modified by Sysadmin requester
         if (in_array($params->getTarget(), array('can_manage_compounds', 'can_manage_inventory_locations', 'can_manage_users2teams', 'is_sysadmin'), true)) {
             $this->requester->isSysadminOrExplode();
@@ -1052,6 +1066,21 @@ class Users extends AbstractRest
         return $teamIds;
     }
 
+    /**
+     * Record that this user explicitly accepted the terms of service identified by this hash.
+     * Not reachable through update(): it is only called by the login flow on the user's own behalf.
+     */
+    public function acceptTos(string $tosHash): void
+    {
+        $sql = 'UPDATE users SET tos_accepted_at = NOW(), tos_accepted_hash = :hash WHERE userid = :userid';
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':hash', $tosHash);
+        $req->bindValue(':userid', $this->getUserid(), PDO::PARAM_INT);
+        $this->Db->execute($req);
+        AuditLogs::create(new TosAccepted($this->getUserid(), $tosHash));
+        $this->readOneFull();
+    }
+
     protected static function search(UsersColumn $column, string $term, bool $filterValidated = false): self
     {
         $Db = Db::getConnection();
@@ -1100,7 +1129,7 @@ class Users extends AbstractRest
     {
         // a sysadmin or reset password page request doesn't need to provide the current password
         if (!$this->requester->isSysadmin() && $isReset === false) {
-            $this->checkCurrentPasswordOrExplode($params['current_password']);
+            $this->checkCurrentPasswordOrExplode($params['current_password'] ?? null);
         }
         if (empty($params['password'])) {
             throw new ImproperActionException('New password must be provided by "password" parameter.');

@@ -138,11 +138,17 @@ When working on the code, it is best to have `yarn watchjs` running so changes t
 
 ## Tests
 
-The tests run on the Codeception framework for unit and api tests.
+The unit tests run with [PHPUnit](https://phpunit.de/). They need a populated database, so use the yarn scripts below: they start temporary containers and run `vendor/bin/phpunit` inside.
 
 ~~~bash
 yarn unit # will run the unit tests
 yarn test # will run the full test suite
+~~~
+
+Code coverage is not collected by default because it makes the run slower. Use `COVERAGE=1` to get a text summary in the terminal, HTML in `tests/_output/coverage` and Clover XML in `tests/_output/coverage.xml`:
+
+~~~bash
+COVERAGE=1 yarn unit
 ~~~
 
 End-to-end testing is done with Cypress.

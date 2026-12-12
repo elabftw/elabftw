@@ -22,6 +22,7 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Services\TeamsHelper;
 
 use function _;
+use function hash_equals;
 
 final class LoginFlow
 {
@@ -30,6 +31,7 @@ final class LoginFlow
         private readonly PasswordRenewalPolicy $passwordRenewalPolicy,
         private readonly SelectableTeamsProvider $selectableTeamsProvider,
         private readonly UserLoginValidator $loginValidator,
+        private readonly TosAcceptancePolicy $tosAcceptancePolicy,
     ) {}
 
     public function start(Authentication $authentication): LoginStepInterface
@@ -47,6 +49,44 @@ final class LoginFlow
     }
 
     public function afterMfa(Authentication $authentication): LoginStepInterface
+    {
+        // the identity is proven at this point, so the user can be asked to accept the terms
+        $user = new Users($authentication->userid);
+        if ($this->tosAcceptancePolicy->isRequired(
+            $user->userData['tos_accepted_hash'] ?? null,
+        )) {
+            return new TosAcceptanceRequired($authentication);
+        }
+
+        return $this->afterTosAcceptance($authentication);
+    }
+
+    /**
+     * Record the acceptance, then continue the login.
+     * The hash comes from the page the user saw: if the terms changed since, the user must read them again.
+     */
+    public function acceptTos(
+        Authentication $authentication,
+        string $shownTosHash,
+    ): LoginStepInterface {
+        $user = new Users($authentication->userid);
+        $currentHash = $this->tosAcceptancePolicy->getTermsHash();
+        // the setting was turned off or the terms removed while the user was on the page
+        if ($currentHash === null || !$this->tosAcceptancePolicy->isRequired(
+            $user->userData['tos_accepted_hash'] ?? null,
+        )) {
+            return $this->afterTosAcceptance($authentication);
+        }
+        if (!hash_equals($currentHash, $shownTosHash)) {
+            throw new ImproperActionException(_('The terms of service have changed. Please read them again before accepting.'));
+        }
+
+        $user->acceptTos($currentHash);
+
+        return $this->afterTosAcceptance($authentication);
+    }
+
+    public function afterTosAcceptance(Authentication $authentication): LoginStepInterface
     {
         if (
             $authentication->method === AuthMethod::Local

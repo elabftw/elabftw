@@ -1,0 +1,29 @@
+type: object
+properties:
+  id:
+    type: integer
+  created_at:
+    type: string
+    format: date-time
+  category:
+    type: integer
+    description: Numerical value of the category of the event.
+  category_name:
+    type: string
+    description: Human readable name of the category of the event.
+    example: Login
+  requester_userid:
+    type: integer
+    description: Userid of the user who did the action. 0 if no user was involved.
+  requester_fullname:
+    type: string
+    nullable: true
+  target_userid:
+    type: integer
+    description: Userid of the user targeted by the action. 0 if no user was involved.
+  target_fullname:
+    type: string
+    nullable: true
+  body:
+    type: string
+    description: Description of the event.

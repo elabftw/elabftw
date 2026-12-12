@@ -32,6 +32,7 @@ import TomSelectRemoveButton from 'tom-select/dist/esm/plugins/remove_button/plu
 import TomSelectNoBackspaceDelete from 'tom-select/dist/esm/plugins/no_backspace_delete/plugin.js';
 import { mount, unmount } from 'svelte';
 import RorsSv from './components/Rors.svelte';
+import type { RorAssociation } from './rorNames';
 import RegisterForm from './components/RegisterForm.svelte';
 
 // get html of current page reloaded via get
@@ -431,24 +432,26 @@ export function makeMalleableColumnsGreatAgain() {
 
 // SORTABLE ELEMENTS
 export function makeSortableGreatAgain(): void {
-  // need an axis and a table via data attribute
-  $('.sortable').sortable({
-    // limit to horizontal dragging
-    axis : $(this).data('axis'),
-    helper : 'clone',
-    handle : '.sortableHandle',
-    // we don't want the Create new pill to be sortable
-    cancel: 'nonSortable',
-    // do ajax request to update db with new order
-    update: function() {
-      // by default, use the id attribute (https://api.jqueryui.com/sortable/#method-toArray)
-      let attribute = 'id';
-      // but for extra fields, use the data-name attribute with the name of the field
-      if ($(this).data('table') === 'extra_fields') {
-        attribute = 'data-name';
+  $('.sortable').each(function() {
+    const list = $(this);
+    if (list.hasClass('ui-sortable')) {
+      list.sortable('refresh');
+      return;
+    }
+
+    let pointer: number | undefined;
+    let cancelled = false;
+    const saveOrder = () => {
+      if (cancelled) return;
+      const table = list.data('table');
+      const attribute = list.data('ordering-attribute') ?? (table === 'extra_fields' ? 'data-name' : 'id');
+      const ordering = list.sortable('toArray', {attribute});
+      if (!table) {
+        // Client-side lists own their persistence, not the sortable widget.
+        this.dispatchEvent(new CustomEvent('sortable-order-changed', {detail: ordering}));
+        return;
       }
-      // send the order as an array
-      const params = {table: $(this).data('table'), entity: getEntity(), ordering: $(this).sortable('toArray', {attribute: attribute})};
+      const params = {table, entity: getEntity(), ordering};
       fetch('app/controllers/SortableAjaxController.php', {
         method: 'POST',
         headers: {
@@ -460,7 +463,52 @@ export function makeSortableGreatAgain(): void {
       }).then(resp => resp.json()).then(json => {
         notify.response(json);
       });
-    },
+    };
+    list.sortable({axis: list.data('axis'), helper: 'clone', handle: '.sortableHandle', cancel: '.nonSortable, :disabled', update: saveOrder});
+
+    // Opt-in keyboard support uses the same persistence path as mouse sorting.
+    const handleFor = (event: Event) => event.target instanceof Element
+      ? event.target.closest<HTMLElement>('.sortableHandle:not(:disabled)') : null;
+    this.addEventListener('keydown', event => {
+      const handle = handleFor(event);
+      if (!handle?.hasAttribute('aria-keyshortcuts') || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      const row = Array.from(this.children).find(child => child.contains(handle));
+      const up = event.key === 'ArrowUp';
+      const sibling = up ? row?.previousElementSibling : row?.nextElementSibling;
+      if (!row || !sibling) return;
+      this.insertBefore(row, up ? sibling : sibling.nextElementSibling);
+      saveOrder();
+      handle.focus({preventScroll: true});
+    });
+
+    // jQuery UI is mouse-based. Forward touch/pen input to the existing widget
+    // instead of implementing a second sorting algorithm.
+    const mouseEvent = (type: string, event: PointerEvent) => $.Event(type, {
+      which: 1, button: 0, pageX: event.pageX, pageY: event.pageY, clientX: event.clientX, clientY: event.clientY,
+    });
+    this.addEventListener('pointerdown', event => {
+      const handle = handleFor(event);
+      if (!handle || event.pointerType === 'mouse' || !event.isPrimary || event.button !== 0 || pointer !== undefined) return;
+      event.preventDefault();
+      pointer = event.pointerId;
+      this.setPointerCapture(pointer);
+      $(handle).trigger(mouseEvent('mousedown', event));
+    });
+    this.addEventListener('pointermove', event => {
+      if (pointer === event.pointerId) $(document).trigger(mouseEvent('mousemove', event));
+    });
+    const endPointer = (event: PointerEvent) => {
+      if (pointer !== event.pointerId) return;
+      pointer = undefined;
+      cancelled = event.type !== 'pointerup';
+      if (cancelled && list.children('.ui-sortable-helper').length) list.sortable('cancel');
+      $(document).trigger(mouseEvent('mouseup', event));
+      cancelled = false;
+    };
+    this.addEventListener('pointerup', endPointer);
+    this.addEventListener('pointercancel', endPointer);
+    this.addEventListener('lostpointercapture', endPointer);
   });
 }
 
@@ -528,8 +576,8 @@ function configTomSelect(select: HTMLSelectElement) {
 }
 
 // fetch users and return in an id - username (email) format
-async function fetchUsers(query: string) {
-  const users = await ApiC.getJson(`users/?q=${encodeURIComponent(query)}`);
+async function fetchUsers(query: string, onlyActive = false) {
+  const users = await ApiC.getJson(`users/?q=${encodeURIComponent(query)}${onlyActive ? '&onlyActive=1' : ''}`);
   return users.map((u) => ({
     value: `user:${u.userid}`,
     text: `${u.fullname} (${u.email})`,
@@ -763,7 +811,8 @@ function initPermissionsSearchSelect(select: TomSelectElement): void {
     // teams and user groups are in the options already, users are fetched while typing
     load: (query: string, callback) => {
       if (!query.length) return callback();
-      fetchUsers(query)
+      // archived users cannot be given access, so don't suggest them
+      fetchUsers(query, true)
         .then(users => callback(users.filter(user => !getPermissionsChips(section).includes(user.value))))
         .catch(() => callback());
     },
@@ -879,18 +928,6 @@ export function adjustHiddenState(): void {
 // the uploads are rendered again by the server: restore the collapsed state of their groups
 export function reloadUploads(): Promise<void> {
   return reloadElements(['uploadsDiv']).then(() => adjustHiddenState());
-}
-
-// update category or status, returns the color as string
-export async function updateCatStat(target: string, entity: Entity, value: string): Promise<string> {
-  const params = {};
-  params[target] = value;
-  const newEntity = await ApiC.patch(`${entity.type}/${entity.id}`, params).then(resp => resp.json());
-  // return a string separated with | with the id first so we can use it in data-id of new element
-  if (target === 'category') {
-    return `${value}|${newEntity.category_color ?? 'bdbdbd'}|${newEntity.category_color_fg ?? 'ffffff'}`;
-  }
-  return `${value}|${newEntity.status_color ?? 'bdbdbd'}`;
 }
 
 // used in edit.ts to build search patterns from strings that contain special characters
@@ -1085,6 +1122,10 @@ export async function saveStringAsFile(filename: string, content: string|Promise
 
 // Shared function to UPDATE ENTITY BODY via save shortcut and/or save button, or autosave
 export async function updateEntityBody(redirect = true): Promise<void> {
+  // the main text can be hidden (hide_main_text): there is no editor on the page, so there is no body to save
+  if (!document.getElementById('entityBodyEditorDiv')) {
+    return;
+  }
   const editor = getEditor();
   const entity = getEntity();
 
@@ -1127,6 +1168,15 @@ export function toggleGrayClasses(classList: DOMTokenList): void {
 export function getNewIdFromPostRequest(response: Response): number {
   const location = response.headers.get('location').split('/');
   return parseInt(location[location.length -1], 10);
+}
+
+// human readable size from a number of bytes, see Tools::formatBytes() for the PHP version
+export function formatBytes(bytes: number): string {
+  const sizes = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+  const factor = bytes > 0
+    ? Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), sizes.length - 1)
+    : 0;
+  return `${(bytes / 1024 ** factor).toFixed(2)} ${sizes[factor]}`;
 }
 
 export function sizeToMb(size: string): number {
@@ -1494,8 +1544,26 @@ type MountedRors = {
 
 const mountedRors = new WeakMap<HTMLElement, MountedRors>();
 
+function mountRorsComponent(target: HTMLElement, endpoint: string, initialRors?: RorAssociation[]): void {
+  const component = mount(RorsSv, {
+    target,
+    props: {
+      endpoint,
+      initialRors,
+    },
+  });
+
+  mountedRors.set(target, {
+    component,
+    endpoint,
+  });
+}
+
 export function mountRors(options: { force?: boolean } = {}): void {
   const { force = false } = options;
+  // on sysconfig, the instance and teams components get their data from a single batch request instead of one request each
+  // the key is the team id, or null for the instance
+  const batchTargets: Array<{ target: HTMLElement, endpoint: string, key: number | null }> = [];
 
   document.querySelectorAll<HTMLElement>('[data-svelte-component="rors"]').forEach(target => {
     const endpoint = target.dataset.endpoint;
@@ -1515,16 +1583,34 @@ export function mountRors(options: { force?: boolean } = {}): void {
       mountedRors.delete(target);
     }
 
-    const component = mount(RorsSv, {
-      target,
-      props: {
-        endpoint,
-      },
-    });
+    if (target.dataset.batch === 'instance') {
+      batchTargets.push({ target, endpoint, key: null });
+      return;
+    }
+    if (target.dataset.batch === 'team' && target.dataset.teamId) {
+      batchTargets.push({ target, endpoint, key: parseInt(target.dataset.teamId, 10) });
+      return;
+    }
 
-    mountedRors.set(target, {
-      component,
-      endpoint,
+    mountRorsComponent(target, endpoint);
+  });
+
+  if (batchTargets.length === 0) {
+    return;
+  }
+
+  ApiC.getJson<RorAssociation[]>('instance/rors?scope=all').then(allRors => {
+    const rorsByKey = new Map<number | null, RorAssociation[]>();
+    allRors.forEach(row => {
+      const key = row.teams_id === null ? null : Number(row.teams_id);
+      rorsByKey.set(key, [...(rorsByKey.get(key) ?? []), row]);
+    });
+    batchTargets.forEach(({ target, endpoint, key }) => {
+      // a concurrent forced remount may have mounted it already
+      if (mountedRors.has(target)) {
+        return;
+      }
+      mountRorsComponent(target, endpoint, rorsByKey.get(key) ?? []);
     });
   });
 }

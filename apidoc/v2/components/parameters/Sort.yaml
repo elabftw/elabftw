@@ -1,0 +1,7 @@
+name: sort
+in: query
+schema:
+  type: string
+  enum: ["asc", "desc"]
+description: |
+  Change the sorting of results: ascending or descending.

@@ -1,0 +1,80 @@
+summary: Generate usage reports
+get:
+  tags: ['Reports']
+  summary: Get usage reports
+  description: Get usage reports at the instance or team level.
+  operationId: get-reports
+  parameters:
+    - name: format
+      in: query
+      schema:
+        type: string
+        enum: ['csv', 'json']
+        default: json
+      description: |
+        Select the output format
+      examples:
+        csv:
+          summary: Generate a CSV
+          value: csv
+    - name: scope
+      in: query
+      schema:
+        type: string
+        enum: ['compounds', 'compounds_history', 'instance', 'inventory', 'stored_compounds', 'team']
+      description: |
+        Select the scope. Instance is for sysadmins only. Team will generate report for the current team.
+        If scope is `compounds_history`, you can also provide `start` and `end` (format `YYYY-MM-DD`).
+        The `compounds_history` report has one row per compound used in your experiments dated in that period: linked to the experiment (`source` is `experiment`), linked to a resource linked to it (`linked_resource`), or used as a component of one of its reactions (`reaction`, with the role, the planned and actual quantities and the reaction conditions). Each row has the identifiers, the hazard flags, the GHS signal word and the GHS statements of the compound.
+      examples:
+        instance:
+          summary: Get instance level report
+          value: instance
+        team:
+          summary: Get team level report
+          value: team
+    - name: start
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+        example: '2012-01-01'
+      description: |
+        Start date (YYYY-MM-DD). Only used when scope is `compounds_history`.
+    - name: end
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date
+        example: '2038-01-19'
+      description: |
+        End date (YYYY-MM-DD). Only used when scope is `compounds_history`.
+
+  responses:
+    '200':
+      description: Get usage reports
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              query_parameters:
+                type: object
+                properties:
+                  format:
+                    type: array
+                    items:
+                      type: string
+                  scope:
+                    type: array
+                    items:
+                      type: string
+        text/csv:
+          schema:
+            type: string
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+       $ref: '../components/responses/Forbidden.yaml'

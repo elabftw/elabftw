@@ -11,16 +11,13 @@
 /* jsoneditor related css */
 
 .jsoneditor {
+  border-color: $medium;
   min-height: 220px;
   overflow: hidden;
   resize: vertical;
 }
 
-.jsoneditor,
-.jsoneditor-menu {
-  border-color: $medium;
-}
-
 .jsoneditor-menu {
   background-color: $medium;
+  border-color: $medium;
 }

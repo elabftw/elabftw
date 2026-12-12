@@ -60,11 +60,26 @@ describe('Login page', () => {
 
   it ('keeps anonymous user logged in after denied page access', () => {
     cy.visit('/login.php');
+    cy.get('#backToTopButton').should('not.exist');
     cy.get('#anon-login').should('exist');
     cy.get('#anon_login_select').select(0);
     cy.get('#anon-login button[type="submit"]').click();
     cy.location('pathname').should('eq', '/experiments.php');
+    cy.get('#workspace-sidebar').should('be.visible').and('have.attr', 'data-initialized', 'true');
+    cy.get('.sidebar-full-logo').its('0.naturalWidth').should('be.gt', 0);
+    cy.get('.sidebar-compact-logo').its('0.naturalWidth').should('be.gt', 0);
+    cy.get('#sidebar-create-button, #sidebar-pinned-items, #sidepanel-buttons, #createModal, .sidebar-pin').should('not.exist');
+    cy.get('#navToolsDropdown, #navTeamDropdown, #navDataDropdown, #workspace-sidebar a[href="scheduler.php"]').should('not.exist');
+    cy.get('#navExperimentsDropdown').should('be.visible');
+    cy.get('#navResourcesDropdown').click().should('have.attr', 'aria-expanded', 'true');
+    cy.get('#workspace-sidebar a[href="templates.php"], #workspace-sidebar a[href="resources-templates.php"]').should('not.exist');
+    cy.get('#navbarDropdown').should('be.visible');
     cy.htmlvalidate();
+    cy.viewport(390, 844);
+    cy.get('#main-navbar .navbar-toggler').click();
+    cy.get('#workspace-drawer').should('have.attr', 'open');
+    cy.get('.sidebar-close').click();
+    cy.get('#workspace-drawer').should('not.have.attr', 'open');
 
     cy.request({
       url: '/scheduler.php',

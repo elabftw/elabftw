@@ -23,7 +23,6 @@ enum UsersColumn: string
     case CanManageCompounds = 'can_manage_compounds';
     case CanManageInventoryLocations = 'can_manage_inventory_locations';
     case CanManageUsers2teams = 'can_manage_users2teams';
-    case CjkFonts = 'cjk_fonts';
     case ThemeVariant = 'theme_variant';
     case DefaultRead = 'default_read';
     case DefaultWrite = 'default_write';

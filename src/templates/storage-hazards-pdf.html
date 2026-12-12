@@ -21,7 +21,7 @@
       .hazards-code { font-weight: bold; white-space: nowrap; width: 18mm; }
       .hazards-note { font-size: 9pt; color: #444; }
     </style>
-    {{ useCjk ? '<style>body, td { font-family:sun-extA; }</style>' }}
+    {% if cjkFont %}<style>body, td { font-family:{{ cjkFont }}; }</style>{% endif %}
   </head>
   <body>
     <htmlpagefooter name='footer'>

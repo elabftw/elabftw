@@ -13,8 +13,10 @@ declare(strict_types=1);
 namespace Elabftw\Services;
 
 use Elabftw\Elabftw\FsTools;
+use Elabftw\Enums\CjkFont;
 use Elabftw\Interfaces\MpdfProviderInterface;
 use Mpdf\Config\ConfigVariables;
+use Mpdf\Config\FontVariables;
 use Mpdf\Container\SimpleContainer;
 use Mpdf\Mpdf;
 use Override;
@@ -40,6 +42,7 @@ final class MpdfProvider implements MpdfProviderInterface
     {
         $defaultConfig = (new ConfigVariables())->getDefaults();
         $fontDirs = $defaultConfig['fontDir'];
+        $fontData = (new FontVariables())->getDefaults()['fontdata'];
 
         // create the pdf
         $mpdf = new Mpdf(array(
@@ -47,6 +50,8 @@ final class MpdfProvider implements MpdfProviderInterface
             'tempDir' => FsTools::getCacheFolder('mpdf'),
             'mode' => 'utf-8',
             'fontDir' => array_merge($fontDirs, array(dirname(__DIR__, 2) . '/web/assets/fonts')),
+            // add the CJK fonts that mpdf doesn't ship
+            'fontdata' => array_merge($fontData, CjkFont::getFontData()),
             'default_font' => 'DejaVu',
             // disallow getting external things
             'whitelistStreamWrappers' => array(''),

@@ -15,7 +15,9 @@ namespace Elabftw\Make;
 use Elabftw\Interfaces\MpdfProviderInterface;
 use Elabftw\Interfaces\PdfMakerInterface;
 use Elabftw\Elabftw\FsTools;
+use Elabftw\Enums\CjkFont;
 use Elabftw\Enums\Classification;
+use Elabftw\Enums\Language;
 use Mpdf\Mpdf;
 use Override;
 
@@ -48,6 +50,23 @@ abstract class AbstractMakePdf extends AbstractMake implements PdfMakerInterface
     public function setNotifications(bool $state): void
     {
         $this->notifications = $state;
+    }
+
+    /**
+     * Pick the CJK font matching the language of the user, if any, and let other fonts fall back on it
+     * Returns the font family to use in the templates, or null for non CJK languages
+     */
+    protected function setCjkFont(string $lang): ?string
+    {
+        $font = CjkFont::fromLanguage(Language::tryFrom($lang) ?? Language::EnglishGB);
+        if ($font === null) {
+            return null;
+        }
+        // allow CJK glyphs to fall back from fonts such as monospace used by code/pre
+        $this->mpdf->useSubstitutions = true;
+        $this->mpdf->backupSubsFont[] = $font->value;
+        $this->mpdf->backupSIPFont = 'sun-extb';
+        return $font->value;
     }
 
     /**

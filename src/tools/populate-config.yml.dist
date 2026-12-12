@@ -64,7 +64,6 @@ teams:
         can_manage_inventory_locations: 1
         user_preferences:
           orderby: lastchange
-          cjk_fonts: 1
 
       - email: titi@yopmail.com
         firstname: Titi
@@ -412,6 +411,72 @@ teams:
 
           <h2>Conclusion</h2>
           <p>Elution fractions 2 and 3 contained the strongest target-protein signal and were selected for pooling. The pooled sample can now proceed to buffer exchange and downstream characterization.</p>
+
+      - title: Test CJK
+        category: Dev
+        owner: toto@yopmail.com
+        tags:
+          - cjk
+          - pdf
+          - generated from yml
+        body: |
+          <p>This experiment tests the rendering of Chinese, Japanese and Korean (CJK) text in PDF exports. The font is picked from the language of the user: export it to PDF with your language set to Japanese, Chinese and Korean in turn, and compare.</p>
+          <ul>
+            <li><strong>Japanese</strong>: Noto Sans JP. The kanji of the glyph shape test line must have their Japanese shapes and be bold.</li>
+            <li><strong>Chinese</strong>: sun-exta.</li>
+            <li><strong>Korean</strong>: Noto Sans KR.</li>
+            <li><strong>Other languages</strong>: no CJK font is used, so CJK characters are expected to show as empty boxes.</li>
+          </ul>
+          <p>Each section has bold text, a table, a code block and inline code: CJK characters in code must still render, through font substitution.</p>
+
+          <h2>Japanese / 日本語</h2>
+          <p><strong>実験の目的</strong>：新しい触媒の反応速度を測定する。</p>
+          <p>本日の実験では、試料を室温で三十分間攪拌した後、ろ過して乾燥させた。収率は良好であった。</p>
+          <p>ひらがな：あいうえお かきくけこ<br>カタカナ：アイウエオ カキクケコ<br>字形の確認 (glyph shape test)：<strong>直 骨 角 写 海 今 令 返 化 誤 次 刃 筆 述</strong></p>
+          <table>
+            <thead>
+              <tr><th>試料</th><th>温度 (℃)</th><th>収率 (%)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>試料A</td><td>25</td><td>87.5</td></tr>
+              <tr><td>試料B</td><td>40</td><td>92.1</td></tr>
+            </tbody>
+          </table>
+          <pre><code># コメント：データ解析
+          結果 = "成功"</code></pre>
+          <p>インラインコード：<code>変数 = 値</code></p>
+
+          <h2>Chinese / 中文</h2>
+          <p><strong>实验目的</strong>：测定新型催化剂的反应速率。</p>
+          <p>今天的实验中，样品在室温下搅拌三十分钟后过滤并干燥。產率良好（繁體：實驗結果令人滿意）。</p>
+          <table>
+            <thead>
+              <tr><th>样品</th><th>温度 (℃)</th><th>产率 (%)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>样品A</td><td>25</td><td>87.5</td></tr>
+              <tr><td>样品B</td><td>40</td><td>92.1</td></tr>
+            </tbody>
+          </table>
+          <pre><code># 注释：数据分析
+          结果 = "成功"</code></pre>
+          <p>行内代码：<code>变量 = 值</code></p>
+
+          <h2>Korean / 한국어</h2>
+          <p><strong>실험 목적</strong>: 새로운 촉매의 반응 속도를 측정한다.</p>
+          <p>오늘 실험에서는 시료를 실온에서 30분간 교반한 후 여과하여 건조하였다. 수율은 양호하였다. 한자 혼용: 實驗 結果</p>
+          <table>
+            <thead>
+              <tr><th>시료</th><th>온도 (℃)</th><th>수율 (%)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>시료 A</td><td>25</td><td>87.5</td></tr>
+              <tr><td>시료 B</td><td>40</td><td>92.1</td></tr>
+            </tbody>
+          </table>
+          <pre><code># 주석: 데이터 분석
+          결과 = "성공"</code></pre>
+          <p>인라인 코드: <code>변수 = 값</code></p>
 
       - title: Links in custom fields
         category: Dev

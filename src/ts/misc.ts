@@ -930,13 +930,6 @@ export function reloadUploads(): Promise<void> {
   return reloadElements(['uploadsDiv']).then(() => adjustHiddenState());
 }
 
-// used in edit.ts to build search patterns from strings that contain special characters
-// taken from https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions#escaping
-export function escapeRegExp(string: string): string {
-  // $& means the whole matched string
-  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 // used in metadata.ts to normalize field names by removing double quotes and normalizing whitespace
 export function normalizeFieldName(input: string): string {
   return input.replace(/"/g, '').trim().replace(/\s+/g, ' ');

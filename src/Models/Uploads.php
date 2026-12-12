@@ -42,6 +42,7 @@ use PDO;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 use function mb_substr;
 use function _;
@@ -50,6 +51,7 @@ use function array_filter;
 use function array_key_exists;
 use function array_map;
 use function is_array;
+use function is_string;
 use function base64_decode;
 use function basename;
 use function dirname;
@@ -541,14 +543,31 @@ final class Uploads extends AbstractRest
     public function replace(CreateUploadParamsInterface $params): int
     {
         $this->canWriteOrExplode();
+        // the body is rewritten at the end: refuse before any write if another user is editing the entity
+        $this->Entity->ExclusiveEditMode->canPatchOrExplode(Action::Update);
         $groupId = $this->uploadData['group_id'] === null ? null : (int) $this->uploadData['group_id'];
-        // create the new version first: if it fails, the current file is left untouched
-        $newId = $this->create($params, groupId: $groupId);
-        // set the state explicitly: archive() toggles, and would restore an already archived file
-        if ($this->uploadData['state'] !== State::Archived->value) {
-            $this->update(new UploadParams('state', (string) State::Archived->value));
+        // all or nothing: a failure in the body rewrite must not leave the new file created and the current one archived
+        $ownTransaction = !$this->Db->inTransaction();
+        if ($ownTransaction) {
+            $this->Db->beginTransaction();
         }
-        $this->rewriteBodyReferences(new self($this->Entity, $newId)->uploadData);
+        try {
+            // create the new version first: if it fails, the current file is left untouched
+            $newId = $this->create($params, groupId: $groupId);
+            // set the state explicitly: archive() toggles, and would restore an already archived file
+            if ($this->uploadData['state'] !== State::Archived->value) {
+                $this->update(new UploadParams('state', (string) State::Archived->value));
+            }
+            $this->rewriteBodyReferences(new self($this->Entity, $newId)->uploadData);
+            if ($ownTransaction) {
+                $this->Db->commit();
+            }
+        } catch (Throwable $e) {
+            if ($ownTransaction) {
+                $this->Db->rollBack();
+            }
+            throw $e;
+        }
         $this->readOne();
         return $newId;
     }
@@ -569,10 +588,17 @@ final class Uploads extends AbstractRest
      */
     private function rewriteBodyReferences(array $newUpload): void
     {
-        $body = $this->Entity->entityData['body'] ?? null;
-        if ($body === null || $body === '') {
+        // read the stored body, not the one loaded at the start of the request, and lock its row until the end of the transaction:
+        // a save of the body made in the meantime is kept, and one made now waits for the rewrite instead of being overwritten by it
+        $sql = sprintf('SELECT body FROM %s WHERE id = :id FOR UPDATE', $this->Entity->entityType->value);
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':id', $this->Entity->id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $body = $req->fetchColumn();
+        if (!is_string($body) || $body === '') {
             return;
         }
+        $this->Entity->entityData['body'] = $body;
         $oldLongName = (string) $this->uploadData['long_name'];
         $newLongName = (string) $newUpload['long_name'];
         $newBody = $this->rewriteDownloadLinks($body, $oldLongName, $newLongName, (int) $newUpload['storage']);
@@ -748,6 +774,7 @@ final class Uploads extends AbstractRest
     private function archive(): array
     {
         $this->canWriteOrExplode();
+        // no check on references in the body here: an archived file can still be downloaded, so the links keep working
         $targetState = State::Archived->value;
         // if already archived, unarchive
         if ($this->uploadData['state'] === State::Archived->value) {

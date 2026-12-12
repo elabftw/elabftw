@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Elabftw\Models;
 
 use Elabftw\Elabftw\CreateUploadFromLocalFile;
+use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\FileFromString;
 use Elabftw\Enums\State;
@@ -35,11 +36,21 @@ class UploadsTest extends \PHPUnit\Framework\TestCase
 {
     use TestsUtilsTrait;
 
+    private Db $Db;
+
     private Items $Entity;
 
     protected function setUp(): void
     {
+        // the helpers write to the database: everything a test changes is rolled back in tearDown()
+        $this->Db = Db::getConnection();
+        $this->Db->beginTransaction();
         $this->Entity = $this->getFreshItem();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->Db->rollBack();
     }
 
     public function testCreate(): void
@@ -251,6 +262,29 @@ class UploadsTest extends \PHPUnit\Framework\TestCase
         }
         $this->assertEquals(State::Normal->value, $Uploads->readOne()['state']);
         $this->assertEquals($body, $this->Entity->readOne()['body']);
+    }
+
+    public function testReplaceInEntityEditedByAnotherUserIsRejected(): void
+    {
+        $Uploads = $this->getUploadReferencedInBody();
+        $count = count($Uploads->readAll());
+        $otherUser = $this->getRegularUserInTeam(1, array($this->Entity->Users->getUserid()));
+        $req = $this->Db->prepare('INSERT INTO items_edit_mode (locked_by, entity_id) VALUES (:userid, :id)');
+        $req->bindValue(':userid', $otherUser->getUserid());
+        $req->bindValue(':id', $this->Entity->id);
+        $this->Db->execute($req);
+        $fs = new Tmp()->getFs();
+        $fs->write('replace-locked.txt', 'replacement');
+
+        try {
+            $Uploads->postAction(Action::Replace, array('real_name' => 'replacement.txt', 'filePath' => Tmp::getFolder() . '/replace-locked.txt'));
+            $this->fail('Replacing a file of an entry edited by another user should throw.');
+        } catch (ImproperActionException) {
+            // expected
+        }
+        // nothing was written
+        $this->assertEquals(State::Normal->value, $Uploads->readOne()['state']);
+        $this->assertCount($count, $Uploads->readAll());
     }
 
     public function testArchiveReferencedInBodyIsAllowed(): void

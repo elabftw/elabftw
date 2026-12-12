@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Auth;
 
 use OneLogin\Saml2\Auth;
+use OpenSSLAsymmetricKey;
 use OpenSSLCertificateSigningRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -36,6 +37,25 @@ use const OPENSSL_KEYTYPE_RSA;
 
 final class SamlLogoutTest extends TestCase
 {
+    private static OpenSSLAsymmetricKey $key;
+
+    private static string $cert;
+
+    // RSA key generation is slow, so the disposable identity provider is shared by all cases.
+    public static function setUpBeforeClass(): void
+    {
+        // Generate a disposable identity provider; no installation credentials are used.
+        $key = openssl_pkey_new(array('private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA));
+        self::assertNotFalse($key);
+        $csr = openssl_csr_new(array('commonName' => 'idp.example.test'), $key, array('digest_alg' => 'sha256'));
+        self::assertInstanceOf(OpenSSLCertificateSigningRequest::class, $csr);
+        $certificate = openssl_csr_sign($csr, null, $key, 1, array('digest_alg' => 'sha256'));
+        self::assertNotFalse($certificate);
+        self::assertTrue(openssl_x509_export($certificate, $cert));
+        self::$key = $key;
+        self::$cert = $cert;
+    }
+
     public static function redirectCases(): array
     {
         return array(
@@ -51,15 +71,8 @@ final class SamlLogoutTest extends TestCase
         $originalGet = $_GET;
         $originalServer = $_SERVER;
         try {
-            // Generate a disposable identity provider; no installation credentials are used.
-            $key = openssl_pkey_new(array('private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA));
-            self::assertNotFalse($key);
-            $csr = openssl_csr_new(array('commonName' => 'idp.example.test'), $key, array('digest_alg' => 'sha256'));
-            self::assertInstanceOf(OpenSSLCertificateSigningRequest::class, $csr);
-            $certificate = openssl_csr_sign($csr, null, $key, 1, array('digest_alg' => 'sha256'));
-            self::assertNotFalse($certificate);
-            self::assertTrue(openssl_x509_export($certificate, $cert));
-
+            $key = self::$key;
+            $cert = self::$cert;
             $settings = array(
                 'strict' => true,
                 'debug' => false,

@@ -11,6 +11,7 @@ import { ApiC } from './api';
 import { getEditor } from './Editor.class';
 import i18next from './i18n';
 import { reloadElements } from './misc';
+import { entity } from './getEntity';
 
 export default class Step {
   entity: Entity;
@@ -43,7 +44,7 @@ export default class Step {
     return this.genericPatch(id, Action.Finish);
   }
 
-  // toggle the finished state of a step from its checkbox, which can be in the steps of the page or in the Todolist panel
+  // toggle the finished state of a step from its checkbox, which can be in the steps of the page or in the Steps panel
   // the browser has already changed the checkbox state when this is called
   finishFromCheckbox(input: HTMLInputElement): Promise<void> {
     // an unchecked box means the step was finished before: ask for confirmation
@@ -53,12 +54,12 @@ export default class Step {
     }
     const stepId = parseInt(input.dataset.stepid, 10);
     return this.finish(stepId).then(() => {
-      // keep the Todolist panel and the steps of the page in sync
-      const todoBox = document.getElementById(`todo_step_${stepId}`);
-      if (todoBox instanceof HTMLInputElement) {
-        todoBox.checked = input.checked;
+      // keep the Steps panel and the steps of the page in sync
+      const stepPanelBox = document.getElementById(`todo_step_${this.entity.type}_${stepId}`);
+      if (stepPanelBox instanceof HTMLInputElement) {
+        stepPanelBox.checked = input.checked;
       }
-      if (document.querySelector(`#stepsDiv .stepbox[data-stepid="${stepId}"]`)) {
+      if (entity.type === this.entity.type && entity.id === this.entity.id && document.querySelector(`#stepsDiv .stepbox[data-stepid="${stepId}"]`)) {
         return reloadElements(['stepsDiv']);
       }
     }).catch(() => {

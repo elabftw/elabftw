@@ -33,6 +33,7 @@ module.exports = (env, argv) => {
   const isDevelopment = mode === 'development';
   return {
     entry: {
+      'sidebar-bootstrap': './src/ts/sidebar-bootstrap.ts',
       main: [
         './src/scss/main.scss',
         './src/ts/common.ts',

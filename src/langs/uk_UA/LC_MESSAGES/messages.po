@@ -6910,3 +6910,7 @@ msgstr "Заповнено"
 #: src/templates/storage-list.html:50
 msgid "Capacity"
 msgstr "Місткість"
+
+#: src/Elabftw/i18n4Js.php:244
+msgid "Restore default theme colors"
+msgstr "Відновити типові кольори теми"

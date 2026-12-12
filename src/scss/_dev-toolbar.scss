@@ -1,0 +1,87 @@
+// Development-only performance toolbar.
+#devPerfDiv {
+  --dev-perf-fg: #edf4fb;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  color: var(--dev-perf-fg);
+  font-size: 0.75rem;
+  position: fixed;
+  right: 8px;
+  z-index: 2000;
+
+  &,
+  .dev-perf-details {
+    background-color: #18212e;
+    border: 1px solid #40516a;
+    border-radius: 8px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.24);
+    max-width: calc(100vw - 16px);
+  }
+
+  summary {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    padding: 6px 8px;
+  }
+
+  i,
+  h3 {
+    color: inherit;
+  }
+
+  .dev-perf-metric,
+  dd {
+    font-family: monospace;
+  }
+
+  .dev-perf-metric {
+    border-left: 1px solid var(--thirdlevel);
+    padding-left: 6px;
+    white-space: nowrap;
+  }
+
+  &[open] .dev-perf-chevron {
+    transform: rotate(180deg);
+  }
+
+  .dev-perf-details {
+    bottom: calc(100% + 6px);
+    max-height: 50vh;
+    overflow: auto;
+    padding: 12px;
+    position: absolute;
+    right: 0;
+    width: 340px;
+  }
+
+  h3 {
+    font-size: 0.9rem;
+    margin: 0 0 12px;
+  }
+
+  dl {
+    display: grid;
+    gap: 8px 12px;
+    grid-template-columns: auto minmax(0, 1fr);
+    margin: 0;
+  }
+
+  dt {
+    font-weight: 400;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
+  }
+
+  p {
+    border-top: 1px solid var(--thirdlevel);
+    margin: 12px 0 0;
+    padding-top: 8px;
+  }
+}

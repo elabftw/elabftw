@@ -101,7 +101,8 @@ export function initAutocompletes(root: HTMLElement): void {
       options = {
         source: sources[input.dataset.autocomplete],
         appendTo: input.dataset.autocomplete === 'extraFieldsKeys'
-          ? input.ownerDocument.getElementById('autocompleteAnchorDiv_extra_fields_keys') : null,
+          // Keep favorite tags autocomplete suggestions inside the sidebar panel
+          ? input.ownerDocument.getElementById('autocompleteAnchorDiv_extra_fields_keys') : input.closest<HTMLElement>('#favtagsPanel'),
       };
     }
     if (options) Autocomplete.attach(input, options);

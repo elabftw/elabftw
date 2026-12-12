@@ -29,9 +29,7 @@ use Elabftw\Models\AbstractConcreteEntity;
 use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\Changelog;
 use Elabftw\Models\Config;
-use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\FavTags;
-use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\Reactions;
 use Elabftw\Models\RequestActions;
@@ -45,7 +43,6 @@ use Elabftw\Params\BaseQueryParams;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Override;
-use Symfony\Component\HttpFoundation\InputBag;
 
 use function sprintf;
 use function array_column;
@@ -118,7 +115,7 @@ abstract class AbstractEntityController implements ControllerInterface
         );
 
         // store the query parameters in the Session
-        $this->App->Session->set('lastquery', $this->App->Request->getQueryString());
+        $this->App->Session->set('lastquery_' . $this->App->Request->getScriptName(), $this->App->Request->getQueryString());
 
         // FAVTAGS
         $FavTags = new FavTags($this->App->Users);
@@ -294,12 +291,6 @@ abstract class AbstractEntityController implements ControllerInterface
             return array();
         }
         return new StorageUnits($this->App->Users, Config::getConfig()->configArr['inventory_require_edit_rights'] === '1')->readAllRecursive();
-    }
-
-    // only the statuses of the entity type of the page are needed, see the child controllers
-    protected function readAllStatus(ExperimentsStatus | ItemsStatus $Status): array
-    {
-        return $Status->readAll($Status->getQueryParams(new InputBag(array('limit' => 9999))));
     }
 
     // the permissions modal and the user groups filter list every user group the user can see

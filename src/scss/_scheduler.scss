@@ -29,6 +29,11 @@
   // Use the dark theme surface as the mix base instead of the light foreground
   :is(.dark-mode, .midnight) & {
     --scheduler-event-mix-bg: var(--chrome-bg);
+
+    // in dark mode, text color is always mediumstrong for readability
+    &:not(.scheduler-event-pending) {
+      color: var(--mediumstrong) !important;
+    }
   }
 }
 
@@ -40,6 +45,11 @@
   .fc-list-event-time,
   .fc-list-event-title a {
     color: color-mix(in srgb, var(--scheduler-event-color) 70%, var(--strongest)) !important;
+
+    // in dark mode, text color is always mediumstrong for readability
+    :is(.dark-mode, .midnight) & {
+      color: var(--mediumstrong) !important;
+    }
   }
 
   .fc-list-event-title a {

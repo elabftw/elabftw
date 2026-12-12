@@ -48,6 +48,7 @@ use function array_push;
 use function ksort;
 use function array_column;
 use function array_filter;
+use function array_find;
 use function array_is_list;
 use function array_key_exists;
 use function array_key_first;
@@ -82,6 +83,9 @@ class MakeEln extends AbstractMakeEln
 
     public const string PERMISSIONS_PROPERTY = 'https://www.elabftw.net/ns#permissions';
 
+    // archived status of a Person in the exported team, see getMembership()
+    public const string ARCHIVED_PROPERTY = 'https://www.elabftw.net/ns#archived';
+
     // permission columns holding a JSON list of teams, teamgroups and users. Their base is in the <column>_base column
     public const array PERMISSIONS_COLUMNS = array('canread', 'canwrite', 'canread_target', 'canwrite_target', 'canbook');
 
@@ -101,6 +105,8 @@ class MakeEln extends AbstractMakeEln
         protected bool $includeLinkedEntities = true,
         protected bool $includeChangelog = true,
         protected bool $includePermissions = false,
+        // only the CLI team export sets it: the status of a user is per team, and a team import has a single destination team
+        protected ?int $membershipTeam = null,
     ) {
         parent::__construct($Zip, $instance2Rors);
     }
@@ -641,9 +647,36 @@ class MakeEln extends AbstractMakeEln
         }
         // only add it if it doesn't exist yet in our list of authors
         if (!in_array($id, array_column($this->authors, '@id'), true)) {
+            $membership = $this->getMembership($author);
+            if ($membership !== null) {
+                $node['memberOf'] = array($membership);
+            }
             $this->authors[] = $node;
         }
         return $id;
+    }
+
+    private function getMembership(Users $user): ?array
+    {
+        if ($this->membershipTeam === null) {
+            return null;
+        }
+        $team = array_find(
+            new UsersHelper($user->getUserid())->getTeamsFromUserid(),
+            fn(array $team): bool => $team['id'] === $this->membershipTeam,
+        );
+        // e.g. someone who commented from another team
+        if ($team === null) {
+            return null;
+        }
+        return array(
+            '@type' => 'OrganizationRole',
+            'memberOf' => array(
+                '@type' => 'Organization',
+                'name' => $team['name'],
+            ),
+            self::ARCHIVED_PROPERTY => $team['is_archived'] === 1,
+        );
     }
 
     private function processMetadataReferences(string $strMetadata, array $references): array

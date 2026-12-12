@@ -895,6 +895,18 @@ export async function updateCatStat(target: string, entity: Entity, value: strin
   return `${value}|${newEntity.status_color ?? 'bdbdbd'}`;
 }
 
+// used in edit.ts to build search patterns from strings that contain special characters
+// taken from https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions#escaping
+export function escapeRegExp(string: string): string {
+  // $& means the whole matched string
+  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// used in metadata.ts to normalize field names by removing double quotes and normalizing whitespace
+export function normalizeFieldName(input: string): string {
+  return input.replace(/"/g, '').trim().replace(/\s+/g, ' ');
+}
+
 // point the references to a replaced upload to its new version, whatever the order of the parameters in the download link
 // keep in sync with Uploads::rewriteBodyReferences() on the server, which does the same on the stored body
 export function rewriteDownloadLinks(body: string, oldLongName: string, newLongName: string, newStorage: number): string {
@@ -927,11 +939,6 @@ export function rewriteDownloadLinks(body: string, oldLongName: string, newLongN
       return part;
     }).join('');
   }).split(oldLongName).join(newLongName);
-}
-
-// used in metadata.ts to normalize field names by removing double quotes and normalizing whitespace
-export function normalizeFieldName(input: string): string {
-  return input.replace(/"/g, '').trim().replace(/\s+/g, ' ');
 }
 
 export function askFileName(extension: FileType): string | undefined {

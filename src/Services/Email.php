@@ -39,6 +39,7 @@ use function sprintf;
 use function html_entity_decode;
 use function htmlspecialchars;
 use function nl2br;
+use function trim;
 
 /**
  * Email service
@@ -46,12 +47,12 @@ use function nl2br;
  */
 class Email
 {
+    // used to keep <br> line breaks through the html to text conversion
+    private const string LINE_BREAK_PLACEHOLDER = 'ELABFTWLINEBREAKPLACEHOLDER';
+
     public array $footer;
 
     private Address $from;
-
-    // used to keep <br> line breaks through the html to text conversion
-    private const string LINE_BREAK_PLACEHOLDER = 'ELABFTWLINEBREAKPLACEHOLDER';
 
     // this is used to keep track that there is no need to keep trying to send emails
     // for example: notifications:send will call multiple time the send() method, and we want to error out only once

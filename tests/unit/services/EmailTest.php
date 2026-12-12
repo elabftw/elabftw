@@ -30,6 +30,8 @@ use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email as Memail;
 
 use function count;
+use function htmlspecialchars;
+use function nl2br;
 
 class EmailTest extends \PHPUnit\Framework\TestCase
 {

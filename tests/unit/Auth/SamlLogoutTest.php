@@ -1,12 +1,20 @@
 <?php
 
+/**
+ * @author Tornado-Truxton
+ * @copyright 2026 Nicolas CARPi
+ * @see https://www.elabftw.net Official website
+ * @license AGPL-3.0
+ * @package elabftw
+ */
+
 declare(strict_types=1);
 
 namespace Elabftw\Auth;
 
-use Codeception\Attribute\DataProvider;
 use OneLogin\Saml2\Auth;
 use OpenSSLCertificateSigningRequest;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 use function base64_encode;

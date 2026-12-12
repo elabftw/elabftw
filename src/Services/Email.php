@@ -50,6 +50,9 @@ class Email
 
     private Address $from;
 
+    // used to keep <br> line breaks through the html to text conversion
+    private const string LINE_BREAK_PLACEHOLDER = 'ELABFTWLINEBREAKPLACEHOLDER';
+
     // this is used to keep track that there is no need to keep trying to send emails
     // for example: notifications:send will call multiple time the send() method, and we want to error out only once
     private bool $stopTrying = false;
@@ -248,15 +251,18 @@ class Email
 
     private static function htmlToText(string $html): string
     {
-        $textWithLinks = (new Transformer())
+        // Transformer collapses consecutive newlines, so replace <br> with a placeholder that survives
+        // the conversion and turn it back into a newline afterwards. Also eat a following newline (from nl2br).
+        $html = preg_replace('/<br\s*\/?>\R?/i', self::LINE_BREAK_PLACEHOLDER, $html) ?? $html;
+        $text = (new Transformer())
             ->keepLinks()
             ->keepNewLines()
             // Transformer decodes quoted-printable input unconditionally, so encode
             // raw HTML first to preserve URL query values such as "=12".
-            // keep <br> line breaks; also eat a following newline (from nl2br) to avoid doubling it
-            ->toText(quoted_printable_encode(preg_replace('/<br\s*\/?>\R?/i', "\n", $html) ?? $html));
+            ->toText(quoted_printable_encode($html));
+        $text = preg_replace('/\h*' . self::LINE_BREAK_PLACEHOLDER . '\h*/', "\n", $text) ?? $text;
         // <a href="url">link text</a> => link text (url)
-        return preg_replace('/<a href="([^"]*)">([^<]*)<\/a>/iu', '$2 ($1)', $textWithLinks) ?? '';
+        return preg_replace('/<a href="([^"]*)">([^<]*)<\/a>/iu', '$2 ($1)', trim($text, "\n")) ?? '';
     }
 
     private function sendInLoop(array $addresses, string $subject, string $content, Address $replyTo): int

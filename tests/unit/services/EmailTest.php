@@ -212,7 +212,8 @@ class EmailTest extends \PHPUnit\Framework\TestCase
 
     public function testMassEmailSendsHtmlWithPlainTextFallback(): void
     {
-        $body = '<p>Hello <strong>everyone</strong></p><ul><li>first point</li></ul><p>line one<br>line two</p>';
+        // html as produced by tinymce
+        $body = "<p>Hello <strong>everyone</strong></p>\n<ul>\n<li>first point</li>\n</ul>\n<p>line one<br>line two<br><br>line four</p>";
 
         foreach (array(true, false) as $sendGrouped) {
             $MockMailer = $this->createMock(MailerInterface::class);
@@ -228,8 +229,8 @@ class EmailTest extends \PHPUnit\Framework\TestCase
                     $this->assertStringContainsString('everyone', $plainText);
                     $this->assertStringContainsString('first point', $plainText);
                     $this->assertStringNotContainsString('<strong>', $plainText);
-                    // <br> line breaks are kept in the plain text
-                    $this->assertStringNotContainsString('line oneline two', $plainText);
+                    // <br> line breaks are kept in the plain text, including consecutive ones
+                    $this->assertStringStartsWith("Hello everyone\nfirst point\nline one\nline two\n\nline four", $plainText);
                     return true;
                 }));
 
@@ -239,6 +240,30 @@ class EmailTest extends \PHPUnit\Framework\TestCase
             $this->assertSame(
                 1,
                 $Email->massEmail(EmailTarget::Sysadmins, null, 'Rich text', $body, $replyTo, $sendGrouped),
+            );
+        }
+    }
+
+    public function testMassEmailPlainTextKeepsBlankLinesFromTextarea(): void
+    {
+        // team emails come from a textarea and are converted with nl2br(htmlspecialchars())
+        $body = nl2br(htmlspecialchars("one\n\ntwo\r\nthree"));
+
+        foreach (array(true, false) as $sendGrouped) {
+            $MockMailer = $this->createMock(MailerInterface::class);
+            $MockMailer->expects($this->once())
+                ->method('send')
+                ->with($this->callback(function (Memail $message): bool {
+                    $this->assertStringStartsWith("one\n\ntwo\nthree", (string) ($message->getTextBody() ?? ''));
+                    return true;
+                }));
+
+            $Email = new Email($this->schemaVersionChecker, $MockMailer, $this->Logger, 'toto@yopmail.com');
+            $replyTo = new Address('sender@example.com', 'Test Sender');
+
+            $this->assertSame(
+                1,
+                $Email->massEmail(EmailTarget::Sysadmins, null, 'Blank lines', $body, $replyTo, $sendGrouped),
             );
         }
     }

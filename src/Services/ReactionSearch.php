@@ -12,6 +12,7 @@ namespace Elabftw\Services;
 
 use Elabftw\Elabftw\CanSqlBuilder;
 use Elabftw\Elabftw\Db;
+use Elabftw\Elabftw\PermissionColumns;
 use Elabftw\Enums\AccessType;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\State;
@@ -271,7 +272,7 @@ final class ReactionSearch
             // a superset of what the listing shows, which applies its own permissions and filters on the result
             $entityScope = $this->entityScopeSql . sprintf(
                 ' AND (%s OR entity.userid = :userid)',
-                new CanSqlBuilder($this->requester, AccessType::Read)->getCanCondition(),
+                new CanSqlBuilder($this->requester, PermissionColumns::fromAlias(AccessType::Read))->getCanCondition(),
             );
         }
         $sql = sprintf(

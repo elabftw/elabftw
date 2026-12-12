@@ -12,23 +12,30 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
-use Elabftw\Enums\AccessType;
 use Elabftw\Enums\BasePermissions;
+use Elabftw\Enums\CanScope;
 use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
 
+use function array_unshift;
 use function implode;
 use function sprintf;
 
+/**
+ * The SQL conditions granting an access type (read, write, book) on entries: the only place they are written,
+ * so all the queries apply the same rules. The query must bind :userid.
+ */
 final class CanSqlBuilder
 {
     /**
-     * @param string $alias the alias of the table with the permission columns in the query, also used for compounds
+     * @param bool $withOwner the owner of an entry has access to it. Always true with CanScope::Access, like Permissions::getCan().
+     *                        A restricted user always has access to their entries.
      */
     public function __construct(
         private readonly Users $requester,
-        private readonly AccessType $accessType,
-        private readonly string $alias = 'entity',
+        private readonly PermissionColumns $columns,
+        private readonly CanScope $scope = CanScope::Access,
+        private readonly bool $withOwner = true,
     ) {}
 
     public function getCanFilter(): string
@@ -37,62 +44,67 @@ final class CanSqlBuilder
     }
 
     /**
-     * The condition alone, for a JOIN or a CASE: the query must bind :userid
+     * The condition alone, for a JOIN or a CASE
      */
     public function getCanCondition(): string
     {
-        $sql = sprintf(
-            '(%s)',
-            implode(' OR ', array(
-                $this->canOwner(),
-                $this->canBasePubOrg(),
-                $this->canBaseTeam(),
-                $this->canBaseUser(),
-                $this->canBaseUserOnly(),
-                $this->canTeams(),
-                $this->canTeamGroups(),
-                $this->canUsers(),
-            )),
-        );
+        $sql = sprintf('(%s)', implode(' OR ', $this->getRules()));
         if ($this->requester instanceof AnonymousUser) {
             return sprintf('(%s AND %s)', $this->canAnon(), $sql);
         }
         return $sql;
     }
 
+    private function getRules(): array
+    {
+        // a restricted user only gets access through ownership or explicit sharing with them or one of their teamgroups
+        if ($this->requester->isRestricted()) {
+            return array(
+                $this->canOwner(),
+                $this->canTeamGroups(),
+                $this->canUsers(),
+            );
+        }
+        $rules = array(
+            $this->canBasePubOrg(),
+            $this->canBaseTeam(),
+            $this->canBaseUser(),
+            $this->canBaseUserOnly(),
+            $this->canTeams(),
+            $this->canTeamGroups(),
+            $this->canUsers(),
+        );
+        if ($this->withOwner || $this->scope === CanScope::Access) {
+            array_unshift($rules, $this->canOwner());
+        }
+        return $rules;
+    }
+
     /**
      * anon filter
      */
-    protected function canAnon(): string
+    private function canAnon(): string
     {
         return sprintf(
-            '%s.canread_base = %d',
-            $this->alias,
+            '%s = %d',
+            $this->columns->readBase,
             BasePermissions::Full->value,
         );
     }
 
-    /**
-     * The owner can always, whatever the base and the team: like Permissions::getCan(), so what can be opened is also listed
-     */
-    protected function canOwner(): string
+    private function canOwner(): string
     {
-        return sprintf('%s.userid = :userid', $this->alias);
+        return sprintf('%s = :userid', $this->columns->userid);
     }
 
     /**
      * base pub / org filter
      */
-    protected function canBasePubOrg(): string
+    private function canBasePubOrg(): string
     {
-        // a restricted user only gets access through ownership or explicit sharing with them or one of their teamgroups
-        if ($this->requester->isRestricted()) {
-            return '1=2';
-        }
         return sprintf(
-            '%s.%s_base IN (%d, %d)',
-            $this->alias,
-            $this->accessType->value,
+            '%s IN (%d, %d)',
+            $this->columns->base,
             BasePermissions::Full->value,
             BasePermissions::Organization->value,
         );
@@ -101,18 +113,23 @@ final class CanSqlBuilder
     /**
      * base team filter
      */
-    protected function canBaseTeam(): string
+    private function canBaseTeam(): string
     {
-        // a restricted user only gets access through ownership or explicit sharing with them or one of their teamgroups
-        if ($this->requester->isRestricted()) {
-            return '1=2';
+        if ($this->scope === CanScope::Listing) {
+            return sprintf(
+                '(%s = %d
+                    AND users2teams.teams_id = %s)',
+                $this->columns->base,
+                BasePermissions::Team->value,
+                $this->columns->team,
+            );
         }
         return sprintf(
-            '(%1$s.%2$s_base = %3$d
-                AND %1$s.team = %4$d)',
-            $this->alias,
-            $this->accessType->value,
+            '(%s = %d
+                AND %s = %d)',
+            $this->columns->base,
             BasePermissions::Team->value,
+            $this->columns->team,
             $this->requester->team ?? 0,
         );
     }
@@ -121,28 +138,38 @@ final class CanSqlBuilder
      * base user filter
      * entities are accessible for admins too
      */
-    protected function canBaseUser(): string
+    private function canBaseUser(): string
     {
-        // a restricted user only gets access through ownership or explicit sharing with them or one of their teamgroups
-        if ($this->requester->isRestricted()) {
-            return '1=2';
+        if ($this->scope === CanScope::Listing) {
+            // the users2teams join is on the owner: for an Admin of the current team, any owner in it matches
+            return sprintf(
+                '(%s = %d
+                    AND %s = %s
+                    AND users2teams.teams_id = %s)',
+                $this->columns->base,
+                BasePermissions::User->value,
+                $this->columns->userid,
+                $this->requester->isAdmin ? 'users2teams.users_id' : ':userid',
+                $this->columns->team,
+            );
         }
         return sprintf(
-            '(%1$s.%2$s_base = %3$d
-                AND (%1$s.userid = :userid
+            '(%1$s = %2$d
+                AND (%3$s = :userid
                     OR EXISTS (
                         SELECT 1
                         FROM users2teams u2t
                         WHERE u2t.users_id = :userid
-                          AND u2t.teams_id = %1$s.team
+                          AND u2t.teams_id = %4$s
                           AND u2t.is_admin = 1
                           AND u2t.is_archived = 0
                       )
                 )
             )',
-            $this->alias,
-            $this->accessType->value,
+            $this->columns->base,
             BasePermissions::User->value,
+            $this->columns->userid,
+            $this->columns->team,
         );
     }
 
@@ -150,69 +177,70 @@ final class CanSqlBuilder
      * base user only filter
      * entities are listed only if we own them
      */
-    protected function canBaseUserOnly(): string
+    private function canBaseUserOnly(): string
     {
-        // a restricted user only gets access through ownership or explicit sharing with them or one of their teamgroups
-        if ($this->requester->isRestricted()) {
-            return '1=2';
-        }
         return sprintf(
-            '(%1$s.%2$s_base = %3$d
-                AND %1$s.userid = %4$d)',
-            $this->alias,
-            $this->accessType->value,
+            '(%s = %d
+                AND %s = :userid%s)',
+            $this->columns->base,
             BasePermissions::UserOnly->value,
-            $this->requester->userid ?? 0,
+            $this->columns->userid,
+            $this->scope === CanScope::Listing
+                ? sprintf(' AND users2teams.teams_id = %s', $this->columns->team)
+                : '',
         );
     }
 
     /**
      * teams filter
      */
-    protected function canTeams(): string
+    private function canTeams(): string
     {
-        // a restricted user only gets access through ownership or explicit sharing with them or one of their teamgroups
-        if ($this->requester->isRestricted()) {
-            return '1=2';
-        }
+        // only active memberships where the user is not restricted grant access: an archived team must no longer grant access
         $teamsOfUser = $this->requester->getTeamIdsForSharing();
-        if (!empty($teamsOfUser)) {
-            // grant access when the entity is explicitly shared with at least
-            // one team in which the requester still has an active membership
-            return sprintf(
-                "JSON_OVERLAPS(%s.%s->'$.teams', CAST('[%s]' AS JSON))",
-                $this->alias,
-                $this->accessType->value,
-                implode(', ', $teamsOfUser),
-            );
+        // UltraAdmin used by cli exports has no regular team membership data
+        // so preserve the current team as a fallback for that special case
+        if ($this->scope === CanScope::Listing && $this->requester->userid === null && $this->requester->team !== null) {
+            $teamsOfUser = array($this->requester->team);
         }
-        return '1=2';
+        if (empty($teamsOfUser)) {
+            return '0';
+        }
+        // JSON_OVERLAPS checks for the intersection of two arrays
+        // for instance [4,5,6] vs [2,6] has 6 in common -> 1 (true)
+        // JSON_EXTRACT and not the -> operator, which only works on a column
+        return sprintf(
+            "JSON_OVERLAPS(JSON_EXTRACT(%s, '$.teams'), CAST('[%s]' AS JSON))",
+            $this->columns->can,
+            implode(', ', $teamsOfUser),
+        );
     }
 
     /**
      * teamgroups filter
      */
-    protected function canTeamGroups(): string
+    private function canTeamGroups(): string
     {
         $teamgroupsOfUser = $this->requester->getTeamGroupIds();
-        if (!empty($teamgroupsOfUser)) {
-            // JSON_OVERLAPS checks for the intersection of two arrays
-            // for instance [4,5,6] vs [2,6] has 6 in common -> 1 (true)
-            return sprintf(
-                "JSON_OVERLAPS(%s.%s->'$.teamgroups', CAST('[%s]' AS JSON))",
-                $this->alias,
-                $this->accessType->value,
-                implode(', ', $teamgroupsOfUser),
-            );
+        if (empty($teamgroupsOfUser)) {
+            return '0';
         }
-        return '1=2';
+        return sprintf(
+            "JSON_OVERLAPS(JSON_EXTRACT(%s, '$.teamgroups'), CAST('[%s]' AS JSON))",
+            $this->columns->can,
+            implode(', ', $teamgroupsOfUser),
+        );
     }
 
     /**
      * users filter
      */
-    protected function canUsers(): string
+    private function canUsers(): string
     {
-        return sprintf("%d MEMBER OF (%s.%s->>'$.users')", $this->requester->userid ?? 0, $this->alias, $this->accessType->value);
+        // JSON_UNQUOTE(JSON_EXTRACT()) is the ->> operator, which only works on a column
+        return sprintf(
+            ":userid MEMBER OF (JSON_UNQUOTE(JSON_EXTRACT(%s, '$.users')))",
+            $this->columns->can,
+        );
     }
 }

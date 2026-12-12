@@ -14,6 +14,7 @@ namespace Elabftw\Models;
 
 use Elabftw\Elabftw\CanSqlBuilder;
 use Elabftw\Elabftw\CompoundPermissions;
+use Elabftw\Elabftw\PermissionColumns;
 use Elabftw\Enums\AccessType;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\GhsSignalWord;
@@ -943,7 +944,7 @@ final class StorageUnits extends AbstractRest
         string $discriminator,
         bool $includeStorageDescendants = false,
     ): string {
-        $CanSqlBuilder = new CanSqlBuilder($this->requester, AccessType::Read);
+        $CanSqlBuilder = new CanSqlBuilder($this->requester, PermissionColumns::fromAlias(AccessType::Read));
         $canFilter = $CanSqlBuilder->getCanFilter();
         // a compound has its own permissions: reading the entry is not enough to read the compounds linked to it.
         // In the join, so the container is still listed, without the compound (and the search cannot match it)

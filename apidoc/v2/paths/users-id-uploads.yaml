@@ -1,0 +1,67 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the user or `me`.
+    required: true
+    schema:
+      oneOf:
+        - type: integer
+        - type: string
+          enum: ['me']
+    examples:
+      first:
+        summary: Access our own user.
+        value: 'me'
+      second:
+        summary: Access user with ID 42.
+        value: 42
+get:
+  tags: ['User Uploads']
+  summary: Read attached files from a user
+  operationId: read-user-uploads
+  responses:
+    '200':
+      description: Attachments from a user
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+               type: object
+               properties:
+                 id:
+                  type: integer
+                  example: 113
+                 real_name:
+                   type: string
+                   example: example.png
+                 long_name:
+                   type: string
+                   example: 25/2509b6547bcc40c7c56df0fca0930357b7c5e90c1ee59c8040091b956bbbde3cc1726169488d6d485be5b5fed3240939083d8ea708b9a153a2d57d7be1931e43.png
+                 created_at:
+                   type: string
+                   format: date-time
+                   example: 2024-06-16 12:34:51
+                 filesize:
+                   type: integer
+                   example: 40959
+                 type:
+                   type: string
+                   example: experiments
+                 comment:
+                   type: string
+                   nullable: true
+                   example: null
+                 entity_id:
+                   type: integer
+                   example: 311
+                 entity_title:
+                   type: string
+                   example: image in body I
+                 page:
+                   type: string
+                   example: experiments
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

@@ -76,6 +76,9 @@ try {
         'teamGroupsArr' => $teamGroupsArr,
         'teamsArr' => $teams,
         'usersArr' => $App->Users->readAllActiveFromTeam(),
+        // for the permissions modal of the import
+        'visibleTeamsArr' => $App->Teams->readAllVisible(),
+        'allTeamgroupsArr' => $TeamGroups->readAllEverything(),
         'visibilityArr' => $PermissionsHelper->getAssociativeArray(),
     );
     $Response->setContent($App->render($template, $renderArr));

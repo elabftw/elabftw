@@ -1,0 +1,16 @@
+type: object
+properties:
+  id:
+    type: integer
+  url:
+    type: string
+  auto_refresh:
+    type: integer
+  last_fetched_at:
+    type: string
+    format: date-time
+    nullable: true
+  idps_count:
+    type: integer
+  idps_count_enabled:
+    type: integer

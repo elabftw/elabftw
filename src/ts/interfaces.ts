@@ -36,7 +36,7 @@ interface Todoitem {
 interface UnfinishedEntities {
   id: number;
   title: string;
-  steps: Array<string>;
+  steps: [string, string][];
 }
 
 interface CheckableItem {
@@ -130,6 +130,10 @@ enum Action {
   // Dspace Actions
   GetCollections = 'getcollections',
   GetTypes = 'gettypes',
+  // InvenioRDM Actions
+  GetCommunities = 'getcommunities',
+  GetResourceTypes = 'getresourcetypes',
+  GetLicenses = 'getlicenses',
 }
 
 enum Model {

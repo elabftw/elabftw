@@ -306,6 +306,23 @@
     <hr>
   </div>
 
+  <h2 class='mb-3 p-2 pl-3 section-title'>{{ 'InvenioRDM repository configuration'|trans }}</h2>
+  <div class='pl-3' id='inveniordmSettings'>
+    <div class='d-flex justify-content-between'>
+      <label for='inveniordm_host' class='col-form-label'>InvenioRDM {{ 'Host'|trans }}</label>
+      <input class='form-control col-md-3' type='text' data-trigger='blur' data-model='config' data-target='inveniordm_host' autocomplete='off' placeholder='https://repo.example.org/' value='{{ App.Config.configArr.inveniordm_host }}' id='inveniordm_host' />
+    </div>
+    <p class='smallgray'>{{ 'Base URL of your InvenioRDM instance, e.g., https://data.example.org'|trans }}</p>
+    <hr>
+
+    <div class='d-flex justify-content-between'>
+      <label for='inveniordm_name' class='col-form-label'>InvenioRDM {{ 'Repository name'|trans }}</label>
+      <input class='form-control col-md-3' type='text' data-trigger='blur' data-model='config' data-target='inveniordm_name' autocomplete='off' placeholder='InvenioRDM' value='{{ App.Config.configArr.inveniordm_name }}' id='inveniordm_name' />
+    </div>
+    <p class='smallgray'>{{ 'Display name shown in the export menu, e.g., My Research Data Repository'|trans }}</p>
+    <hr>
+  </div>
+
   <h2 class='mb-3 p-2 pl-3 section-title'>{{ 'DSpace repository configuration'|trans }}</h2>
   <div class='pl-3' id='dspaceSettings'>
     <div class='d-flex justify-content-between'>
@@ -491,7 +508,13 @@
     <input class='form-control col-md-12' name='subject' type='text' required id='massSubject' size='45' />
 
     <label for='massBody' class='col-form-label mt-2'>{{ 'Email Body'|trans }}</label>
-    <textarea class='form-control col-md-12' name='body' id='massBody'></textarea>
+    <div>
+      {% if App.devMode -%}
+      {# set no-unused-disable and text-content because removing or leaving text-content brings up error #}
+      <!-- [html-validate-disable-block unique-landmark, element-permitted-content, no-deprecated-attr, prefer-native-element, no-unused-disable, element-permitted-content: suppress errors from tinymce] -->
+      {%- endif %}
+      <textarea style='height:300px' class='mceditable' name='body' id='massBody'></textarea>
+    </div>
     <div class='mt-4 text-center'>
       <button type='submit' data-action='send-mass-email' class='btn btn-primary'>{{ 'Send'|trans }}</button>
     </div>

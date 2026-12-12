@@ -1,0 +1,165 @@
+type: object
+properties:
+  id:
+    type: integer
+    example: 13
+  team:
+    type: integer
+    example: 1
+  team_name:
+    type: string
+    example: 'Alpha'
+  title:
+    type: string
+    description: Optional comment added to the event
+    example: '[pET-32a(+)] Afternoon experiment. (Titi Koelpin)'
+  title_only:
+    type: string
+    description: Title of the event.
+    nullable: true
+    example: 'Afternoon experiment'
+  book_cancel_minutes:
+    type: integer
+    nullable: true
+    description: Minutes before start when cancellation is allowed
+  book_is_cancellable:
+    type: integer
+    description: Whether the booking can be cancelled (1 = yes, 0 = no)
+    example: 1
+  canbook:
+    type: integer
+    description: Whether the event is bookable (1 = yes, 0 = no)
+    example: 1
+  canapprove:
+    type: integer
+    enum: [0, 1]
+    description: Whether the authenticated user may approve this pending booking.
+  approval_status:
+    type: integer
+    enum: [0, 1, 2, 3]
+    description: 0 no approval required, 1 pending, 2 approved, 3 rejected. Overdue is a UI label for past pending events, not a stored status.
+  approved_by:
+    type: integer
+    nullable: true
+    description: User ID of the person who made the approval decision.
+  approved_at:
+    type: string
+    nullable: true
+    description: Timestamp of the approval decision.
+  approval_comment:
+    type: string
+    nullable: true
+    description: Optional decision reason.
+  created_at:
+    type: string
+    format: date-time
+    example: '2026-03-02 16:14:14'
+  modified_at:
+    type: string
+    format: date-time
+    example: '2026-03-02 16:29:27'
+  recurrence_id:
+    type: string
+    format: uuid
+    nullable: true
+    description: Identifier linking all occurrences that belong to the same recurring booking.
+  recurrence_index:
+    type: integer
+    nullable: true
+    minimum: 1
+    maximum: 100
+    description: Position of this booking within its recurrence, starting at 1.
+  recurrence_frequency:
+    type: string
+    nullable: true
+    enum: [daily, weekly, monthly]
+    description: How often the recurring booking repeats.
+  recurrence_interval:
+    type: integer
+    nullable: true
+    minimum: 1
+    maximum: 365
+    description: Number of days, weeks, or months between occurrences, depending on the recurrence frequency.
+  recurrence_rule:
+    type: object
+    nullable: true
+    description: Complete recurrence rule used to create this recurrence. It contains exactly one end condition, `count` or `until`.
+    required: [frequency, interval]
+    properties:
+      frequency:
+        type: string
+        enum: [daily, weekly, monthly]
+      interval:
+        type: integer
+        minimum: 1
+        maximum: 365
+      weekdays:
+        type: array
+        uniqueItems: true
+        minItems: 1
+        description: ISO weekdays for weekly recurrence, where Monday is 1 and Sunday is 7.
+        items:
+          type: integer
+          minimum: 1
+          maximum: 7
+      count:
+        type: integer
+        minimum: 1
+        maximum: 100
+        description: Number of occurrences requested for a count-based recurrence.
+      until:
+        type: string
+        format: date
+        description: Inclusive end date for a date-based recurrence.
+  start:
+    type: string
+    format: date-time
+    example: '2026-03-04 17:30:00'
+  end:
+    type: string
+    format: date-time
+    example: '2026-03-04 20:00:00'
+  event_duration_minutes:
+    type: integer
+    example: 150
+  userid:
+    type: integer
+    example: 2
+  fullname:
+    type: string
+    description: Full name of the user who created the event.
+    example: 'Titi Koelpin'
+  experiment:
+    type: integer
+    nullable: true
+    example: 20
+  experiment_title:
+    type: string
+    description: The experiment that has been bound to the event.
+    nullable: true
+    example: 'Effect of temperature on enzyme activity'
+  items_id:
+    type: integer
+    description: ID of the Resource being booked
+    example: 124
+  item_title:
+    type: string
+    example: 'pET-32a(+)'
+  items_category:
+    type: integer
+    nullable: true
+  items_category_title:
+    type: string
+    nullable: true
+  item_link:
+    type: integer
+    nullable: true
+    example: 132
+  item_link_title:
+    type: string
+    description: The item that has been bound to the event.
+    nullable: true
+    example: 'HEK293T'
+  color:
+    type: string
+    nullable: true

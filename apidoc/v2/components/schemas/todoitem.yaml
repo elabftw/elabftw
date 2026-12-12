@@ -1,0 +1,12 @@
+type: object
+properties:
+  id:
+    type: integer
+  body:
+    type: string
+  creation_time:
+    type: string
+  ordering:
+    type: integer
+  userid:
+    type: integer

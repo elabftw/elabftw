@@ -1,0 +1,80 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the team.
+    required: true
+    schema:
+      type: integer
+  - name: subid
+    in: path
+    description: ID of the teamgroup.
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Teamgroups']
+  operationId: read-teamgroup
+  summary: Read a teamgroup.
+  responses:
+    '200':
+      description: A teamgroup.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+              team:
+                type: integer
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Teamgroups']
+  operationId: patch-teamgroup
+  summary: Modify a teamgroup.
+  requestBody:
+    description: Parameters for modifying a teamgroup.
+    content:
+      application/json:
+        schema:
+          oneOf:
+            - type: object
+              properties:
+                how:
+                  type: string
+                  enum: ['unreference', 'add']
+                userid:
+                  type: integer
+            - type: object
+              properties:
+                name:
+                  type: string
+  responses:
+    '200':
+      description: The updated teamgroup.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/teamgroup.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Teamgroups']
+  summary: Delete a teamgroup.
+  operationId: delete-teamgroup
+  responses:
+    '204':
+      description: The teamgroup was removed.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

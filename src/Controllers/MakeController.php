@@ -110,6 +110,7 @@ final class MakeController extends AbstractController
                     CompoundsFactory::getCompounds($this->requester),
                     includeLinkedEntities: $this->shouldIncludeLinkedEntities(),
                     includeChangelog: $this->shouldIncludeChangelog(),
+                    includePermissions: $this->Request->query->getBoolean('permissions'),
                 ));
 
             case ExportFormat::ElnHtml:

@@ -51,20 +51,22 @@
   pointer-events: auto;
   position: relative;
 
-  &.is-open .scroll-text-navigation-menu {
-    opacity: 1;
-    pointer-events: auto;
-    visibility: visible;
-  }
+  &.is-open {
+    .scroll-text-navigation-menu {
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+    }
 
-  &.is-open::before {
-    content: '';
-    height: min(70vh, 32rem);
-    position: absolute;
-    right: 100%;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 0.5rem;
+    &::before {
+      content: '';
+      height: min(70vh, 32rem);
+      position: absolute;
+      right: 100%;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0.5rem;
+    }
   }
 }
 

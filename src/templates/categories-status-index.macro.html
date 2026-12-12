@@ -7,9 +7,11 @@
     {% include 'infotip.html' with {text: infotip} %}
   </div>
   {# CREATE NEW BUTTON the div around the button is necessary or the button itself gets resized on small viewports #}
-  <div>
+  {% set disabled = not canWrite %}
+  <div class='{{ disabled ? 'infotip infotip-end' }}'>
     {# without write access the page stays visible but read-only #}
     <button type='button' class='btn btn-primary' {% if canWrite %}data-action='toggle-modal' data-target='createCatStatModal'{% else %}disabled{% endif %}>{{ 'Create'|trans }}</button>
+    {% if disabled %}<p class='infotip-text'>{{ 'This option has been disabled by your admin.'|trans }}</p>{% endif %}
   </div>
 </div>
 

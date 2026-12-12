@@ -42,6 +42,7 @@ use PDO;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 use function mb_substr;
 use function _;
@@ -50,6 +51,7 @@ use function array_filter;
 use function array_key_exists;
 use function array_map;
 use function is_array;
+use function is_string;
 use function base64_decode;
 use function basename;
 use function dirname;
@@ -64,6 +66,8 @@ use function rawurlencode;
 use function rewind;
 use function sprintf;
 use function str_replace;
+use function substr;
+use function strpos;
 use function stream_copy_to_stream;
 use function stream_get_meta_data;
 use function str_contains;
@@ -535,13 +539,45 @@ final class Uploads extends AbstractRest
 
     /**
      * Attached files are immutable (change history is kept), so the current
-     * file gets its state changed to "archived" and a new one is added
+     * file gets its state changed to "archived" and a new one is added.
+     * Links to the previous file in the body are pointed to the new one.
      */
     public function replace(CreateUploadParamsInterface $params): int
     {
+        $this->canWriteOrExplode();
+        // the body is rewritten at the end: refuse before any write if another user is editing the entity
+        $this->Entity->ExclusiveEditMode->canPatchOrExplode(Action::Update);
         $groupId = $this->uploadData['group_id'] === null ? null : (int) $this->uploadData['group_id'];
-        $this->archive();
-        return $this->create($params, groupId: $groupId);
+        // all or nothing: a failure in the body rewrite must not leave the new file created and the current one archived
+        $ownTransaction = !$this->Db->inTransaction();
+        if ($ownTransaction) {
+            $this->Db->beginTransaction();
+        }
+        $newUpload = null;
+        try {
+            // create the new version first: if it fails, the current file is left untouched
+            $newId = $this->create($params, groupId: $groupId);
+            $newUpload = new self($this->Entity, $newId)->uploadData;
+            // set the state explicitly: archive() toggles, and would restore an already archived file
+            if ($this->uploadData['state'] !== State::Archived->value) {
+                $this->update(new UploadParams('state', (string) State::Archived->value));
+            }
+            $this->rewriteBodyReferences($newUpload);
+            if ($ownTransaction) {
+                $this->Db->commit();
+            }
+        } catch (Throwable $e) {
+            if ($ownTransaction) {
+                $this->Db->rollBack();
+                // the rollback removes the row of the new version, but not its files in the storage
+                if ($newUpload !== null) {
+                    $this->removeStoredFiles($newUpload);
+                }
+            }
+            throw $e;
+        }
+        $this->readOne();
+        return $newId;
     }
 
     // transfer ownership of all uploaded files for an entity, except immutable ones
@@ -556,15 +592,76 @@ final class Uploads extends AbstractRest
     }
 
     /**
+     * After a replace, point the references to the previous file in the body of the entity to its new version
+     */
+    private function rewriteBodyReferences(array $newUpload): void
+    {
+        // read the stored body, not the one loaded at the start of the request, and lock its row until the end of the transaction:
+        // a save of the body made in the meantime is kept, and one made now waits for the rewrite instead of being overwritten by it
+        $sql = sprintf('SELECT body FROM %s WHERE id = :id FOR UPDATE', $this->Entity->entityType->value);
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':id', $this->Entity->id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $body = $req->fetchColumn();
+        if (!is_string($body) || $body === '') {
+            return;
+        }
+        $this->Entity->entityData['body'] = $body;
+        $oldLongName = (string) $this->uploadData['long_name'];
+        $newLongName = (string) $newUpload['long_name'];
+        $newBody = $this->rewriteDownloadLinks($body, $oldLongName, $newLongName, (int) $newUpload['storage']);
+        // other references to the file
+        $newBody = str_replace($oldLongName, $newLongName, $newBody);
+        if ($newBody !== $body) {
+            $this->Entity->patch(Action::Update, array('body' => $newBody));
+        }
+    }
+
+    /**
+     * The storage is not part of the database transaction: remove the files of an upload whose row was rolled back
+     */
+    private function removeStoredFiles(array $upload): void
+    {
+        try {
+            $storageFs = Storage::from((int) $upload['storage'])->getStorage()->getFs();
+            $storageFs->delete((string) $upload['long_name']);
+            // there is not always a thumbnail, but deleting a missing file doesn't throw
+            $storageFs->delete($upload['long_name'] . '_th.jpg');
+        } catch (Throwable $e) {
+            // the caller rethrows the error that caused the rollback: a failed cleanup must not replace it
+            App::getDefaultLogger()->warning(sprintf('Could not remove the files of a cancelled upload replace: %s', $e->getMessage()));
+        }
+    }
+
+    /**
      * Point the download links of a file to its copy: the copy can have another name encoding and live in another storage
      */
     private function rewriteDownloadLinks(string $body, string $oldLongName, string $newLongName, int $newStorage): string
     {
-        return (string) preg_replace_callback(
-            '/(download\.php\?)([^"\'\s<>)]+)/',
+        // on a regex failure (null), keep the body as it is rather than empty it
+        return preg_replace_callback(
+            // in a double quoted html attribute (src="...") the link ends at the quote, so a file name with ")" or "'" is matched whole
+            // otherwise (markdown, unquoted) it ends at the first whitespace, quote, or ")"
+            // the attribute is recognized by its opening =" so a quote that only follows a markdown link doesn't count
+            // the possessive loop finds download.php? without backtracking, even in a very long attribute
+            '/(="(?:[^"<>\sd]|d(?!ownload\.php\?))*+download\.php\?)([^"<>\s]+)|(download\.php\?)([^"\'\s<>)]+)/',
             function (array $matches) use ($oldLongName, $newLongName, $newStorage): string {
+                // only one of the two alternatives matched: the groups of the other one are empty or absent
+                $prefix = $matches[1];
+                $query = $matches[2];
+                if ($prefix === '') {
+                    $prefix = $matches[3] ?? '';
+                    $query = $matches[4] ?? '';
+                }
+                // a fragment (#preview) is not part of the parameters: set it aside and put it back at the end
+                $fragment = '';
+                $hashPos = strpos($query, '#');
+                if ($hashPos !== false) {
+                    $fragment = substr($query, $hashPos);
+                    $query = substr($query, 0, $hashPos);
+                }
                 // query separator is "&amp;" in html and "&" in markdown
-                $parts = preg_split('/(&amp;|&)/', $matches[2], -1, PREG_SPLIT_DELIM_CAPTURE) ?: array();
+                $parts = preg_split('/(&amp;|&)/', $query, -1, PREG_SPLIT_DELIM_CAPTURE) ?: array();
                 $isLink = false;
                 foreach ($parts as $part) {
                     $param = explode('=', $part, 2);
@@ -585,17 +682,19 @@ final class Uploads extends AbstractRest
                         $parts[$key] = 'storage=' . $newStorage;
                     }
                 }
-                return $matches[1] . implode('', $parts);
+                return $prefix . implode('', $parts) . $fragment;
             },
             $body,
-        );
+        ) ?? $body;
     }
 
     // check that the filename is not in the body. see #432
     private function checkUploadIsNotReferenced(): void
     {
         $body = $this->Entity->entityData['body'] ?? '';
-        if (str_contains($body, $this->uploadData['long_name'])) {
+        $longName = (string) $this->uploadData['long_name'];
+        // links inserted from the editor have their name url-encoded (ab%2Fab34[...].ext)
+        if (str_contains($body, $longName) || str_contains($body, rawurlencode($longName))) {
             throw new ImproperActionException(_('Please make sure to remove any reference to this file in the body!'));
         }
     }
@@ -718,7 +817,7 @@ final class Uploads extends AbstractRest
     private function archive(): array
     {
         $this->canWriteOrExplode();
-        $this->checkUploadIsNotReferenced();
+        // no check on references in the body here: an archived file can still be downloaded, so the links keep working
         $targetState = State::Archived->value;
         // if already archived, unarchive
         if ($this->uploadData['state'] === State::Archived->value) {

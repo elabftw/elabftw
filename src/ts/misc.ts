@@ -930,16 +930,55 @@ export function reloadUploads(): Promise<void> {
   return reloadElements(['uploadsDiv']).then(() => adjustHiddenState());
 }
 
-// used in edit.ts to build search patterns from strings that contain special characters
-// taken from https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions#escaping
-export function escapeRegExp(string: string): string {
-  // $& means the whole matched string
-  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 // used in metadata.ts to normalize field names by removing double quotes and normalizing whitespace
 export function normalizeFieldName(input: string): string {
   return input.replace(/"/g, '').trim().replace(/\s+/g, ' ');
+}
+
+// point the references to a replaced upload to its new version, whatever the order of the parameters in the download link
+// keep in sync with Uploads::rewriteBodyReferences() on the server, which does the same on the stored body
+export function rewriteDownloadLinks(body: string, oldLongName: string, newLongName: string, newStorage: number): string {
+  const decode = (value: string): string => {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  };
+  // in a double quoted html attribute (src="...") the link ends at the quote, so a file name with ")" or "'" is matched whole
+  // otherwise (markdown, unquoted) it ends at the first whitespace, quote, or ")"
+  // the attribute is recognized by its opening =" so a quote that only follows a markdown link doesn't count
+  return body.replace(/(="(?:[^"<>\sd]|d(?!ownload\.php\?))*download\.php\?)([^"<>\s]+)|(download\.php\?)([^"'\s<>)]+)/g, (match: string, quotedPrefix?: string, quotedQuery?: string, barePrefix?: string, bareQuery?: string) => {
+    const prefix = quotedPrefix ?? barePrefix ?? '';
+    let query = quotedQuery ?? bareQuery ?? '';
+    // a fragment (#preview) is not part of the parameters: set it aside and put it back at the end
+    let fragment = '';
+    const hashIndex = query.indexOf('#');
+    if (hashIndex !== -1) {
+      fragment = query.slice(hashIndex);
+      query = query.slice(0, hashIndex);
+    }
+    // query separator is "&amp;" in html and "&" in markdown
+    const parts = query.split(/(&amp;|&)/);
+    const isLink = parts.some(part => {
+      const [key, value = ''] = part.split('=', 2);
+      return key === 'f' && decode(value) === oldLongName;
+    });
+    if (!isLink) {
+      return match;
+    }
+    return prefix + parts.map(part => {
+      const [key, value = ''] = part.split('=', 2);
+      if (key === 'f') {
+        // keep the encoding of the original link
+        return `f=${value === oldLongName ? newLongName : encodeURIComponent(newLongName)}`;
+      }
+      if (key === 'storage') {
+        return `storage=${newStorage}`;
+      }
+      return part;
+    }).join('') + fragment;
+  }).split(oldLongName).join(newLongName);
 }
 
 export function askFileName(extension: FileType): string | undefined {

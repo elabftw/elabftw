@@ -638,15 +638,20 @@ final class Uploads extends AbstractRest
      */
     private function rewriteDownloadLinks(string $body, string $oldLongName, string $newLongName, int $newStorage): string
     {
-        return (string) preg_replace_callback(
-            // in a double quoted html attribute the link ends at the quote, so a file name with ")" or "'" is matched whole
+        // on a regex failure (null), keep the body as it is rather than empty it
+        return preg_replace_callback(
+            // in a double quoted html attribute (src="...") the link ends at the quote, so a file name with ")" or "'" is matched whole
             // otherwise (markdown, unquoted) it ends at the first whitespace, quote, or ")"
-            '/(download\.php\?)(?:([^"<>\s]+)(?=")|([^"\'\s<>)]+))/',
+            // the attribute is recognized by its opening =" so a quote that only follows a markdown link doesn't count
+            // the possessive loop finds download.php? without backtracking, even in a very long attribute
+            '/(="(?:[^"<>\sd]|d(?!ownload\.php\?))*+download\.php\?)([^"<>\s]+)|(download\.php\?)([^"\'\s<>)]+)/',
             function (array $matches) use ($oldLongName, $newLongName, $newStorage): string {
-                // only one of the two alternatives matched: the other group is empty or absent
-                $query = $matches[2] ?? '';
-                if ($query === '') {
-                    $query = $matches[3] ?? '';
+                // only one of the two alternatives matched: the groups of the other one are empty or absent
+                $prefix = $matches[1];
+                $query = $matches[2];
+                if ($prefix === '') {
+                    $prefix = $matches[3] ?? '';
+                    $query = $matches[4] ?? '';
                 }
                 // a fragment (#preview) is not part of the parameters: set it aside and put it back at the end
                 $fragment = '';
@@ -677,10 +682,10 @@ final class Uploads extends AbstractRest
                         $parts[$key] = 'storage=' . $newStorage;
                     }
                 }
-                return $matches[1] . implode('', $parts) . $fragment;
+                return $prefix . implode('', $parts) . $fragment;
             },
             $body,
-        );
+        ) ?? $body;
     }
 
     // check that the filename is not in the body. see #432

@@ -14,6 +14,7 @@ namespace Elabftw\Models;
 use Elabftw\Elabftw\CreateUploadFromLocalFile;
 use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
+use Elabftw\Enums\BodyContentType;
 use Elabftw\Enums\FileFromString;
 use Elabftw\Enums\State;
 use Elabftw\Enums\Storage;
@@ -235,6 +236,28 @@ class UploadsTest extends \PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString(rawurlencode($oldLongName), $body);
         $this->assertStringContainsString('src="app/download.php?f=' . $newLongName, $body);
         $this->assertStringContainsString(sprintf('f=%s&amp;storage=%d', rawurlencode($newLongName), $New->uploadData['storage']), $body);
+    }
+
+    public function testReplaceKeepsMarkdownLinkFollowedByQuote(): void
+    {
+        $Uploads = new Uploads($this->Entity);
+        $id = $Uploads->create(new CreateUploadFromLocalFile('example.png', dirname(__DIR__, 2) . '/_data/example.png'));
+        $Uploads->setId($id);
+        $oldLongName = $Uploads->uploadData['long_name'];
+        // a quote right after the link is not an html attribute: the closing parenthesis of the image must stay
+        $this->Entity->patch(Action::Update, array(
+            'content_type' => (string) BodyContentType::Markdown->value,
+            'body' => sprintf('![i](app/download.php?name=example.png&f=%s&storage=%d)"', rawurlencode($oldLongName), $Uploads->uploadData['storage']),
+        ));
+        $fs = new Tmp()->getFs();
+        $fs->write('replace-markdown.png', (string) file_get_contents(dirname(__DIR__, 2) . '/_data/example.png'));
+
+        $newId = $Uploads->postAction(Action::Replace, array('real_name' => 'example.png', 'filePath' => Tmp::getFolder() . '/replace-markdown.png'));
+        $New = new Uploads($this->Entity, $newId);
+        $this->assertSame(
+            sprintf('![i](app/download.php?name=example.png&f=%s&storage=%d)"', rawurlencode($New->uploadData['long_name']), $New->uploadData['storage']),
+            $this->Entity->readOne()['body'],
+        );
     }
 
     public function testReplaceRewritesLinkWithParenthesisInNameAndFragment(): void

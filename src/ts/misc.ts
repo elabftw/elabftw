@@ -945,9 +945,11 @@ export function rewriteDownloadLinks(body: string, oldLongName: string, newLongN
       return value;
     }
   };
-  // in a double quoted html attribute the link ends at the quote, so a file name with ")" or "'" is matched whole
+  // in a double quoted html attribute (src="...") the link ends at the quote, so a file name with ")" or "'" is matched whole
   // otherwise (markdown, unquoted) it ends at the first whitespace, quote, or ")"
-  return body.replace(/(download\.php\?)(?:([^"<>\s]+)(?=")|([^"'\s<>)]+))/g, (match: string, prefix: string, quotedQuery?: string, bareQuery?: string) => {
+  // the attribute is recognized by its opening =" so a quote that only follows a markdown link doesn't count
+  return body.replace(/(="(?:[^"<>\sd]|d(?!ownload\.php\?))*download\.php\?)([^"<>\s]+)|(download\.php\?)([^"'\s<>)]+)/g, (match: string, quotedPrefix?: string, quotedQuery?: string, barePrefix?: string, bareQuery?: string) => {
+    const prefix = quotedPrefix ?? barePrefix ?? '';
     let query = quotedQuery ?? bareQuery ?? '';
     // a fragment (#preview) is not part of the parameters: set it aside and put it back at the end
     let fragment = '';

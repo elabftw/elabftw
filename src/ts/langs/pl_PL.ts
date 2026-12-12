@@ -195,7 +195,7 @@ const t = {
     "reset": "Zresetuj",
     "resource-not-found": "Nie istnieje nic o wskazanym id",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Przywróć domyślne kolory motywu",
     "revisions-error": "Wybierz dwie wersje do porównania.",
     "ror-description": "Te identyfikatory ROR dotyczą całej instancji i są dziedziczone przez wszystkie zespoły.",
     "ror-description-team": "Te identyfikatory ROR dotyczą tylko bieżącego zespołu.",

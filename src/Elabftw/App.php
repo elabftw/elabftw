@@ -71,6 +71,11 @@ final class App
 
     public array $itemsCategoryArr = array();
 
+    // statuses of the current team, read once per request for the sidebar filters and the pages listing them
+    public array $experimentsStatusArr = array();
+
+    public array $itemsStatusArr = array();
+
     public Teams $Teams;
 
     private ?int $sessionExpiresAt = null;
@@ -164,15 +169,10 @@ final class App
             $this->experimentsCategoryArr = $ExperimentsCategory->selectAll();
             $ResourcesCategory = new ResourcesCategories($this->Teams);
             $this->itemsCategoryArr = $ResourcesCategory->selectAll();
+            $this->experimentsStatusArr = new ExperimentsStatus($this->Teams)->selectAll();
+            $this->itemsStatusArr = new ItemsStatus($this->Teams)->selectAll();
         }
         $this->initi18n();
-    }
-
-    // Provide experiment and resource statuses for the sidebar's quick filters
-    public function getSidebarStatuses(string $type): array
-    {
-        $Status = $type === 'experiments' ? new ExperimentsStatus($this->Teams) : new ItemsStatus($this->Teams);
-        return $Status->selectAll();
     }
 
     public function isAnonymous(): bool

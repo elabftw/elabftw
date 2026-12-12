@@ -195,7 +195,7 @@ const t = {
     "reset": "Скинути",
     "resource-not-found": "Немає нічого, що можна було б показати з цим ідентифікатором",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Відновити типові кольори теми",
     "revisions-error": "Виберіть дві редакції для порівняння.",
     "ror-description": "Ці ROR застосовуються до всього екземпляра та успадковуються всіма командами.",
     "ror-description-team": "Ці ROR застосовуються лише до поточної команди.",

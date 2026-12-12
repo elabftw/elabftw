@@ -195,7 +195,7 @@ const t = {
     "reset": "Reset",
     "resource-not-found": "Nic, co by se ukázalo s tímto id",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Obnovit výchozí barvy motivu",
     "revisions-error": "Vyberte dvě revize pro jejich porovnání.",
     "ror-description": "Tyto ROR se vztahují na celou instanci a dědí je všechny týmy.",
     "ror-description-team": "Tyto ROR se vztahují pouze na aktuální tým.",

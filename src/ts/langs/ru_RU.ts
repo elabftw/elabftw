@@ -195,7 +195,7 @@ const t = {
     "reset": "Перезагрузить",
     "resource-not-found": "С этим id ничего нет",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Восстановить цвета темы по умолчанию",
     "revisions-error": "Выберите две версии для сравнения.",
     "ror-description": "Эти ROR применяются ко всему экземпляру и наследуются всеми командами.",
     "ror-description-team": "Эти ROR применяются только к текущей команде.",

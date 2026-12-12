@@ -113,7 +113,7 @@ class AppTest extends \PHPUnit\Framework\TestCase
         self::assertStringNotContainsString('Sensitive internal error', $content);
     }
 
-    public function testGetSidebarStatuses(): void
+    public function testBootLoadsTeamStatuses(): void
     {
         $User = $this->getRegularUserInTeam(1);
         $Session = new Session(new MockArraySessionStorage());
@@ -123,8 +123,10 @@ class AppTest extends \PHPUnit\Framework\TestCase
         $App = new App(Request::create('/dashboard.php'), $Session, Config::getConfig(), App::getDefaultLogger(), new Users());
         $App->boot();
 
-        self::assertSame(new ExperimentsStatus($App->Teams)->readAll(), $App->getSidebarStatuses('experiments'));
-        self::assertSame(new ItemsStatus($App->Teams)->readAll(), $App->getSidebarStatuses('resources'));
+        self::assertNotEmpty($App->experimentsStatusArr);
+        self::assertNotEmpty($App->itemsStatusArr);
+        self::assertSame(new ExperimentsStatus($App->Teams)->readAll(), $App->experimentsStatusArr);
+        self::assertSame(new ItemsStatus($App->Teams)->readAll(), $App->itemsStatusArr);
     }
 
     public function testArchivedUserSessionIsRejected(): void

@@ -16,9 +16,7 @@ use Elabftw\Enums\PasswordComplexity;
 use Elabftw\Enums\AccessType;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Factories\LinksFactory;
-use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\FavTags;
-use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\TeamGroups;
 use Elabftw\Models\TeamTags;
@@ -47,8 +45,6 @@ try {
     }
 
     $ItemsTypes = new ItemsTypes($App->Users, Filter::intOrNull($Request->query->getInt('templateid')));
-    $Status = new ExperimentsStatus($App->Teams);
-    $ItemsStatus = new ItemsStatus($App->Teams);
     $TeamTags = new TeamTags($App->Users);
     $TeamGroups = new TeamGroups($App->Users);
     $PermissionsHelper = new PermissionsHelper();
@@ -62,7 +58,6 @@ try {
         $ContainersLinks = LinksFactory::getContainersLinks($ItemsTypes);
         $ItemsTypes->entityData['containers'] = $ContainersLinks->readAll();
     }
-    $statusArr = $Status->selectAll();
     $teamGroupsArr = $TeamGroups->readAll();
     $allTeamUsersArr = $App->Users->readAllFromTeam();
     // only the unvalidated ones
@@ -111,8 +106,8 @@ try {
         'tagsArr' => $TeamTags->readAll(),
         'metadataGroups' => $metadataGroups,
         'allTeamgroupsArr' => $TeamGroups->readAllEverything(),
-        'statusArr' => $statusArr,
-        'itemsStatusArr' => $ItemsStatus->selectAll(),
+        'statusArr' => $App->experimentsStatusArr,
+        'itemsStatusArr' => $App->itemsStatusArr,
         'favTagsArr' => $favTagsArr,
         'pageTitle' => _('Admin panel'),
         'passwordInputHelp' => $passwordComplexity->toHuman(),

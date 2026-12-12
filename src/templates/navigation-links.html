@@ -5,9 +5,9 @@
     {% set experimentsLabel %}{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}{% endset %}
     {% set resourcesLabel %}{% trans %}Resource{% plural 2 %}Resources{% endtrans %}{% endset %}
     {% for group in [
-      {id: 'navExperimentsDropdown', type: 'experiments', page: 'experiments.php', templates: 'templates.php', glyph: 'fa-flask', label: experimentsLabel, categories: App.experimentsCategoryArr,
+      {id: 'navExperimentsDropdown', type: 'experiments', page: 'experiments.php', templates: 'templates.php', glyph: 'fa-flask', label: experimentsLabel, categories: App.experimentsCategoryArr, statuses: App.experimentsStatusArr,
         t: {quick: 'Quick search experiments'|trans, search: 'Search experiments'|trans, mine: 'My experiments'|trans, team: 'Team experiments'|trans, all: 'All experiments'|trans, templates: 'Experiment templates'|trans, categories: 'Experiment categories'|trans, status: 'Experiment status'|trans}},
-      {id: 'navResourcesDropdown', type: 'resources', page: 'database.php', templates: 'resources-templates.php', glyph: 'fa-cubes-stacked', label: resourcesLabel, categories: App.itemsCategoryArr,
+      {id: 'navResourcesDropdown', type: 'resources', page: 'database.php', templates: 'resources-templates.php', glyph: 'fa-cubes-stacked', label: resourcesLabel, categories: App.itemsCategoryArr, statuses: App.itemsStatusArr,
         t: {quick: 'Quick search resources'|trans, search: 'Search resources'|trans, mine: 'My resources'|trans, team: 'Team resources'|trans, all: 'All resources'|trans, templates: 'Resource templates'|trans, categories: 'Resource categories'|trans, status: 'Resource status'|trans}}
     ] %}
     {% set onPage = scriptName == group.page %}
@@ -55,7 +55,7 @@
           <div id='{{ browseId }}' class='sidebar-browse-panel' data-filter-page='/{{ group.page }}' data-filter-param='{{ param }}' hidden>
             <input type='search' class='form-control form-control-sm mb-1' placeholder='{{ 'Filter'|trans }}' aria-label='{{ group.t[kind] }}: {{ 'Filter'|trans }}'>
             <div class='sidebar-browse-list'>
-              {% for entity in kind == 'categories' ? categories : App.getSidebarStatuses(group.type)|filter(s => s.is_current_team == 1) %}
+              {% for entity in kind == 'categories' ? categories : group.statuses|filter(s => s.is_current_team == 1) %}
                 {{ nav.link(group.page ~ '?' ~ param ~ '=' ~ entity.id, entity.title, 'fa-circle', false, false, pinnable, entity.color, entity.id) }}
               {% endfor %}
             </div>

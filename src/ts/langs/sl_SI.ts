@@ -195,7 +195,7 @@ const t = {
     "reset": "Ponastavi",
     "resource-not-found": "Ničesar za prikaz s to identifikacijo",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Obnovi privzete barve teme",
     "revisions-error": "Izberi dve reviziji za primerjavo.",
     "ror-description": "Ti ROR-i veljajo za celotno instanco in jih podedujejo vse ekipe.",
     "ror-description-team": "Ti ROR-i veljajo samo za trenutno ekipo.",

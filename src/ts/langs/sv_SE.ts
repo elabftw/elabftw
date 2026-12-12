@@ -195,7 +195,7 @@ const t = {
     "reset": "Återställ",
     "resource-not-found": "Inget hittades med detta ID",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Återställ temats standardfärger",
     "revisions-error": "Välj två revisioner att jämföra.",
     "ror-description": "Dessa ROR gäller för hela instansen och ärvs av alla team.",
     "ror-description-team": "Dessa ROR gäller endast för det aktuella teamet.",

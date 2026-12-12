@@ -195,7 +195,7 @@ const t = {
     "reset": "Qayta tiklash",
     "resource-not-found": "Bu identifikator bilan hech narsa ko'rsatilmaydi",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Mavzuning standart ranglarini tiklash",
     "revisions-error": "Taqqoslash uchun ikkita reviziyani tanlang.",
     "ror-description": "Ushbu RORlar butun instansiyaga qo‘llanadi va barcha jamoalar tomonidan meros qilib olinadi.",
     "ror-description-team": "Ushbu RORlar faqat joriy jamoaga qo‘llanadi.",

@@ -195,7 +195,7 @@ const t = {
     "reset": "リセット",
     "resource-not-found": "このIDで表示可能なものはありません",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "テーマの色をデフォルトに戻す",
     "revisions-error": "2つのリビジョンを選んで比較する。",
     "ror-description": "これらのRORはインスタンス全体に適用され、すべてのチームに継承されます。",
     "ror-description-team": "これらのRORは現在のチームにのみ適用されます。",

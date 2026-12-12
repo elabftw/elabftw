@@ -195,7 +195,7 @@ const t = {
     "reset": "Zurücksetzen",
     "resource-not-found": "Nichts zum Anzeigen mit dieser ID",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Standardfarben des Designs wiederherstellen",
     "revisions-error": "Wählen Sie zwei Revisionen aus, um sie zu vergleichen.",
     "ror-description": "Diese RORs gelten für die gesamte Instanz und werden an alle Teams vererbt.",
     "ror-description-team": "Diese RORs gelten nur für das aktuelle Team.",

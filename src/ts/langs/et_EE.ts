@@ -195,7 +195,7 @@ const t = {
     "reset": "Lähtesta",
     "resource-not-found": "Selle ID-ga pole midagi näidata",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Taasta teema vaikevärvid",
     "revisions-error": "Valige võrdlemiseks kaks redaktsiooni.",
     "ror-description": "Need ROR-id kehtivad kogu eksemplaris ja kõik meeskonnad pärivad need.",
     "ror-description-team": "Need ROR-id kehtivad ainult praegusele meeskonnale.",

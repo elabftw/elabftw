@@ -195,7 +195,7 @@ const t = {
     "reset": "Ponovno postavi",
     "resource-not-found": "Nema sadržaja za prikaz s ovim ID-om",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Vrati zadane boje teme",
     "revisions-error": "Odaberite dvije revizije za usporedbu.",
     "ror-description": "Ovi ROR-ovi primjenjuju se na cijelu instancu i nasljeđuju ih svi timovi.",
     "ror-description-team": "Ovi ROR-ovi primjenjuju se samo na trenutačni tim.",

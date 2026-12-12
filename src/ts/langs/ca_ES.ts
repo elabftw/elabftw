@@ -195,7 +195,7 @@ const t = {
     "reset": "Restablir",
     "resource-not-found": "Res a mostrar amb aquest identificador",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Restaura els colors per defecte del tema",
     "revisions-error": "Selecciona dos revisions per comparar-les.",
     "ror-description": "Aquests ROR s'apliquen a tota la instància i tots els equips els hereten.",
     "ror-description-team": "Aquests ROR només s'apliquen a l'equip actual.",

@@ -195,7 +195,7 @@ const t = {
     "reset": "Réinitialiser",
     "resource-not-found": "Rien à afficher avec cet ID",
     "restore-default-layout": "Rétablir la disposition par défaut",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Rétablir les couleurs du thème par défaut",
     "revisions-error": "Sélectionnez deux révisions pour les comparer.",
     "ror-description": "Ces ROR s'appliquent à l'ensemble de l'instance et sont héritées par toutes les équipes.",
     "ror-description-team": "Ces ROR ne s'appliquent qu'à l'équipe actuelle.",

@@ -9482,6 +9482,10 @@ msgstr "Dernière modification le %s"
 msgid "This entry has been deleted."
 msgstr "Cette entrée a été supprimée."
 
+#: src/Elabftw/i18n4Js.php:244
+msgid "Restore default theme colors"
+msgstr "Rétablir les couleurs du thème par défaut"
+
 #, php-format
 #~ msgid "%s %s"
 #~ msgstr "%s %s"

@@ -172,6 +172,9 @@ describe('Workspace sidebar', () => {
     cy.reload();
     cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('be.visible').click();
     cy.location('pathname').should('eq', '/scheduler.php');
+    // only the source link announces the current page, the pinned copy stays visually active
+    cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('have.class', 'active').and('not.have.attr', 'aria-current');
+    cy.get('#workspace-sidebar [aria-current="page"]').should('have.length', 1);
     cy.get('#sidebar-pinned-items a[href="scheduler.php"]').parent().find('.sidebar-pin').click();
     cy.get('#sidebar-pinned-items a[href="scheduler.php"]').should('not.exist');
   });

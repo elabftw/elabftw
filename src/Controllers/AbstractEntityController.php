@@ -29,9 +29,7 @@ use Elabftw\Models\AbstractConcreteEntity;
 use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\Changelog;
 use Elabftw\Models\Config;
-use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\FavTags;
-use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\Reactions;
 use Elabftw\Models\RequestActions;
@@ -293,12 +291,6 @@ abstract class AbstractEntityController implements ControllerInterface
             return array();
         }
         return new StorageUnits($this->App->Users, Config::getConfig()->configArr['inventory_require_edit_rights'] === '1')->readAllRecursive();
-    }
-
-    // only the statuses of the entity type of the page are needed, see the child controllers
-    protected function readAllStatus(ExperimentsStatus | ItemsStatus $Status): array
-    {
-        return $Status->selectAll();
     }
 
     // the permissions modal and the user groups filter list every user group the user can see

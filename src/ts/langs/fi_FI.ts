@@ -195,7 +195,7 @@ const t = {
     "reset": "Nollaa",
     "resource-not-found": "Ei mitään näytettävää tällä tunnuksella",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Palauta teeman oletusvärit",
     "revisions-error": "Valitse kaksi versiota vertailua varten.",
     "ror-description": "Nämä ROR-tunnukset koskevat koko instanssia ja periytyvät kaikille tiimeille.",
     "ror-description-team": "Nämä ROR-tunnukset koskevat vain nykyistä tiimiä.",

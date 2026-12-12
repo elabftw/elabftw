@@ -195,7 +195,7 @@ const t = {
     "reset": "Επαναφορά",
     "resource-not-found": "Δεν υπάρχει τίποτα για εμφάνιση με αυτό το αναγνωριστικό",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Επαναφορά προεπιλεγμένων χρωμάτων θέματος",
     "revisions-error": "Επιλέξτε δύο αναθεωρήσεις για σύγκριση.",
     "ror-description": "Αυτά τα ROR ισχύουν για ολόκληρη την παρουσία και κληρονομούνται από όλες τις ομάδες.",
     "ror-description-team": "Αυτά τα ROR ισχύουν μόνο για την τρέχουσα ομάδα.",

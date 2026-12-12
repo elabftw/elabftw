@@ -195,7 +195,7 @@ const t = {
     "reset": "Atur ulang",
     "resource-not-found": "Tidak ada yang bisa ditampilkan dengan id ini",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Pulihkan warna tema bawaan",
     "revisions-error": "Pilih dua revisi untuk membandingkannya.",
     "ror-description": "ROR ini berlaku untuk seluruh instans dan diwarisi oleh semua tim.",
     "ror-description-team": "ROR ini hanya berlaku untuk tim saat ini.",

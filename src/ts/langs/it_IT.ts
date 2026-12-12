@@ -195,7 +195,7 @@ const t = {
     "reset": "Reset",
     "resource-not-found": "Non vi è nulla con questo ID",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Ripristina i colori predefiniti del tema",
     "revisions-error": "Selezionare due revisioni per confrontarle.",
     "ror-description": "Questi ROR si applicano all'intera istanza e vengono ereditati da tutti i team.",
     "ror-description-team": "Questi ROR si applicano solo al team corrente.",

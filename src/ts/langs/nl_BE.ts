@@ -195,7 +195,7 @@ const t = {
     "reset": "Reset",
     "resource-not-found": "Niets te tonen met dit id",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Standaardkleuren van het thema herstellen",
     "revisions-error": "Selecteer twee revisies om ze te vergelijken.",
     "ror-description": "Deze ROR's gelden voor de hele instantie en worden door alle teams overgenomen.",
     "ror-description-team": "Deze ROR's gelden alleen voor het huidige team.",

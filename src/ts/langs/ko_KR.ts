@@ -195,7 +195,7 @@ const t = {
     "reset": "초기화",
     "resource-not-found": "이 ID로 표시할 항목이 없습니다",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "기본 테마 색상 복원",
     "revisions-error": "비교할 두 개의 개정을 선택하세요.",
     "ror-description": "이 ROR은 전체 인스턴스에 적용되며 모든 팀에 상속됩니다.",
     "ror-description-team": "이 ROR은 현재 팀에만 적용됩니다.",

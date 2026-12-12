@@ -195,7 +195,7 @@ const t = {
     "reset": "Obnoviť",
     "resource-not-found": "Nič sa nezobrazí s týmto identifikátorom",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Obnoviť predvolené farby motívu",
     "revisions-error": "Vyberte dve revízie na porovnanie.",
     "ror-description": "Tieto ROR sa vzťahujú na celú inštanciu a dedia ich všetky tímy.",
     "ror-description-team": "Tieto ROR sa vzťahujú iba na aktuálny tím.",

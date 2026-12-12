@@ -17,10 +17,8 @@ use Elabftw\Elabftw\PermissionsHelper;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\Orderby;
 use Elabftw\Models\Experiments;
-use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\FavTags;
 use Elabftw\Models\Items;
-use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\Scheduler;
 use Elabftw\Models\Templates;
@@ -73,8 +71,6 @@ final class DashboardController extends AbstractHtmlController
             limit: self::SHOWN_NUMBER,
         );
         $PermissionsHelper = new PermissionsHelper();
-        $ExperimentsStatus = new ExperimentsStatus($this->app->Teams);
-        $ItemsStatus = new ItemsStatus($this->app->Teams);
         $UserRequestActions = new UserRequestActions($this->app->Users);
 
         $DisplayParamsTemplates = new DisplayParams($this->app->Users, EntityType::Templates);
@@ -87,9 +83,9 @@ final class DashboardController extends AbstractHtmlController
             parent::getData(),
             array(
                 'bookingsArr' => $Scheduler->readAll(maskPending: false),
-                'itemsStatusArr' => $ItemsStatus->selectAll(),
+                'itemsStatusArr' => $this->app->itemsStatusArr,
                 'experimentsArr' => $Experiments->readLatestForDashboard($DisplayParamsExp),
-                'experimentsStatusArr' => $ExperimentsStatus->selectAll(),
+                'experimentsStatusArr' => $this->app->experimentsStatusArr,
                 'favTagsArr' => $favTagsArr,
                 'itemsArr' => $Items->readLatestForDashboard($DisplayParamsItems),
                 'itemsTemplatesArr' => $ItemsTypes->readAllSimple($DisplayParamsItemsTypes),

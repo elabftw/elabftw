@@ -337,6 +337,9 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     pinnedMenu?.replaceChildren(...pins.length ? pins.map(key => {
       const row = sources.get(key).link.parentElement.cloneNode(true) as HTMLElement;
       row.hidden = false;
+      // The source link in the menu below already marks the current page: a pinned copy
+      // keeps the visual active state, but must not announce a second current page.
+      row.querySelector('a.sidebar-link')?.removeAttribute('aria-current');
       bindPinButton(key, row.querySelector<HTMLButtonElement>('.sidebar-pin'));
       row.dataset.pinKey = key;
       const handle = pinGrip.content.firstElementChild.cloneNode(true) as HTMLButtonElement;
@@ -445,7 +448,8 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
       if (!['/team.php', '/profile.php'].some(path => url.pathname.endsWith(path))) return;
       const active = url.pathname === location.pathname && url.searchParams.get('tab') === currentTab;
       link.classList.toggle('active', active);
-      if (active) link.setAttribute('aria-current', 'page');
+      // Only the source link carries aria-current, never its pinned copy (see renderPins).
+      if (active && !pinnedMenu?.contains(link)) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
   }

@@ -195,7 +195,7 @@ const t = {
     "reset": "Restablecer",
     "resource-not-found": "Nada que mostrar con este identificador",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "Restablecer los colores predeterminados del tema",
     "revisions-error": "Selecciona dos revisiones para compararlas.",
     "ror-description": "Estos ROR se aplican a toda la instancia y todos los equipos los heredan.",
     "ror-description-team": "Estos ROR se aplican solo al equipo actual.",

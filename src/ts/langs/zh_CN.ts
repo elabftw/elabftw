@@ -195,7 +195,7 @@ const t = {
     "reset": "重置",
     "resource-not-found": "该 ID 没有任何记录",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "恢复默认主题颜色",
     "revisions-error": "选择两个修订版进行比较。",
     "ror-description": "这些 ROR 适用于整个实例，并被所有团队继承。",
     "ror-description-team": "这些 ROR 仅适用于当前团队。",

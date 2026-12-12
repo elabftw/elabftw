@@ -195,7 +195,7 @@ const t = {
     "reset": "重置",
     "resource-not-found": "此 ID 沒有顯示任何內容。",
     "restore-default-layout": "Restore default layout",
-    "restore-default-theme-colors": "Restore default theme colors",
+    "restore-default-theme-colors": "還原預設主題色彩",
     "revisions-error": "選擇兩個版本進行比較。",
     "ror-description": "這些 ROR 適用於整個執行個體，並由所有團隊繼承。",
     "ror-description-team": "這些 ROR 僅適用於目前的團隊。",

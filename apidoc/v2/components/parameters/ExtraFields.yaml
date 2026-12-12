@@ -1,0 +1,14 @@
+name: extra_fields[]
+in: query
+schema:
+  type: array
+  maxItems: 20
+  items:
+    type: string
+    maxLength: 255
+description: |
+  Names of custom fields (keys of metadata.extra_fields) to include in the response. Each entry will then have an `extra_fields_values` object, with the requested names as keys, holding the `value` (multiple values are joined with a comma), `values` (an array with each individual value), `unit` and `type` of that custom field. Entries without the custom field won't have that key. This parameter does not filter the results. It also applies with `fast`.
+examples:
+  first:
+    summary: Include the values of the "Concentration" and "Solvent" custom fields.
+    value: ["Concentration", "Solvent"]

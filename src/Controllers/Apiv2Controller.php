@@ -592,6 +592,10 @@ final class Apiv2Controller extends AbstractApiController
         if (!($this->requester instanceof AnonymousUser)) {
             return;
         }
+        // Branding images are public, including for logged-in anonymous visitors.
+        if ($this->Model instanceof Branding && $this->format === ExportFormat::Binary && $this->Request->isMethod(Request::METHOD_GET)) {
+            return;
+        }
         $allowedEndpoints = array(
             ApiEndpoint::Experiments,
             ApiEndpoint::Items,

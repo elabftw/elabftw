@@ -5,12 +5,11 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import Todolist from './Todolist.class';
 import { ApiC } from './api';
 import { EntityType } from './interfaces';
-import FavTag from './FavTag.class';
 import { assignKey } from './keymaster';
 import { getEntityTypeFromPage } from './misc';
+import { revealSidebarPanel } from './sidebar-navigation';
 
 export class KeyboardShortcuts {
 
@@ -20,8 +19,6 @@ export class KeyboardShortcuts {
   favorite: string;
   search: string;
   page: string;
-  private todolist: Todolist;
-  private favTag: FavTag;
 
   constructor(create: string, edit: string, todo: string, favorite: string, search: string) {
     this.create = create;
@@ -30,8 +27,6 @@ export class KeyboardShortcuts {
     this.favorite = favorite;
     this.search = search;
     this.page = document.location.pathname;
-    this.todolist = new Todolist();
-    this.favTag = new FavTag();
   }
 
   init() {
@@ -63,11 +58,17 @@ export class KeyboardShortcuts {
       window.location.href = `?mode=edit&id=${id}`;
     });
 
-    // TODOLIST TOGGLE
-    assignKey(this.todo, () => this.todolist.toggle());
+    // REVEAL TODOLIST
+    assignKey(this.todo, (event: Event) => {
+      event.preventDefault();
+      revealSidebarPanel('todolistPanel');
+    });
 
-    // FAVORITE TAGS TOGGLE
-    assignKey(this.favorite, () => this.favTag.toggle());
+    // REVEAL FAVORITE TAGS
+    assignKey(this.favorite, (event: Event) => {
+      event.preventDefault();
+      revealSidebarPanel('favtagsPanel');
+    });
 
     // SEARCH BAR FOCUS
     assignKey(this.search, (event: Event) => {

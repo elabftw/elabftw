@@ -1,0 +1,9 @@
+allOf:
+  - $ref: './ror.yaml'
+  - type: object
+    required: ['teams_id']
+    properties:
+      teams_id:
+        type: integer
+        description: ID of the associated team.
+        example: 4

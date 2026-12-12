@@ -1,0 +1,13 @@
+name: owner
+in: query
+schema:
+  type: string
+description: |
+  Filter results by author (user id)
+examples:
+  first:
+    summary: Only display results from user with id 2
+    value: "2"
+  second:
+    summary: Only display results from user with id 2 or 3
+    value: "2,3"

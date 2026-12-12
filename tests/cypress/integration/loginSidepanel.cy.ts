@@ -21,7 +21,8 @@ describe('Login with a saved sidebar', () => {
       });
     });
 
-    it(`restores the saved ${panel} sidebar on an authenticated page`, () => {
+    it(`ignores the legacy ${panel} preference and opens the flyout on demand`, () => {
+      cy.viewport(1440, 900);
       cy.login();
       cy.visit('/dashboard.php', {
         onBeforeLoad(win) {
@@ -29,7 +30,10 @@ describe('Login with a saved sidebar', () => {
         },
       });
 
-      cy.get(`#${panel}Panel`).should('be.visible');
+      cy.get('#workspace-sidebar').should('have.attr', 'data-initialized', 'true');
+      cy.get(`#${panel}Panel`).should('not.be.visible');
+      cy.get(`#${panel}PanelOpener`).scrollIntoView().focus().trigger('keydown', {key: 'ArrowRight'});
+      cy.get(`#${panel}Panel`).should('be.visible').and('have.class', 'sidebar-flyout');
       cy.get(`#${panel}PanelOpener`).should('have.attr', 'aria-expanded', 'true');
     });
   }

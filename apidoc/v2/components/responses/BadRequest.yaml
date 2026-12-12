@@ -1,0 +1,10 @@
+description: Bad request (syntax error, invalid request or missing field)
+content:
+  application/json:
+    schema:
+      $ref: '../schemas/Error.yaml'
+    example:
+      code: '400'
+      message: |
+        Error decoding json payload: Syntax error
+      description: ""

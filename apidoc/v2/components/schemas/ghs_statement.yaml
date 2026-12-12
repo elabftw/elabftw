@@ -1,0 +1,19 @@
+type: object
+properties:
+  id:
+    type: integer
+  code:
+    type: string
+    description: Case-sensitive, as H360FD and H360Fd are different statements.
+    example: 'P301+P316'
+  kind:
+    type: string
+    enum: ['H', 'EUH', 'P']
+    description: Hazard, EU hazard or precautionary statement.
+  statement:
+    type: string
+    example: 'IF SWALLOWED: Get emergency medical help immediately.'
+  is_deprecated:
+    type: integer
+    enum: [0, 1]
+    description: A withdrawn statement is kept when imported, but cannot be added by hand.

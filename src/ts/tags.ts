@@ -6,7 +6,6 @@
  * @package elabftw
  */
 import { Malle } from '@deltablot/malle';
-import FavTag from './FavTag.class';
 import i18next from './i18n';
 import { reloadElements } from './misc';
 import { Action, Model } from './interfaces';
@@ -39,30 +38,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   // END CREATE TAG
-
-  // CREATE FAVORITE TAG
-  const createTagFavorite = (el: HTMLInputElement): void => {
-    if (!el.value) {
-      return;
-    }
-    (new FavTag()).create(el.value).then(() => {
-      reloadElements(['favtagsTagsDiv']);
-      el.value = '';
-    });
-  };
-
-  if (document.getElementById('createFavTagInput')) {
-    document.getElementById('createFavTagInput').addEventListener('blur', event => {
-      createTagFavorite(event.target as HTMLInputElement);
-    });
-
-    document.getElementById('createFavTagInput').addEventListener('keyup', event => {
-      if ((event as KeyboardEvent).code === 'Enter') {
-        createTagFavorite(event.target as HTMLInputElement);
-      }
-    });
-  }
-  // END CREATE FAVORITE TAG
 
   // make the tag editable (on admin page)
   const malleableTags = new Malle({

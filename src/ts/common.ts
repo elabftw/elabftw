@@ -8,8 +8,7 @@
 import $ from 'jquery';
 import { initAutocompletes } from './autocomplete';
 import { ApiC } from './api';
-import { Malle, InputType } from '@deltablot/malle';
-import type { SelectOptions } from '@deltablot/malle';
+import { Malle } from '@deltablot/malle';
 import 'bootstrap/js/src/modal.js';
 import FavTag from './FavTag.class';
 import Heartbeat from './Heartbeat.class';
@@ -38,7 +37,6 @@ import {
   toggleIcon,
   TomSelect,
   updateEntityBody,
-  updateCatStat,
   makeMalleableColumnsGreatAgain,
   mountRors,
   delayConfirmation,
@@ -80,7 +78,6 @@ import JsonEditorHelper from './JsonEditorHelper.class';
 import { fetchStorageHierarchy, renderStepperTree } from './storage-tree';
 import { Counter } from './Counter.class';
 import { getEditor } from './Editor.class';
-import Todolist from './Todolist.class';
 import { entity } from './getEntity';
 import { get, on } from './handlers';
 import Tab from './Tab.class';
@@ -92,14 +89,8 @@ import { mount } from 'svelte';
 import PrimaryColorPicker from './components/PrimaryColorPicker.svelte';
 import TrainingMode from './components/TrainingMode.svelte';
 import { getContrastResult } from './a11y_utils';
-
-// we need to extend the interface from malle to add more properties
-interface Status extends SelectOptions {
-  id: number;
-  color: string;
-  title: string;
-  is_current_team: number;
-}
+import { closeCatStatPickersOnMousedown, toggleCatStatPicker } from './catstat-picker';
+import { initSidebarNavigation } from './sidebar-navigation';
 
 export const selectedEntities = writable<string[]>([]);
 
@@ -265,11 +256,19 @@ on('delete-selected-entities', async () => {
   });
 });
 
-// code to hide navbar on scroll down, and show it on scroll up.
+// Keep the workspace header visible; retain the existing login scroll behavior.
 const root = document.documentElement;
 const navbar = document.getElementById('main-navbar');
+const hasWorkspaceSidebar = core.isAuth && initSidebarNavigation(core.isAnon ? 0 : core.currentUserid, core.currentTeam);
 
-if (navbar) {
+if (navbar && hasWorkspaceSidebar) {
+  // also fires once on observe, which sets the initial height
+  new ResizeObserver(() => {
+    root.style.setProperty('--navbar-height', `${navbar.offsetHeight}px`);
+    const toolbar = document.getElementById('entityToolbar');
+    if (toolbar) root.style.setProperty('--step-scroll-offset', `${navbar.offsetHeight + toolbar.offsetHeight}px`);
+  }).observe(navbar);
+} else if (navbar) {
   const navbarHeight = `${navbar.offsetHeight}px`;
   root.style.setProperty('--navbar-height', navbarHeight);
   let lastScroll = Math.max(0, window.scrollY);
@@ -316,35 +315,6 @@ if (entityToolbar) {
 
 const container = document.getElementById('container')!;
 
-// tomSelect with searchable categories in the dropdown for the main Navbar
-const renderNavbarCategory = (
-  data: Record<string, unknown>,
-  escape: (value: string) => string,
-): string => {
-  const rawColor = String(data['color'] ?? '');
-  const color = /^[a-f0-9]{6}$/i.test(rawColor) ? rawColor : 'bdbdbd';
-  return `<div><span class="round-spot mr-1" style="background-color: #${color}"></span>${escape(String(data['text'] ?? ''))}</div>`;
-};
-
-document.querySelectorAll<HTMLSelectElement>('.navbar-category-select').forEach(select => {
-  // keep the Bootstrap navbar dropdown open while using TomSelect
-  select.closest('.navbar-category-picker')?.addEventListener('click', event => {
-    event.stopPropagation();
-  });
-  new TomSelect(select, { maxOptions: null, plugins: [
-    'no_active_items',
-    'no_backspace_delete',
-    'remove_button',
-  ],
-  onChange(value: string | number) {
-    if (value) {
-      window.location.href = String(value);
-    }
-  },
-  render: { option: renderNavbarCategory, item: renderNavbarCategory },
-  });
-});
-
 on('set-theme', (el: HTMLElement) => {
   const targetTheme = Number.parseInt(el.dataset.themeVariant ?? '', 10);
   if (!isThemeVariant(targetTheme)) {
@@ -381,8 +351,7 @@ if (core.isAuth) {
 // END HEARTBEAT
 
 
-const FavTagC = new FavTag();
-const TodolistC = new Todolist();
+(new FavTag()).init();
 
 const TableSortingC = new TableSorting();
 TableSortingC.init();
@@ -404,21 +373,13 @@ if (userPrefs.scDisabled === '0') {
   kbd.init();
 }
 
-// SIDE PANEL STATE
-// Login and register pages do not render side panels.
-const openedSidePanel = readStorage('opened-sidepanel');
-if (openedSidePanel === Model.FavTag && document.getElementById(FavTagC.panelId)) {
-  FavTagC.toggle();
-}
-if (openedSidePanel === Model.Todolist && document.getElementById(TodolistC.panelId)) {
-  TodolistC.toggle();
-}
-
 // ACTIVATE REACTIVE COUNT OF .COUNTABLE ITEMS
 document.querySelectorAll('[data-count-for]').forEach((container: HTMLElement) => new Counter(container));
 
-// BACK TO TOP BUTTON
-new ScrollButtons().init();
+// Keep scroll shortcuts on workspace and shared entry pages.
+if (core.isAuth || document.querySelector('[data-scroll-btn]')) {
+  new ScrollButtons().init();
+}
 
 listenTrigger();
 adjustHiddenState();
@@ -535,102 +496,9 @@ if (entity.type !== EntityType.Other && (pageMode === 'view' || pageMode === 'ed
     tooltip: i18next.t('click-to-edit'),
   }).listen();
 
-  // CATEGORY AND STATUS
-  const notsetOpts = {id: null, title: i18next.t('not-set'), color: 'bdbdbd', is_current_team: 1};
-  let statusEndpoint = `${Model.Team}/current/items_status`;
-  let categoryEndpoint = `${Model.Team}/current/resources_categories`;
-  if (entity.type === EntityType.Experiment || entity.type === EntityType.Template) {
-    categoryEndpoint = `${Model.Team}/current/experiments_categories`;
-    statusEndpoint = `${Model.Team}/current/experiments_status`;
-  }
-
-  // this is a cache for category or status for malle
-  const optionsCache = [];
-  // this promise will fetch the categories or status on click
-  const getCatStatArr = (endpoint: string): Promise<Status[]> => {
-    if (!optionsCache[endpoint]) {
-      optionsCache[endpoint] = ApiC.getJson(`${endpoint}?limit=9000`)
-        .then(json => {
-          const arr = Array.from(json) as Status[];
-          arr.unshift(notsetOpts);
-          return arr as SelectOptions[];
-        });
-    }
-    return optionsCache[endpoint];
-  };
-
-  // Ensure the select opens with the currently displayed category/status selected
-  // for both category & status malleables
-  const selectCurrentCatStatOption = (original: HTMLElement, _: Event, input: HTMLInputElement | HTMLSelectElement): boolean => {
-    const select = input as HTMLSelectElement;
-    const currentId = original.dataset.id?.trim();
-    if (currentId && Array.from(select.options).some(option => option.value === currentId)) {
-      select.value = currentId;
-      return true;
-    }
-    const currentText = original.textContent?.trim() ?? '';
-    for (let i = 0; i < select.options.length; i++) {
-      const option = select.options.item(i);
-      if ((option?.textContent?.trim() ?? '') === currentText) {
-        option.selected = true;
-        select.value = option.value;
-        break;
-      }
-    }
-    return true;
-  };
-
-  const getCurrentTeamCatStatOptions = async (endpoint: string): Promise<Status[]> =>
-    ((await getCatStatArr(endpoint)) as Status[])
-      .filter((catStat: Status) => catStat.is_current_team === 1);
-
-  // MALLEABLE STATUS
-  new Malle({
-    after: (elem: HTMLElement, _: Event, value: string) => {
-      const icon = document.createElement('i');
-      icon.classList.add('fas', 'fa-circle', 'mr-1');
-      const splitValue = value.split('|');
-      icon.style.color = `#${splitValue[1]}`;
-      elem.insertBefore(icon, elem.firstChild);
-      return true;
-    },
-    onEdit: selectCurrentCatStatOption,
-    inputClasses: ['form-control', 'ml-2'],
-    formClasses: ['form-inline'],
-    fun: (value: string, original: HTMLElement) => updateCatStat(original.dataset.target, entity, value).then(color => {
-      original.style.setProperty('--bg', `#${color}`);
-      return color;
-    }),
-    inputType: InputType.Select,
-    selectOptionsValueKey: 'id',
-    selectOptionsTextKey: 'title',
-    selectOptions: () => getCurrentTeamCatStatOptions(statusEndpoint),
-    listenOn: '.malleableStatus',
-    returnedValueIsTrustedHtml: false,
-    tooltip: i18next.t('click-to-edit'),
-  }).listen();
-
-  // MALLEABLE CATEGORY
-  new Malle({
-    after: (elem: HTMLElement, _: Event, value: string) => {
-      const splitValue = value.split('|');
-      elem.dataset.id = splitValue[0];
-      elem.style.setProperty('--bg', `#${splitValue[1]}`);
-      elem.style.setProperty('--fg', `#${splitValue[2] ?? 'ffffff'}`);
-      return true;
-    },
-    onEdit: selectCurrentCatStatOption,
-    inputClasses: ['form-control'],
-    formClasses: ['form-inline'],
-    fun: (value: string, original: HTMLElement) => updateCatStat(original.dataset.target, entity, value),
-    inputType: InputType.Select,
-    selectOptionsValueKey: 'id',
-    selectOptionsTextKey: 'title',
-    selectOptions: () => getCurrentTeamCatStatOptions(categoryEndpoint),
-    listenOn: '.malleableCategory',
-    returnedValueIsTrustedHtml: false,
-    tooltip: i18next.t('click-to-edit'),
-  }).listen();
+  // CATEGORY AND STATUS: one click opens the picker, one click on an option saves it
+  on('toggle-catstat-picker', (el: HTMLElement) => toggleCatStatPicker(el, entity));
+  document.addEventListener('mousedown', closeCatStatPickersOnMousedown);
 }
 
 /**
@@ -725,11 +593,6 @@ on('show-policy', (el: HTMLElement) => {
 
 on('reload-on-click', (el: HTMLElement) => reloadElements([el.dataset.target]));
 on('switch-editor', () => getEditor().switch(entity).then(() => window.location.reload()));
-on('destroy-favtags', (el: HTMLElement) => {
-  if (confirm(i18next.t('generic-delete-warning'))) {
-    ApiC.delete(`${Model.FavTag}/${el.dataset.id}`).then(() => reloadElements(['favtagsTagsDiv']));
-  }
-});
 
 on('insert-param-and-reload', async (el: HTMLElement) => {
   const params = new URLSearchParams(document.location.search.slice(1));
@@ -765,16 +628,6 @@ on('scroll-top', () => {
     top: 0,
     behavior: 'smooth',
   });
-});
-
-on('toggle-sidepanel', (el: HTMLElement, event: Event) => {
-  // this action might exist on a link: prevent jump to top
-  event.preventDefault();
-  const SidePanelC = el.dataset.target === Model.FavTag ? FavTagC : TodolistC;
-  if (el.dataset.purpose === 'hide') {
-    return SidePanelC.hide();
-  }
-  SidePanelC.toggle();
 });
 
 on('toggle-pin', (el: HTMLElement) => {

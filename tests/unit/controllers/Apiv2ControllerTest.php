@@ -163,6 +163,18 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         self::assertSame(Response::HTTP_FORBIDDEN, $res->getStatusCode());
     }
 
+    public function testAnonymousUserCanReadBinaryBranding(): void
+    {
+        $Controller = new Apiv2Controller(new AnonymousUser(1), Request::create('/api/v2/instance/branding/1?format=binary'));
+        $res = $Controller->getResponse();
+        self::assertSame(Response::HTTP_OK, $res->getStatusCode());
+        self::assertStringStartsWith('image/', (string) $res->headers->get('Content-Type'));
+        self::assertNotEmpty($res->getContent());
+
+        $Controller = new Apiv2Controller(new AnonymousUser(1), Request::create('/api/v2/instance/branding/1'));
+        self::assertSame(Response::HTTP_FORBIDDEN, $Controller->getResponse()->getStatusCode());
+    }
+
     public function testAnonymousUserCannotReadCompounds(): void
     {
         foreach (array('/api/v2/compounds', '/api/v2/compounds/1') as $uri) {

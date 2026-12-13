@@ -183,6 +183,7 @@ const t = {
     "reaction-planned": "Planned",
     "reaction-role": "Role",
     "reaction-role-catalyst": "Catalyst",
+    "reaction-role-intermediate": "Intermediate",
     "reaction-role-product": "Product",
     "reaction-role-reactant": "Reactant",
     "reaction-role-reagent": "Reagent",

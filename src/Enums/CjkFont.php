@@ -12,6 +12,12 @@ declare(strict_types=1);
 
 namespace Elabftw\Enums;
 
+use function array_filter;
+use function array_search;
+use function array_splice;
+use function array_values;
+use function count;
+
 /**
  * The font family used in generated PDFs for Chinese, Japanese and Korean users
  * Han unification means a single font cannot render kanji, hanzi and hanja correctly for everyone,
@@ -34,6 +40,26 @@ enum CjkFont: string
             Language::Chinese, Language::ChineseTraditional => self::SunExtA,
             default => null,
         };
+    }
+
+    /**
+     * Place this font in mpdf's backupSubsFont list, right before sun-exta
+     * Substitution goes through the list in order, so a font placed after sun-exta would never be used
+     * for the kanji, kana and fullwidth forms that sun-exta covers.
+     * The fonts before sun-exta (dejavusanscondensed and freesans by default) keep their position,
+     * so the glyphs they supply in non CJK text don't change.
+     * If sun-exta is absent from the list, the font is appended.
+     */
+    public function addToBackupFonts(array $backupFonts): array
+    {
+        // avoid duplicates, for instance with sun-exta itself
+        $backupFonts = array_values(array_filter($backupFonts, fn(string $font): bool => $font !== $this->value));
+        $position = array_search(self::SunExtA->value, $backupFonts, true);
+        if ($position === false) {
+            $position = count($backupFonts);
+        }
+        array_splice($backupFonts, $position, 0, array($this->value));
+        return $backupFonts;
     }
 
     /**

@@ -64,7 +64,8 @@ abstract class AbstractMakePdf extends AbstractMake implements PdfMakerInterface
         }
         // allow CJK glyphs to fall back from fonts such as monospace used by code/pre
         $this->mpdf->useSubstitutions = true;
-        $this->mpdf->backupSubsFont[] = $font->value;
+        // the selected font must come before sun-exta, or sun-exta would supply the CJK glyphs it covers
+        $this->mpdf->backupSubsFont = $font->addToBackupFonts((array) $this->mpdf->backupSubsFont);
         $this->mpdf->backupSIPFont = 'sun-extb';
         return $font->value;
     }

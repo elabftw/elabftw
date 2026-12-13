@@ -24,6 +24,32 @@ class CjkFontTest extends \PHPUnit\Framework\TestCase
         $this->assertNull(CjkFont::fromLanguage(Language::French));
     }
 
+    public function testAddToBackupFonts(): void
+    {
+        // mpdf default
+        $default = array('dejavusanscondensed', 'freesans', 'sun-exta');
+        $this->assertSame(
+            array('dejavusanscondensed', 'freesans', 'notosansjp', 'sun-exta'),
+            CjkFont::NotoSansJp->addToBackupFonts($default),
+        );
+        $this->assertSame(
+            array('dejavusanscondensed', 'freesans', 'notosanskr', 'sun-exta'),
+            CjkFont::NotoSansKr->addToBackupFonts($default),
+        );
+        // no duplicate when the font is already in the list
+        $this->assertSame($default, CjkFont::SunExtA->addToBackupFonts($default));
+        $this->assertSame(
+            array('dejavusanscondensed', 'notosansjp', 'sun-exta'),
+            CjkFont::NotoSansJp->addToBackupFonts(array('notosansjp', 'dejavusanscondensed', 'sun-exta')),
+        );
+        // appended when sun-exta is absent
+        $this->assertSame(
+            array('dejavusanscondensed', 'notosansjp'),
+            CjkFont::NotoSansJp->addToBackupFonts(array('dejavusanscondensed')),
+        );
+        $this->assertSame(array('sun-exta'), CjkFont::SunExtA->addToBackupFonts(array()));
+    }
+
     public function testFontFilesArePresent(): void
     {
         $fontDir = dirname(__DIR__, 3) . '/web/assets/fonts';

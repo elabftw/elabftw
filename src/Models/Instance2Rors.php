@@ -37,6 +37,10 @@ final class Instance2Rors extends Abstract2Rors
     #[Override]
     public function readAll(?QueryParamsInterface $queryParams = null): array
     {
+        // scope=all returns the instance and all teams ROR associations in one go, so the sysconfig page needs a single request
+        if ($queryParams?->getQuery()->getString('scope') === 'all') {
+            return $this->readAllScopes();
+        }
         $sql = 'SELECT * FROM instance2rors ORDER BY created_at ASC';
         $req = $this->Db->prepare($sql);
         $this->Db->execute($req);
@@ -61,6 +65,21 @@ final class Instance2Rors extends Abstract2Rors
         $req = $this->Db->prepare($sql);
         $req->bindValue(':ror', $this->ror);
         return $this->Db->execute($req);
+    }
+
+    /**
+     * Instance associations have a NULL teams_id
+     */
+    public function readAllScopes(): array
+    {
+        $this->canwriteOrExplode();
+        $sql = 'SELECT NULL AS teams_id, ror, created_at FROM instance2rors
+            UNION ALL
+            SELECT teams_id, ror, created_at FROM teams2rors
+            ORDER BY teams_id ASC, created_at ASC';
+        $req = $this->Db->prepare($sql);
+        $this->Db->execute($req);
+        return $req->fetchAll();
     }
 
     #[Override]

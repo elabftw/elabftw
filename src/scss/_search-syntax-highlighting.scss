@@ -17,70 +17,70 @@
   min-width: 0;
   position: relative;
   width: 1%;
+
+  .highlight-layer,
+  .syntax-input {
+    box-sizing: border-box;
+    display: block;
+    line-height: 1.5;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: pre;
+    width: 100%;
+  }
+
+  .highlight-layer {
+    background: transparent;
+    border: 1px solid transparent;
+    color: inherit;
+    inset: 0;
+    padding: 0.375rem 0.75rem;
+    pointer-events: none;
+    position: absolute;
+    scrollbar-width: none;
+    z-index: 1;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    code {
+      display: block;
+      font: inherit;
+      min-width: 100%;
+      white-space: pre;
+      width: max-content;
+    }
+
+    &.is-empty {
+      opacity: 0;
+    }
+  }
+
+  .syntax-input {
+    background-color: transparent;
+    border-bottom-right-radius: 0;
+    border-top-right-radius: 0;
+    caret-color: var(--mediumstrong);
+    color: transparent;
+    min-width: 0;
+    position: relative;
+    z-index: 2;
+
+    // repeated on focus to win over .form-control:focus from main.scss
+    &:focus {
+      background-color: transparent;
+      caret-color: var(--mediumstrong);
+      color: transparent;
+      z-index: 3;
+    }
+
+    &::placeholder {
+      color: var(--secondary-color, #6c757d);
+    }
+  }
 }
 
-.search-highlight-input .highlight-layer,
-.search-highlight-input .syntax-input {
-  box-sizing: border-box;
-  display: block;
-  line-height: 1.5;
-  overflow-x: auto;
-  overflow-y: hidden;
-  white-space: pre;
-  width: 100%;
-}
-
-.search-highlight-input .highlight-layer {
-  background: transparent;
-  border: 1px solid transparent;
-  color: inherit;
-  inset: 0;
-  padding: 0.375rem 0.75rem;
-  pointer-events: none;
-  position: absolute;
-  scrollbar-width: none;
-  z-index: 1;
-}
-
-.search-highlight-input .highlight-layer::-webkit-scrollbar {
-  display: none;
-}
-
-.search-highlight-input .highlight-layer code {
-  display: block;
-  font: inherit;
-  min-width: 100%;
-  white-space: pre;
-  width: max-content;
-}
-
-.search-highlight-input .highlight-layer.is-empty {
-  opacity: 0;
-}
-
-.search-highlight-input .syntax-input {
+#extendedArea {
   background-color: transparent;
-  border-bottom-right-radius: 0;
-  border-top-right-radius: 0;
-  caret-color: var(--mediumstrong);
-  color: transparent;
-  min-width: 0;
-  position: relative;
-  z-index: 2;
-}
-
-#extendedArea,
-.search-highlight-input .syntax-input {
-  background-color: transparent;
-}
-
-.search-highlight-input .syntax-input:focus {
-  background-color: transparent;
-  caret-color: var(--mediumstrong);
-  color: transparent;
-  z-index: 3;
-}
-
-.search-highlight-input .syntax-input::placeholder {
-  color: var(--secondary-color, #6c757d);
 }

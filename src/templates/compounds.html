@@ -1,14 +1,5 @@
 {% extends 'base.html' %}
 
-{% block title %}
-<div class='d-flex'>
-  <h1 id='pageTitle'>{{ pageTitle }}</h1>
-  {# exports the compounds shown in the table, so only the ones matching the search: see exportCsv in compounds-table.jsx #}
-  <button type='button' class='btn btn-secondary ml-auto align-self-center' data-action='get-compounds-csv'>{{ 'Export to CSV'|trans }}</button>
-</div>
-<hr>
-{% endblock title %}
-
 {% block body %}
 {# IMPORT FROM PUBCHEM #}
 {% include('import-pubchem-modal.html') %}
@@ -25,6 +16,8 @@
     {% set compoundsDisabled = App.Users.userData.can_manage_compounds == 0 and App.Config.configArr.compounds_require_edit_rights == 1 %}
     <button type='button' {{ compoundsDisabled ? 'disabled' }} data-action='toggle-modal' data-target='importFromPubChemModal' class='btn btn-primary'>{{ 'Import from PubChem'|trans }}</button>
     <button type='button' {{ compoundsDisabled ? 'disabled' }} data-action='toggle-modal' data-target='createCompoundModal' class='btn btn-secondary'>{{ 'Add compound'|trans }}</button>
+    {# exports the compounds shown in the table, so only the ones matching the search: see exportCsv in compounds-table.jsx #}
+    <button type='button' class='btn btn-secondary' data-action='get-compounds-csv'>{{ 'Export to CSV'|trans }}</button>
   </div>
   <p class='smallgray'>{{ 'Double-click a row in the table below to view complete information about a compound.'|trans }}</p>
   {# a single search for the table, see parseSearch in compounds-table.jsx #}

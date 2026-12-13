@@ -1,0 +1,52 @@
+type: object
+properties:
+  action:
+    type: string
+    enum:
+      - bloxberg
+      - exclusiveeditmode
+      - forcelock
+      - forceunlock
+      - lock
+      - pin
+      - sign
+      - timestamp
+      - updateentries
+      - updatemetadatafield
+      - update
+      - updateowner
+    description: >
+      The updateentries action is only available on experiment and resource templates.
+      It adds missing tags, links and custom fields to writable entries created from
+      the template, preserving existing field definitions and values. Locked,
+      archived and deleted entries are ignored. Returns updated and skipped counts.
+  passphrase:
+    type: string
+    description: >
+      The passphrase corresponding to your signature key.
+      Required when action is "sign".
+    example: hunter2
+  meaning:
+    type: integer
+    enum: [10, 20, 30, 40, 50]
+    description: |
+      Meaning of the signature (required when action is "sign"):
+      - 10: Approval
+      - 20: Authorship
+      - 30: Responsibility
+      - 40: Review
+      - 50: Safety
+    example: 40
+  userid:
+    type: integer
+    description: >
+      ID of the new owner. Required when action is "updateowner".
+      The user must belong to the destination team.
+    example: 21
+  team:
+    type: integer
+    description: >
+      ID of the destination team. Required when action is "updateowner".
+      Non-admin users can only transfer ownership within their current team.
+    example: 5
+required: [action]

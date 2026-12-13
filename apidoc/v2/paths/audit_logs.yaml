@@ -1,0 +1,31 @@
+summary: Read audit logs
+get:
+  tags: ['Audit logs']
+  summary: Read audit logs
+  description: |
+    Get the events recorded in the audit logs, most recent first. Only a Sysadmin can use this endpoint.
+
+    At most 10000 events are returned per request, even without a `limit` query parameter or with a higher one. Use `offset` to read older events.
+  operationId: read-audit-logs
+  parameters:
+    - in: query
+      name: limit
+      required: false
+      description: Limit the number of results. If not set or above 10000, 10000 is used.
+      schema:
+        type: integer
+      example: 120
+    - $ref: '../components/parameters/Offset.yaml'
+  responses:
+    '200':
+      description: A list of audit log events.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/audit_log.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'

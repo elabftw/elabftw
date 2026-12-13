@@ -1,0 +1,9 @@
+description: The server was unable to complete your request. Please try again later.
+content:
+  application/json:
+    schema:
+      $ref: '../schemas/Error.yaml'
+    example:
+      code: '500'
+      message: Unexpected error
+      description: Hopefully something useful

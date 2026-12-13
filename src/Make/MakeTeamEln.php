@@ -65,6 +65,7 @@ final class MakeTeamEln extends AbstractMakeEln
             new Teams2Rors($requester->getTeam(), false),
             new Users2Rors($requester->getUserid(), false),
             CompoundsFactory::getCompounds($requester),
+            includePermissions: true,
         );
         $Maker->bypassReadPermission = true;
         $Maker->getStreamZip();

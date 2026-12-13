@@ -7,7 +7,7 @@
  */
 import $ from 'jquery';
 import tinymce from 'tinymce/tinymce';
-import { getTinymceBaseConfig } from './tinymce';
+import { getEditorWatermark, getTinymceBaseConfig } from './tinymce';
 import DOMPurify from 'dompurify';
 import { Marked } from 'marked';
 import type { MathJaxObject } from '@mathjax/src/js/components/startup.js';
@@ -66,6 +66,12 @@ export class MdEditor extends Editor implements EditorInterface {
     this.typeAsInt = 2;
   }
   init(): void {
+    const watermark = getEditorWatermark();
+    if (watermark) {
+      const textarea = document.getElementById('body_area') as HTMLTextAreaElement;
+      textarea.style.backgroundImage = watermark;
+      textarea.style.backgroundRepeat = 'repeat';
+    }
     /* eslint-disable-next-line */
     ($('.markdown-textarea') as any).markdown({
       onPreview: ed => {

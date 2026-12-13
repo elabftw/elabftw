@@ -1,0 +1,45 @@
+summary: Manage teams.
+get:
+  tags: ['Teams']
+  summary: Read all teams. Requires Sysadmin permissions.
+  operationId: read-teams
+  responses:
+    '200':
+      description: A list of teams.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/team.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+       $ref: '../components/responses/Forbidden.yaml'
+post:
+  tags: ['Teams']
+  summary: Create a new team.
+  operationId: post-teams
+  requestBody:
+    description: Parameters for creating a new team.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
+              description: Team name.
+              default: New team name
+  responses:
+    '201':
+      description: The team has been created.
+      headers:
+        location:
+          description: A URL to the team that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

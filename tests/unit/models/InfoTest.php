@@ -34,8 +34,9 @@ class InfoTest extends \PHPUnit\Framework\TestCase
     {
         $info = $this->Info->readOne();
         $this->assertArrayHasKey('elabftw_version', $info);
+        // both count the timestamp archives of all entity types over the last month
         $timestamp = new Experiments(new Users(1, 1))->getTimestampLastMonth();
-        $this->assertEquals($timestamp, $info['experiments_timestamped_count']);
+        $this->assertEquals($timestamp, $info['entities_timestamped_count_last_30_days']);
     }
 
     public function testHist(): void

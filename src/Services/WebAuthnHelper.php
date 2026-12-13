@@ -63,33 +63,13 @@ final class WebAuthnHelper
     // so don't make users type a PIN on top of it
     private const string USER_VERIFICATION = 'discouraged';
 
-    // the library keeps its first challenge for the life of the instance: each new ceremony needs a new instance
-    private WebAuthn $WebAuthn;
-
-    private readonly string $rpId;
-
-    private readonly string $expectedOrigin;
+    private string $expectedOrigin = '';
 
     public function __construct(
         private readonly SessionInterface $Session,
-        ?string $siteUrl = null,
+        private readonly ?string $siteUrl = null,
         private readonly ClockInterface $clock = new NativeClock(),
-    ) {
-        $url = parse_url($siteUrl ?? Env::asUrl('SITE_URL'));
-        if (!is_array($url) || !isset($url['scheme'], $url['host'])) {
-            throw new ImproperActionException('Error fetching SITE_URL: malformed URL.');
-        }
-        $scheme = strtolower($url['scheme']);
-        // the relying party id must be the domain users see in their browser
-        $this->rpId = strtolower($url['host']);
-        // browsers serialize the origin without the default port
-        $defaultPort = $scheme === 'https' ? 443 : 80;
-        $port = $url['port'] ?? $defaultPort;
-        $this->expectedOrigin = $port === $defaultPort
-            ? sprintf('%s://%s', $scheme, $this->rpId)
-            : sprintf('%s://%s:%d', $scheme, $this->rpId, $port);
-        $this->WebAuthn = $this->newWebAuthn();
-    }
+    ) {}
 
     /**
      * Options for navigator.credentials.create()
@@ -98,8 +78,8 @@ final class WebAuthnHelper
      */
     public function getCreateArgs(int $userid, string $userName, string $displayName, array $excludeCredentialIds, string $context): stdClass
     {
-        $this->WebAuthn = $this->newWebAuthn();
-        $args = $this->WebAuthn->getCreateArgs(
+        $webAuthn = $this->newWebAuthn();
+        $args = $webAuthn->getCreateArgs(
             new WebAuthnCredentials($userid)->getOrCreateUserHandle(),
             $userName,
             $displayName,
@@ -109,7 +89,9 @@ final class WebAuthnHelper
             null,
             $excludeCredentialIds,
         );
-        $this->storeChallenge(self::CEREMONY_CREATE, $userid, $context);
+        // Ask for no attestation while remaining compatible with authenticators returning another format.
+        $args->publicKey->attestation = 'none';
+        $this->storeChallenge($webAuthn, self::CEREMONY_CREATE, $userid, $context);
 
         return $args;
     }
@@ -121,13 +103,13 @@ final class WebAuthnHelper
      */
     public function getGetArgs(int $userid, array $credentialIds): stdClass
     {
-        $this->WebAuthn = $this->newWebAuthn();
-        $args = $this->WebAuthn->getGetArgs(
+        $webAuthn = $this->newWebAuthn();
+        $args = $webAuthn->getGetArgs(
             $credentialIds,
             self::TIMEOUT,
             requireUserVerification: self::USER_VERIFICATION,
         );
-        $this->storeChallenge(self::CEREMONY_GET, $userid, self::CONTEXT_LOGIN);
+        $this->storeChallenge($webAuthn, self::CEREMONY_GET, $userid, self::CONTEXT_LOGIN);
 
         return $args;
     }
@@ -155,9 +137,10 @@ final class WebAuthnHelper
     {
         $challenge = $this->consumeChallenge(self::CEREMONY_CREATE, $userid, $context);
         $data = $this->decodeResponse($response, array('clientDataJSON', 'attestationObject'));
+        $webAuthn = $this->newWebAuthn();
         $this->checkClientData($data['clientDataJSON']);
         try {
-            $result = $this->WebAuthn->processCreate(
+            $result = $webAuthn->processCreate(
                 $data['clientDataJSON'],
                 $data['attestationObject'],
                 $challenge,
@@ -173,7 +156,7 @@ final class WebAuthnHelper
         return array(
             'credentialId' => (string) $result->credentialId,
             'publicKey' => (string) $result->credentialPublicKey,
-            'signCount' => $this->WebAuthn->getSignatureCounter(),
+            'signCount' => $webAuthn->getSignatureCounter(),
         );
     }
 
@@ -184,6 +167,7 @@ final class WebAuthnHelper
     {
         $challenge = $this->consumeChallenge(self::CEREMONY_GET, $userid, self::CONTEXT_LOGIN);
         $data = $this->decodeResponse($response, array('id', 'clientDataJSON', 'authenticatorData', 'signature'));
+        $webAuthn = $this->newWebAuthn();
         $this->checkClientData($data['clientDataJSON']);
 
         // when the authenticator sends it, the user handle must be the one we gave it at registration
@@ -201,7 +185,7 @@ final class WebAuthnHelper
         }
 
         try {
-            $this->WebAuthn->processGet(
+            $webAuthn->processGet(
                 $data['clientDataJSON'],
                 $data['authenticatorData'],
                 $data['signature'],
@@ -215,13 +199,26 @@ final class WebAuthnHelper
             throw new InvalidWebAuthnResponseException(previous: $e);
         }
 
-        $credentials->recordUse((int) $credential['id'], $this->WebAuthn->getSignatureCounter());
+        $credentials->recordUse((int) $credential['id'], $webAuthn->getSignatureCounter());
     }
 
     private function newWebAuthn(): WebAuthn
     {
-        // base64url makes the json directly usable by the browser
-        return new WebAuthn('eLabFTW', $this->rpId, null, true);
+        $url = parse_url($this->siteUrl ?? Env::asUrl('SITE_URL'));
+        if (!is_array($url) || !isset($url['scheme'], $url['host'])) {
+            throw new ImproperActionException('Error fetching SITE_URL: malformed URL.');
+        }
+        $scheme = strtolower($url['scheme']);
+        // the relying party id must be the domain users see in their browser
+        $rpId = strtolower($url['host']);
+        // browsers serialize the origin without the default port
+        $defaultPort = $scheme === 'https' ? 443 : 80;
+        $port = $url['port'] ?? $defaultPort;
+        $this->expectedOrigin = $port === $defaultPort
+            ? sprintf('%s://%s', $scheme, $rpId)
+            : sprintf('%s://%s:%d', $scheme, $rpId, $port);
+        // We do not require device provenance. Use base64url for the browser.
+        return new WebAuthn('eLabFTW', $rpId, null, true);
     }
 
     /**
@@ -245,9 +242,9 @@ final class WebAuthnHelper
         }
     }
 
-    private function storeChallenge(string $ceremony, int $userid, string $context): void
+    private function storeChallenge(WebAuthn $webAuthn, string $ceremony, int $userid, string $context): void
     {
-        $challenge = $this->WebAuthn->getChallenge();
+        $challenge = $webAuthn->getChallenge();
         if (!$challenge instanceof ByteBuffer) {
             throw new InvalidWebAuthnResponseException();
         }

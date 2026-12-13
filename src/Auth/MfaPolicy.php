@@ -15,7 +15,6 @@ namespace Elabftw\Auth;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Enums\EnforceMfa;
 use Elabftw\Models\Users\Users;
-use Elabftw\Models\WebAuthnCredentials;
 
 /**
  * Determine if the user must perform multi-factor authentication
@@ -32,12 +31,7 @@ final readonly class MfaPolicy
 
     public function isRequired(Users $user, AuthMethod $authMethod): bool
     {
-        // a user who configured MFA always gets asked for it, whatever the auth method
-        if (!empty($user->userData['mfa_secret'])) {
-            return true;
-        }
-
-        if ($this->isWebAuthnRequired($user) || new WebAuthnCredentials($user->getUserid())->hasAny()) {
+        if ((int) $user->userData['has_mfa_enabled'] === 1 || $this->isWebAuthnRequired($user)) {
             return true;
         }
 

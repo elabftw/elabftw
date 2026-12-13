@@ -12,12 +12,15 @@ declare(strict_types=1);
 
 namespace Elabftw\Auth;
 
+use Elabftw\AuditEvent\UserAttributeChanged;
 use Elabftw\Elabftw\Db;
 use Elabftw\Exceptions\InvalidMfaCodeException;
 use Elabftw\Exceptions\InvalidWebAuthnResponseException;
+use Elabftw\Models\AuditLogs;
+use Elabftw\Models\Notifications\SecurityKeyChanged;
+use Elabftw\Models\Users\Users;
 use Elabftw\Models\WebAuthnCredentials;
 use PDO;
-use Throwable;
 
 /**
  * Save a new second factor of a user.
@@ -60,7 +63,7 @@ final class MfaEnrollment
     public function enrollKeyAtLogin(array $key, bool $totpProven): void
     {
         $this->withLockedFactors(function (bool $hasTotp, bool $hasKey) use ($key, $totpProven): void {
-            if (!self::isKeyEnrollmentAllowed($hasTotp, $hasKey, $totpProven)) {
+            if ($hasKey || ($hasTotp && !$totpProven)) {
                 throw new InvalidWebAuthnResponseException();
             }
             $this->saveKey($key, '');
@@ -68,50 +71,71 @@ final class MfaEnrollment
     }
 
     /**
-     * Fully logged in users can add keys freely: only serialize with the login enrollments
-     *
      * @param VerifiedKey $key
      */
     public function addKey(array $key, string $name): void
     {
-        $this->withLockedFactors(fn() => $this->saveKey($key, $name));
+        $this->withLockedFactors(function () use ($key, $name): void {
+            $this->saveKey($key, $name);
+        });
     }
 
-    /**
-     * Non locking check, to decide what to show: the enrollment itself checks again
-     */
-    public function canEnrollKeyAtLogin(bool $totpProven): bool
+    public function removeKey(int $id): void
     {
-        [$hasTotp, $hasKey] = $this->readFactors(lock: false);
-        return self::isKeyEnrollmentAllowed($hasTotp, $hasKey, $totpProven);
+        $this->withLockedFactors(function () use ($id): void {
+            new WebAuthnCredentials($this->userid)->destroy($id);
+            $this->keyChanged(false, $this->userid);
+        });
+    }
+
+    public function resetAll(int $actor): void
+    {
+        $this->withLockedFactors(function (bool $hasTotp, bool $hasKey) use ($actor): void {
+            if ($hasTotp) {
+                $req = $this->Db->prepare('UPDATE users SET mfa_secret = NULL WHERE userid = :userid');
+                $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
+                $this->Db->execute($req);
+            }
+            if ($hasKey) {
+                new WebAuthnCredentials($this->userid)->destroyAll();
+                $this->keyChanged(false, $actor);
+            }
+        });
     }
 
     /**
      * @param VerifiedKey $key
      */
-    private function saveKey(array $key, string $name): int
+    private function saveKey(array $key, string $name): void
     {
-        return new WebAuthnCredentials($this->userid)->create($key['credentialId'], $key['publicKey'], $key['signCount'], $name);
+        new WebAuthnCredentials($this->userid)->create($key['credentialId'], $key['publicKey'], $key['signCount'], $name);
+        $this->keyChanged(true, $this->userid);
     }
 
-    private static function isKeyEnrollmentAllowed(bool $hasTotp, bool $hasKey, bool $totpProven): bool
+    private function keyChanged(bool $added, int $actor): void
     {
-        return !$hasKey && (!$hasTotp || $totpProven);
+        AuditLogs::create(new UserAttributeChanged(
+            $actor,
+            $this->userid,
+            'WebAuthn credential',
+            $added ? 'absent' : 'registered',
+            $added ? 'registered' : 'removed',
+        ));
+        new SecurityKeyChanged(new Users($this->userid), $added)->create();
     }
 
     /**
      * @return array{bool, bool} whether the user has TOTP, and a security key
      */
-    private function readFactors(bool $lock): array
+    private function lockFactors(): array
     {
-        $forUpdate = $lock ? ' FOR UPDATE' : '';
-        // when locking, the user row comes first so that every enrollment runs one after the other
-        $req = $this->Db->prepare('SELECT mfa_secret FROM users WHERE userid = :userid' . $forUpdate);
+        // The user row comes first so that every enrollment runs one after the other
+        $req = $this->Db->prepare('SELECT mfa_secret FROM users WHERE userid = :userid FOR UPDATE');
         $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
         $this->Db->execute($req);
         $hasTotp = !empty($req->fetchColumn());
         // a locking read sees the latest committed keys, a plain read could use an older snapshot
-        $req = $this->Db->prepare('SELECT COUNT(id) FROM webauthn_credentials WHERE users_id = :userid' . $forUpdate);
+        $req = $this->Db->prepare('SELECT COUNT(id) FROM webauthn_credentials WHERE users_id = :userid FOR UPDATE');
         $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
         $this->Db->execute($req);
         return array($hasTotp, (int) $req->fetchColumn() > 0);
@@ -122,21 +146,6 @@ final class MfaEnrollment
      */
     private function withLockedFactors(callable $fn): void
     {
-        // when called from a test, the transaction belongs to the test
-        $ownTransaction = !$this->Db->inTransaction();
-        if ($ownTransaction) {
-            $this->Db->beginTransaction();
-        }
-        try {
-            $fn(...$this->readFactors(lock: true));
-            if ($ownTransaction) {
-                $this->Db->commit();
-            }
-        } catch (Throwable $e) {
-            if ($ownTransaction) {
-                $this->Db->rollBack();
-            }
-            throw $e;
-        }
+        $this->Db->transaction(fn() => $fn(...$this->lockFactors()));
     }
 }

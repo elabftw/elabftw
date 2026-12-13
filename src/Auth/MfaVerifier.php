@@ -28,13 +28,13 @@ final readonly class MfaVerifier implements MfaVerifierInterface
     ) {}
 
     #[Override]
-    public function verify(int $userid, string $code): void
+    public function verify(int $userid, string $response): void
     {
         $user = new Users($userid);
         $storedSecret = $user->userData['mfa_secret'] ?? null;
 
         if (is_string($storedSecret) && $storedSecret !== '') {
-            if (!new MfaHelper($storedSecret)->verifyCode($code)) {
+            if (!new MfaHelper($storedSecret)->verifyCode($response)) {
                 throw new InvalidMfaCodeException();
             }
             $this->Session->remove('mfa_secret');
@@ -43,7 +43,7 @@ final readonly class MfaVerifier implements MfaVerifierInterface
 
         // no TOTP yet: the code must come from the secret shown on the enrollment page
         $pendingSecret = $this->Session->get('mfa_secret');
-        if (!is_string($pendingSecret) || $pendingSecret === '' || !new MfaHelper($pendingSecret)->verifyCode($code)) {
+        if (!is_string($pendingSecret) || $pendingSecret === '' || !new MfaHelper($pendingSecret)->verifyCode($response)) {
             throw new InvalidMfaCodeException();
         }
 

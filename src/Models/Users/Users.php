@@ -17,6 +17,7 @@ use Elabftw\AuditEvent\TosAccepted;
 use Elabftw\AuditEvent\UserAttributeChanged;
 use Elabftw\AuditEvent\UserDeleted;
 use Elabftw\AuditEvent\UserRegister;
+use Elabftw\Auth\MfaEnrollment;
 use Elabftw\Auth\Local;
 use Elabftw\Elabftw\BuildInfo;
 use Elabftw\Elabftw\Db;
@@ -47,7 +48,6 @@ use Elabftw\Models\Notifications\UserNeedValidation;
 use Elabftw\Models\TeamGroups;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users2Teams;
-use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Params\UserParams;
 use Elabftw\Services\EmailValidator;
 use Elabftw\Services\Filter;
@@ -1111,17 +1111,15 @@ class Users extends AbstractRest
         return new self($res);
     }
 
-    private function disable2fa(): array
+    private function disable2fa(): void
     {
-        // only sysadmin or same user can disable 2fa
-        if ($this->isSelf() || $this->requester->isSysadmin()) {
+        if ($this->isSelf()) {
             $this->update(new UserParams('mfa_secret', null));
-            // a sysadmin resetting the 2FA of a locked out user removes every second factor,
-            // while users manage their security keys one by one from their settings
-            if (!$this->isSelf()) {
-                new WebAuthnCredentials($this->getUserid())->destroyAll();
-            }
-            return $this->readOne();
+            return;
+        }
+        if ($this->requester->isSysadmin()) {
+            new MfaEnrollment($this->getUserid())->resetAll($this->requester->getUserid());
+            return;
         }
         throw new ForbiddenException('User tried to disable 2fa but is not sysadmin or same user.');
     }

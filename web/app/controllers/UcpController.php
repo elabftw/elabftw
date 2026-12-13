@@ -17,7 +17,6 @@ use Elabftw\Enums\AuthMethod;
 use Elabftw\Exceptions\DemoModeException;
 use Elabftw\Exceptions\InvalidWebAuthnResponseException;
 use Elabftw\Params\UserParams;
-use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\MfaHelper;
 use Elabftw\Services\WebAuthnHelper;
 use Exception;
@@ -66,14 +65,16 @@ try {
         }
     }
 
+    $registration = $App->Request->request->getString('webauthn_response');
+
     // REGISTER A SECURITY KEY
     // empty if the form was sent before the browser answered (e.g. before the script was loaded)
-    if ($App->Request->request->getString('webauthn_response') !== '') {
+    if ($registration !== '') {
         try {
             $userid = $App->Users->getUserid();
             $key = new WebAuthnHelper($App->Session)->verifyRegistration(
                 $userid,
-                $App->Request->request->getString('webauthn_response'),
+                $registration,
                 WebAuthnHelper::CONTEXT_SETTINGS,
             );
             new MfaEnrollment($userid)->addKey($key, $App->Request->request->getString('webauthn_name'));
@@ -81,11 +82,8 @@ try {
         } catch (InvalidWebAuthnResponseException $e) {
             $App->Session->getFlashBag()->add('ko', $e->getMessage());
         }
-    }
-
-    // DELETE A SECURITY KEY
-    if ($App->Request->request->has('webauthn_delete')) {
-        new WebAuthnCredentials($App->Users->getUserid())->destroy(
+    } elseif ($App->Request->request->has('webauthn_delete')) {
+        new MfaEnrollment($App->Users->getUserid())->removeKey(
             $App->Request->request->getInt('webauthn_delete'),
         );
         $App->Session->getFlashBag()->add('ok', _('The security key has been deleted.'));

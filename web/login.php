@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
-use Elabftw\Auth\MfaEnrollment;
 use Elabftw\Auth\SelectableTeamsProvider;
 use Elabftw\Auth\TosAcceptancePolicy;
 use Elabftw\Auth\TotpEnrollmentProof;
@@ -67,12 +66,9 @@ try {
 
         // the options for the key are fetched by the browser when the user clicks the button
         $webAuthnLogin = new WebAuthnCredentials($userid)->hasAny();
-        $webAuthnEnroll = !$webAuthnLogin && new MfaEnrollment($userid)->canEnrollKeyAtLogin(
-            new TotpEnrollmentProof($App->Session)->isValidFor($userid),
-        );
-        // users with a key can still use their TOTP, and users without any second factor can choose TOTP, unless a key is required.
-        // Users with TOTP only who cannot enroll a key yet must enter their code first.
-        $showTotp = $webAuthnLogin ? $hasTotp && !$webAuthnRequired : !$webAuthnEnroll || !$webAuthnRequired;
+        $needsTotpProof = $hasTotp && !$webAuthnLogin && !new TotpEnrollmentProof($App->Session)->isValidFor($userid);
+        $webAuthnEnroll = !$webAuthnLogin && !$needsTotpProof;
+        $showTotp = $webAuthnRequired ? $needsTotpProof : ($hasTotp || !$webAuthnLogin);
 
         // if no secret exists already, we will need to display a qrcode
         if ($showTotp && !$hasTotp) {

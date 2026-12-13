@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Auth;
 
-use Elabftw\Interfaces\WebAuthnVerifierInterface;
+use Elabftw\Interfaces\MfaVerifierInterface;
 use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\WebAuthnHelper;
 use Override;
@@ -20,7 +20,7 @@ use Override;
 /**
  * Second factor verification with a WebAuthn/FIDO2 authenticator during login
  */
-final readonly class WebAuthnVerifier implements WebAuthnVerifierInterface
+final readonly class WebAuthnVerifier implements MfaVerifierInterface
 {
     public function __construct(
         private WebAuthnHelper $helper,

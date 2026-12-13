@@ -14,7 +14,6 @@ namespace Elabftw\Controllers;
 
 use Elabftw\Auth\AnonymousLoginValidator;
 use Elabftw\Auth\LoginFlow;
-use Elabftw\Auth\MfaEnrollment;
 use Elabftw\Auth\MfaPolicy;
 use Elabftw\Auth\MfaRateLimiter;
 use Elabftw\Auth\MfaRequired;
@@ -49,7 +48,6 @@ use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Interfaces\AuthenticatorInterface;
 use Elabftw\Interfaces\LoginStepInterface;
 use Elabftw\Interfaces\MfaVerifierInterface;
-use Elabftw\Interfaces\WebAuthnVerifierInterface;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users\ExistingUser;
 use Elabftw\Models\Users\Users;
@@ -407,7 +405,7 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
             'webauthn_response' => '{"id":"abc"}',
         ));
 
-        $webAuthnVerifier = $this->createMock(WebAuthnVerifierInterface::class);
+        $webAuthnVerifier = $this->createMock(MfaVerifierInterface::class);
         $webAuthnVerifier->expects(self::once())
             ->method('verify')
             ->with(1, '{"id":"abc"}')
@@ -439,7 +437,7 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
             'webauthn_response' => '',
         ));
 
-        $webAuthnVerifier = $this->createMock(WebAuthnVerifierInterface::class);
+        $webAuthnVerifier = $this->createMock(MfaVerifierInterface::class);
         $webAuthnVerifier->expects(self::never())->method('verify');
 
         $response = $this->createController(
@@ -467,7 +465,7 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         $rateLimiter = new MfaRateLimiter(1);
         $rateLimiter->clear(1);
 
-        $webAuthnVerifier = $this->createStub(WebAuthnVerifierInterface::class);
+        $webAuthnVerifier = $this->createStub(MfaVerifierInterface::class);
         $webAuthnVerifier->method('verify')
             ->willThrowException(new InvalidWebAuthnResponseException());
 
@@ -571,7 +569,7 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
             $session->set('mfa_secret', $MfaHelper->secret);
 
             // another session registers a key for this account
-            new MfaEnrollment($userid)->addKey(array('credentialId' => random_bytes(32), 'publicKey' => 'pem', 'signCount' => null), 'key');
+            new WebAuthnCredentials($userid)->create(random_bytes(32), 'pem', null, 'key');
 
             $request = Request::create('/login.php', 'POST', array(
                 'auth_type' => 'mfa',
@@ -1176,7 +1174,7 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         ?array $config = null,
         bool $demoMode = false,
         ?LoginFlow $loginFlow = null,
-        ?WebAuthnVerifierInterface $webAuthnVerifier = null,
+        ?MfaVerifierInterface $webAuthnVerifier = null,
     ): LoginController {
         return new LoginController(
             $config ?? $this->config,
@@ -1184,7 +1182,7 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
             $session ?? new Session(),
             $loginFlow ?? $this->unusedLoginFlow(),
             $mfaVerifier ?? $this->createStub(MfaVerifierInterface::class),
-            $webAuthnVerifier ?? $this->createStub(WebAuthnVerifierInterface::class),
+            $webAuthnVerifier ?? $this->createStub(MfaVerifierInterface::class),
             $mfaRateLimiter ?? new MfaRateLimiter(),
             $anonymousLoginValidator ?? $this->unusedAnonymousLoginValidator(),
             new RememberMe($request, true),

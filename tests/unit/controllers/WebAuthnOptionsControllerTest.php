@@ -14,9 +14,11 @@ namespace Elabftw\Controllers;
 use Elabftw\Auth\MfaEnrollment;
 use Elabftw\Auth\TotpEnrollmentProof;
 use Elabftw\Elabftw\Db;
+use Elabftw\Enums\Action;
 use Elabftw\Exceptions\DemoModeException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnauthorizedException;
+use Elabftw\Models\Users\Users;
 use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\MfaHelper;
 use Elabftw\Services\WebAuthnHelper;
@@ -131,6 +133,28 @@ class WebAuthnOptionsControllerTest extends TestCase
         $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS, demoMode: true);
     }
 
+    public function testDemoCannotEnrollAtLogin(): void
+    {
+        $this->setPendingLogin($this->userid);
+        $this->expectException(DemoModeException::class);
+        $this->getOptions(WebAuthnHelper::CONTEXT_LOGIN, demoMode: true);
+    }
+
+    public function testSysadminResetClearsBothFactorsWithinTheCallerTransaction(): void
+    {
+        $admin = $this->getFreshSysadminInTeam(1, array($this->userid));
+        new MfaEnrollment($this->userid)->enrollTotpAtLogin(new MfaHelper()->secret);
+        $credentials = new WebAuthnCredentials($this->userid);
+        $credentials->create($this->newSoftwareKey()['credentialId'], 'pem', null, 'key');
+        $this->Db->execute($this->Db->prepare('SAVEPOINT before_reset'));
+        new Users($this->userid, 1, $admin)->patch(Action::Disable2fa, array());
+        self::assertNull(new Users($this->userid)->userData['mfa_secret']);
+        self::assertFalse($credentials->hasAny());
+        $this->Db->execute($this->Db->prepare('ROLLBACK TO SAVEPOINT before_reset'));
+        self::assertNotNull(new Users($this->userid)->userData['mfa_secret']);
+        self::assertTrue($credentials->hasAny());
+    }
+
     public function testInvalidContext(): void
     {
         $this->setLoggedIn($this->userid);
@@ -149,6 +173,7 @@ class WebAuthnOptionsControllerTest extends TestCase
         // a first attempt is abandoned (e.g. the key was not touched in time), the next click gets fresh options
         $this->assertSame(WebAuthnHelper::CEREMONY_CREATE, $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS)->ceremony);
         $fresh = $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS);
+        self::assertSame('none', $fresh->options->publicKey->attestation);
 
         $key = $helper->verifyRegistration(
             $this->userid,
@@ -158,8 +183,11 @@ class WebAuthnOptionsControllerTest extends TestCase
         new MfaEnrollment($this->userid)->addKey($key, 'key');
         $this->assertTrue(new WebAuthnCredentials($this->userid)->hasAny());
 
-        // the next options exclude the registered key
+        // The same session can manage keys immediately after registration.
         $this->assertCount(1, $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS)->options->publicKey->excludeCredentials);
+        $credentials = new WebAuthnCredentials($this->userid);
+        new MfaEnrollment($this->userid)->removeKey((int) $credentials->readAll()[0]['id']);
+        self::assertFalse($credentials->hasAny());
     }
 
     private function getOptions(string $context, array $extra = array(), bool $demoMode = false): stdClass

@@ -41,6 +41,7 @@ use Elabftw\Elabftw\IdpsHelper;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Enums\Language;
 use Elabftw\Enums\LoginAction;
+use Elabftw\Exceptions\DemoModeException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\InvalidCredentialsException;
 use Elabftw\Exceptions\InvalidDeviceTokenException;
@@ -53,7 +54,6 @@ use Elabftw\Interfaces\AuthenticatorInterface;
 use Elabftw\Interfaces\ControllerInterface;
 use Elabftw\Interfaces\LoginStepInterface;
 use Elabftw\Interfaces\MfaVerifierInterface;
-use Elabftw\Interfaces\WebAuthnVerifierInterface;
 use Elabftw\Models\Config;
 use Elabftw\Models\Users\ExistingUser;
 use Elabftw\Models\Idps;
@@ -97,7 +97,7 @@ final class LoginController implements ControllerInterface
         private readonly FlashBagAwareSessionInterface $Session,
         private readonly LoginFlow $loginFlow,
         private readonly MfaVerifierInterface $mfaVerifier,
-        private readonly WebAuthnVerifierInterface $webAuthnVerifier,
+        private readonly MfaVerifierInterface $webAuthnVerifier,
         private readonly MfaRateLimiter $mfaRateLimiter,
         private readonly AnonymousLoginValidator $anonymousLoginValidator,
         private readonly RememberMe $rememberMe,
@@ -111,8 +111,7 @@ final class LoginController implements ControllerInterface
         $loginAction = $this->getLoginAction();
         return match ($loginAction) {
             LoginAction::Anonymous => $this->handleAnonymousLogin(),
-            LoginAction::Mfa => $this->handleMfa(),
-            LoginAction::WebAuthn => $this->handleWebAuthn(),
+            LoginAction::Mfa, LoginAction::WebAuthn => $this->handleSecondFactor($loginAction),
             LoginAction::SelectTeam => $this->handleTeamSelection(),
             LoginAction::JoinTeam => $this->handleTeamRequestSelection(),
             LoginAction::InitTeam => $this->handleInitialTeamSelection(),
@@ -264,6 +263,9 @@ final class LoginController implements ControllerInterface
 
     private function requireMfa(MfaRequired $step): Response
     {
+        if ($this->demoMode && empty(new Users($step->authentication->userid)->userData['has_mfa_enabled'])) {
+            throw new DemoModeException();
+        }
         $this->storePendingAuthentication($step->authentication);
 
         $this->Session->set('mfa_auth_required', true);
@@ -370,44 +372,15 @@ final class LoginController implements ControllerInterface
         );
     }
 
-    private function handleMfa(): Response
+    private function handleSecondFactor(LoginAction $action): Response
     {
-        return $this->handleSecondFactor(
-            function (int $userid): void {
-                $this->mfaVerifier->verify(
-                    $userid,
-                    $this->Request->request->getAlnum('mfa_code'),
-                );
-            },
-            isTotp: true,
-        );
-    }
-
-    private function handleWebAuthn(): Response
-    {
-        // the form was sent before the browser answered (e.g. before the script was loaded): not a failed attempt
-        if (
-            $this->Request->request->getString('webauthn_response') === ''
-            && $this->Request->request->get('Cancel') !== 'cancel'
-        ) {
+        $isTotp = $action === LoginAction::Mfa;
+        $response = $isTotp
+            ? $this->Request->request->getAlnum('mfa_code')
+            : $this->Request->request->getString('webauthn_response');
+        if (!$isTotp && $response === '' && $this->Request->request->get('Cancel') !== 'cancel') {
             return new RedirectResponse('/login.php');
         }
-
-        return $this->handleSecondFactor(
-            function (int $userid): void {
-                $this->webAuthnVerifier->verify(
-                    $userid,
-                    $this->Request->request->getString('webauthn_response'),
-                );
-            },
-        );
-    }
-
-    /**
-     * @param callable(int): void $verify throws if the second factor is not valid
-     */
-    private function handleSecondFactor(callable $verify, bool $isTotp = false): Response
-    {
         if (!$this->Session->has('mfa_auth_required')) {
             throw new UnauthorizedException();
         }
@@ -444,7 +417,8 @@ final class LoginController implements ControllerInterface
         }
 
         try {
-            $verify($authentication->userid);
+            $verifier = $isTotp ? $this->mfaVerifier : $this->webAuthnVerifier;
+            $verifier->verify($authentication->userid, $response);
         } catch (InvalidMfaCodeException | InvalidWebAuthnResponseException $e) {
             if (
                 $this->mfaRateLimiter->registerFailure(

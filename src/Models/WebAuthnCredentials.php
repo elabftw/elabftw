@@ -168,14 +168,20 @@ final class WebAuthnCredentials
 
     public function recordUse(int $id, ?int $signCount): void
     {
-        $sql = 'UPDATE webauthn_credentials
-            SET sign_count = COALESCE(:sign_count, sign_count), last_used_at = NOW()
-            WHERE id = :id AND users_id = :userid';
-        $req = $this->Db->prepare($sql);
-        $this->Db->bindNullableInt($req, ':sign_count', $signCount);
-        $req->bindValue(':id', $id, PDO::PARAM_INT);
-        $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
-        $this->Db->execute($req);
+        $this->Db->transaction(function () use ($id, $signCount): void {
+            // Recheck the latest counter and ownership after signature verification.
+            // A zero affected-row count alone is ambiguous for counterless keys used twice in one second.
+            $req = $this->Db->prepare('SELECT sign_count FROM webauthn_credentials
+                WHERE id = :id AND users_id = :userid FOR UPDATE');
+            $req->bindValue(':id', $id, PDO::PARAM_INT);
+            $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
+            $this->Db->execute($req);
+            $previous = $req->fetchColumn();
+            if ($previous === false || ((int) $previous > 0 && (int) $signCount <= (int) $previous)) {
+                throw new InvalidWebAuthnResponseException();
+            }
+            $this->updateUsage($id, $signCount);
+        });
     }
 
     public function destroy(int $id): void
@@ -194,6 +200,18 @@ final class WebAuthnCredentials
     {
         $sql = 'DELETE FROM webauthn_credentials WHERE users_id = :userid';
         $req = $this->Db->prepare($sql);
+        $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
+        $this->Db->execute($req);
+    }
+
+    private function updateUsage(int $id, ?int $signCount): void
+    {
+        $sql = 'UPDATE webauthn_credentials
+            SET sign_count = COALESCE(:sign_count, sign_count), last_used_at = NOW()
+            WHERE id = :id AND users_id = :userid';
+        $req = $this->Db->prepare($sql);
+        $this->Db->bindNullableInt($req, ':sign_count', $signCount);
+        $req->bindValue(':id', $id, PDO::PARAM_INT);
         $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
         $this->Db->execute($req);
     }

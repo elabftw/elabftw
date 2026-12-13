@@ -330,18 +330,18 @@
     </form>
   {% endif %}
 
-    <h2 class='p-2 pl-3 section-title'>{{ 'Two-factor Authentication'|trans }}</h2>
+    <h2 class='p-2 pl-3 section-title'>{{ 'Authenticator application (TOTP)'|trans }}</h2>
     <div class='pl-3 mt-2 mb-5' id='ucp-mfa'>
       {% if App.Users.userData.mfa_secret %}
-        <p>{{ 'Two-factor authentication is enabled for your account.'|trans }}</p>
-        <button type='button' data-action='disable-mfa' class='btn btn-secondary btn-sm'>{{ 'Disable two-factor authentication'|trans }}</button>
+        <p>{{ 'An authenticator application is enabled for your account.'|trans }}</p>
+        <button type='button' data-action='disable-mfa' class='btn btn-secondary btn-sm'>{{ 'Disable authenticator application'|trans }}</button>
 
       {% else %}
         <form class='form-group' method='post' action='app/controllers/UcpController.php' aria-label='{{ 'User information'|trans }}'>
           {{ App.Session.get('csrf')|csrf }}
-          <p class='text-muted'>{{ 'Enable two factor authentication for your account to increase its security. %sSee documentation%s.'|trans|format("<a class='external-link' target='_blank' rel='noopener' href='https://doc.elabftw.net/docs/usage/user-guide/settings#what-is-two-factor-authentication'>", "</a>")|raw }}</p>
+          <p class='text-muted'>{{ 'Use an authenticator application to generate one-time codes. %sSee documentation%s.'|trans|format("<a class='external-link' target='_blank' rel='noopener' href='https://doc.elabftw.net/docs/usage/user-guide/settings#what-is-two-factor-authentication'>", "</a>")|raw }}</p>
           <div class='mx-auto text-center'>
-            <button type='button' data-action='toggle-next' data-toggle-target='mfaQrcodeDiv' class='btn btn-primary'>{{ 'Setup second factor'|trans }}</button>
+            <button type='button' data-action='toggle-next' data-toggle-target='mfaQrcodeDiv' class='btn btn-primary'>{{ 'Set up authenticator application'|trans }}</button>
           <div id='mfaQrcodeDiv' class='mt-2' hidden>
             <div class='mb-2'>
               <img alt='mfa-qrcode' src='{{ mfaQRCodeImageDataUri|raw }}' />
@@ -384,7 +384,7 @@
     {% endif %}
   </div>
 
-  <h2 class='p-2 pl-3 section-title'>{{ 'Security keys'|trans }}</h2>
+  <h2 class='p-2 pl-3 section-title'>{{ 'Security keys and passkeys'|trans }}</h2>
   <div class='pl-3 mt-2 mb-5' id='ucp-webauthn'>
     <p class='text-muted'>{{ 'Security keys (FIDO2/WebAuthn) and passkeys can be used as second factor, in addition to or instead of an authenticator application.'|trans }}</p>
     {% if webAuthnCredentialsArr %}

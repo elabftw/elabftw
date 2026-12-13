@@ -123,10 +123,26 @@ class WebAuthnCredentialsTest extends TestCase
         $Credentials->recordUse($id, 7);
         self::assertSame(7, $Credentials->readOneByCredentialId($credentialId)['sign_count']);
 
-        // authenticators without counter keep the previous value
-        $Credentials->recordUse($id, null);
-        self::assertSame(7, $Credentials->readOneByCredentialId($credentialId)['sign_count']);
-        self::assertNotNull($Credentials->readAll()[0]['last_used_at']);
+        $this->expectException(InvalidWebAuthnResponseException::class);
+        $Credentials->recordUse($id, 6);
+    }
+
+    public function testCounterlessKeyCanBeUsedTwice(): void
+    {
+        $credentials = new WebAuthnCredentials(1);
+        $id = $credentials->create(random_bytes(32), 'pem', null, 'key');
+        $credentials->recordUse($id, null);
+        $credentials->recordUse($id, null);
+        self::assertNotNull($credentials->readAll()[0]['last_used_at']);
+    }
+
+    public function testRemovedKeyCannotCompleteAuthentication(): void
+    {
+        $credentials = new WebAuthnCredentials(1);
+        $id = $credentials->create(random_bytes(32), 'pem', null, 'key');
+        $credentials->destroy($id);
+        $this->expectException(InvalidWebAuthnResponseException::class);
+        $credentials->recordUse($id, null);
     }
 
     public function testDestroy(): void

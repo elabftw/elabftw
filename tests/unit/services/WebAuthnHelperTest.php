@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Elabftw\Services;
 
 use Elabftw\Elabftw\Db;
+use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\InvalidWebAuthnResponseException;
 use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Traits\TestsUtilsTrait;
@@ -52,6 +53,14 @@ class WebAuthnHelperTest extends TestCase
     protected function tearDown(): void
     {
         $this->Db->rollBack();
+    }
+
+    public function testSiteUrlIsOnlyCheckedWhenWebAuthnIsUsed(): void
+    {
+        $helper = new WebAuthnHelper($this->Session, 'missing-host');
+        self::assertNull($helper->getPendingCeremony());
+        $this->expectException(ImproperActionException::class);
+        $helper->getGetArgs($this->userid, array());
     }
 
     public static function siteUrlProvider(): array

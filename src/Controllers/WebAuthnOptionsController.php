@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Elabftw\Controllers;
 
-use Elabftw\Auth\MfaEnrollment;
 use Elabftw\Auth\TotpEnrollmentProof;
 use Elabftw\Exceptions\DemoModeException;
 use Elabftw\Exceptions\ImproperActionException;
@@ -63,10 +62,14 @@ final readonly class WebAuthnOptionsController implements ControllerInterface
         if (!empty($credentialIds)) {
             return self::respond(WebAuthnHelper::CEREMONY_GET, $this->helper->getGetArgs($userid, $credentialIds));
         }
-        if (!new MfaEnrollment($userid)->canEnrollKeyAtLogin($this->totpProof->isValidFor($userid))) {
+        if ($this->demoMode) {
+            throw new DemoModeException();
+        }
+        $user = new Users($userid);
+        if (!empty($user->userData['mfa_secret']) && !$this->totpProof->isValidFor($userid)) {
             throw new ImproperActionException(_('A security key cannot be registered at this step. Please log in again.'));
         }
-        return $this->createOptions($userid, array(), WebAuthnHelper::CONTEXT_LOGIN);
+        return $this->createOptions($user, array(), WebAuthnHelper::CONTEXT_LOGIN);
     }
 
     private function getSettingsOptions(): JsonResponse
@@ -78,18 +81,18 @@ final readonly class WebAuthnOptionsController implements ControllerInterface
         if ($this->demoMode) {
             throw new DemoModeException();
         }
-        return $this->createOptions($userid, new WebAuthnCredentials($userid)->getCredentialIds(), WebAuthnHelper::CONTEXT_SETTINGS);
+        $user = new Users($userid);
+        return $this->createOptions($user, new WebAuthnCredentials($userid)->getCredentialIds(), WebAuthnHelper::CONTEXT_SETTINGS);
     }
 
     /**
      * @param array<string> $excludeCredentialIds
      */
-    private function createOptions(int $userid, array $excludeCredentialIds, string $context): JsonResponse
+    private function createOptions(Users $user, array $excludeCredentialIds, string $context): JsonResponse
     {
-        $user = new Users($userid);
         return self::respond(
             WebAuthnHelper::CEREMONY_CREATE,
-            $this->helper->getCreateArgs($userid, $user->userData['email'], $user->userData['fullname'], $excludeCredentialIds, $context),
+            $this->helper->getCreateArgs($user->getUserid(), $user->userData['email'], $user->userData['fullname'], $excludeCredentialIds, $context),
         );
     }
 

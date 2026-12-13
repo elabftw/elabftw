@@ -12,7 +12,9 @@ declare(strict_types=1);
 namespace Elabftw\Models;
 
 use Elabftw\Elabftw\CreateUploadFromLocalFile;
+use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
+use Elabftw\Enums\BodyContentType;
 use Elabftw\Enums\FileFromString;
 use Elabftw\Enums\State;
 use Elabftw\Enums\Storage;
@@ -29,17 +31,30 @@ use function array_column;
 use function array_map;
 use function count;
 use function dirname;
+use function file_get_contents;
 use function ob_start;
+use function rawurlencode;
+use function sprintf;
 
 class UploadsTest extends \PHPUnit\Framework\TestCase
 {
     use TestsUtilsTrait;
 
+    private Db $Db;
+
     private Items $Entity;
 
     protected function setUp(): void
     {
+        // the helpers write to the database: everything a test changes is rolled back in tearDown()
+        $this->Db = Db::getConnection();
+        $this->Db->beginTransaction();
         $this->Entity = $this->getFreshItem();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->Db->rollBack();
     }
 
     public function testCreate(): void
@@ -225,6 +240,144 @@ class UploadsTest extends \PHPUnit\Framework\TestCase
         $this->assertIsInt($Uploads->postAction(Action::Replace, array('real_name' => 'yep', 'filePath' => Tmp::getFolder() . '/a.file')));
     }
 
+    public function testReplaceReferencedInBody(): void
+    {
+        $Uploads = $this->getUploadReferencedInBody();
+        $oldLongName = $Uploads->uploadData['long_name'];
+        $fs = new Tmp()->getFs();
+        $fs->write('replace-referenced.txt', 'replacement');
+
+        $newId = $Uploads->postAction(Action::Replace, array('real_name' => 'replacement.txt', 'filePath' => Tmp::getFolder() . '/replace-referenced.txt'));
+        $this->assertEquals(State::Archived->value, $Uploads->readOne()['state']);
+        $New = new Uploads($this->Entity, $newId);
+        $this->assertEquals(State::Normal->value, $New->uploadData['state']);
+
+        // both link forms now point to the new file, with its storage
+        $body = $this->Entity->readOne()['body'];
+        $newLongName = $New->uploadData['long_name'];
+        $this->assertStringNotContainsString($oldLongName, $body);
+        $this->assertStringNotContainsString(rawurlencode($oldLongName), $body);
+        $this->assertStringContainsString('src="app/download.php?f=' . $newLongName, $body);
+        $this->assertStringContainsString(sprintf('f=%s&amp;storage=%d', rawurlencode($newLongName), $New->uploadData['storage']), $body);
+    }
+
+    public function testReplaceKeepsMarkdownLinkFollowedByQuote(): void
+    {
+        $Uploads = new Uploads($this->Entity);
+        $id = $Uploads->create(new CreateUploadFromLocalFile('example.png', dirname(__DIR__, 2) . '/_data/example.png'));
+        $Uploads->setId($id);
+        $oldLongName = $Uploads->uploadData['long_name'];
+        // a quote right after the link is not an html attribute: the closing parenthesis of the image must stay
+        $this->Entity->patch(Action::Update, array(
+            'content_type' => (string) BodyContentType::Markdown->value,
+            'body' => sprintf('![i](app/download.php?name=example.png&f=%s&storage=%d)"', rawurlencode($oldLongName), $Uploads->uploadData['storage']),
+        ));
+        $fs = new Tmp()->getFs();
+        $fs->write('replace-markdown.png', (string) file_get_contents(dirname(__DIR__, 2) . '/_data/example.png'));
+
+        $newId = $Uploads->postAction(Action::Replace, array('real_name' => 'example.png', 'filePath' => Tmp::getFolder() . '/replace-markdown.png'));
+        $New = new Uploads($this->Entity, $newId);
+        $this->assertSame(
+            sprintf('![i](app/download.php?name=example.png&f=%s&storage=%d)"', rawurlencode($New->uploadData['long_name']), $New->uploadData['storage']),
+            $this->Entity->readOne()['body'],
+        );
+    }
+
+    public function testReplaceRewritesLinkWithParenthesisInNameAndFragment(): void
+    {
+        $Uploads = new Uploads($this->Entity);
+        $id = $Uploads->create(new CreateUploadFromLocalFile('sample (1).png', dirname(__DIR__, 2) . '/_data/example.png'));
+        $Uploads->setId($id);
+        $oldLongName = $Uploads->uploadData['long_name'];
+        // the editor encodes the name with encodeURIComponent(), which keeps the parenthesis
+        $this->Entity->patch(Action::Update, array('body' => sprintf(
+            '<p><img src="app/download.php?name=sample%%20(1).png&amp;f=%s&amp;storage=%d#preview" /></p>',
+            rawurlencode($oldLongName),
+            $Uploads->uploadData['storage'],
+        )));
+        $fs = new Tmp()->getFs();
+        $fs->write('replace-parenthesis.png', (string) file_get_contents(dirname(__DIR__, 2) . '/_data/example.png'));
+
+        $newId = $Uploads->postAction(Action::Replace, array('real_name' => 'sample (1).png', 'filePath' => Tmp::getFolder() . '/replace-parenthesis.png'));
+        $New = new Uploads($this->Entity, $newId);
+        $body = $this->Entity->readOne()['body'];
+        $this->assertStringNotContainsString(rawurlencode($oldLongName), $body);
+        $this->assertStringContainsString(sprintf('f=%s&amp;storage=%d#preview', rawurlencode($New->uploadData['long_name']), $New->uploadData['storage']), $body);
+    }
+
+    public function testReplaceArchivedUploadKeepsItArchived(): void
+    {
+        $Uploads = $this->getUploadReferencedInBody();
+        $Uploads->patch(Action::Archive, array());
+        $fs = new Tmp()->getFs();
+        $fs->write('replace-archived.txt', 'replacement');
+
+        $Uploads->postAction(Action::Replace, array('real_name' => 'replacement.txt', 'filePath' => Tmp::getFolder() . '/replace-archived.txt'));
+        $this->assertEquals(State::Archived->value, $Uploads->readOne()['state']);
+    }
+
+    public function testFailedReplaceKeepsCurrentFile(): void
+    {
+        $Uploads = $this->getUploadReferencedInBody();
+        $body = $this->Entity->entityData['body'];
+        $fs = new Tmp()->getFs();
+        $fs->write('replace-failed.php', 'nope');
+
+        try {
+            $Uploads->postAction(Action::Replace, array('real_name' => 'replacement.php', 'filePath' => Tmp::getFolder() . '/replace-failed.php'));
+            $this->fail('Replacing with a php file should throw.');
+        } catch (ImproperActionException) {
+            // expected
+        }
+        $this->assertEquals(State::Normal->value, $Uploads->readOne()['state']);
+        $this->assertEquals($body, $this->Entity->readOne()['body']);
+    }
+
+    public function testReplaceInEntityEditedByAnotherUserIsRejected(): void
+    {
+        $Uploads = $this->getUploadReferencedInBody();
+        $count = count($Uploads->readAll());
+        $otherUser = $this->getRegularUserInTeam(1, array($this->Entity->Users->getUserid()));
+        $req = $this->Db->prepare('INSERT INTO items_edit_mode (locked_by, entity_id) VALUES (:userid, :id)');
+        $req->bindValue(':userid', $otherUser->getUserid());
+        $req->bindValue(':id', $this->Entity->id);
+        $this->Db->execute($req);
+        $fs = new Tmp()->getFs();
+        $fs->write('replace-locked.txt', 'replacement');
+
+        try {
+            $Uploads->postAction(Action::Replace, array('real_name' => 'replacement.txt', 'filePath' => Tmp::getFolder() . '/replace-locked.txt'));
+            $this->fail('Replacing a file of an entry edited by another user should throw.');
+        } catch (ImproperActionException) {
+            // expected
+        }
+        // nothing was written
+        $this->assertEquals(State::Normal->value, $Uploads->readOne()['state']);
+        $this->assertCount($count, $Uploads->readAll());
+    }
+
+    public function testArchiveReferencedInBodyIsAllowed(): void
+    {
+        $Uploads = $this->getUploadReferencedInBody();
+        $this->assertEquals(State::Archived->value, $Uploads->patch(Action::Archive, array())['state']);
+    }
+
+    public function testDestroyReferencedInBodyIsRejected(): void
+    {
+        $Uploads = $this->getUploadReferencedInBody();
+        $this->expectException(ImproperActionException::class);
+        $Uploads->destroy();
+    }
+
+    public function testDestroyInsertedInBodyIsRejected(): void
+    {
+        // "insert in body" links have the name url-encoded only: the raw name is nowhere in the body
+        $Uploads = $this->getUploadReferencedInBody(onlyInserted: true);
+        $this->assertStringNotContainsString($Uploads->uploadData['long_name'], $this->Entity->entityData['body']);
+        $this->expectException(ImproperActionException::class);
+        $Uploads->destroy();
+    }
+
     public function testReplace(): void
     {
         $comment = 'some super duper comment';
@@ -297,5 +450,22 @@ class UploadsTest extends \PHPUnit\Framework\TestCase
         foreach ($uploads as $upload) {
             $this->assertEquals(State::Normal->value, $upload['state']);
         }
+    }
+
+    // an upload linked from the body in the two forms found there: "f=" first (pasted images) and url-encoded "f=" after "name=" (insert in body)
+    private function getUploadReferencedInBody(bool $onlyInserted = false): Uploads
+    {
+        $Uploads = new Uploads($this->Entity);
+        $id = $Uploads->create(new CreateUploadFromLocalFile('example.png', dirname(__DIR__, 2) . '/_data/example.png'));
+        $Uploads->setId($id);
+        $longName = $Uploads->uploadData['long_name'];
+        $inserted = sprintf(
+            '<p><img src="app/download.php?name=example.png&amp;f=%s&amp;storage=%d" /></p>',
+            rawurlencode($longName),
+            $Uploads->uploadData['storage'],
+        );
+        $pasted = sprintf('<p><img src="app/download.php?f=%s" /></p>', $longName);
+        $this->Entity->patch(Action::Update, array('body' => $onlyInserted ? $inserted : $pasted . $inserted));
+        return $Uploads;
     }
 }

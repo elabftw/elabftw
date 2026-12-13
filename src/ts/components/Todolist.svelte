@@ -11,14 +11,11 @@
   import i18next from '../i18n';
   import { Model } from '../interfaces';
   import { Malle } from '@deltablot/malle';
-  import { makeSortableGreatAgain, toRelative } from '../misc';
+  import { slide } from 'svelte/transition';
+  import { makeSortableGreatAgain } from '../misc';
 
   const t = i18next.t.bind(i18next);
-
-  let locale = 'en-gb';
-
   let malleable: Malle | null = null;
-  const relative = (date: string): string => toRelative(date, locale);
 
   function setupMalle(): void {
     malleable = new Malle({
@@ -45,7 +42,6 @@
   type Todo = {
     id: number;
     body: string;
-    creation_time: string;
   };
 
   let items: Todo[] = [];
@@ -65,6 +61,16 @@
     items = items.filter(item => item.id !== id);
   }
 
+  async function complete(input: HTMLInputElement, id: number): Promise<void> {
+    input.disabled = true;
+    try {
+      await destroy(id);
+    } catch {
+      input.checked = false;
+      input.disabled = false;
+    }
+  }
+
   async function load(): Promise<void> {
     items = await ApiC.getJson(Model.Todolist) as Todo[];
     await tick(); // wait until {#each} has rendered
@@ -73,8 +79,6 @@
   }
 
   onMount(() => {
-    const prefs = document.getElementById('user-prefs');
-    locale = prefs?.dataset?.jslang || 'en-gb';
     void load();
   });
 </script>
@@ -98,26 +102,12 @@
 {:else}
   <ul class='list-group sortable' data-axis='y' data-table='todolist'>
     {#each items as item (item.id)}
-      <li class='list-group-item d-flex justify-content-between align-items-center' id='todoItem_{item.id}'>
-        <div class='d-flex align-items-start flex-grow-1 mr-3'>
-          <span class='draggable sortableHandle mr-2'>
-            <i class='fas fa-grip-vertical fa-fw'></i>
-          </span>
-
-          <div class='d-flex flex-column flex-grow-1'>
-            <span class='editable todoItem' data-id={item.id}>{item.body}</span>
-            <div class='relative-moment small text-muted' title={item.creation_time}>
-              {relative(item.creation_time)}
-            </div>
-          </div>
-        </div>
-        <button
-          type='button'
-          class='btn btn-sm btn-ghost'
-          on:click={() => destroy(item.id)}
-        >
-          {t('done')}
-        </button>
+      <li class='list-group-item border-0 d-flex align-items-center' id='todoItem_{item.id}' out:slide|global={{duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280}}>
+        <span class='draggable sortableHandle mr-1'>
+          <i class='fas fa-grip-vertical fa-fw' aria-hidden='true'></i>
+        </span>
+        <input type='checkbox' class='mr-2 flex-shrink-0' title={t('done')} aria-label={`${t('done')}: ${item.body}`} on:change={(e) => complete(e.currentTarget, item.id)} />
+        <span class='editable todoItem flex-grow-1' data-id={item.id}>{item.body}</span>
       </li>
     {/each}
   </ul>

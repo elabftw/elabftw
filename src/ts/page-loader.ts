@@ -66,6 +66,13 @@ if (document.getElementById('compounds-table')) {
   );
 }
 
+if (document.getElementById('uploads-table')) {
+  void import(
+    /* webpackChunkName: 'uploads-table' */
+    './uploads-table'
+  );
+}
+
 if (window.location.pathname === '/profile.php') {
   void import(
     /* webpackChunkName: 'profile' */
@@ -126,5 +133,12 @@ if (document.getElementById('todolistPanel') && !core.isAnon) {
   void import(
     /* webpackChunkName: 'todolist' */
     './todolist'
+  );
+}
+
+if (document.getElementById('stepsPanel') && !core.isAnon) {
+  void import(
+    /* webpackChunkName: 'unfinished-steps' */
+    './unfinished-steps'
   );
 }

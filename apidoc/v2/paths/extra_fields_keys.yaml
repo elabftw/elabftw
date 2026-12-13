@@ -1,0 +1,39 @@
+summary: Search for custom fields keys used by a team. Results are sorted by frequency.
+parameters:
+  - name: q
+    in: query
+    description: |
+      Search for a term in the custom fields keys.
+    schema:
+      type: string
+      default: ''
+  - name: limit
+    in: query
+    description: |
+      Number of custom fields keys that will be returned. Value >= -1; -1: no limit, 0: users default setting from UCP.
+    schema:
+      type: integer
+      default: 0
+  - name: type
+    in: query
+    description: |
+      Only look for custom fields keys in this entity type. By default, experiments and items (resources) are used. An unknown type is rejected.
+    schema:
+      type: string
+      enum: ['experiments', 'items', 'experiments_templates', 'items_types']
+
+get:
+  tags: ['Custom Fields Keys']
+  summary: Read custom fields keys.
+  operationId: custom-fields-keys
+  responses:
+    '200':
+      description: A list of custom fields keys and their frequency.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/extra_fields_keys.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

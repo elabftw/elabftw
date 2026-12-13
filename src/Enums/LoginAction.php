@@ -26,4 +26,5 @@ enum LoginAction: string
     case Demo = 'demo';
     case PasswordRenewal = 'password_renewal';
     case SamlResponse = 'saml_response';
+    case AcceptTos = 'tos';
 }

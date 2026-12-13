@@ -22,7 +22,10 @@ use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\Users\AuthenticatedUser;
 use Elabftw\Models\Experiments;
+use Elabftw\Models\ExperimentsCategories;
+use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\Items;
+use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ResourcesCategories;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Templates;
@@ -50,6 +53,40 @@ trait TestsUtilsTrait
             'experiments' => array(EntityType::Experiments),
             'resources' => array(EntityType::Items),
         );
+    }
+
+    public static function templateEntityTypes(): array
+    {
+        return array(
+            'experiments templates' => array(EntityType::Templates),
+            'resources templates' => array(EntityType::ItemsTypes),
+        );
+    }
+
+    /**
+     * A category usable by this entity type in the user's team: templates share the categories of their entities
+     */
+    protected function getCategoryIdFor(EntityType $type, Users $users): int
+    {
+        $Teams = new Teams($users, $users->team);
+        $Categories = match ($type) {
+            EntityType::Experiments, EntityType::Templates => new ExperimentsCategories($Teams),
+            EntityType::Items, EntityType::ItemsTypes => new ResourcesCategories($Teams),
+        };
+        return $Categories->getIdempotentIdFromTitle('Used in tests');
+    }
+
+    /**
+     * A status usable by this entity type in the user's team: templates share the statuses of their entities
+     */
+    protected function getStatusIdFor(EntityType $type, Users $users): int
+    {
+        $Teams = new Teams($users, $users->team);
+        $Status = match ($type) {
+            EntityType::Experiments, EntityType::Templates => new ExperimentsStatus($Teams),
+            EntityType::Items, EntityType::ItemsTypes => new ItemsStatus($Teams),
+        };
+        return $Status->getIdempotentIdFromTitle('Used in tests');
     }
 
     protected function getUserInTeam(int $team, int $admin = 0, int $archived = 0): AuthenticatedUser

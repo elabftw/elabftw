@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Make;
 
+use Elabftw\AuditEvent\Export;
 use Elabftw\Controllers\DownloadController;
 use Elabftw\Elabftw\EntitySlugsSqlBuilder;
 use Elabftw\Elabftw\Invoker;
@@ -26,6 +27,7 @@ use Elabftw\Factories\CompoundsFactory;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Interfaces\StorageInterface;
 use Elabftw\Models\AbstractRest;
+use Elabftw\Models\AuditLogs;
 use Elabftw\Models\Instance2Rors;
 use Elabftw\Models\Teams2Rors;
 use Elabftw\Models\Users2Rors;
@@ -311,6 +313,7 @@ final class Exports extends AbstractRest
         $this->update('hash', $hash);
         $this->update('hash_algo', self::HASH_ALGO);
         $this->update('state', State::Normal->value);
+        AuditLogs::create(new Export($this->requester->getUserid(), count($entityArr)));
         return State::Normal;
     }
 

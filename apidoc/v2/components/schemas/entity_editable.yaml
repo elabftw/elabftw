@@ -1,0 +1,123 @@
+type: object
+description: For columns that can be modified by POST or PATCH
+properties:
+  body:
+    type: string
+    nullable: true
+    description: The main text content (HTML or Markdown)
+    default: null
+    example: "<h1>Section title</h1><p>Main text of resource</p>"
+  bodyappend:
+    type: string
+    description: Append content to the existing entity body instead of replacing it.
+  canread_base:
+    type: number
+    nullable: true
+    description: |
+      Base permission for read access:
+        - 10: Owner only
+        - 20: Owner + Admins
+        - 30: Team members
+        - 40: Everyone with an account
+        - 50: Everyone including anonymous users
+    example: 20
+    enum: [10, 20, 30, 40, 50]
+  canread:
+    type: string
+    nullable: true
+    description: JSON permissions for reading the entry
+    example: '{"teams": [4], "users": [42,32], "teamgroups": [1,5]}'
+    default: '{"teams": [], "users": [], "teamgroups": []}'
+  canwrite_base:
+    type: number
+    nullable: true
+    description: |
+      Base permission for write access:
+        - 10: Owner only
+        - 20: Owner + Admins
+        - 30: Team members
+        - 40: Everyone with an account
+        - 50: Everyone including anonymous users
+    example: 10
+    enum: [10, 20, 30, 40, 50]
+  canwrite:
+    type: string
+    nullable: true
+    description: JSON permissions for writing the entry
+    example: '{"teams": [4], "users": [42,32], "teamgroups": [1,5]}'
+    default: '{"teams": [], "users": [], "teamgroups": []}'
+  category:
+    type: integer
+    nullable: true
+    description: The experiment category ID
+    default: null
+    example: 3
+  date:
+    type: string
+  content_type:
+    type: integer
+    nullable: true
+    description: |
+      Set the content type for main text:
+        - 1: HTML (default)
+        - 2: Markdown
+
+      If unset, it will use the user's preference value.
+    example: 1
+    enum: [ 1, 2 ]
+  custom_id:
+    type: integer
+    description: Cannot be negative. Can be reset with "0", null or empty string.
+    nullable: true
+  metadata:
+    $ref: './metadata.yaml'
+  metadatamerge:
+    description: >
+      Merge incoming metadata into the existing entity metadata.
+      Existing extra fields keep their schema such as type, options, units and description;
+      only their value is updated. Incoming extra fields that do not already exist are added.
+    allOf:
+      - $ref: './metadata.yaml'
+    example:
+      extra_fields:
+        weight:
+          value: "12"
+        certified:
+          value: "X"
+  rating:
+    type: integer
+    nullable: true
+    description: Rating value from 0 to 5
+    default: 0
+  state:
+    type: integer
+  status:
+    type: integer
+    nullable: true
+    description: Cannot be negative nor empty string. Can be reset with "0" and null.
+    default: null
+    example: 1
+  title:
+    type: string
+    nullable: true
+    description: The title of the entry
+    default: Untitled
+    example: "Test replicating the results of Naomi"
+  template:
+    type: integer
+    description: |
+      The template id to use, or 0 to use the common team
+      template, or -1 to have an empty body.
+    default: -1
+  userid:
+    type: integer
+    description: |
+      User ID of the entity owner.
+      For existing entities, ownership can only be transferred through the `PatchAction`
+      schema with `action: "updateowner"`; both `userid` and `team` are required.
+  team:
+    type: integer
+    description: |
+      Team ID of the entity.
+      For existing entities, ownership can only be transferred through the `PatchAction`
+      schema with `action: "updateowner"`; both `userid` and `team` are required.

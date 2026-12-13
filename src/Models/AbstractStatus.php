@@ -131,6 +131,12 @@ abstract class AbstractStatus extends AbstractCategory
         return $req->fetchAll();
     }
 
+    // Select all visible categories or statuses without pagination.
+    public function selectAll(): array
+    {
+        return $this->readAll();
+    }
+
     /**
      * Get all status from team independent of state
      */

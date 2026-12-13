@@ -117,14 +117,6 @@ use function trim;
  */
 final class Apiv2Controller extends AbstractApiController
 {
-    private array $allowedMethods = array('GET', 'POST', 'DELETE', 'PATCH');
-
-    private RestInterface $Model;
-
-    private ?int $subId = null;
-
-    private ?string $subIdString = null;
-
     /** Submodels of an entry that anonymous users can read: the ones the entry page shows them */
     public const array ANONYMOUS_ENTITY_SUBMODELS = array(
         ApiSubModels::CompoundsLinks,
@@ -137,6 +129,14 @@ final class Apiv2Controller extends AbstractApiController
         ApiSubModels::UploadGroups,
         ApiSubModels::Uploads,
     );
+
+    private array $allowedMethods = array('GET', 'POST', 'DELETE', 'PATCH');
+
+    private RestInterface $Model;
+
+    private ?int $subId = null;
+
+    private ?string $subIdString = null;
 
     private bool $hasSubmodel = false;
 

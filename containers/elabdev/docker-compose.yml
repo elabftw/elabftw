@@ -63,8 +63,7 @@ services:
 
       - SITE_URL=https://elab.localhost:3148
       - DISABLE_HTTPS=false
-      # start.sh --minimal sets it to false, as it doesn't start the opencloning container
-      - USE_OPENCLONING=${USE_OPENCLONING:-true}
+      - USE_OPENCLONING=true
       - OPENCLONING_URL=http://opencloning:8000/
       - DEV_MODE=true
       #- DB_QUERY_PROFILING=true

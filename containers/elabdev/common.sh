@@ -2,10 +2,8 @@
 # Shared by the elabdev scripts: source it from the repository root.
 
 # The container runs with the UID/GID of the user running the scripts, and the image refuses to run as root.
-# From a root shell (CI, sandboxes, cloud agents), create the elabdev user and run the scripts as elabdev:
-# see "From a root shell" in AGENTS.md.
 if [ "$(id -u)" = "0" ]; then
-    echo "error: don't run the elabdev scripts as root: run them as the elabdev user (see \"From a root shell\" in AGENTS.md)" >&2
+    echo "error: don't run the elabdev scripts as root: use a user in the docker group (see \"From a root shell\" in AGENTS.md)" >&2
     exit 1
 fi
 WORKER_UID=$(id -u)
@@ -14,6 +12,8 @@ export WORKER_UID WORKER_GID
 
 ELABDEV_DATA="${HOME:?HOME must be set}/.local/share/elabdev"
 ELABDEV_CACHE="${HOME}/.cache/elabdev"
+# CA(s) of a TLS-inspecting proxy, trusted for the downloads only
+EXTRA_CA_CERT=${EXTRA_CA_CERT:-$HOME/proxy-ca.pem}
 
 elabdev_compose() {
     docker compose -f containers/elabdev/docker-compose.yml "$@"
@@ -40,4 +40,47 @@ elabdev_make_certs() {
         -addext "subjectAltName=DNS:elab.localhost" \
         -keyout "$certs/elab.localhost-key.pem" -out "$certs/elab.localhost.pem" 2>/dev/null
     chmod 644 "$certs"/elab.localhost*.pem
+}
+
+# Build the dev image. With ELABIMG_BASE (e.g. elabftw/elabimg:edge), build it on that published image
+# instead of building elabimg from source, which is only needed when changing containers/elabimg/.
+elabdev_build() {
+    if [ -z "${ELABIMG_BASE:-}" ]; then
+        elabdev_compose build
+        return
+    fi
+    local args=(--build-arg "ELABIMG_BASE=$ELABIMG_BASE")
+    if [ -n "${HTTPS_PROXY:-}" ]; then
+        args+=(--network host --build-arg HTTPS_PROXY --build-arg NO_PROXY)
+    fi
+    if [ -f "$EXTRA_CA_CERT" ]; then
+        args+=(--secret "id=extra_ca,src=$EXTRA_CA_CERT")
+    fi
+    docker build "${args[@]}" -f containers/elabdev/Dockerfile -t elabftw/elabdev:edge .
+}
+
+# Run a command that downloads something, in the dev container. Behind a proxy (HTTPS_PROXY), the container
+# usually can't reach it (it listens on the host's loopback): use a throwaway one on the host network instead,
+# with the same mounts, so the caches (and corepack's yarn) are shared with the running container.
+elabdev_exec_net() {
+    if [ -z "${HTTPS_PROXY:-}" ]; then
+        docker exec -e COMPOSER_AUTH elabftw "$@"
+        return
+    fi
+    local args=(-e HTTPS_PROXY -e NO_PROXY -e COMPOSER_AUTH
+        # yarn 4 and node's fetch (used by corepack) ignore HTTPS_PROXY without these
+        -e "YARN_HTTPS_PROXY=$HTTPS_PROXY" -e NODE_USE_ENV_PROXY=1
+        # corepack gets yarn from the npm registry rather than repo.yarnpkg.com: one host less to allow
+        -e COREPACK_NPM_REGISTRY=https://registry.npmjs.org)
+    if [ -f "$EXTRA_CA_CERT" ]; then
+        # the image's CAs plus the proxy's, for php/composer, git and node
+        {
+            docker run --rm --entrypoint cat elabftw/elabdev:edge /etc/ssl/certs/ca-certificates.crt
+            cat "$EXTRA_CA_CERT"
+        } > "$ELABDEV_CACHE/ca-bundle.pem"
+        args+=(-e SSL_CERT_FILE=/var/cache/elabftw/ca-bundle.pem -e GIT_SSL_CAINFO=/var/cache/elabftw/ca-bundle.pem
+            -e NODE_EXTRA_CA_CERTS=/var/cache/elabftw/ca-bundle.pem)
+    fi
+    docker run --rm --network host --user "$WORKER_UID:$WORKER_GID" --entrypoint "" "${args[@]}" \
+        -v "$PWD:/elabftw" -v "$ELABDEV_CACHE:/var/cache/elabftw" -w /elabftw elabftw/elabdev:edge "$@"
 }

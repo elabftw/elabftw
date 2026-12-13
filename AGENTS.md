@@ -23,14 +23,11 @@ with `DEV_MODE=true`. The repo is bind-mounted into the container at `/elabftw`.
 **All PHP, Composer, Node/Yarn and `bin/console` commands run INSIDE the container, never on the host.**
 
 - Check it's up: `docker ps` → containers `elabftw` (app) and `mysql` (DB)
-- Start the stack: `./containers/elabdev/start.sh`, or `start.sh --minimal` for only `elabftw` and `mysql`
-  (compose file: `containers/elabdev/docker-compose.yml`)
-- No `elabftw/elabdev:edge` image, or a fresh machine: `./containers/elabdev/agent-setup.sh` (from the repo root).
-  It builds the dev image on top of the published `elabftw/elabimg:edge` (minutes, not the long from-source
-  `elabimg` build), starts the minimal stack, installs dependencies, builds assets and populates the database
-  if it is empty (`RESET_DB=1` to wipe and refill it).
-  It handles a missing `mkcert` and a proxy (`HTTPS_PROXY`, plus `EXTRA_CA_CERT=/path/to/ca.pem` for a
-  TLS-inspecting one). Only build `elabimg` from source (`init.sh`) when changing `containers/elabimg/`.
+- Start the stack: `./containers/elabdev/start.sh` (compose file: `containers/elabdev/docker-compose.yml`)
+- Fresh machine: `ELABIMG_BASE=elabftw/elabimg:edge ./containers/elabdev/init.sh`. `ELABIMG_BASE` builds the dev
+  image on the published `elabimg` instead of building it from source, which is only needed when changing
+  `containers/elabimg/`. It also works without `mkcert` and behind a proxy (`HTTPS_PROXY`, with the CA of a
+  TLS-inspecting one in `~/proxy-ca.pem`)
 - Run a command: `docker exec elabftw <cmd>` — never use `-it`, there is no TTY
 - Web UI: https://elab.localhost:3148 (self-signed cert, use `curl -k`)
 - phpMyAdmin: http://localhost:8082 (user `elabftw`, password in the `mysql` service of the compose file)
@@ -42,34 +39,28 @@ are listed in [`.agents/infrastructure.md`](.agents/infrastructure.md#restricted
 
 ### From a root shell
 
-The container runs with the UID of the user running the scripts, so they refuse to run as root. In a root
-shell (cloud sandboxes, CI), set up the `elabdev` user and work in its clone, `/home/elabdev/elabftw`:
+As on a developer machine, the scripts and the container run as a regular user in the `docker` group: the image
+refuses to run as root. In a root shell (cloud sandboxes, CI), create one, once:
 
-1. As root, create the user and let root's git use its clone:
+```bash
+useradd --create-home --groups docker elabdev
+git clone https://github.com/elabftw/elabftw.git /home/elabdev/elabftw
+git config --global --add safe.directory /home/elabdev/elabftw
+# behind a TLS-inspecting proxy only: its CA(s), for the downloads of the setup
+install -m 644 /path/to/proxy-ca.pem /home/elabdev/proxy-ca.pem
+chown -R elabdev: /home/elabdev
+```
 
-   ```bash
-   useradd --create-home --groups docker elabdev
-   git config --global --add safe.directory /home/elabdev/elabftw
-   ```
+Then work in `/home/elabdev/elabftw` and run commands as `elabdev` with `runuser -u elabdev --` (it keeps
+`HTTPS_PROXY`), starting with the setup:
 
-   Behind a TLS-inspecting proxy, also give `elabdev` the proxy's CA (root's copy is usually not readable by it):
-   `install -o elabdev -m 644 /path/to/proxy-ca.pem /home/elabdev/proxy-ca.pem`
+```bash
+runuser -u elabdev -- env ELABIMG_BASE=elabftw/elabimg:edge ./containers/elabdev/init.sh
+runuser -u elabdev -- docker exec elabftw <cmd>
+```
 
-2. As `elabdev`, clone the repo (behind such a proxy, add `env GIT_SSL_CAINFO=/home/elabdev/proxy-ca.pem` after `--`):
-
-   ```bash
-   runuser -u elabdev -- git clone https://github.com/elabftw/elabftw.git /home/elabdev/elabftw
-   ```
-
-3. As `elabdev`, run the setup (it uses `~/proxy-ca.pem` if it exists):
-
-   ```bash
-   runuser -u elabdev -- bash -c 'cd ~/elabftw && ./containers/elabdev/agent-setup.sh'
-   ```
-
-`runuser` keeps the proxy variables. Then keep working as root in `/home/elabdev/elabftw`: `docker exec elabftw <cmd>`
-works as usual. Run the elabdev scripts (`start.sh`, `stop.sh`…) with `runuser -u elabdev --` from that folder. A
-file you create as root can be read by the container; if the container must write it, `chown elabdev: <file>`.
+Files you edit or commit as root become owned by root, and the container can't write them: run
+`chown -R elabdev: /home/elabdev/elabftw` after changing files, before running commands.
 
 ## Common tasks
 

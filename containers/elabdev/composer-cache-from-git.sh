@@ -28,7 +28,8 @@ foreach (array_merge($lock["packages"], $lock["packages-dev"] ?? array()) as $p)
     echo "  - $name from https://github.com/$repo"
     rm -rf "$tmp/repo"
     git init -q "$tmp/repo"
-    git -C "$tmp/repo" fetch -q --depth 1 "https://github.com/$repo" "$ref"
+    # no background gc: it would race with the rm -rf of the next package
+    git -C "$tmp/repo" -c gc.autoDetach=false -c maintenance.autoDetach=false fetch -q --depth 1 "https://github.com/$repo" "$ref"
     mkdir -p "$(dirname "$dest")"
     # git archive applies export-ignore from .gitattributes, as GitHub does for its zipballs
     git -C "$tmp/repo" archive --format=zip --prefix=package/ -o "$dest.tmp" FETCH_HEAD

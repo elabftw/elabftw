@@ -66,7 +66,10 @@ class WebAuthnOptionsControllerTest extends TestCase
         $json = $this->getOptions(WebAuthnHelper::CONTEXT_LOGIN, array('userid' => $otherUserid));
 
         $this->assertSame(WebAuthnHelper::CEREMONY_CREATE, $json->ceremony);
-        $this->assertSame((string) $this->userid, $this->decodeB64u($json->options->publicKey->user->id));
+        // the user handle is the random one of the pending user, not something derived from the userid
+        $userHandle = $this->decodeB64u($json->options->publicKey->user->id);
+        $this->assertSame(new WebAuthnCredentials($this->userid)->readUserHandle(), $userHandle);
+        $this->assertNotSame((string) $this->userid, $userHandle);
         $this->assertSame($this->userid, $this->Session->get(WebAuthnHelper::SESSION_KEY)['userid']);
     }
 

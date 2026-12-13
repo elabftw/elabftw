@@ -100,7 +100,7 @@ final class WebAuthnHelper
     {
         $this->WebAuthn = $this->newWebAuthn();
         $args = $this->WebAuthn->getCreateArgs(
-            self::getUserHandle($userid),
+            new WebAuthnCredentials($userid)->getOrCreateUserHandle(),
             $userName,
             $displayName,
             self::TIMEOUT,
@@ -187,10 +187,11 @@ final class WebAuthnHelper
         $this->checkClientData($data['clientDataJSON']);
 
         // when the authenticator sends it, the user handle must be the one we gave it at registration
-        if (isset($data['userHandle']) && $data['userHandle'] !== ''
-            && !hash_equals(self::getUserHandle($userid), $data['userHandle'])
-        ) {
-            throw new InvalidWebAuthnResponseException();
+        if (isset($data['userHandle']) && $data['userHandle'] !== '') {
+            $expectedHandle = $credentials->readUserHandle();
+            if ($expectedHandle === null || !hash_equals($expectedHandle, $data['userHandle'])) {
+                throw new InvalidWebAuthnResponseException();
+            }
         }
 
         try {
@@ -221,11 +222,6 @@ final class WebAuthnHelper
     {
         // base64url makes the json directly usable by the browser
         return new WebAuthn('eLabFTW', $this->rpId, null, true);
-    }
-
-    private static function getUserHandle(int $userid): string
-    {
-        return (string) $userid;
     }
 
     /**

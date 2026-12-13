@@ -13,6 +13,8 @@ declare(strict_types=1);
 namespace Elabftw\Models;
 
 use Elabftw\Elabftw\Db;
+use Elabftw\Exceptions\DatabaseErrorException;
+use Elabftw\Exceptions\InvalidWebAuthnResponseException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use PDO;
 
@@ -20,7 +22,9 @@ use function _;
 use function array_map;
 use function base64_decode;
 use function base64_encode;
+use function is_string;
 use function mb_substr;
+use function random_bytes;
 use function rtrim;
 use function strtr;
 use function trim;
@@ -31,6 +35,9 @@ use function trim;
 final class WebAuthnCredentials
 {
     private const int NAME_MAX_LENGTH = 255;
+
+    // in bytes: the spec allows up to 64
+    private const int USER_HANDLE_LENGTH = 32;
 
     private Db $Db;
 
@@ -109,9 +116,54 @@ final class WebAuthnCredentials
         $req->bindValue(':public_key', $publicKey);
         $this->Db->bindNullableInt($req, ':sign_count', $signCount);
         $req->bindValue(':name', $this->normalizeName($name));
-        $this->Db->execute($req);
+        try {
+            $this->Db->execute($req);
+        } catch (DatabaseErrorException $e) {
+            // browsers exclude the keys already registered, so only a crafted response gets here:
+            // refuse it like any other invalid response, which also counts as a failed attempt during login
+            if ($e->getErrorCode() === Db::DUPLICATE_CONSTRAINT_ERROR) {
+                throw new InvalidWebAuthnResponseException(_('This security key is already registered.'), previous: $e);
+            }
+            throw $e;
+        }
 
         return $this->Db->lastInsertId();
+    }
+
+    /**
+     * The user handle given to authenticators (user.id), as binary.
+     * It is random rather than the userid: the spec asks for an opaque value that says nothing about the account.
+     * It is created on first use and stays the same afterwards, so all the keys of a user share it.
+     */
+    public function getOrCreateUserHandle(): string
+    {
+        $handle = $this->readUserHandle();
+        if ($handle !== null) {
+            return $handle;
+        }
+        // if another request created one in the meantime, keep it
+        $sql = 'INSERT INTO webauthn_user_handles (users_id, user_handle) VALUES (:userid, :user_handle)
+            ON DUPLICATE KEY UPDATE users_id = users_id';
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
+        $req->bindValue(':user_handle', self::encodeId(random_bytes(self::USER_HANDLE_LENGTH)));
+        $this->Db->execute($req);
+
+        return $this->readUserHandle() ?? throw new ResourceNotFoundException();
+    }
+
+    /**
+     * @return ?string binary user handle, null if the user never started a registration
+     */
+    public function readUserHandle(): ?string
+    {
+        $sql = 'SELECT user_handle FROM webauthn_user_handles WHERE users_id = :userid';
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $handle = $req->fetchColumn();
+
+        return is_string($handle) ? self::decodeId($handle) : null;
     }
 
     public function recordUse(int $id, ?int $signCount): void

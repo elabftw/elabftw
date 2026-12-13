@@ -243,11 +243,6 @@ final class Db
         return $this->connection->rollBack();
     }
 
-    public function inTransaction(): bool
-    {
-        return $this->connection->inTransaction();
-    }
-
     private function logQuery(string $sql, int $startedAt): void
     {
         if (!$this->profileQueries) {

@@ -12,11 +12,13 @@ declare(strict_types=1);
 namespace Elabftw\Models;
 
 use Elabftw\Elabftw\Db;
+use Elabftw\Exceptions\InvalidWebAuthnResponseException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use PHPUnit\Framework\TestCase;
 
 use function random_bytes;
 use function str_repeat;
+use function strlen;
 
 class WebAuthnCredentialsTest extends TestCase
 {
@@ -56,6 +58,42 @@ class WebAuthnCredentialsTest extends TestCase
         self::assertSame($id, $credential['id']);
         self::assertSame('pem', $credential['public_key']);
         self::assertNull($credential['sign_count']);
+    }
+
+    public function testCreateRefusesAKeyRegisteredByAnyone(): void
+    {
+        $credentialId = random_bytes(32);
+        new WebAuthnCredentials(1)->create($credentialId, 'pem', null, 'key');
+
+        // the same key again, for the same user or another one
+        foreach (array(1, 2) as $userid) {
+            try {
+                new WebAuthnCredentials($userid)->create($credentialId, 'pem', null, 'key');
+                self::fail('A duplicate credential was saved.');
+            } catch (InvalidWebAuthnResponseException) {
+                self::assertSame(array($credentialId), new WebAuthnCredentials(1)->getCredentialIds());
+            }
+        }
+        self::assertFalse(new WebAuthnCredentials(2)->hasAny());
+    }
+
+    public function testUserHandleIsRandomStableAndPerUser(): void
+    {
+        $Credentials = new WebAuthnCredentials(1);
+        $this->clearUserHandles();
+        self::assertNull($Credentials->readUserHandle());
+
+        $handle = $Credentials->getOrCreateUserHandle();
+        self::assertSame(32, strlen($handle));
+        self::assertNotSame('1', $handle);
+        // created once, then reused, so every key of the user gets the same one
+        self::assertSame($handle, $Credentials->getOrCreateUserHandle());
+        self::assertSame($handle, $Credentials->readUserHandle());
+        // it survives the removal of all the keys
+        $Credentials->destroyAll();
+        self::assertSame($handle, $Credentials->readUserHandle());
+
+        self::assertNotSame($handle, new WebAuthnCredentials(2)->getOrCreateUserHandle());
     }
 
     public function testCredentialIdsAreCaseSensitive(): void
@@ -106,5 +144,10 @@ class WebAuthnCredentialsTest extends TestCase
 
         $Credentials->destroy($id);
         self::assertFalse($Credentials->hasAny());
+    }
+
+    private function clearUserHandles(): void
+    {
+        $this->Db->q('DELETE FROM webauthn_user_handles WHERE users_id IN (1, 2)');
     }
 }

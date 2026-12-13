@@ -72,7 +72,7 @@ class WebAuthnHelperTest extends TestCase
         $softwareKey = $this->register($helper, $origin);
 
         $getArgs = $helper->getGetArgs($this->userid, $credentials->getCredentialIds());
-        $helper->authenticate($this->userid, $credentials, $this->makeAssertionResponse($getArgs, $softwareKey, $origin, 1, (string) $this->userid));
+        $helper->authenticate($this->userid, $credentials, $this->makeAssertionResponse($getArgs, $softwareKey, $origin, 1, $credentials->readUserHandle()));
 
         $this->assertNotNull($credentials->readAll()[0]['last_used_at']);
     }
@@ -277,6 +277,21 @@ class WebAuthnHelperTest extends TestCase
             $this->userid,
             $credentials,
             $this->makeAssertionResponse($args, $softwareKey, self::ORIGIN, 1, (string) ($this->userid + 1)),
+        ));
+    }
+
+    public function testUserHandleIsNotTheUserid(): void
+    {
+        $helper = $this->getHelper();
+        $credentials = new WebAuthnCredentials($this->userid);
+        $softwareKey = $this->register($helper);
+        $args = $helper->getGetArgs($this->userid, $credentials->getCredentialIds());
+
+        // a handle derived from the userid would be predictable, it must be refused
+        $this->assertRefused(fn() => $helper->authenticate(
+            $this->userid,
+            $credentials,
+            $this->makeAssertionResponse($args, $softwareKey, self::ORIGIN, 1, (string) $this->userid),
         ));
     }
 

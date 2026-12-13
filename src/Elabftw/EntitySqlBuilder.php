@@ -58,10 +58,11 @@ final class EntitySqlBuilder implements SqlBuilderInterface
         int $limit,
         int $offset,
         bool $skipPinned,
+        bool $withDeleted = true,
     ): string {
         $table = $this->entity->entityType->value;
         $membershipJoinSql = $this->getUserTeamMembershipJoinSql();
-        $canFilterSql = $this->getCanFilter($can);
+        $canFilterSql = $this->getCanFilter($can, $withDeleted);
 
         if ($skipPinned) {
             return sprintf(
@@ -201,8 +202,11 @@ final class EntitySqlBuilder implements SqlBuilderInterface
         return sprintf(implode(' ', $sql), $this->entity->entityType->value);
     }
 
+    /**
+     * @param bool $withDeleted false when the caller's state filter already excludes deleted entries, to skip the extra conditions
+     */
     #[Override]
-    public function getCanFilter(string $can): string
+    public function getCanFilter(string $can, bool $withDeleted = true): string
     {
         $sql = '';
         if ($this->entity->Users instanceof AnonymousUser) {
@@ -213,16 +217,8 @@ final class EntitySqlBuilder implements SqlBuilderInterface
             $this->getCanSql($can),
             $this->entity->alwaysShowOwned ? 'OR entity.userid = :userid' : '',
         );
-        // deleted entries are only listed to those who can restore them: owner or users with write access
-        // keep in sync with AbstractEntity::canOrExplode()
-        if ($can === AccessType::Read->value) {
-            $sql .= $this->entity->Users instanceof AnonymousUser
-                ? sprintf(' AND entity.state != %d', State::Deleted->value)
-                : sprintf(
-                    ' AND (entity.state != %d OR entity.userid = :userid OR %s)',
-                    State::Deleted->value,
-                    $this->getCanSql(AccessType::Write->value),
-                );
+        if ($withDeleted && $can === AccessType::Read->value) {
+            $sql .= $this->canSeeDeleted();
         }
 
         return $sql;
@@ -552,6 +548,24 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                     AND admin_u2t.is_admin = 1
                     AND admin_u2t.is_archived = 0
             )';
+    }
+
+    /**
+     * Deleted entries are only listed to those who can restore them: the owner or users with write access
+     * Write access follows Permissions::getWrite(), so a locked entry needs the locker or an Admin of its team
+     * Keep in sync with AbstractEntity::canOrExplode()
+     */
+    private function canSeeDeleted(): string
+    {
+        if ($this->entity->Users instanceof AnonymousUser) {
+            return sprintf(' AND entity.state != %d', State::Deleted->value);
+        }
+        return sprintf(
+            ' AND (entity.state != %d OR entity.userid = :userid OR ((%s) AND (%s)))',
+            State::Deleted->value,
+            $this->canWriteIfLocked(),
+            $this->getCanSql(AccessType::Write->value),
+        );
     }
 
     private function userTeamMembership(): void

@@ -19,8 +19,8 @@ use Elabftw\Enums\FileFromString;
 use Elabftw\Enums\Meaning;
 use Elabftw\Enums\AccessType;
 use Elabftw\Enums\State;
-use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
+use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Exceptions\UnprocessableContentException;
 use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
@@ -854,9 +854,35 @@ class ExperimentsTest extends \PHPUnit\Framework\TestCase
                 // setId() reads the entry
                 $Experiments->setId($id);
                 $this->fail('A deleted entry must not be readable without write access.');
-            } catch (ForbiddenException) {
+            } catch (ResourceNotFoundException) {
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    // a user who can write to a deleted entry can restore it, unless it is locked by someone else
+    public function testDeletedLockedEntryIsHiddenFromTeamWriters(): void
+    {
+        $this->Experiments->patch(Action::Update, array(
+            'canread_base' => BasePermissions::Team->value,
+            'canwrite_base' => BasePermissions::Team->value,
+        ));
+        $id = $this->Experiments->id;
+        $this->assertIsInt($id);
+        $trash = new InputBag(array('state' => (string) State::Deleted->value));
+        $Writer = new Experiments($this->getRegularUserInTeam(1, array($this->Users->userid)));
+
+        // unlocked: a team writer can still list and read it, to restore it
+        $this->Experiments->destroy();
+        $this->assertContains($id, array_column($Writer->readAll($Writer->getQueryParams($trash)), 'id'));
+        $Writer->setId($id);
+        $this->Experiments->restore();
+
+        // locked by the owner: the team writer can no longer restore it, so it is hidden
+        $this->Experiments->lock();
+        $this->Experiments->destroy();
+        $this->assertNotContains($id, array_column($Writer->readAll($Writer->getQueryParams($trash)), 'id'));
+        $this->expectException(ResourceNotFoundException::class);
+        $Writer->setId($id);
     }
 }

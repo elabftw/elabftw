@@ -41,7 +41,7 @@
           {% set page = group.type ~ '-' ~ kind ~ '.php' %}
           <div class='sidebar-browse-row'>
             {% if pinnable %}
-              {{ nav.link(page, group.t[kind], glyph, scriptName == page, not App.Teams.teamArr['users_canwrite_' ~ group.type ~ '_' ~ kind] and not App.Users.isAdmin) }}
+              {{ nav.link(page, group.t[kind], glyph, scriptName == page) }}
             {% else %}
               <span class='sidebar-link'><i class='fas {{ glyph }} fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ group.t[kind] }}</span></span>
             {% endif %}

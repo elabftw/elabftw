@@ -17,6 +17,7 @@ use Elabftw\Elabftw\Env;
 use Elabftw\Elabftw\FsTools;
 use Elabftw\Elabftw\Tools;
 use Elabftw\Enums\BodyContentType;
+use Elabftw\Enums\CjkFont;
 use Elabftw\Enums\Classification;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\Storage;
@@ -92,6 +93,7 @@ class MakePdf extends AbstractMakePdf
         bool $includeChangelog = false,
         bool $includeLinkedEntities = true,
         Classification $classification = Classification::None,
+        ?CjkFont $cjkFont = null,
     ) {
         parent::__construct(
             mpdfProvider: $mpdfProvider,
@@ -100,7 +102,7 @@ class MakePdf extends AbstractMakePdf
             classification: $classification,
         );
 
-        $this->cjkFont = $this->setCjkFont($this->requester->userData['lang']);
+        $this->cjkFont = $this->setCjkFont($this->requester->userData['lang'], $cjkFont);
 
         $this->pdfa = $mpdfProvider->isPdfa();
         $this->mpdf->SetTitle($this->getTitle());

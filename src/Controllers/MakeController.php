@@ -14,6 +14,7 @@ namespace Elabftw\Controllers;
 
 use Elabftw\AuditEvent\Export;
 use Elabftw\Elabftw\App;
+use Elabftw\Enums\CjkFont;
 use Elabftw\Enums\Classification;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\ExportFormat;
@@ -193,6 +194,15 @@ final class MakeController extends AbstractController
         return $default;
     }
 
+    /**
+     * The CJK font requested for PDF exports, or null to let it follow the language of the user
+     */
+    private function getCjkFont(): ?CjkFont
+    {
+        $param = $this->Request->query->getString('cjk_font');
+        return $param === '' ? null : CjkFont::fromParam($param);
+    }
+
     private function shouldIncludeLinkedEntities(): bool
     {
         return $this->Request->query->getBoolean('links');
@@ -252,9 +262,9 @@ final class MakeController extends AbstractController
         $users2Rors = new Users2Rors($this->requester->getUserid());
         $classification = Classification::tryFrom($this->Request->query->getInt('classification', Classification::None->value)) ?? Classification::None;
         if (count($this->entityArr) === 1) {
-            return (new MakePdf($log, $this->getMpdfProvider(), $this->requester, $this->entityArr, $instance2Rors, $teams2Rors, $users2Rors, $this->shouldIncludeChangelog($this->pdfa), $this->shouldIncludeLinkedEntities(), $classification))->getResponse();
+            return (new MakePdf($log, $this->getMpdfProvider(), $this->requester, $this->entityArr, $instance2Rors, $teams2Rors, $users2Rors, $this->shouldIncludeChangelog($this->pdfa), $this->shouldIncludeLinkedEntities(), $classification, $this->getCjkFont()))->getResponse();
         }
-        return (new MakeMultiPdf($log, $this->getMpdfProvider(), $this->requester, $this->entityArr, $instance2Rors, $teams2Rors, $users2Rors, $this->shouldIncludeChangelog(), $this->shouldIncludeLinkedEntities(), $classification))->getResponse();
+        return (new MakeMultiPdf($log, $this->getMpdfProvider(), $this->requester, $this->entityArr, $instance2Rors, $teams2Rors, $users2Rors, $this->shouldIncludeChangelog(), $this->shouldIncludeLinkedEntities(), $classification, $this->getCjkFont()))->getResponse();
     }
 
     private function makeSchedulerReport(): Response
@@ -292,6 +302,7 @@ final class MakeController extends AbstractController
             $this->shouldIncludeChangelog(),
             $this->Request->query->getBoolean('json'),
             $classification,
+            $this->getCjkFont(),
         ));
     }
 

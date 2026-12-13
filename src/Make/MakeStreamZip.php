@@ -15,6 +15,7 @@ namespace Elabftw\Make;
 use DateTimeImmutable;
 use Elabftw\Elabftw\App;
 use Elabftw\Elabftw\BuildInfo;
+use Elabftw\Enums\CjkFont;
 use Elabftw\Enums\Classification;
 use League\Flysystem\UnableToReadFile;
 use Elabftw\Services\MpdfProvider;
@@ -42,6 +43,7 @@ class MakeStreamZip extends AbstractMakeZip
         protected bool $includeChangelog = false,
         protected bool $includeJson = false,
         protected Classification $classification = Classification::None,
+        protected ?CjkFont $cjkFont = null,
     ) {
         parent::__construct($Zip);
     }
@@ -90,6 +92,7 @@ class MakeStreamZip extends AbstractMakeZip
             users2Rors: $users2Rors,
             includeChangelog: $this->includeChangelog,
             classification: $this->classification,
+            cjkFont: $this->cjkFont,
         );
     }
 

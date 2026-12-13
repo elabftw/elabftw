@@ -11,6 +11,9 @@ declare(strict_types=1);
 
 namespace Elabftw\Enums;
 
+use Elabftw\Exceptions\ImproperActionException;
+
+use function array_keys;
 use function dirname;
 
 class CjkFontTest extends \PHPUnit\Framework\TestCase
@@ -22,6 +25,23 @@ class CjkFontTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(CjkFont::SunExtA, CjkFont::fromLanguage(Language::Chinese));
         $this->assertSame(CjkFont::SunExtA, CjkFont::fromLanguage(Language::ChineseTraditional));
         $this->assertNull(CjkFont::fromLanguage(Language::French));
+    }
+
+    public function testFromParam(): void
+    {
+        $this->assertSame(CjkFont::NotoSansJp, CjkFont::fromParam('ja'));
+        $this->assertSame(CjkFont::NotoSansKr, CjkFont::fromParam('ko'));
+        $this->assertSame(CjkFont::SunExtA, CjkFont::fromParam('zh'));
+        // every value offered in the export modal is accepted
+        foreach (array_keys(CjkFont::getParamsHuman()) as $param) {
+            CjkFont::fromParam($param);
+        }
+    }
+
+    public function testFromParamInvalid(): void
+    {
+        $this->expectException(ImproperActionException::class);
+        CjkFont::fromParam('fr');
     }
 
     public function testAddToBackupFonts(): void

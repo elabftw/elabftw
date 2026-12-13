@@ -426,6 +426,7 @@ teams:
             <li><strong>Chinese</strong>: sun-exta.</li>
             <li><strong>Korean</strong>: Noto Sans KR.</li>
             <li><strong>Other languages</strong>: CJK characters fall back on sun-exta, so they must render, not show as empty boxes.</li>
+            <li><strong>Font option of the export window</strong> (or the cjk_font parameter of the API): with the interface in English, picking Japanese must give the same result as the Japanese interface.</li>
           </ul>
           <p>Each section has bold text, a table, a code block and inline code: CJK characters in code must still render, through font substitution.</p>
 

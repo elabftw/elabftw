@@ -12,11 +12,16 @@ declare(strict_types=1);
 
 namespace Elabftw\Enums;
 
+use Elabftw\Exceptions\ImproperActionException;
+
 use function array_filter;
+use function array_keys;
 use function array_search;
 use function array_splice;
 use function array_values;
 use function count;
+use function implode;
+use function sprintf;
 
 /**
  * The font family used in generated PDFs for Chinese, Japanese and Korean users
@@ -40,6 +45,36 @@ enum CjkFont: string
             Language::Chinese, Language::ChineseTraditional => self::SunExtA,
             default => null,
         };
+    }
+
+    /**
+     * Get the font from the cjk_font parameter of an export request
+     * It lets the font follow the language of the text rather than the language of the interface:
+     * a user with the interface in english can still get japanese glyph shapes for a japanese text
+     */
+    public static function fromParam(string $param): self
+    {
+        return match ($param) {
+            'ja' => self::NotoSansJp,
+            'ko' => self::NotoSansKr,
+            'zh' => self::SunExtA,
+            default => throw new ImproperActionException(sprintf(
+                'Incorrect value for cjk_font parameter. Available values are: %s.',
+                implode(', ', array_keys(self::getParamsHuman())),
+            )),
+        };
+    }
+
+    /**
+     * Values of the cjk_font parameter, with their name for the export modal
+     */
+    public static function getParamsHuman(): array
+    {
+        return array(
+            'ja' => Language::Japanese->toHuman(),
+            'ko' => Language::Korean->toHuman(),
+            'zh' => 'Chinese',
+        );
     }
 
     /**

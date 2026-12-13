@@ -425,7 +425,7 @@ teams:
             <li><strong>Japanese</strong>: Noto Sans JP. The kanji of the glyph shape test line must have their Japanese shapes and be bold.</li>
             <li><strong>Chinese</strong>: sun-exta.</li>
             <li><strong>Korean</strong>: Noto Sans KR.</li>
-            <li><strong>Other languages</strong>: no CJK font is used, so CJK characters are expected to show as empty boxes.</li>
+            <li><strong>Other languages</strong>: CJK characters fall back on sun-exta, so they must render, not show as empty boxes.</li>
           </ul>
           <p>Each section has bold text, a table, a code block and inline code: CJK characters in code must still render, through font substitution.</p>
 

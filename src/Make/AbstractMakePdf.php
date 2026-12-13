@@ -53,20 +53,22 @@ abstract class AbstractMakePdf extends AbstractMake implements PdfMakerInterface
     }
 
     /**
-     * Pick the CJK font matching the language of the user, if any, and let other fonts fall back on it
+     * Let characters missing from the current font fall back on other fonts, and pick the CJK font matching the language of the user, if any
      * Returns the font family to use in the templates, or null for non CJK languages
      */
     protected function setCjkFont(string $lang): ?string
     {
+        // substitution is enabled for all languages so CJK text never shows as empty boxes,
+        // for instance with a japanese text written by a user with the interface in english:
+        // mpdf's default backup fonts end with sun-exta, which covers kanji, kana and hangul
+        $this->mpdf->useSubstitutions = true;
+        $this->mpdf->backupSIPFont = 'sun-extb';
         $font = CjkFont::fromLanguage(Language::tryFrom($lang) ?? Language::EnglishGB);
         if ($font === null) {
             return null;
         }
-        // allow CJK glyphs to fall back from fonts such as monospace used by code/pre
-        $this->mpdf->useSubstitutions = true;
         // the selected font must come before sun-exta, or sun-exta would supply the CJK glyphs it covers
         $this->mpdf->backupSubsFont = $font->addToBackupFonts((array) $this->mpdf->backupSubsFont);
-        $this->mpdf->backupSIPFont = 'sun-extb';
         return $font->value;
     }
 

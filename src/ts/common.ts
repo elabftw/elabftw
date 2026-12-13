@@ -78,7 +78,6 @@ import JsonEditorHelper from './JsonEditorHelper.class';
 import { fetchStorageHierarchy, renderStepperTree } from './storage-tree';
 import { Counter } from './Counter.class';
 import { getEditor } from './Editor.class';
-import Todolist from './Todolist.class';
 import { entity } from './getEntity';
 import { get, on } from './handlers';
 import Tab from './Tab.class';
@@ -90,7 +89,8 @@ import { mount } from 'svelte';
 import PrimaryColorPicker from './components/PrimaryColorPicker.svelte';
 import TrainingMode from './components/TrainingMode.svelte';
 import { getContrastResult } from './a11y_utils';
-import { closeCatStatPickersOnMousedown, renderCatStatOption, toggleCatStatPicker } from './catstat-picker';
+import { closeCatStatPickersOnMousedown, toggleCatStatPicker } from './catstat-picker';
+import { initSidebarNavigation } from './sidebar-navigation';
 
 export const selectedEntities = writable<string[]>([]);
 
@@ -256,11 +256,19 @@ on('delete-selected-entities', async () => {
   });
 });
 
-// code to hide navbar on scroll down, and show it on scroll up.
+// Keep the workspace header visible; retain the existing login scroll behavior.
 const root = document.documentElement;
 const navbar = document.getElementById('main-navbar');
+const hasWorkspaceSidebar = core.isAuth && initSidebarNavigation(core.isAnon ? 0 : core.currentUserid, core.currentTeam);
 
-if (navbar) {
+if (navbar && hasWorkspaceSidebar) {
+  // also fires once on observe, which sets the initial height
+  new ResizeObserver(() => {
+    root.style.setProperty('--navbar-height', `${navbar.offsetHeight}px`);
+    const toolbar = document.getElementById('entityToolbar');
+    if (toolbar) root.style.setProperty('--step-scroll-offset', `${navbar.offsetHeight + toolbar.offsetHeight}px`);
+  }).observe(navbar);
+} else if (navbar) {
   const navbarHeight = `${navbar.offsetHeight}px`;
   root.style.setProperty('--navbar-height', navbarHeight);
   let lastScroll = Math.max(0, window.scrollY);
@@ -307,26 +315,6 @@ if (entityToolbar) {
 
 const container = document.getElementById('container')!;
 
-// tomSelect with searchable categories in the dropdown for the main Navbar
-document.querySelectorAll<HTMLSelectElement>('.navbar-category-select').forEach(select => {
-  // keep the Bootstrap navbar dropdown open while using TomSelect
-  select.closest('.navbar-category-picker')?.addEventListener('click', event => {
-    event.stopPropagation();
-  });
-  new TomSelect(select, { maxOptions: null, plugins: [
-    'no_active_items',
-    'no_backspace_delete',
-    'remove_button',
-  ],
-  onChange(value: string | number) {
-    if (value) {
-      window.location.href = String(value);
-    }
-  },
-  render: { option: renderCatStatOption, item: renderCatStatOption },
-  });
-});
-
 on('set-theme', (el: HTMLElement) => {
   const targetTheme = Number.parseInt(el.dataset.themeVariant ?? '', 10);
   if (!isThemeVariant(targetTheme)) {
@@ -363,8 +351,7 @@ if (core.isAuth) {
 // END HEARTBEAT
 
 
-const FavTagC = new FavTag();
-const TodolistC = new Todolist();
+(new FavTag()).init();
 
 const TableSortingC = new TableSorting();
 TableSortingC.init();
@@ -386,21 +373,13 @@ if (userPrefs.scDisabled === '0') {
   kbd.init();
 }
 
-// SIDE PANEL STATE
-// Login and register pages do not render side panels.
-const openedSidePanel = readStorage('opened-sidepanel');
-if (openedSidePanel === Model.FavTag && document.getElementById(FavTagC.panelId)) {
-  FavTagC.toggle();
-}
-if (openedSidePanel === Model.Todolist && document.getElementById(TodolistC.panelId)) {
-  TodolistC.toggle();
-}
-
 // ACTIVATE REACTIVE COUNT OF .COUNTABLE ITEMS
 document.querySelectorAll('[data-count-for]').forEach((container: HTMLElement) => new Counter(container));
 
-// BACK TO TOP BUTTON
-new ScrollButtons().init();
+// Keep scroll shortcuts on workspace and shared entry pages.
+if (core.isAuth || document.querySelector('[data-scroll-btn]')) {
+  new ScrollButtons().init();
+}
 
 listenTrigger();
 adjustHiddenState();
@@ -614,11 +593,6 @@ on('show-policy', (el: HTMLElement) => {
 
 on('reload-on-click', (el: HTMLElement) => reloadElements([el.dataset.target]));
 on('switch-editor', () => getEditor().switch(entity).then(() => window.location.reload()));
-on('destroy-favtags', (el: HTMLElement) => {
-  if (confirm(i18next.t('generic-delete-warning'))) {
-    ApiC.delete(`${Model.FavTag}/${el.dataset.id}`).then(() => reloadElements(['favtagsTagsDiv']));
-  }
-});
 
 on('insert-param-and-reload', async (el: HTMLElement) => {
   const params = new URLSearchParams(document.location.search.slice(1));
@@ -654,16 +628,6 @@ on('scroll-top', () => {
     top: 0,
     behavior: 'smooth',
   });
-});
-
-on('toggle-sidepanel', (el: HTMLElement, event: Event) => {
-  // this action might exist on a link: prevent jump to top
-  event.preventDefault();
-  const SidePanelC = el.dataset.target === Model.FavTag ? FavTagC : TodolistC;
-  if (el.dataset.purpose === 'hide') {
-    return SidePanelC.hide();
-  }
-  SidePanelC.toggle();
 });
 
 on('toggle-pin', (el: HTMLElement) => {

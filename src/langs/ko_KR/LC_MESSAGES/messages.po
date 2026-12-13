@@ -6889,3 +6889,7 @@ msgstr "가득 참"
 #: src/templates/storage-list.html:50
 msgid "Capacity"
 msgstr "용량"
+
+#: src/Elabftw/i18n4Js.php:244
+msgid "Restore default theme colors"
+msgstr "기본 테마 색상 복원"

@@ -31,7 +31,7 @@ import { createGroupedSortables } from './grouped-sortables';
 
 const StepC = new Step(entity);
 
-// FINISH: steps in the Todolist panel are handled in todolist.ts
+// FINISH: steps in the Steps panel are handled in unfinished-steps.ts
 document.addEventListener('change', (event: Event) => {
   const input = event.target;
   if (input instanceof HTMLInputElement && input.matches('#stepsDiv input[type=checkbox].stepbox')) {
@@ -148,10 +148,10 @@ on('step-destroy-deadline', (el: HTMLElement) => {
 on('destroy-step', (el: HTMLElement) => {
   if (confirm(i18next.t('step-delete-warning'))) {
     StepC.destroy(parseInt(el.dataset.id, 10)).then(() => {
-      // keep to do list in sync
-      const todoStep = document.getElementById(`todo_step_${el.dataset.id}`);
-      if (todoStep) {
-        todoStep.parentElement.remove();
+      // keep the Steps panel in sync
+      const panelStep = document.getElementById(`todo_step_${entity.type}_${el.dataset.id}`);
+      if (panelStep) {
+        panelStep.parentElement.remove();
       }
       reloadElements(['stepsDiv']);
     });

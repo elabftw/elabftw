@@ -44,8 +44,15 @@ fi
 # RUN TESTS
 # phpunit writes its cache, the coverage reports and the error_log (see phpunit.xml.dist) in there
 docker exec -it elabtmp mkdir -p tests/_output
+# coverage is opt-in because it slows down the run: use COVERAGE=1 to collect it
 # coverage reports are written in tests/_output
-COVERAGE_ARGS=(--coverage-text --only-summary-for-coverage-text --coverage-html tests/_output/coverage --coverage-clover tests/_output/coverage.xml)
+COVERAGE_ARGS=()
+if [ "${COVERAGE:-0}" = "1" ]; then
+    echo "▶ Collecting code coverage."
+    COVERAGE_ARGS=(--coverage-text --only-summary-for-coverage-text --coverage-html tests/_output/coverage --coverage-clover tests/_output/coverage.xml)
+else
+    echo "▶ Not collecting code coverage. Use COVERAGE=1 to enable."
+fi
 if [ "${1:-}" = "unit" ]; then
     # Remove "unit" from the list of arguments, we are going to allow multiple arguments (test files) so this one should be excluded from the list.
     shift
@@ -56,12 +63,13 @@ if [ "${1:-}" = "unit" ]; then
         # Loop through each test file and run it individually
         for TEST_FILE in "${TEST_FILES[@]}"; do
           echo "Running test: $TEST_FILE"
-          docker exec -it elabtmp php vendor/bin/phpunit "$TEST_FILE"
+          # with several files, each run writes the coverage reports again: they are for the last file only
+          docker exec -it elabtmp php vendor/bin/phpunit ${COVERAGE_ARGS[@]+"${COVERAGE_ARGS[@]}"} "$TEST_FILE"
         done
     else
         echo "Running all unit tests."
         # Run all tests if no file is specified
-        docker exec -it elabtmp php vendor/bin/phpunit "${COVERAGE_ARGS[@]}"
+        docker exec -it elabtmp php vendor/bin/phpunit ${COVERAGE_ARGS[@]+"${COVERAGE_ARGS[@]}"}
     fi
 # acceptance with cypress
 elif [ "${1:-}" = "cy" ]; then
@@ -82,8 +90,8 @@ elif [ "${1:-}" = "cy" ]; then
     docker cp elab-cypress:/home/node/tests/cypress/videos/. ./tests/cypress/videos
     docker cp elab-cypress:/home/node/tests/cypress/screenshots/. ./tests/cypress/screenshots
 else
-    # run unit tests with coverage
-    docker exec -it elabtmp php vendor/bin/phpunit "${COVERAGE_ARGS[@]}"
+    # run unit tests (with coverage if COVERAGE=1)
+    docker exec -it elabtmp php vendor/bin/phpunit ${COVERAGE_ARGS[@]+"${COVERAGE_ARGS[@]}"}
 fi
 
 # all tests succeeded, display a koala

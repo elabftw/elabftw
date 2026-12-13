@@ -432,24 +432,26 @@ export function makeMalleableColumnsGreatAgain() {
 
 // SORTABLE ELEMENTS
 export function makeSortableGreatAgain(): void {
-  // need an axis and a table via data attribute
-  $('.sortable').sortable({
-    // limit to horizontal dragging
-    axis : $(this).data('axis'),
-    helper : 'clone',
-    handle : '.sortableHandle',
-    // we don't want the Create new pill to be sortable
-    cancel: 'nonSortable',
-    // do ajax request to update db with new order
-    update: function() {
-      // by default, use the id attribute (https://api.jqueryui.com/sortable/#method-toArray)
-      let attribute = 'id';
-      // but for extra fields, use the data-name attribute with the name of the field
-      if ($(this).data('table') === 'extra_fields') {
-        attribute = 'data-name';
+  $('.sortable').each(function() {
+    const list = $(this);
+    if (list.hasClass('ui-sortable')) {
+      list.sortable('refresh');
+      return;
+    }
+
+    let pointer: number | undefined;
+    let cancelled = false;
+    const saveOrder = () => {
+      if (cancelled) return;
+      const table = list.data('table');
+      const attribute = list.data('ordering-attribute') ?? (table === 'extra_fields' ? 'data-name' : 'id');
+      const ordering = list.sortable('toArray', {attribute});
+      if (!table) {
+        // Client-side lists own their persistence, not the sortable widget.
+        this.dispatchEvent(new CustomEvent('sortable-order-changed', {detail: ordering}));
+        return;
       }
-      // send the order as an array
-      const params = {table: $(this).data('table'), entity: getEntity(), ordering: $(this).sortable('toArray', {attribute: attribute})};
+      const params = {table, entity: getEntity(), ordering};
       fetch('app/controllers/SortableAjaxController.php', {
         method: 'POST',
         headers: {
@@ -461,7 +463,52 @@ export function makeSortableGreatAgain(): void {
       }).then(resp => resp.json()).then(json => {
         notify.response(json);
       });
-    },
+    };
+    list.sortable({axis: list.data('axis'), helper: 'clone', handle: '.sortableHandle', cancel: '.nonSortable, :disabled', update: saveOrder});
+
+    // Opt-in keyboard support uses the same persistence path as mouse sorting.
+    const handleFor = (event: Event) => event.target instanceof Element
+      ? event.target.closest<HTMLElement>('.sortableHandle:not(:disabled)') : null;
+    this.addEventListener('keydown', event => {
+      const handle = handleFor(event);
+      if (!handle?.hasAttribute('aria-keyshortcuts') || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      const row = Array.from(this.children).find(child => child.contains(handle));
+      const up = event.key === 'ArrowUp';
+      const sibling = up ? row?.previousElementSibling : row?.nextElementSibling;
+      if (!row || !sibling) return;
+      this.insertBefore(row, up ? sibling : sibling.nextElementSibling);
+      saveOrder();
+      handle.focus({preventScroll: true});
+    });
+
+    // jQuery UI is mouse-based. Forward touch/pen input to the existing widget
+    // instead of implementing a second sorting algorithm.
+    const mouseEvent = (type: string, event: PointerEvent) => $.Event(type, {
+      which: 1, button: 0, pageX: event.pageX, pageY: event.pageY, clientX: event.clientX, clientY: event.clientY,
+    });
+    this.addEventListener('pointerdown', event => {
+      const handle = handleFor(event);
+      if (!handle || event.pointerType === 'mouse' || !event.isPrimary || event.button !== 0 || pointer !== undefined) return;
+      event.preventDefault();
+      pointer = event.pointerId;
+      this.setPointerCapture(pointer);
+      $(handle).trigger(mouseEvent('mousedown', event));
+    });
+    this.addEventListener('pointermove', event => {
+      if (pointer === event.pointerId) $(document).trigger(mouseEvent('mousemove', event));
+    });
+    const endPointer = (event: PointerEvent) => {
+      if (pointer !== event.pointerId) return;
+      pointer = undefined;
+      cancelled = event.type !== 'pointerup';
+      if (cancelled && list.children('.ui-sortable-helper').length) list.sortable('cancel');
+      $(document).trigger(mouseEvent('mouseup', event));
+      cancelled = false;
+    };
+    this.addEventListener('pointerup', endPointer);
+    this.addEventListener('pointercancel', endPointer);
+    this.addEventListener('lostpointercapture', endPointer);
   });
 }
 
@@ -883,16 +930,55 @@ export function reloadUploads(): Promise<void> {
   return reloadElements(['uploadsDiv']).then(() => adjustHiddenState());
 }
 
-// used in edit.ts to build search patterns from strings that contain special characters
-// taken from https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions#escaping
-export function escapeRegExp(string: string): string {
-  // $& means the whole matched string
-  return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 // used in metadata.ts to normalize field names by removing double quotes and normalizing whitespace
 export function normalizeFieldName(input: string): string {
   return input.replace(/"/g, '').trim().replace(/\s+/g, ' ');
+}
+
+// point the references to a replaced upload to its new version, whatever the order of the parameters in the download link
+// keep in sync with Uploads::rewriteBodyReferences() on the server, which does the same on the stored body
+export function rewriteDownloadLinks(body: string, oldLongName: string, newLongName: string, newStorage: number): string {
+  const decode = (value: string): string => {
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  };
+  // in a double quoted html attribute (src="...") the link ends at the quote, so a file name with ")" or "'" is matched whole
+  // otherwise (markdown, unquoted) it ends at the first whitespace, quote, or ")"
+  // the attribute is recognized by its opening =" so a quote that only follows a markdown link doesn't count
+  return body.replace(/(="(?:[^"<>\sd]|d(?!ownload\.php\?))*download\.php\?)([^"<>\s]+)|(download\.php\?)([^"'\s<>)]+)/g, (match: string, quotedPrefix?: string, quotedQuery?: string, barePrefix?: string, bareQuery?: string) => {
+    const prefix = quotedPrefix ?? barePrefix ?? '';
+    let query = quotedQuery ?? bareQuery ?? '';
+    // a fragment (#preview) is not part of the parameters: set it aside and put it back at the end
+    let fragment = '';
+    const hashIndex = query.indexOf('#');
+    if (hashIndex !== -1) {
+      fragment = query.slice(hashIndex);
+      query = query.slice(0, hashIndex);
+    }
+    // query separator is "&amp;" in html and "&" in markdown
+    const parts = query.split(/(&amp;|&)/);
+    const isLink = parts.some(part => {
+      const [key, value = ''] = part.split('=', 2);
+      return key === 'f' && decode(value) === oldLongName;
+    });
+    if (!isLink) {
+      return match;
+    }
+    return prefix + parts.map(part => {
+      const [key, value = ''] = part.split('=', 2);
+      if (key === 'f') {
+        // keep the encoding of the original link
+        return `f=${value === oldLongName ? newLongName : encodeURIComponent(newLongName)}`;
+      }
+      if (key === 'storage') {
+        return `storage=${newStorage}`;
+      }
+      return part;
+    }).join('') + fragment;
+  }).split(oldLongName).join(newLongName);
 }
 
 export function askFileName(extension: FileType): string | undefined {

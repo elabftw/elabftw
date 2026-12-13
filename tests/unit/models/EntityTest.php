@@ -231,22 +231,27 @@ class EntityTest extends \PHPUnit\Framework\TestCase
         // make sure there is a second page
         $this->getFreshEntityWithGivenUser($type, $this->Users);
         $Pinned = $this->getFreshEntityWithGivenUser($type, $this->Users);
-        new Pins($Pinned)->togglePin();
+        $Pins = new Pins($Pinned);
+        $Pins->togglePin();
 
-        $firstPage = $Pinned->readAll(new DisplayParams(
-            requester: $this->Users,
-            entityType: $type,
-            limit: 1,
-        ));
-        $secondPage = $Pinned->readAll(new DisplayParams(
-            requester: $this->Users,
-            entityType: $type,
-            limit: 1,
-            offset: 1,
-        ));
+        try {
+            $firstPage = $Pinned->readAll(new DisplayParams(
+                requester: $this->Users,
+                entityType: $type,
+                limit: 1,
+            ));
+            $secondPage = $Pinned->readAll(new DisplayParams(
+                requester: $this->Users,
+                entityType: $type,
+                limit: 1,
+                offset: 1,
+            ));
 
-        $this->assertSame($Pinned->id, $firstPage[0]['id']);
-        $this->assertNotSame($Pinned->id, $secondPage[0]['id']);
+            $this->assertSame($Pinned->id, $firstPage[0]['id']);
+            $this->assertNotSame($Pinned->id, $secondPage[0]['id']);
+        } finally {
+            $Pins->cleanup();
+        }
     }
 
     #[DataProvider('entityTypes')]

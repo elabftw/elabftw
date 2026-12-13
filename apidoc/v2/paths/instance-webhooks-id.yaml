@@ -1,0 +1,59 @@
+summary: Read, modify or delete one instance webhook.
+parameters:
+  - name: id
+    in: path
+    description: ID of the webhook.
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Webhooks']
+  summary: Read an instance webhook, including its secret.
+  operationId: read-instance_webhook
+  responses:
+    '200':
+      description: A webhook.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/webhook.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+patch:
+  tags: ['Webhooks']
+  summary: Modify an instance webhook.
+  operationId: patch-instance_webhook
+  requestBody:
+    description: Parameters for modifying a webhook.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/webhook_patch_request.yaml'
+  responses:
+    '200':
+      description: The modified webhook.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/webhook.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+delete:
+  tags: ['Webhooks']
+  summary: Delete an instance webhook.
+  description: Deliveries already queued for it are dropped along with it.
+  operationId: delete-instance_webhook
+  responses:
+    '204':
+      description: The webhook was removed.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'

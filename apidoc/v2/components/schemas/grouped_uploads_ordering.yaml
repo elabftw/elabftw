@@ -1,0 +1,29 @@
+type: object
+required: ['grouped_ordering']
+properties:
+  grouped_ordering:
+    type: array
+    description: |
+      Assign and reorder attachments within groups. Named groups must belong to this entity;
+      use null for Default group. Each upload ID must belong to this entity, refer to a normal
+      or archived upload, and appear only once in the request. Omitted uploads are unchanged.
+      Group order is updated separately through upload_groups. Use this collection-level
+      operation to move attachments; group_id cannot be changed through the single-upload PATCH endpoint.
+    items:
+      type: object
+      required: ['upload_ids']
+      properties:
+        group_id:
+          type: integer
+          nullable: true
+          default: null
+        upload_ids:
+          type: array
+          description: Upload IDs in their desired order within this group.
+          items:
+            type: integer
+    example:
+      - group_id: null
+        upload_ids: [1]
+      - group_id: 2
+        upload_ids: [4, 3]

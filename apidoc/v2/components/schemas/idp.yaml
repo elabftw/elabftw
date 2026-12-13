@@ -1,0 +1,38 @@
+type: object
+properties:
+  id:
+    type: integer
+  name:
+    type: string
+  entityid:
+    type: string
+  enabled:
+    type: integer
+  email_attr:
+    type: string
+  fname_attr:
+    type: string
+  lname_attr:
+    type: string
+  team_attr:
+    type: string
+    nullable: true
+  orgid_attr:
+    type: string
+    nullable: true
+  orcid_attr:
+    type: string
+    nullable: true
+  source:
+    type: integer
+    nullable: true
+  certs:
+    type: array
+    description: Certificates associated with this IdP.
+    items:
+      $ref: './idp_cert.yaml'
+  endpoints:
+    type: array
+    description: Endpoints associated with this IdP.
+    items:
+      $ref: './idp_endpoint.yaml'

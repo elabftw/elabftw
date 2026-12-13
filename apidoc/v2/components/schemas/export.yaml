@@ -1,0 +1,59 @@
+type: object
+properties:
+  id:
+    type: integer
+    example: 120
+  created_at:
+    type: string
+    example: "2024-05-28 02:42:19"
+  requester_userid:
+    type: integer
+    example: 2
+  state:
+    type: integer
+    example: 1
+  long_name:
+    type: string
+    example: "7dd6ef1e6093ab8861e425aeb1950e70e2a0bea9672bfff45f20a0cf26e49222c634c2fabf408bd6e9f3c447338edf3c4f11475c0472e00ab7ba5ea41319ec49"
+  filesize:
+    type: integer
+    example: 268438
+  modified_at:
+    type: string
+    example: "2024-05-28 02:42:31"
+  real_name:
+    type: string
+    example: "export-2024-05-28_02-42-30.json"
+  team:
+    type: integer
+    example: 1
+  changelog:
+    type: integer
+    example: 0
+  pdfa:
+    type: integer
+    example: 0
+  json:
+    type: integer
+    example: 0
+  hash:
+    type: string
+    example: "90651dd009d40b4d0fabc65395e9f3eba9b913a71b13bad94904c0cede7d8c24"
+  hash_algo:
+    type: string
+    example: "sha256"
+  experiments:
+    type: integer
+    example: 1
+  items:
+    type: integer
+    example: 0
+  experiments_templates:
+    type: integer
+    example: 0
+  items_types:
+    type: integer
+    example: 0
+  format:
+    type: string
+    example: "pdf"

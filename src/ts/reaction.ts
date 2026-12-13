@@ -6,7 +6,7 @@
 import { ChemicalMimeType } from 'ketcher-core';
 import type { Ketcher } from 'ketcher-core';
 
-export type ReactionRole = 'reactant' | 'reagent' | 'catalyst' | 'solvent' | 'product';
+export type ReactionRole = 'reactant' | 'reagent' | 'catalyst' | 'solvent' | 'intermediate' | 'product';
 export type QuantityBasis = 'mass' | 'volume' | 'amount' | 'equivalents';
 export const quantityUnits = { g: 'mass', mg: 'mass', mL: 'volume', uL: 'volume', mol: 'amount', mmol: 'amount', eq: 'equivalents' } as const;
 export interface ReactionComponent {

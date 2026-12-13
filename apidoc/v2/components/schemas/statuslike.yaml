@@ -1,0 +1,9 @@
+# experiments_status and items_status are statuslike
+type: object
+properties:
+  id:
+    type: integer
+  title:
+    type: string
+  color:
+    type: string

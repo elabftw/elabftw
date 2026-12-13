@@ -1,0 +1,17 @@
+summary: A particular favorite tag.
+parameters:
+  - name: id
+    in: path
+    description: ID of the tag.
+    required: true
+    schema:
+      type: integer
+delete:
+  tags: ['Favorite tags']
+  summary: Unfavorite a tag.
+  operationId: delete-favtag
+  responses:
+    '204':
+      description: The favorite tag was removed.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

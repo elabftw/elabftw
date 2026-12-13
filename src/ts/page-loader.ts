@@ -142,3 +142,10 @@ if (document.getElementById('todolistPanel') && !core.isAnon) {
     './todolist'
   );
 }
+
+if (document.getElementById('stepsPanel') && !core.isAnon) {
+  void import(
+    /* webpackChunkName: 'unfinished-steps' */
+    './unfinished-steps'
+  );
+}

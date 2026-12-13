@@ -1,0 +1,63 @@
+summary: Manage webhooks at the user level.
+description: |
+  A user webhook receives events for entries owned by that user only. It is personal:
+  only that user and a Sysadmin may manage it, an Admin of the user may not, because
+  these events are not bound to a team and follow the owner into every team they are in.
+  An Admin who wants their team's events uses `/teams/{id}/webhooks`. See
+  `/instance/webhooks` for how a webhook works, and the `webhook_delivery` schema for
+  what is delivered.
+parameters:
+  - name: id
+    in: path
+    description: ID of the user, or "me" for the requester.
+    required: true
+    schema:
+      type: string
+      example: me
+get:
+  tags: ['Webhooks']
+  summary: Read all webhooks of the user.
+  description: The secret is not part of the list, read a single webhook to get it.
+  operationId: read-user_webhooks
+  responses:
+    '200':
+      description: A list of webhooks.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/webhook.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+post:
+  tags: ['Webhooks']
+  summary: Create a webhook for the user.
+  operationId: post-user_webhook
+  requestBody:
+    description: Parameters for creating a webhook.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/webhook_create_request.yaml'
+  responses:
+    '201':
+      description: The webhook has been created.
+      headers:
+        location:
+          description: An URL to the newly created webhook.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

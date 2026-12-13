@@ -1,0 +1,55 @@
+summary: The GHS hazard and precautionary statements of a compound
+parameters:
+  - name: id
+    in: path
+    description: ID of the compound
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Compounds']
+  summary: Read the GHS statements of a compound
+  operationId: get-compound-ghs-statements
+  responses:
+    '200':
+      description: The hazard (H and EUH) then precautionary (P) statements
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/ghs_statement.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+post:
+  tags: ['Compounds']
+  summary: Add a GHS statement to a compound
+  description: The code must be in the list of `/ghs_statements`, and not withdrawn. Adding a statement twice changes nothing.
+  operationId: post-compound-ghs-statement
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: ['code']
+          properties:
+            code:
+              type: string
+              example: 'H225'
+  responses:
+    '201':
+      description: The statement was added
+      headers:
+        location:
+          description: URL of the statement of the compound, with the id of the statement
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'

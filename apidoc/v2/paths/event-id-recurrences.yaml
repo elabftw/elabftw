@@ -1,0 +1,97 @@
+summary: Operations on the recurrence containing an event occurrence.
+parameters:
+  - name: id
+    in: path
+    description: ID of any event occurrence used to identify its recurrence. This is an event ID, not the recurrence UUID.
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Events']
+  summary: Read all occurrences in a recurrence.
+  description: Returns every occurrence belonging to the same recurrence as the event specified by id, ordered by recurrence_index. The id may refer to any occurrence in the recurrence.
+  operationId: read-event-recurrences
+  responses:
+    '200':
+      description: A list of all occurrences in the recurrence.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              type: object
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Events']
+  summary: Modify multiple occurrences of a recurring booking.
+  operationId: patch-event-recurrences
+  parameters:
+    - name: future
+      in: query
+      description: If true, update the selected occurrence and all later occurrences. If false or omitted, update the complete recurrence.
+      schema:
+        type: boolean
+        default: false
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [target]
+          properties:
+            target:
+              type: string
+              enum: ['title', 'datetime']
+              description: Select whether to update the title or date/time of the selected occurrences.
+            start:
+              type: string
+              format: date-time
+              description: ISO 8601 date-time with timezone offset. Required for datetime updates.
+            end:
+              type: string
+              format: date-time
+              description: ISO 8601 date-time with timezone offset. Required for datetime updates.
+            title:
+              type: string
+              description: New title for the selected occurrences. Used when target is title and may also accompany a datetime update.
+  responses:
+    '200':
+      description: The patched event.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/event.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+    '422':
+      $ref: '../components/responses/Unprocessable.yaml'
+delete:
+  tags: ['Events']
+  summary: Delete occurrences from a recurring booking.
+  operationId: delete-event-recurrences
+  parameters:
+    - name: recursive
+      in: query
+      description: If true, delete the selected occurrence and all later occurrences. If false or omitted, delete the complete recurrence.
+      schema:
+        type: boolean
+        default: false
+  responses:
+    '204':
+      description: The recurrence occurrences were deleted.
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

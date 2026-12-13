@@ -44,10 +44,11 @@ refuses to run as root. In a root shell (cloud sandboxes, CI), create one, once:
 
 ```bash
 useradd --create-home --groups docker elabdev
+# behind a TLS-inspecting proxy only: its CA(s), for git and for the downloads of the setup
+install -m 644 /path/to/proxy-ca.pem /home/elabdev/proxy-ca.pem
+git config --global http.sslCAInfo /home/elabdev/proxy-ca.pem
 git clone https://github.com/elabftw/elabftw.git /home/elabdev/elabftw
 git config --global --add safe.directory /home/elabdev/elabftw
-# behind a TLS-inspecting proxy only: its CA(s), for the downloads of the setup
-install -m 644 /path/to/proxy-ca.pem /home/elabdev/proxy-ca.pem
 chown -R elabdev: /home/elabdev
 ```
 

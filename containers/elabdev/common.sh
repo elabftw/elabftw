@@ -63,11 +63,16 @@ elabdev_build() {
 # usually can't reach it (it listens on the host's loopback): use a throwaway one on the host network instead,
 # with the same mounts, so the caches (and corepack's yarn) are shared with the running container.
 elabdev_exec_net() {
+    local args=()
+    # the GitHub token is only for composer: don't expose it to yarn and the install scripts of packages
+    if [ "$1" = "composer" ]; then
+        args+=(-e COMPOSER_AUTH)
+    fi
     if [ -z "${HTTPS_PROXY:-}" ]; then
-        docker exec -e COMPOSER_AUTH elabftw "$@"
+        docker exec ${args[@]+"${args[@]}"} elabftw "$@"
         return
     fi
-    local args=(-e HTTPS_PROXY -e NO_PROXY -e COMPOSER_AUTH
+    args+=(-e HTTPS_PROXY -e NO_PROXY
         # yarn 4 and node's fetch (used by corepack) ignore HTTPS_PROXY without these
         -e "YARN_HTTPS_PROXY=$HTTPS_PROXY" -e NODE_USE_ENV_PROXY=1
         # corepack gets yarn from the npm registry rather than repo.yarnpkg.com: one host less to allow

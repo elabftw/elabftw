@@ -612,10 +612,12 @@ final class Apiv2Controller extends AbstractApiController
         if (!($this->requester instanceof AnonymousUser)) {
             return;
         }
-        // other parent models are either refused by applyAnonymousRestrictions() or not readable by anonymous users
+        // an anonymous user only gets its own limited profile, none of the user submodels
         if ($this->Model instanceof Users) {
             throw new ForbiddenException();
         }
+        // let other parents through: applyAnonymousRestrictions() refuses them later, except the public branding images
+        // (instance/branding/{id}?format=binary), which must stay readable by anonymous visitors
         if (!($this->Model instanceof AbstractEntity)) {
             return;
         }

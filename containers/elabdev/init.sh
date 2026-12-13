@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # run this script only once on a fresh dev env
+# coding agents and restricted environments: use agent-setup.sh instead
 set -eu
+source containers/elabdev/common.sh
 
-mkdir -pv ~/.local/share/elabdev/{exports,uploads,mysql,certs}
-mkdir -pv ~/.cache/elabdev
-mkcert -install
-(cd "${HOME}/.local/share/elabdev/certs" && mkcert elab.localhost)
-WORKER_UID=$(id -u) WORKER_GID=$(id -g) docker compose -f containers/elabdev/docker-compose.yml build
-WORKER_UID=$(id -u) WORKER_GID=$(id -g) docker compose -f containers/elabdev/docker-compose.yml up -d --wait --wait-timeout 64
+elabdev_make_dirs
+elabdev_make_certs
+elabdev_fix_ownership
+elabdev_compose build
+elabdev_compose up -d --wait --wait-timeout 64
 docker exec elabftw yarn install
 docker exec elabftw yarn buildall:dev
 docker exec elabftw composer install

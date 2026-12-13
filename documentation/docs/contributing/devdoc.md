@@ -48,6 +48,8 @@ Releases get tagged from a `release/X.Y` branch. And patch releases are built fr
 
 The `elabftw/elabimg` is the production runtime image. In dev, you'll want to run the `elabftw/elabdev` image.
 
+`containers/elabdev/init.sh` builds `elabimg` from source, which is only necessary when you change `containers/elabimg/`. Otherwise, `containers/elabdev/agent-setup.sh` builds the dev image on top of the published `elabftw/elabimg:edge`, which is much quicker, and starts only the `elabftw` and `mysql` containers. It also works from a root shell, without `mkcert` and behind a proxy, which makes it the script to use for coding agents and CI. See `AGENTS.md` and `.agents/infrastructure.md`.
+
 ### Code organization
 
 * Real accessible pages are in the web/ directory (experiments.php, database.php, login.php, etc…)

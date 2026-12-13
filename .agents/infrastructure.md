@@ -8,7 +8,7 @@ under `containers/`, so a change to nginx, PHP settings or background jobs is a 
 | Folder | Image | Purpose |
 |---|---|---|
 | `elabimg/` | `elabftw/elabimg` | Production image: Alpine + nginx (custom build) + PHP-FPM + Go helpers, managed by s6-overlay |
-| `elabdev/` | `elabftw/elabdev` | Dev image: `elabimg` + Node/corepack (Yarn), Composer and PHP tooling. Repo bind-mounted at `/elabftw` |
+| `elabdev/` | `elabftw/elabdev` | Dev image: `elabimg` + Node/corepack (Yarn), Composer and PHP tooling. Repo bind-mounted at `/elabftw`. Not published: built locally, on the published `elabftw/elabimg:edge` (`agent-setup.sh`, quick) or on a local `elabimg` build (`init.sh`) |
 | `elabtmp/` | `elabftw/elabtmp` | Throwaway instance used by `tests/run.sh` |
 | `mysqltmp/` | – | MySQL for `elabtmp` |
 | `circleci/` | `elabftw/circleci` | Image used in CircleCI jobs |
@@ -77,8 +77,48 @@ The full, documented list for administrators is in `documentation/docs/` and the
 | `opencloning` | – | OpenCloning backend |
 
 Commented-out services: Redis, LDAP + phpLDAPadmin (for LDAP auth testing), Keeex.
-Helper scripts: `start.sh`, `stop.sh`, `init.sh`, `clean.sh`, `rebuild-and-watch.sh`. Data lives under
-`~/.local/share/elabdev/` and `~/.cache/elabdev/` on the host.
+Helper scripts (run from the repo root; shared bits in `common.sh`):
+
+| Script | Does |
+|---|---|
+| `agent-setup.sh` | Everything for a working instance with the least downloads: dev image on `elabftw/elabimg:edge`, minimal stack, dependencies, assets, populated DB. For agents, CI and restricted networks; safe to re-run |
+| `init.sh` | First setup on a developer machine: builds `elabimg` from source (needed when changing `containers/elabimg/`), starts every service |
+| `start.sh [--minimal]` / `stop.sh` | Start / stop the stack. `--minimal` starts only `elabftw` and `mysql`, with `USE_OPENCLONING=false` |
+| `rebuild-and-watch.sh` | Rebuild, start, then `yarn watchjs` |
+| `clean.sh` | Remove the containers, images and data |
+
+Data lives under `~/.local/share/elabdev/` and `~/.cache/elabdev/` on the host; the cache holds the corepack,
+Composer and Yarn caches, so once `yarn` has run once, it also works in a container without network access.
+
+The image refuses to run as root. The scripts use the current user's UID/GID, or 1000 from a root shell, and
+then give the bind-mounted folders (repo, cache, uploads, exports, certs) to that user. Without `mkcert`, the
+certificate for `elab.localhost` is self-signed. Variables of the `web` service can't be overridden from
+`env.local` when they are set in the compose file's `environment:`, unless written as `${VAR:-default}`
+there, like `USE_OPENCLONING`.
+
+## Restricted networks
+
+Hosts the dev setup downloads from, for an allowlist (at the time of writing):
+
+| Step | Hosts |
+|---|---|
+| Images (`elabftw/elabimg:edge`, `mysql:8.4`, `composer`) | `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` |
+| `elabdev` Dockerfile (apk, corepack) | `dl-cdn.alpinelinux.org`, `registry.npmjs.org` |
+| `composer install` | `repo.packagist.org`, `api.github.com`, `codeload.github.com` |
+| `yarn install` | `registry.npmjs.org`, `registry.yarnpkg.com`; corepack fetches Yarn itself from `repo.yarnpkg.com`, or from `registry.npmjs.org` with `COREPACK_NPM_REGISTRY=https://registry.npmjs.org` (what `agent-setup.sh` sets behind a proxy) |
+| Building `elabimg` from source (only for `init.sh`) | also `nginx.org`, `pecl.php.net`, `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` |
+| Optional services of `start.sh` without `--minimal` | `manulera/opencloning`, `phpmyadmin/phpmyadmin`, `swaggerapi/swagger-ui` images |
+
+Composer downloads packages as GitHub zipballs through `api.github.com`; if anonymous calls are refused there,
+give it a token (`COMPOSER_AUTH`) rather than switching to source installs.
+
+Behind a proxy (`HTTPS_PROXY` set), `agent-setup.sh` builds with `--network host` and the proxy as build
+arguments, and runs the downloading steps (`composer install`, `yarn install`) in a throwaway container on the
+host network: containers usually cannot reach a proxy that listens on the host's loopback, so
+`docker exec elabftw composer install` would fail there. It also sets `NODE_USE_ENV_PROXY=1`: without it, Node's
+`fetch`, which corepack uses to download Yarn, ignores the proxy variables. For a TLS-inspecting proxy, give its CA with
+`EXTRA_CA_CERT=/path/to/ca.pem`: the `elabdev` Dockerfile takes it as a build secret (`--secret id=extra_ca`)
+and only trusts it during the build step that downloads, so it is not kept in the image.
 
 ## CI
 

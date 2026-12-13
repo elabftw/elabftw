@@ -11,14 +11,22 @@ ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 # npm is to install corepack (which enables yarn)
 # php84-phar, unzip is for composer
 # php84-tokenizer is required by PHP-CS-Fixer and Psalm
-RUN apk add --no-cache \
+# Behind a TLS-inspecting proxy, give its CA with: docker build --secret id=extra_ca,src=/path/to/ca.pem
+# It is only trusted during this step and is not kept in the image.
+RUN --mount=type=secret,id=extra_ca \
+    if [ -s /run/secrets/extra_ca ]; then \
+        cat /etc/ssl/certs/ca-certificates.crt /run/secrets/extra_ca > /tmp/ca-bundle.pem \
+        && export SSL_CERT_FILE=/tmp/ca-bundle.pem NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; \
+    fi \
+    && apk add --no-cache \
     npm \
     php84-phar \
     php84-tokenizer \
     unzip \
     && mkdir -p "$COREPACK_HOME" \
     && npm install -g corepack@0.35.0 \
-    && corepack enable
+    && corepack enable \
+    && rm -f /tmp/ca-bundle.pem
 
 # COMPOSER
 ENV COMPOSER_HOME=/var/cache/elabftw/composer

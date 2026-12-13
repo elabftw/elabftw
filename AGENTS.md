@@ -22,15 +22,23 @@ with `DEV_MODE=true`. The repo is bind-mounted into the container at `/elabftw`.
 
 **All PHP, Composer, Node/Yarn and `bin/console` commands run INSIDE the container, never on the host.**
 
-- Start the stack: `./containers/elabdev/start.sh` (compose file: `containers/elabdev/docker-compose.yml`)
 - Check it's up: `docker ps` → containers `elabftw` (app) and `mysql` (DB)
+- Start the stack: `./containers/elabdev/start.sh`, or `start.sh --minimal` for only `elabftw` and `mysql`
+  (compose file: `containers/elabdev/docker-compose.yml`)
+- No `elabftw/elabdev:edge` image, or a fresh machine: `./containers/elabdev/agent-setup.sh` (from the repo root).
+  It builds the dev image on top of the published `elabftw/elabimg:edge` (minutes, not the long from-source
+  `elabimg` build), starts the minimal stack, installs dependencies, builds assets and populates the database.
+  It handles a root shell (the container then runs as UID 1000), a missing `mkcert`, and a proxy
+  (`HTTPS_PROXY`, plus `EXTRA_CA_CERT=/path/to/ca.pem` for a TLS-inspecting one). Only build `elabimg` from
+  source (`init.sh`) when changing `containers/elabimg/`.
 - Run a command: `docker exec elabftw <cmd>` — never use `-it`, there is no TTY
 - Web UI: https://elab.localhost:3148 (self-signed cert, use `curl -k`)
 - phpMyAdmin: http://localhost:8082 (user `elabftw`, password in the `mysql` service of the compose file)
 - Logs: `docker logs elabftw`
 
 If the container isn't running, start it before doing anything else. Don't work around a missing
-container by installing tools on the host.
+container by installing tools on the host. The hosts the setup needs, in case your network is restricted,
+are listed in [`.agents/infrastructure.md`](.agents/infrastructure.md#restricted-networks).
 
 ## Common tasks
 
@@ -41,7 +49,7 @@ container by installing tools on the host.
 | Build JS + main CSS | `docker exec elabftw yarn buildall:dev` |
 | Build PDF-export CSS only | `docker exec elabftw yarn buildcss` |
 | One PHP test file (against the dev DB) | `docker exec elabftw php vendor/bin/phpunit tests/unit/<path>Test.php` |
-| All PHP tests (against the dev DB) | `docker exec elabftw yarn unit-ci` |
+| All PHP tests (against the dev DB) | `docker exec elabftw yarn unit-ci` (= `php vendor/bin/phpunit`; repopulate first, see [`.agents/testing.md`](.agents/testing.md)) |
 | Isolated / full test suite | `./tests/run.sh unit` / `./tests/run.sh` on the host: it starts its own containers and needs a TTY (slow) |
 | Lint/static analysis before commit | `docker exec elabftw yarn pre-commit` |
 | Everything CI checks | `yarn full` — must pass before a PR. Its lint and static-analysis steps run in the container; its last step (`yarn test unit`) calls `tests/run.sh`, which needs Docker on the host (see [`.agents/testing.md`](.agents/testing.md)) |

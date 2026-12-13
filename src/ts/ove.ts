@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-import { anyToJson } from '@teselagen/bio-parsers';
+import { anyToJson } from '@opencloning/tg-oss-bio-parsers';
 import { reloadElements } from './misc';
 import { Action, Model } from './interfaces';
 import type { Entity } from './interfaces';
@@ -26,7 +26,7 @@ export async function displayPlasmidViewer(entity: Entity): Promise<void> {
   if (elements.length < 1) {
     return;
   }
-  await import('@teselagen/ove');
+  await import('@opencloning/tg-oss-ove');
   /* eslint-disable-next-line */
   const editor: any = {};
   Array.from(elements).forEach(el => {

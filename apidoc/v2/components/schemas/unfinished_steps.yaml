@@ -1,0 +1,10 @@
+type: object
+properties:
+  experiments:
+    type: array
+    items:
+      $ref: './unfinished_step.yaml'
+  items:
+    type: array
+    items:
+      $ref: './unfinished_step.yaml'

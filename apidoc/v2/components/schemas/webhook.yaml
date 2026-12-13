@@ -1,0 +1,81 @@
+type: object
+description: |
+  A webhook subscription. Reading takes the same permissions as writing, because the
+  target url and the failure history are not public information.
+properties:
+  id:
+    type: integer
+    example: 3
+  scope:
+    type: integer
+    description: |
+      Level the webhook lives at, and therefore what it is entitled to receive:
+        - 0: Instance. Every event of the instance. Sysadmin only.
+        - 1: Team. Events for entries of that team.
+        - 2: User. Events for entries owned by that user.
+    enum: [0, 1, 2]
+    example: 1
+  teams_id:
+    type: integer
+    nullable: true
+    description: Team the webhook belongs to, null for the other scopes.
+    example: 1
+  users_id:
+    type: integer
+    nullable: true
+    description: User the webhook belongs to, null for the other scopes.
+    example: 4
+  name:
+    type: string
+    description: Free text label, to tell webhooks apart.
+    example: LIMS handover
+  url:
+    type: string
+    description: |
+      Where deliveries are sent. Must be https, without credentials or fragment, and
+      must not resolve to a private, loopback, link-local or otherwise reserved
+      address. The address is checked again at delivery time, so a name that starts
+      answering with an internal address later is refused then.
+    example: https://lims.example.org/elabftw-hook
+  events:
+    type: array
+    description: Events this webhook subscribes to. At least one is required.
+    items:
+      $ref: './webhook_event.yaml'
+    example: ['experiment.updated', 'experiment.status_changed']
+  enabled:
+    type: integer
+    description: |
+      0 means nothing is queued for this webhook and nothing is delivered. Repeated
+      delivery failures set this to 0 automatically.
+    enum: [0, 1]
+    example: 1
+  consecutive_failures:
+    type: integer
+    description: |
+      Deliveries that gave up in a row. Reset by a successful delivery. When it
+      reaches 10 the webhook is disabled and its owner gets a notification.
+    example: 0
+  last_error:
+    type: string
+    nullable: true
+    description: Why the last delivery failed.
+    example: target answered 500
+  disabled_at:
+    type: string
+    nullable: true
+    description: When the webhook was disabled because of repeated failures.
+    example: "2026-09-22 15:26:54"
+  created_at:
+    type: string
+    example: "2026-09-20 09:12:03"
+  modified_at:
+    type: string
+    example: "2026-09-21 11:40:22"
+  secret:
+    type: string
+    description: |
+      Key the signature is computed with, 64 hexadecimal characters. Generated when
+      the webhook is created and not changeable. Stored encrypted, and returned only
+      when reading a single webhook, never in the list.
+    example: 6f1e0c2a9b7d4e3f8a5c1b0d9e2f7a4c3b6d5e8f1a0c9b2d7e4f3a6c5b8d1e0f

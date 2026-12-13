@@ -25,6 +25,8 @@ use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\AuthenticatedUser;
 use Elabftw\Models\Config;
 use Elabftw\Models\ExperimentsCategories;
+use Elabftw\Models\ExperimentsStatus;
+use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ResourcesCategories;
 use Elabftw\Models\Notifications\UserNotifications;
 use Elabftw\Models\Teams;
@@ -36,7 +38,6 @@ use Monolog\Handler\ErrorLogHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
-use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
@@ -69,6 +70,11 @@ final class App
     public array $experimentsCategoryArr = array();
 
     public array $itemsCategoryArr = array();
+
+    // statuses of the current team, read once per request for the sidebar filters and the pages listing them
+    public array $experimentsStatusArr = array();
+
+    public array $itemsStatusArr = array();
 
     public Teams $Teams;
 
@@ -160,9 +166,11 @@ final class App
         $this->Teams = new Teams($this->Users, $this->Users->team);
         if ($this->Users->team) {
             $ExperimentsCategory = new ExperimentsCategories($this->Teams);
-            $this->experimentsCategoryArr = $ExperimentsCategory->readAll($ExperimentsCategory->getQueryParams(new InputBag(array('limit' => 9999))));
+            $this->experimentsCategoryArr = $ExperimentsCategory->selectAll();
             $ResourcesCategory = new ResourcesCategories($this->Teams);
-            $this->itemsCategoryArr = $ResourcesCategory->readAll($ResourcesCategory->getQueryParams(new InputBag(array('limit' => 9999))));
+            $this->itemsCategoryArr = $ResourcesCategory->selectAll();
+            $this->experimentsStatusArr = new ExperimentsStatus($this->Teams)->selectAll();
+            $this->itemsStatusArr = new ItemsStatus($this->Teams)->selectAll();
         }
         $this->initi18n();
     }

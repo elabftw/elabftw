@@ -95,6 +95,30 @@ final class BookingApprovalTest extends TestCase
         self::assertSame(BookingApprovalStatus::Pending->value, (int) $afterDisable->readOne()['approval_status']);
     }
 
+    public function testPendingBookingCommentCannotBeChangedUntilApproved(): void
+    {
+        [$item, $approver, $requester] = $this->getApprovalFixture();
+        $start = new DateTimeImmutable('+5 days 10:00');
+        $eventId = (new Scheduler(new Items($requester, $item->id)))->postAction(Action::Create, array(
+            'start' => $start->format('c'),
+            'end' => $start->modify('+1 hour')->format('c'),
+            'title' => 'Before',
+        ));
+        $asRequester = new Scheduler(new Items($requester, $item->id), $eventId);
+
+        try {
+            $asRequester->patch(Action::Update, array('target' => 'title', 'title' => 'After'));
+            self::fail('The comment of a pending booking must not be changed.');
+        } catch (ImproperActionException) {
+            // Expected: the approver decides on the comment as it was submitted.
+        }
+        self::assertSame('Before', $asRequester->readOne()['title_only']);
+
+        (new Scheduler(new Items($approver, $item->id), $eventId))->patch(Action::Update, array('target' => 'approval', 'decision' => 'approved'));
+        $asRequester->patch(Action::Update, array('target' => 'title', 'title' => 'After'));
+        self::assertSame('After', $asRequester->readOne()['title_only']);
+    }
+
     public function testTeamMemberWithWriteAccessCanConfigureBookingApproval(): void
     {
         $owner = $this->getUserInTeam(2, admin: 1);

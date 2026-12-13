@@ -1,0 +1,10 @@
+name: related
+in: query
+schema:
+  type: integer
+description: |
+  Look only for entries linked to this entry id.
+examples:
+  first:
+    summary: Look for entries linked to entry with id 42.
+    value: 42

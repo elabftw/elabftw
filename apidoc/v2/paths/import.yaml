@@ -1,0 +1,116 @@
+summary: Import a file
+get:
+  tags: ['Import']
+  summary: Get information about this endpoint
+  operationId: read-import
+  responses:
+    '200':
+      description: Information
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              allowed_extensions:
+                description: allowlist of file extensions accepted for import
+                type: array
+                items:
+                  type: string
+                example: [".eln", ".csv"]
+              max_filesize:
+                description: maximum size of an uploaded file in bytes
+                type: integer
+                example: 2147483648
+              max_upload_size:
+                description: value of MAX_UPLOAD_SIZE env parameter
+                type: string
+                example: 3G
+              max_upload_time:
+                description: value of MAX_UPLOAD_TIME env parameter
+                type: integer
+                example: 900000
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+post:
+  tags: ['Import']
+  summary: Send a file to import
+  operationId: post-import
+  requestBody:
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          required: ['file', 'entity_type']
+          properties:
+            file:
+              type: string
+              format: binary
+              description: The file to upload.
+            entity_type:
+              type: string
+              example: "experiments"
+              enum: ["experiments", "items", "experiments_templates", "items_types"]
+              description: The target entity type
+            category:
+              type: integer
+              example: 6
+              description: The default category ID if no category is defined for a given entry
+            canread_base:
+              type: number
+              nullable: true
+              description: |
+                Base permission for read access:
+                  - 10: Owner only
+                  - 20: Owner + Admins
+                  - 30: Team members
+                  - 40: Everyone with an account
+                  - 50: Everyone including anonymous users
+              example: 30
+              enum: [10, 20, 30, 40, 50]
+            canwrite_base:
+              type: number
+              nullable: true
+              description: |
+                Base permission for write access:
+                  - 10: Owner only
+                  - 20: Owner + Admins
+                  - 30: Team members
+                  - 40: Everyone with an account
+                  - 50: Everyone including anonymous users
+              example: 20
+              enum: [10, 20, 30, 40, 50]
+            canread:
+              type: string
+              nullable: true
+              description: |
+                Only for a .eln file whose permissions are replaced: the teams, groups and users given read access, as when patching an entity.
+              example: '{"teams": [], "teamgroups": [], "users": [3]}'
+            canwrite:
+              type: string
+              nullable: true
+              description: Only for a .eln file whose permissions are replaced, see canread.
+            canbook_base:
+              type: number
+              nullable: true
+              description: Only for a .eln file whose permissions are replaced, and only applied to resources. Same values as canread_base.
+              enum: [10, 20, 30, 40, 50]
+            canbook:
+              type: string
+              nullable: true
+              description: Only for a .eln file whose permissions are replaced, and only applied to resources, see canread.
+            owner:
+              type: integer
+              example: 5
+              description: Userid of future owner of imported data
+  responses:
+    '201':
+      description: The import was successful
+      headers:
+        location:
+          description: The number at the end is the number of imported entries
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

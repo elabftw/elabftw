@@ -4,6 +4,8 @@
   <li><button type='button' class='btn btn-transparent' data-action='switch-tab' data-tabtarget='1'>{{ 'General'|trans }}</button></li>
   <li><button type='button' class='btn btn-transparent' data-action='switch-tab' data-tabtarget='2'>{{ 'Account'|trans }}</button></li>
   <li><button type='button' class='btn btn-transparent' data-action='switch-tab' data-tabtarget='3'>{{ 'API keys'|trans }}</button></li>
+  {# tab 6 sits after API keys, but keeps the next free number so the existing ?tab=4 and ?tab=5 links still work #}
+  <li><button type='button' class='btn btn-transparent' data-action='switch-tab' data-tabtarget='6'>{{ 'Integrations'|trans }}</button></li>
   <li><button type='button' class='btn btn-transparent' data-action='switch-tab' data-tabtarget='4'>{{ 'Notifications'|trans }}</button></li>
   <li><button type='button' class='btn btn-transparent' data-action='switch-tab' data-tabtarget='5'>{{ 'Appearance'|trans }}</button></li>
 </ul>
@@ -518,6 +520,46 @@
       {% endfor %}
     </tbody>
   </table>
+</div>
+
+{# TAB 6 - INTEGRATIONS #}
+<div data-tabcontent='6' hidden>
+  <h2 class='p-2 pl-3 section-title'>InvenioRDM</h2>
+  <div class='pl-3 mt-2 mb-5' id='ucp-inveniordm'>
+    {% if App.Config.configArr.inveniordm_host|length > 0 %}
+      {% set inveniordmHost = App.Config.configArr.inveniordm_host|trim('/', 'right') %}
+      <p>{{ 'Entries can be exported to %s:'|trans|format(App.Config.configArr.inveniordm_name) }} <a href='{{ inveniordmHost }}' target='_blank' rel='noopener noreferrer' class='external-link'>{{ inveniordmHost }}</a></p>
+      <div class='d-flex justify-content-between'>
+        <!-- [html-validate-disable no-missing-references: if there is an inveniordm_token, the input is not shown] -->
+        <label for='inveniordm_token' class='col-form-label'>{{ 'API Token'|trans }}</label>
+        {% if App.Users.userData.inveniordm_token|length == 0 %}
+          <div class='input-group col-md-4 p-0'>
+            <input class='form-control' type='password' id='inveniordm_token' autocomplete='off' />
+            <div class='input-group-append'>
+              <button type='button' class='btn btn-ghost' data-action='toggle-password' data-target='inveniordm_token' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
+              <button type='button' class='btn btn-primary' data-action='save-inveniordm-token'>{{ 'Save'|trans }}</button>
+            </div>
+          </div>
+        {% else %}
+          <p>{{ 'A token is already set.'|trans }} <button type='button' class='btn btn-danger btn-sm' data-action='clear-inveniordm-token'>{{ 'Clear'|trans }}</button></p>
+        {% endif %}
+      </div>
+      <p class='smallgray pl-0'>{{ 'To get a token: log in to %s, open your account settings from the user menu at the top right, then go to Applications. In the Personal access tokens section, click New token, give it a name (e.g. eLabFTW) and create it. Copy the token right away and paste it here.'|trans|format(App.Config.configArr.inveniordm_name) }}</p>
+    {% else %}
+      <p>{{ 'InvenioRDM export is not configured on this instance. Contact your Sysadmin to enable it.'|trans }}</p>
+    {% endif %}
+  </div>
+
+  <h2 class='p-2 pl-3 section-title'>DSpace</h2>
+  <div class='pl-3 mt-2 mb-5'>
+    {% if App.Config.configArr.dspace_host|length > 0 %}
+      {% set dspaceHost = App.Config.configArr.dspace_host|trim('/', 'right') %}
+      <p>{{ 'DSpace export is configured on this instance:'|trans }} <a href='{{ dspaceHost }}' target='_blank' rel='noopener noreferrer' class='external-link'>{{ dspaceHost }}</a></p>
+      <p class='smallgray'>{{ 'It uses the repository account set by the Sysadmin, so there is nothing to configure here.'|trans }}</p>
+    {% else %}
+      <p>{{ 'DSpace export is not configured on this instance. Contact your Sysadmin to enable it.'|trans }}</p>
+    {% endif %}
+  </div>
 </div>
 
 {# TAB 4 - NOTIFICATIONS SETTINGS #}

@@ -1,0 +1,40 @@
+type: object
+required:
+  - action
+properties:
+  canread_base:
+    type: integer
+    description: |
+      Base permission for read access, like for an entry (40 when not given: a compound from PubChem is public data):
+        - 10: Owner only
+        - 20: Owner + Admins
+        - 30: Team members
+        - 40: Everyone with an account
+        - 50: Everyone with an account (anonymous users never see compounds)
+    enum: [10, 20, 30, 40, 50]
+    example: 40
+  canwrite_base:
+    type: integer
+    description: Base permission for write access, same values as canread_base. 40 when not given.
+    enum: [10, 20, 30, 40, 50]
+    example: 40
+  canread:
+    type: string
+    description: JSON permissions for reading the compound, on top of its base.
+    example: '{"teams": [4], "users": [42,32], "teamgroups": [1,5]}'
+  canwrite:
+    type: string
+    description: JSON permissions for writing to the compound, on top of its base.
+    example: '{"teams": [], "users": [42], "teamgroups": []}'
+  action:
+    type: string
+    enum:
+      - duplicate
+  cid:
+    type: integer
+    description: PubChem Compound ID (CID). Use it to find a compound via this unique identifier. Not compatible with `cas` parameter.
+    example: 2519
+  cas:
+    type: string
+    description: CAS number. Use it to find a compound via this unique identifier. Not compatible with `cid` parameter.
+    example: "58-08-2"

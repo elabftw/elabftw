@@ -26,6 +26,23 @@ on('patch-account', () => {
   ApiC.patch(`${Model.User}/me`, params);
 });
 
+on('save-inveniordm-token', () => {
+  const input = document.getElementById('inveniordm_token') as HTMLInputElement;
+  const token = input.value.trim();
+  if (!token) {
+    input.focus();
+    return;
+  }
+  // the input becomes the "Clear" button once a token is set
+  ApiC.patch(`${Model.User}/me`, { inveniordm_token: token })
+    .then(() => reloadElements(['ucp-inveniordm']));
+});
+
+on('clear-inveniordm-token', () => {
+  ApiC.patch(`${Model.User}/me`, { inveniordm_token: '' })
+    .then(() => reloadElements(['ucp-inveniordm']));
+});
+
 on('disable-mfa', () => {
   ApiC.patch(`${Model.User}/me`, {action: Action.Disable2fa})
     .then(() => reloadElements(['ucp-mfa']));

@@ -639,10 +639,12 @@ final class Scheduler extends AbstractRest
         $this->Db->beginTransaction();
         try {
             $this->lockItemForBooking();
+            // read once under the lock, so both checks see the same state
+            $event = $this->readOne();
             $updates = array();
             $bindings = array();
-            $this->updateTitle($params, $updates, $bindings);
-            $this->updateDateTime($params, $updates, $bindings);
+            $this->updateTitle($event, $params, $updates, $bindings);
+            $this->updateDateTime($event, $params, $updates, $bindings);
             if (!empty($updates)) {
                 $sql = 'UPDATE team_events SET ' . implode(', ', $updates) . ' WHERE team = :team AND id = :id';
                 $req = $this->Db->prepare($sql);
@@ -660,26 +662,27 @@ final class Scheduler extends AbstractRest
         }
     }
 
-    private function updateTitle(array $params, array &$updates, array &$bindings): void
+    private function updateTitle(array $event, array $params, array &$updates, array &$bindings): void
     {
         if (array_key_exists('title', $params)) {
+            if ((int) $event['approval_status'] === BookingApprovalStatus::Pending->value) {
+                throw new ImproperActionException('Cannot modify the comment of a pending booking.');
+            }
             $updates[] = 'title = :title';
             $bindings[':title'] = $this->filterTitle((string) $params['title']);
         }
     }
 
-    private function updateDateTime(array $params, array &$updates, array &$bindings): void
+    private function updateDateTime(array $event, array $params, array &$updates, array &$bindings): void
     {
         if (array_key_exists('start', $params) || array_key_exists('end', $params)) {
             if (!isset($params['start'], $params['end'])) {
                 throw new ImproperActionException('Start and end must both be provided.');
             }
             // the current slot must be checked too, or a past booking could be moved to the future and then deleted
-            $event = $this->readOne();
             $this->isEditableOrExplode(new DateTimeImmutable($event['created_at']), new DateTimeImmutable($event['start']));
             $start = $this->normalizeDate($params['start']);
             $end = $this->normalizeDate($params['end'], true);
-            $event = $this->readOne();
             // Changing dates would bypass the approval granted for the original slot.
             if ((int) $event['approval_status'] !== BookingApprovalStatus::NoApproval->value
                 && ($start !== $event['start'] || $end !== $event['end'])) {

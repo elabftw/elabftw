@@ -62,31 +62,31 @@ code {
   white-space: nowrap;
 }
 
-/* fix table being collapsed on export */
-table {
-  border-collapse: collapse;
-  table-layout: fixed;
-  width: 100%;
-}
-
 table,
 th,
 td {
   border: 1px solid #797979;
 }
 
-table td {
-  padding: 5px;
-}
+/* fix table being collapsed on export */
+table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
 
-table th {
-  background-color: $firstlevel;
-  color: $medium;
-  font-size: 90%;
-  padding: 5px;
-  text-align: left;
-  text-transform: uppercase;
-  width: 150px;
+  td {
+    padding: 5px;
+  }
+
+  th {
+    background-color: $firstlevel;
+    color: $medium;
+    font-size: 90%;
+    padding: 5px;
+    text-align: left;
+    text-transform: uppercase;
+    width: 150px;
+  }
 }
 
 /* color one row every other row */

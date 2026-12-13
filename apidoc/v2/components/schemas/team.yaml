@@ -1,0 +1,42 @@
+type: object
+properties:
+  id:
+    type: integer
+  name:
+    type: string
+  user_create_tag:
+    type: integer
+  force_exp_tpl:
+    type: integer
+    default: 0
+    description: Binary toggle to force usage of templates.
+  force_res_tpl:
+    type: integer
+    default: 0
+    description: Binary toggle to force usage of templates.
+  capture_container_deletion_reason:
+    type: integer
+    default: 0
+    description: |
+      Binary toggle to require a reason (deletion_reason, and deletion_comment
+      for "other") when deleting a container of an entity owned by this team.
+  created_at:
+    type: string
+  orgid:
+    type: string
+  visible:
+    type: integer
+  announcement:
+    description: Text shown on top of every page for all users of this team.
+    type: string
+    nullable: true
+  onboarding_email_active:
+    description: Do we send onboarding emails to new users?
+    enum: [0, 1]
+    type: integer
+  onboarding_email_body:
+    type: string
+    nullable: true
+  onboarding_email_subject:
+    type: string
+    nullable: true

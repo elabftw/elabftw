@@ -27,18 +27,14 @@
   border-color: var(--primary);
   color: var(--primary-fg);
 
-  .fas,
-  .far,
-  .fa { color: var(--primary-fg); }
+  :is(.fas, .far, .fa) { color: var(--primary-fg); }
 
   &:hover {
     background-color: var(--mainbackground);
     border-color: var(--primary);
     color: var(--strongest);
 
-    .fas,
-    .far,
-    .fa { color: var(--strongest); }
+    :is(.fas, .far, .fa) { color: var(--strongest); }
   }
 
   &:disabled,
@@ -46,31 +42,25 @@
     background-color: var(--primary);
     color: var(--primary-fg);
   }
-}
 
-.btn-primary:active,
-.btn-primary:focus {
-  background-color: var(--primary) !important; /* for Active, it doesn't override without !imp */
-  color: var(--primary-fg) !important;
+  &:active,
+  &:focus {
+    background-color: var(--primary) !important; /* for Active, it doesn't override without !imp */
+    color: var(--primary-fg) !important;
 
-  .fas,
-  .far,
-  .fa { color: var(--primary-fg) !important; }
+    :is(.fas, .far, .fa) { color: var(--primary-fg) !important; }
+  }
 }
 
 .btn-secondary {
-  .fas,
-  .far,
-  .fa { color: var(--chrome-fg); }
+  :is(.fas, .far, .fa) { color: var(--chrome-fg); }
 
   &:hover {
     background-color: var(--mainbackground);
     border-color: var(--strongest);
     color: var(--strongest);
 
-    .fas,
-    .far,
-    .fa { color: var(--strongest); }
+    :is(.fas, .far, .fa) { color: var(--strongest); }
   }
 }
 
@@ -83,9 +73,7 @@
     border-color: var(--strongest);
     color: var(--chrome-fg);
 
-    .fas,
-    .far,
-    .fa {
+    :is(.fas, .far, .fa) {
       color: var(--chrome-fg);
     }
   }
@@ -96,9 +84,7 @@
   border: 1px solid $mainbackground;
   color: $white;
 
-  .fas,
-  .far,
-  .fa {
+  :is(.fas, .far, .fa) {
     color: $white;
   }
 
@@ -106,9 +92,7 @@
     background-color: $mainbackground;
     color: $strongest;
 
-    .fas,
-    .far,
-    .fa {
+    :is(.fas, .far, .fa) {
       color: $strongest;
     }
   }
@@ -123,9 +107,7 @@
     box-shadow: 0 4px 10px rgb(0 0 0 / 0.12);
     color: var(--strongest);
 
-    .fas,
-    .far,
-    .fa {
+    :is(.fas, .far, .fa) {
       color: var(--strongest);
     }
   }
@@ -136,9 +118,7 @@
   border: 1px solid var(--dangerred);
   color: var(--darkred);
 
-  .fas,
-  .far,
-  .fa {
+  :is(.fas, .far, .fa) {
     color: var(--medium);
   }
 
@@ -147,9 +127,7 @@
     border-color: var(--dangerred);
     color: var(--chrome-fg);
 
-    .fas,
-    .far,
-    .fa {
+    :is(.fas, .far, .fa) {
       color: var(--chrome-fg);
     }
   }
@@ -159,9 +137,7 @@
   border: 1px solid var(--dangerred);
   color: var(--dangerred);
 
-  .fas,
-  .far,
-  .fa {
+  :is(.fas, .far, .fa) {
     color: var(--dangerred);
   }
 
@@ -170,9 +146,7 @@
     border-color: var(--dangerred);
     color: var(--chrome-fg);
 
-    .fas,
-    .far,
-    .fa {
+    :is(.fas, .far, .fa) {
       color: var(--chrome-fg);
     }
   }

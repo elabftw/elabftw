@@ -29,7 +29,9 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Factories\LinksFactory;
 use Elabftw\Hash\FileHash;
+use Elabftw\Make\MakeEln;
 use Elabftw\Models\AbstractEntity;
+use Elabftw\Models\AbstractTemplateEntity;
 use Elabftw\Models\Comments;
 use Elabftw\Models\Compounds;
 use Elabftw\Models\StepGroups;
@@ -37,6 +39,8 @@ use Elabftw\Models\Steps;
 use Elabftw\Models\Reactions;
 use Elabftw\Models\Tags;
 use Elabftw\Models\Changelog;
+use Elabftw\Models\Config;
+use Elabftw\Models\TeamGroups;
 use Elabftw\Models\UploadGroups;
 use Elabftw\Models\Uploads;
 use Elabftw\Models\Users\ExistingUser;
@@ -53,11 +57,13 @@ use Override;
 use ZipArchive;
 
 use function array_column;
+use function array_map;
 use function array_filter;
 use function array_find;
 use function array_intersect_key;
 use function array_is_list;
 use function array_merge;
+use function array_unique;
 use function array_values;
 use function basename;
 use function is_array;
@@ -86,6 +92,7 @@ use function strlen;
 use function substr;
 use function ucfirst;
 use function usort;
+use function is_int;
 
 /**
  * Import a .eln file.
@@ -96,6 +103,11 @@ class Eln extends AbstractZip
 
     // userid 0 never exists
     protected const int UNKNOWN_USERID = 0;
+
+    // used when the .eln holds no usable permissions and none were passed to the constructor
+    private const BasePermissions DEFAULT_TEAM_BASE = BasePermissions::Team;
+
+    private const BasePermissions DEFAULT_USER_BASE = BasePermissions::User;
 
     // from this internal ELN version, reference extra fields point to nodes of the crate instead of database ids
     private const int METADATA_REFERENCES_ELN_VERSION = 109;
@@ -149,11 +161,14 @@ class Eln extends AbstractZip
         protected Compounds $Compounds,
         protected ?EntityType $entityType = null,
         protected ?int $category = null,
-        protected BasePermissions $canreadBase = BasePermissions::Team,
-        protected BasePermissions $canwriteBase = BasePermissions::User,
-        // TODO nullable and have it in .eln export so it is not lost on import
+        // passing a base replaces the permissions found in the .eln
+        protected ?BasePermissions $canreadBase = null,
+        protected ?BasePermissions $canwriteBase = null,
         protected string $canread = AbstractEntity::EMPTY_CAN_JSON,
         protected string $canwrite = AbstractEntity::EMPTY_CAN_JSON,
+        // only used when the permissions are replaced, and only by the entries that can be booked
+        protected ?BasePermissions $canbookBase = null,
+        protected string $canbook = AbstractEntity::EMPTY_CAN_JSON,
         private bool $verifyChecksum = true,
         private bool $checksumErrorSkip = false,
     ) {
@@ -313,6 +328,46 @@ class Eln extends AbstractZip
             $this->logger->warning(sprintf('User %s not found on this instance.', $personId === '' ? '(not exported)' : $personId));
             return self::UNKNOWN_USERID;
         }
+    }
+
+    /**
+     * Only a team the importer can pick in the permissions of an entry: teams are not created here (TrustedEln does it)
+     */
+    protected function getTeamId(string $name): ?int
+    {
+        return $this->findIdByName($this->Teams->readAllVisible(), $name);
+    }
+
+    /**
+     * Only a group the importer can pick in the permissions of an entry: groups are not created here (TrustedEln does it)
+     */
+    protected function getTeamgroupId(int $teamId, string $name): ?int
+    {
+        return $this->findTeamgroupId(new TeamGroups($this->requester)->readAllEverything(), $teamId, $name);
+    }
+
+    /**
+     * The imported entry is a copy owned by the importer: its permissions are never immutable (TrustedEln keeps them).
+     * A template keeps the lockdown of the permissions of its derived entries: its new owner can change it.
+     */
+    protected function isPermissionImmutable(array $permission): bool
+    {
+        return $this->Entity instanceof AbstractTemplateEntity && ($permission['is_immutable'] ?? false) === true;
+    }
+
+    protected function findIdByName(array $rows, string $name): ?int
+    {
+        $row = array_find($rows, fn(array $row): bool => $row['name'] === $name);
+        return $row === null ? null : (int) $row['id'];
+    }
+
+    /**
+     * The groups are given by the caller: the importer can only pick the ones they see, the CLI finds any (TrustedEln)
+     */
+    protected function findTeamgroupId(array $teamgroups, int $teamId, string $name): ?int
+    {
+        $teamgroup = array_find($teamgroups, fn(array $teamgroup): bool => (int) $teamgroup['team'] === $teamId && $teamgroup['name'] === $name);
+        return $teamgroup === null ? null : (int) $teamgroup['id'];
     }
 
     private function importDatasets(): int
@@ -728,6 +783,7 @@ class Eln extends AbstractZip
         $entityType = $this->getEntityType($dataset);
 
         $this->Entity = $entityType->toInstance($Author, bypassReadPermission: true, bypassWritePermission: true);
+        $permissions = $this->getPermissions($dataset);
 
         // CATEGORY
         // a forced category belongs to the forced entity type: do not apply it to a dataset that kept its own type
@@ -735,7 +791,11 @@ class Eln extends AbstractZip
         $categoryId = $forcedCategory ?? $this->getCategoryIdFromAbout($entityType, $dataset['about'] ?? null);
 
         // CREATE ENTITY
-        $entityId = $this->Entity->create();
+        // immutability can only be set on creation: update() refuses it on experiments and resources
+        $entityId = $this->Entity->create(
+            canreadIsImmutable: $permissions['canread']['is_immutable'],
+            canwriteIsImmutable: $permissions['canwrite']['is_immutable'],
+        );
         $this->Entity->setId($entityId);
         $this->logger->debug(sprintf('Created %s with id: %d', $this->Entity->entityType->value, $entityId));
         // Groups must exist before steps or files are imported, regardless of JSON property order.
@@ -753,11 +813,15 @@ class Eln extends AbstractZip
         // fix issue with immutable permissions
         $this->Entity->entityData['canread_is_immutable'] = 0;
         $this->Entity->entityData['canwrite_is_immutable'] = 0;
-        // canread and canwrite patch must happen before bodyappend that contains a readOne()
-        $this->Entity->update(new EntityParams('canread_base', $this->canreadBase->value));
-        $this->Entity->update(new EntityParams('canwrite_base', $this->canwriteBase->value));
-        $this->Entity->update(new EntityParams('canread', $this->canread));
-        $this->Entity->update(new EntityParams('canwrite', $this->canwrite));
+        // permissions patch must happen before bodyappend that contains a readOne()
+        foreach ($permissions as $column => $permission) {
+            // e.g. the target permissions of a template imported as an experiment
+            if (!array_key_exists($column, $this->Entity->entityData)) {
+                continue;
+            }
+            $this->Entity->update(new EntityParams($column . '_base', $permission['base']));
+            $this->Entity->update(new EntityParams($column, $permission['can']));
+        }
         // content_type
         $contentType = ($dataset['encodingFormat'] ?? 'text/html') === 'text/markdown' ? BodyContentType::Markdown : BodyContentType::Html;
         $this->Entity->update(new EntityParams('content_type', $contentType->value));
@@ -965,6 +1029,81 @@ class Eln extends AbstractZip
                 'changes' => $this->updateActionsToChangelog($dataset['subjectOf']),
             );
         }
+    }
+
+    /**
+     * Permissions passed to the constructor replace the ones of the .eln, like before they were exported.
+     * Otherwise each column of the .eln that eLabFTW can use is restored, and the others keep the defaults.
+     */
+    private function getPermissions(array $dataset): array
+    {
+        $permissions = array(
+            'canread' => array('base' => ($this->canreadBase ?? self::DEFAULT_TEAM_BASE)->value, 'can' => $this->canread, 'is_immutable' => false),
+            'canwrite' => array('base' => ($this->canwriteBase ?? self::DEFAULT_USER_BASE)->value, 'can' => $this->canwrite, 'is_immutable' => false),
+            'canbook' => array('base' => ($this->canbookBase ?? self::DEFAULT_TEAM_BASE)->value, 'can' => $this->canbook, 'is_immutable' => false),
+        );
+        $exported = $dataset[MakeEln::PERMISSIONS_PROPERTY]['@value'] ?? null;
+        if ($this->canreadBase !== null || $this->canwriteBase !== null || !is_array($exported)) {
+            return $permissions;
+        }
+        $activeBases = BasePermissions::getActiveBase(Config::getConfig()->configArr);
+        foreach (MakeEln::PERMISSIONS_COLUMNS as $column) {
+            $permission = $exported[$column] ?? null;
+            // a .eln from another software can hold anything
+            if (!is_array($permission) || !is_int($permission['base'] ?? null) || !array_key_exists($permission['base'], $activeBases)) {
+                continue;
+            }
+            $permissions[$column] = array(
+                'base' => $permission['base'],
+                'can' => $this->getCanJson($permission),
+                'is_immutable' => $this->isPermissionImmutable($permission),
+            );
+        }
+        return $permissions;
+    }
+
+    /**
+     * Teams and groups are exported by name, users as Person nodes: find their id on this instance
+     * A reference that cannot be resolved is dropped, never replaced by another user, team or group
+     */
+    private function getCanJson(array $permission): string
+    {
+        $can = array('teams' => array(), 'teamgroups' => array(), 'users' => array());
+        foreach ($this->getReferences($permission, 'teams') as $team) {
+            $can['teams'][] = $this->getReferencedTeamId($team, 'name');
+        }
+        foreach ($this->getReferences($permission, 'teamgroups') as $teamgroup) {
+            $teamId = $this->getReferencedTeamId($teamgroup, 'team_name');
+            $name = $teamgroup['name'] ?? null;
+            $can['teamgroups'][] = $teamId !== null && is_string($name) ? $this->getTeamgroupId($teamId, $name) : null;
+        }
+        foreach ($this->getReferences($permission, 'users') as $user) {
+            $personId = $user['@id'] ?? null;
+            $can['users'][] = is_string($personId) ? $this->getMetadataUserReference($personId) : null;
+        }
+        // array_filter() drops the unresolved references: null, and UNKNOWN_USERID for users
+        return json_encode(array_map(
+            fn(array $ids): array => array_values(array_unique(array_filter($ids))),
+            $can,
+        ), JSON_THROW_ON_ERROR);
+    }
+
+    private function getReferences(array $permission, string $key): array
+    {
+        $references = $permission[$key] ?? null;
+        return is_array($references) ? array_filter($references, is_array(...)) : array();
+    }
+
+    /**
+     * The team of the exported entry is the team the entry is imported in, whatever its name
+     */
+    private function getReferencedTeamId(array $reference, string $nameKey): ?int
+    {
+        if (($reference['is_entity_team'] ?? false) === true) {
+            return $this->requester->team;
+        }
+        $name = $reference[$nameKey] ?? null;
+        return is_string($name) ? $this->getTeamId($name) : null;
     }
 
     private function restoreEntityStates(): void

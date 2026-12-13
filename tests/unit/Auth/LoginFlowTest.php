@@ -20,6 +20,7 @@ use Elabftw\Enums\EnforceMfa;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnauthorizedException;
 use PDO;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 use function hash;
@@ -93,19 +94,12 @@ final class LoginFlowTest extends TestCase
         self::assertInstanceOf(UserLoginContext::class, $step);
     }
 
-    public function testAfterMfaRequiresTosAcceptanceForSaml(): void
+    #[TestWith(array(AuthMethod::Saml), 'SAML')]
+    #[TestWith(array(AuthMethod::Local), 'local')]
+    public function testAfterMfaRequiresTosAcceptance(AuthMethod $method): void
     {
         $step = $this->createFlow(tosEnabled: true)->afterMfa(
-            new Authentication(1, AuthMethod::Saml),
-        );
-
-        self::assertInstanceOf(TosAcceptanceRequired::class, $step);
-    }
-
-    public function testAfterMfaRequiresTosAcceptanceForLocalAuthentication(): void
-    {
-        $step = $this->createFlow(tosEnabled: true)->afterMfa(
-            new Authentication(1, AuthMethod::Local),
+            new Authentication(1, $method),
         );
 
         self::assertInstanceOf(TosAcceptanceRequired::class, $step);

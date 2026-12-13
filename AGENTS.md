@@ -27,7 +27,8 @@ with `DEV_MODE=true`. The repo is bind-mounted into the container at `/elabftw`.
   (compose file: `containers/elabdev/docker-compose.yml`)
 - No `elabftw/elabdev:edge` image, or a fresh machine: `./containers/elabdev/agent-setup.sh` (from the repo root).
   It builds the dev image on top of the published `elabftw/elabimg:edge` (minutes, not the long from-source
-  `elabimg` build), starts the minimal stack, installs dependencies, builds assets and populates the database.
+  `elabimg` build), starts the minimal stack, installs dependencies, builds assets and populates the database
+  if it is empty (`RESET_DB=1` to wipe and refill it).
   It handles a root shell (the container then runs as UID 1000), a missing `mkcert`, and a proxy
   (`HTTPS_PROXY`, plus `EXTRA_CA_CERT=/path/to/ca.pem` for a TLS-inspecting one). Only build `elabimg` from
   source (`init.sh`) when changing `containers/elabimg/`.

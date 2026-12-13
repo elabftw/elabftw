@@ -8,5 +8,6 @@ Run the scripts from the repository root:
 - `init.sh`: first setup, building `elabimg` from source (needed when changing `containers/elabimg/`).
 - `start.sh [--minimal]`, `stop.sh`: start or stop the stack. `--minimal` only starts the `elabftw` and `mysql` containers.
 - `rebuild-and-watch.sh`, `clean.sh`
+- `composer-cache-from-git.sh`: used by `agent-setup.sh` when GitHub zipballs can't be downloaded.
 
 See `.agents/infrastructure.md` for details, including the hosts needed on a restricted network.

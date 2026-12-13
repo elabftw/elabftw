@@ -81,11 +81,12 @@ Helper scripts (run from the repo root; shared bits in `common.sh`):
 
 | Script | Does |
 |---|---|
-| `agent-setup.sh` | Everything for a working instance with the least downloads: dev image on `elabftw/elabimg:edge`, minimal stack, dependencies, assets, populated DB. For agents, CI and restricted networks; safe to re-run |
+| `agent-setup.sh` | Everything for a working instance with the least downloads: dev image on `elabftw/elabimg:edge`, minimal stack, dependencies, assets, DB populated if empty (`RESET_DB=1` to wipe and refill it). For agents, CI and restricted networks; safe to re-run |
 | `init.sh` | First setup on a developer machine: builds `elabimg` from source (needed when changing `containers/elabimg/`), starts every service |
 | `start.sh [--minimal]` / `stop.sh` | Start / stop the stack. `--minimal` starts only `elabftw` and `mysql`, with `USE_OPENCLONING=false` |
 | `rebuild-and-watch.sh` | Rebuild, start, then `yarn watchjs` |
 | `clean.sh` | Remove the containers, images and data |
+| `composer-cache-from-git.sh` | Fill Composer's cache from git when GitHub zipballs can't be downloaded (run in the container; `agent-setup.sh` uses it) |
 
 Data lives under `~/.local/share/elabdev/` and `~/.cache/elabdev/` on the host; the cache holds the corepack,
 Composer and Yarn caches, so once `yarn` has run once, it also works in a container without network access.
@@ -104,20 +105,26 @@ Hosts the dev setup downloads from, for an allowlist (at the time of writing):
 |---|---|
 | Images (`elabftw/elabimg:edge`, `mysql:8.4`, `composer`) | `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` |
 | `elabdev` Dockerfile (apk, corepack) | `dl-cdn.alpinelinux.org`, `registry.npmjs.org` |
-| `composer install` | `repo.packagist.org`, `api.github.com`, `codeload.github.com` |
+| `composer install` | `repo.packagist.org`, `api.github.com`, `codeload.github.com`; or, through the fallback of `agent-setup.sh`, `github.com` (git) instead of the last two |
 | `yarn install` | `registry.npmjs.org`, `registry.yarnpkg.com`; corepack fetches Yarn itself from `repo.yarnpkg.com`, or from `registry.npmjs.org` with `COREPACK_NPM_REGISTRY=https://registry.npmjs.org` (what `agent-setup.sh` sets behind a proxy) |
 | Building `elabimg` from source (only for `init.sh`) | also `nginx.org`, `pecl.php.net`, `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` |
 | Optional services of `start.sh` without `--minimal` | `manulera/opencloning`, `phpmyadmin/phpmyadmin`, `swaggerapi/swagger-ui` images |
 
 Composer downloads packages as GitHub zipballs through `api.github.com`; if anonymous calls are refused there,
-give it a token (`COMPOSER_AUTH`) rather than switching to source installs.
+give it a token (`COMPOSER_AUTH`, which `agent-setup.sh` passes on to `composer install`). Where neither `api.github.com` nor `codeload.github.com` can be reached but git
+reads of `github.com` work (some agent sandboxes), `agent-setup.sh` falls back to `composer-cache-from-git.sh`:
+it fetches each locked commit with a shallow `git fetch` and puts a zip of it in Composer's cache, so
+`composer install` then needs no download. This also covers dist-only packages such as `phpstan/phpstan`, which
+`--prefer-source` can't install.
 
 Behind a proxy (`HTTPS_PROXY` set), `agent-setup.sh` builds with `--network host` and the proxy as build
 arguments, and runs the downloading steps (`composer install`, `yarn install`) in a throwaway container on the
 host network: containers usually cannot reach a proxy that listens on the host's loopback, so
 `docker exec elabftw composer install` would fail there. It also sets `NODE_USE_ENV_PROXY=1`: without it, Node's
-`fetch`, which corepack uses to download Yarn, ignores the proxy variables. For a TLS-inspecting proxy, give its CA with
-`EXTRA_CA_CERT=/path/to/ca.pem`: the `elabdev` Dockerfile takes it as a build secret (`--secret id=extra_ca`)
+`fetch`, which corepack uses to download Yarn, ignores the proxy variables. Yarn 4 ignores them too, so it also sets
+`YARN_HTTP_PROXY`/`YARN_HTTPS_PROXY`; Yarn has no `NO_PROXY` equivalent, so all its requests go through the proxy. For a TLS-inspecting proxy, give its CA with
+`EXTRA_CA_CERT=/path/to/ca.pem` (one or more PEM certificates: give all of them if the environment intercepts with
+several CAs, e.g. one for proxied and one for direct connections): the `elabdev` Dockerfile takes it as a build secret (`--secret id=extra_ca`)
 and only trusts it during the build step that downloads, so it is not kept in the image.
 
 ## CI

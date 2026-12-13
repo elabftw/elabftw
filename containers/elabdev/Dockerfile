@@ -10,6 +10,7 @@ ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 
 # npm is to install corepack (which enables yarn)
 # php84-phar, unzip is for composer
+# git is for composer-cache-from-git.sh, when GitHub zipballs can't be downloaded (see agent-setup.sh)
 # php84-tokenizer is required by PHP-CS-Fixer and Psalm
 # Behind a TLS-inspecting proxy, give its CA with: docker build --secret id=extra_ca,src=/path/to/ca.pem
 # It is only trusted during this step and is not kept in the image.
@@ -19,6 +20,7 @@ RUN --mount=type=secret,id=extra_ca \
         && export SSL_CERT_FILE=/tmp/ca-bundle.pem NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca; \
     fi \
     && apk add --no-cache \
+    git \
     npm \
     php84-phar \
     php84-tokenizer \

@@ -453,14 +453,15 @@ abstract class AbstractEntity extends AbstractRest
         // add filters like related, owner or category
         $sql .= $displayFilterSql;
 
-        // add the json permissions
-        $sql .= $EntitySqlBuilder->getCanFilter($can);
-
         // dirty hack so we don't take the state query param into account if state is present in extended query
         $stateSql = $displayParams->getStatesSql('entity');
-        if (str_contains($this->extendedFilter, 'entity.state')) {
+        $stateInExtended = str_contains($this->extendedFilter, 'entity.state');
+        if ($stateInExtended) {
             $stateSql = '';
         }
+
+        // add the json permissions
+        $sql .= $EntitySqlBuilder->getCanFilter($can, $stateInExtended || $this->statesIncludeDeleted($displayParams));
         $sqlArr = array(
             $this->extendedFilter,
             $stateSql,
@@ -524,7 +525,7 @@ abstract class AbstractEntity extends AbstractRest
             $this->entityType->toCategoryTable(),
             $this->Users->getTeam(),
             $displayParams->getFilterSql(),
-            $EntitySqlBuilder->getCanFilter(AccessType::Read->value),
+            $EntitySqlBuilder->getCanFilter(AccessType::Read->value, $this->statesIncludeDeleted($displayParams)),
             $displayParams->getStatesSql('entity'),
             $displayParams->getSql(),
         );
@@ -832,7 +833,7 @@ abstract class AbstractEntity extends AbstractRest
 
     public function readAllSimple(QueryParamsInterface $displayParams): array
     {
-        $canFilter = $this->getSqlBuilder()->getCanFilter(AccessType::Read->value);
+        $canFilter = $this->getSqlBuilder()->getCanFilter(AccessType::Read->value, $this->statesIncludeDeleted($displayParams));
         $displayParams->setSkipOrderPinned(true);
         $intQuery = intval($displayParams->getFastq());
         // if the query has a numeric part, we also try and match the custom_id or id exactly
@@ -918,6 +919,12 @@ abstract class AbstractEntity extends AbstractRest
 
         if (!$permissions->fromCan($rw)) {
             throw new ForbiddenException();
+        }
+        // the trash is only visible to those who can restore from it: an entry that was public when deleted must not stay readable
+        // not found rather than forbidden: for these readers the entry is gone, and they should not learn it still exists
+        // keep in sync with EntitySqlBuilder::canSeeDeleted()
+        if ($this->entityData['state'] === State::Deleted->value && !$this->canSeeDeleted($permissions)) {
+            throw new ResourceNotFoundException();
         }
     }
 
@@ -1583,6 +1590,21 @@ abstract class AbstractEntity extends AbstractRest
 
     protected function enforceTemplate(array $teamConfigArr): void {}
 
+    private function canSeeDeleted(AccessPermissions $permissions): bool
+    {
+        if ($this->Users instanceof AnonymousUser) {
+            return false;
+        }
+        return $permissions->write || (int) $this->entityData['userid'] === $this->Users->getUserid();
+    }
+
+    // an empty list means no state filter at all, so deleted entries can be returned too
+    private function statesIncludeDeleted(QueryParamsInterface $displayParams): bool
+    {
+        $states = $displayParams->getStates();
+        return $states === array() || in_array(State::Deleted, $states, true);
+    }
+
     private function canUseDefaultReadFastPath(
         QueryParamsInterface $displayParams,
         bool $extended,
@@ -1621,6 +1643,7 @@ abstract class AbstractEntity extends AbstractRest
             $displayParams->getLimit(),
             $displayParams->getOffset(),
             $displayParams->getSkipOrderPinned(),
+            $this->statesIncludeDeleted($displayParams),
         );
         $sql = sprintf(
             '%s INNER JOIN (%s) AS page

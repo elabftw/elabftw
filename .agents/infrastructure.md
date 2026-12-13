@@ -91,8 +91,10 @@ Helper scripts (run from the repo root; shared bits in `common.sh`):
 Data lives under `~/.local/share/elabdev/` and `~/.cache/elabdev/` on the host; the cache holds the corepack,
 Composer and Yarn caches, so once `yarn` has run once, it also works in a container without network access.
 
-The image refuses to run as root. The scripts use the current user's UID/GID, or 1000 from a root shell, and
-then give the bind-mounted folders (repo, cache, uploads, exports, certs) to that user. Without `mkcert`, the
+The container runs with the UID/GID of the user running the scripts, and the image refuses to run as root, so
+the scripts refuse a root shell: there, create an `elabdev` user, clone into `/home/elabdev/elabftw` and run the
+scripts as `elabdev` (steps in AGENTS.md, "From a root shell"). `agent-setup.sh` takes the proxy CA from
+`~/proxy-ca.pem` when `EXTRA_CA_CERT` isn't set. Without `mkcert`, the
 certificate for `elab.localhost` is self-signed. Variables of the `web` service can't be overridden from
 `env.local` when they are set in the compose file's `environment:`, unless written as `${VAR:-default}`
 there, like `USE_OPENCLONING`.

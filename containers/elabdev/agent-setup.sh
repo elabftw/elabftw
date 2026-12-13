@@ -6,12 +6,13 @@
 # Compared to init.sh:
 # - the dev image is built on top of the published elabftw/elabimg:edge instead of building elabimg from source
 # - only the elabftw and mysql containers are started (start.sh --minimal)
-# - it works from a root shell and without mkcert
+# - it works without mkcert (self-signed certificate instead)
 # - behind an HTTP(S) proxy (HTTPS_PROXY), the steps that download something run with the host network,
 #   as containers often cannot reach a proxy listening on the host's loopback
 #
 # Environment:
 #   EXTRA_CA_CERT  path to a PEM file with the CA(s) of a TLS-inspecting proxy, trusted for the downloads only
+#                  (default: ~/proxy-ca.pem if it exists, where AGENTS.md puts it for the elabdev user)
 #   SKIP_POPULATE  set to 1 to never populate the database (by default, only an empty one is populated)
 #   RESET_DB       set to 1 to wipe the database and fill it again with test data, even if it has tables
 #   COMPOSER_AUTH  passed on to composer install (e.g. a GitHub token, if api.github.com refuses anonymous calls)
@@ -20,6 +21,9 @@ set -eu
 source containers/elabdev/common.sh
 
 image=elabftw/elabdev:edge
+if [ -z "${EXTRA_CA_CERT:-}" ] && [ -f ~/proxy-ca.pem ]; then
+    EXTRA_CA_CERT=~/proxy-ca.pem
+fi
 
 # Arguments to pass the proxy and the CA to docker build and docker run
 proxy_args=()
@@ -49,7 +53,6 @@ fi
 echo "▶ Folders and certificate"
 elabdev_make_dirs
 elabdev_make_certs
-elabdev_fix_ownership
 
 echo "▶ Containers"
 ./containers/elabdev/start.sh --minimal

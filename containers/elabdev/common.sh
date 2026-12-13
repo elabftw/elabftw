@@ -1,14 +1,15 @@
 # shellcheck shell=bash
 # Shared by the elabdev scripts: source it from the repository root.
 
-# The image refuses to run as root, so a root shell (CI, sandboxes, cloud agents) runs the container as 1000.
-# The folders bind-mounted into the container must then belong to that user: see elabdev_fix_ownership.
-WORKER_UID=${WORKER_UID:-$(id -u)}
-WORKER_GID=${WORKER_GID:-$(id -g)}
-if [ "$WORKER_UID" = "0" ]; then
-    WORKER_UID=1000
-    WORKER_GID=1000
+# The container runs with the UID/GID of the user running the scripts, and the image refuses to run as root.
+# From a root shell (CI, sandboxes, cloud agents), create the elabdev user and run the scripts as elabdev:
+# see "From a root shell" in AGENTS.md.
+if [ "$(id -u)" = "0" ]; then
+    echo "error: don't run the elabdev scripts as root: run them as the elabdev user (see \"From a root shell\" in AGENTS.md)" >&2
+    exit 1
 fi
+WORKER_UID=$(id -u)
+WORKER_GID=$(id -g)
 export WORKER_UID WORKER_GID
 
 ELABDEV_DATA="${HOME:?HOME must be set}/.local/share/elabdev"
@@ -39,14 +40,4 @@ elabdev_make_certs() {
         -addext "subjectAltName=DNS:elab.localhost" \
         -keyout "$certs/elab.localhost-key.pem" -out "$certs/elab.localhost.pem" 2>/dev/null
     chmod 644 "$certs"/elab.localhost*.pem
-}
-
-# Only needed when this shell runs as root but the container doesn't (see above)
-elabdev_fix_ownership() {
-    if [ "$(id -u)" != "0" ] || [ "$WORKER_UID" = "0" ]; then
-        return
-    fi
-    chown -R "$WORKER_UID:$WORKER_GID" . "$ELABDEV_CACHE" "$ELABDEV_DATA"/{exports,uploads,certs}
-    # git refuses to work in a repository owned by another user
-    git config --global --get-all safe.directory | grep -qxF "$PWD" || git config --global --add safe.directory "$PWD"
 }

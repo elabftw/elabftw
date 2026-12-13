@@ -6,7 +6,6 @@ source containers/elabdev/common.sh
 
 elabdev_make_dirs
 elabdev_make_certs
-elabdev_fix_ownership
 elabdev_compose build
 elabdev_compose up -d --wait --wait-timeout 64
 docker exec elabftw yarn install

@@ -29,9 +29,8 @@ with `DEV_MODE=true`. The repo is bind-mounted into the container at `/elabftw`.
   It builds the dev image on top of the published `elabftw/elabimg:edge` (minutes, not the long from-source
   `elabimg` build), starts the minimal stack, installs dependencies, builds assets and populates the database
   if it is empty (`RESET_DB=1` to wipe and refill it).
-  It handles a root shell (the container then runs as UID 1000), a missing `mkcert`, and a proxy
-  (`HTTPS_PROXY`, plus `EXTRA_CA_CERT=/path/to/ca.pem` for a TLS-inspecting one). Only build `elabimg` from
-  source (`init.sh`) when changing `containers/elabimg/`.
+  It handles a missing `mkcert` and a proxy (`HTTPS_PROXY`, plus `EXTRA_CA_CERT=/path/to/ca.pem` for a
+  TLS-inspecting one). Only build `elabimg` from source (`init.sh`) when changing `containers/elabimg/`.
 - Run a command: `docker exec elabftw <cmd>` — never use `-it`, there is no TTY
 - Web UI: https://elab.localhost:3148 (self-signed cert, use `curl -k`)
 - phpMyAdmin: http://localhost:8082 (user `elabftw`, password in the `mysql` service of the compose file)
@@ -40,6 +39,37 @@ with `DEV_MODE=true`. The repo is bind-mounted into the container at `/elabftw`.
 If the container isn't running, start it before doing anything else. Don't work around a missing
 container by installing tools on the host. The hosts the setup needs, in case your network is restricted,
 are listed in [`.agents/infrastructure.md`](.agents/infrastructure.md#restricted-networks).
+
+### From a root shell
+
+The container runs with the UID of the user running the scripts, so they refuse to run as root. In a root
+shell (cloud sandboxes, CI), set up the `elabdev` user and work in its clone, `/home/elabdev/elabftw`:
+
+1. As root, create the user and let root's git use its clone:
+
+   ```bash
+   useradd --create-home --groups docker elabdev
+   git config --global --add safe.directory /home/elabdev/elabftw
+   ```
+
+   Behind a TLS-inspecting proxy, also give `elabdev` the proxy's CA (root's copy is usually not readable by it):
+   `install -o elabdev -m 644 /path/to/proxy-ca.pem /home/elabdev/proxy-ca.pem`
+
+2. As `elabdev`, clone the repo (behind such a proxy, add `env GIT_SSL_CAINFO=/home/elabdev/proxy-ca.pem` after `--`):
+
+   ```bash
+   runuser -u elabdev -- git clone https://github.com/elabftw/elabftw.git /home/elabdev/elabftw
+   ```
+
+3. As `elabdev`, run the setup (it uses `~/proxy-ca.pem` if it exists):
+
+   ```bash
+   runuser -u elabdev -- bash -c 'cd ~/elabftw && ./containers/elabdev/agent-setup.sh'
+   ```
+
+`runuser` keeps the proxy variables. Then keep working as root in `/home/elabdev/elabftw`: `docker exec elabftw <cmd>`
+works as usual. Run the elabdev scripts (`start.sh`, `stop.sh`…) with `runuser -u elabdev --` from that folder. A
+file you create as root can be read by the container; if the container must write it, `chown elabdev: <file>`.
 
 ## Common tasks
 

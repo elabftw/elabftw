@@ -59,7 +59,6 @@ use PDO;
 use Symfony\Component\HttpFoundation\Request;
 use Override;
 use RuntimeException;
-use Throwable;
 
 use function _;
 use function array_column;
@@ -266,8 +265,7 @@ class Users extends AbstractRest
         $requiresValidation = (bool) Config::getConfig()->configArr['admin_validate'];
         $userid = $this->getUserid();
 
-        $this->Db->beginTransaction();
-        try {
+        return $this->Db->transaction(function () use ($teamId, $userid, $requiresValidation, $TeamsHelper): bool {
             // Serialize requests for this user so concurrent submissions cannot
             // associate the same account with several teams.
             $lockReq = $this->Db->prepare(
@@ -332,13 +330,8 @@ class Users extends AbstractRest
             if ($requiresValidation) {
                 new SelfNeedValidation($this)->create();
             }
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
-
-        return $requiresValidation;
+            return $requiresValidation;
+        });
     }
 
     /**

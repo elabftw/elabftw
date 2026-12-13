@@ -15,7 +15,6 @@ namespace Elabftw\Auth;
 use Elabftw\Exceptions\InvalidMfaCodeException;
 use Elabftw\Interfaces\MfaVerifierInterface;
 use Elabftw\Models\Users\Users;
-use Elabftw\Params\UserParams;
 use Elabftw\Services\MfaHelper;
 use Override;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
@@ -29,25 +28,30 @@ final readonly class MfaVerifier implements MfaVerifierInterface
     ) {}
 
     #[Override]
-    public function verify(int $userid, string $code): void
+    public function verify(int $userid, string $response): void
     {
         $user = new Users($userid);
+        $storedSecret = $user->userData['mfa_secret'] ?? null;
 
-        $secret = $user->userData['mfa_secret'] ?? $this->Session->get('mfa_secret');
+        if (is_string($storedSecret) && $storedSecret !== '') {
+            if (!new MfaHelper($storedSecret)->verifyCode($response)) {
+                throw new InvalidMfaCodeException();
+            }
+            $this->Session->remove('mfa_secret');
+            return;
+        }
 
-        if (
-            !is_string($secret)
-            || $secret === ''
-            || !new MfaHelper($secret)->verifyCode($code)
-        ) {
+        // no TOTP yet: the code must come from the secret shown on the enrollment page
+        $pendingSecret = $this->Session->get('mfa_secret');
+        if (!is_string($pendingSecret) || $pendingSecret === '' || !new MfaHelper($pendingSecret)->verifyCode($response)) {
             throw new InvalidMfaCodeException();
         }
 
-        // First MFA verification also confirms enrollment.
-        if ($user->userData['mfa_secret'] === null) {
-            $user->update(new UserParams('mfa_secret', $secret));
+        // First MFA verification also confirms enrollment, but only if no factor was enrolled in the meantime (e.g. a key from another session)
+        try {
+            new MfaEnrollment($userid)->enrollTotpAtLogin($pendingSecret);
+        } finally {
+            $this->Session->remove('mfa_secret');
         }
-
-        $this->Session->remove('mfa_secret');
     }
 }

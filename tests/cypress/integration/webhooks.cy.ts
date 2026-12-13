@@ -82,6 +82,18 @@ describe('Webhooks component', () => {
     cy.get('@teamWebhooks.all').should('have.length', 1);
   });
 
+  it('does not filter the webhooks along with the teams', () => {
+    cy.intercept('GET', '/api/v2/teams/1/webhooks', [{
+      id: 1, name: 'Target', url: 'https://example.org/', events: ['item.updated'], enabled: 1, consecutive_failures: 0, last_error: null, disabled_at: null,
+    }]);
+    cy.visit('/sysconfig.php?tab=2');
+    cy.get('[data-endpoint="teams/1/webhooks"]').closest('details').find('summary').first().click();
+    cy.get('[data-cy="webhook-row"]').should('be.visible');
+    cy.get('input[data-filter-target="teamsTableBody"]').type('alpha');
+    cy.get('[data-endpoint="teams/2/webhooks"]').should('not.be.visible');
+    cy.get('[data-cy="webhook-row"]').should('be.visible');
+  });
+
   it('creates only one webhook when the form is submitted twice', () => {
     cy.intercept('POST', '/api/v2/users/me/webhooks', { statusCode: 201, headers: { location: '/api/v2/users/me/webhooks/1' }, delay: 200 }).as('create');
     cy.intercept('GET', '/api/v2/users/me/webhooks/1', { id: 1, secret: 'abc' });
@@ -96,6 +108,23 @@ describe('Webhooks component', () => {
     });
     cy.get('[data-cy="webhook-form"]').should('not.exist');
     cy.get('@create.all').should('have.length', 1);
+  });
+
+  it('keeps the form opened while another one is being saved', () => {
+    const webhook = { url: 'https://example.org/', events: ['item.updated'], enabled: 1, consecutive_failures: 0, last_error: null, disabled_at: null };
+    cy.intercept('GET', '/api/v2/users/me/webhooks', [{ id: 1, name: 'First', ...webhook }, { id: 2, name: 'Second', ...webhook }]).as('list');
+    cy.intercept('PATCH', '/api/v2/users/me/webhooks/1', { delay: 500, body: {} }).as('save');
+    cy.visit('/profile.php');
+    cy.wait('@list');
+    cy.contains('[data-cy="webhook-row"]', 'First').find('[data-cy="webhook-edit"]').click();
+    cy.get('[data-cy="webhook-save"]').click();
+    cy.contains('[data-cy="webhook-row"]', 'Second').find('[data-cy="webhook-edit"]').click();
+    cy.wait('@save');
+    cy.wait('@list');
+    cy.get('[data-cy="webhook-name"]').should('have.value', 'Second');
+    // closing a form gives the focus back to the button that opened it
+    cy.get('[data-cy="webhook-cancel"]').click();
+    cy.contains('[data-cy="webhook-row"]', 'Second').find('[data-cy="webhook-edit"]').should('have.focus');
   });
 
   it('shows why a webhook was disabled', () => {

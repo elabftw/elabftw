@@ -29,6 +29,8 @@
   // the secret is only in the page while the user is looking at it
   let shownSecret = $state<{ id: number, value: string } | null>(null);
   let nameInput = $state<HTMLInputElement>();
+  let addButton = $state<HTMLButtonElement>();
+  const editButtons = $state<Record<number, HTMLButtonElement>>({});
 
   const uid = $props.id();
   const t = i18next.t.bind(i18next);
@@ -62,6 +64,14 @@
     nameInput?.focus();
   }
 
+  // the focused element goes away with the form, so give the focus back to the button that opened it
+  async function closeForm(): Promise<void> {
+    const opener = editing;
+    editing = null;
+    await tick();
+    (typeof opener === 'number' ? editButtons[opener] : addButton)?.focus();
+  }
+
   async function submit(): Promise<void> {
     // the button is only disabled once the page is updated, which is too late for a second submit right after the first one
     if (isSubmitting) {
@@ -71,20 +81,28 @@
     formError = '';
     // the error is shown next to the fields, where it stays visible while the user fixes them
     const params = { ...$state.snapshot(draft), notifOnError: 0 };
+    // another form can be opened before the answer is there, and it must be left alone
+    const submitted = editing;
     let newId: number | null = null;
     try {
-      if (editing === 'new') {
+      if (submitted === 'new') {
         newId = await ApiC.post2location(endpoint, params);
       } else {
-        await ApiC.patch(`${endpoint}/${editing}`, params);
+        await ApiC.patch(`${endpoint}/${submitted}`, params);
       }
     } catch (error) {
-      formError = (error as Error).message;
+      if (editing === submitted) {
+        formError = (error as Error).message;
+      } else {
+        notify.error(error as Error);
+      }
       return;
     } finally {
       isSubmitting = false;
     }
-    editing = null;
+    if (editing === submitted) {
+      await closeForm();
+    }
     await loadWebhooks();
     // the receiver cannot verify anything without the secret, so it is the next thing the user needs
     if (newId !== null) {
@@ -213,7 +231,7 @@
     {/if}
 
     <button class='btn btn-primary' type='submit' disabled={isSubmitting} data-cy='webhook-save'>{t('save')}</button>
-    <button class='btn btn-ghost' type='button' onclick={() => { editing = null; }}>{t('cancel')}</button>
+    <button class='btn btn-ghost' type='button' onclick={() => run(closeForm())} data-cy='webhook-cancel'>{t('cancel')}</button>
   </form>
 {/snippet}
 
@@ -292,6 +310,7 @@
                     <i class='fas fa-key fa-fw' aria-hidden='true'></i>
                   </button>
                   <button
+                    bind:this={editButtons[webhook.id]}
                     type='button'
                     class='btn btn-ghost'
                     title={t('edit')}
@@ -354,7 +373,7 @@
     {#if editing === 'new'}
       {@render form()}
     {:else}
-      <button type='button' class='btn btn-primary' onclick={() => run(openForm())} data-cy='webhook-add'>{t('webhook-add')}</button>
+      <button bind:this={addButton} type='button' class='btn btn-primary' onclick={() => run(openForm())} data-cy='webhook-add'>{t('webhook-add')}</button>
     {/if}
   {/if}
 </div>

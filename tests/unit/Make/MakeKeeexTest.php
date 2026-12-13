@@ -16,47 +16,27 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\TestWith;
 
 class MakeKeeexTest extends \PHPUnit\Framework\TestCase
 {
     public function testFromString(): void
     {
-        // don't use the real guzzle client, but use a mock
-        // https://docs.guzzlephp.org/en/stable/testing.html
-        $mock = new MockHandler(array(
-            new Response(200, array(), 'fake keeexed content'),
-        ));
-        $handlerStack = HandlerStack::create($mock);
-        $client = new Client(array('handler' => $handlerStack));
-        $Maker = new MakeKeeex($client);
-        $this->assertIsString($Maker->fromString('source content'));
+        $this->assertIsString($this->createMaker(200)->fromString('source content'));
     }
 
-    public function testClientError(): void
+    #[TestWith(array(400, 'trigger client error'), 'client error')]
+    #[TestWith(array(500, 'trigger server error'), 'server error')]
+    public function testHttpError(int $status, string $content): void
     {
-        // don't use the real guzzle client, but use a mock
-        // https://docs.guzzlephp.org/en/stable/testing.html
-        $mock = new MockHandler(array(
-            new Response(400, array(), 'fake keeexed content'),
-        ));
-        $handlerStack = HandlerStack::create($mock);
-        $client = new Client(array('handler' => $handlerStack));
-        $Maker = new MakeKeeex($client);
+        $Maker = $this->createMaker($status);
         $this->expectException(ImproperActionException::class);
-        $Maker->fromString('trigger client error');
+        $Maker->fromString($content);
     }
 
-    public function testServerError(): void
+    private function createMaker(int $status): MakeKeeex
     {
-        // don't use the real guzzle client, but use a mock
-        // https://docs.guzzlephp.org/en/stable/testing.html
-        $mock = new MockHandler(array(
-            new Response(500, array(), 'fake keeexed content'),
-        ));
-        $handlerStack = HandlerStack::create($mock);
-        $client = new Client(array('handler' => $handlerStack));
-        $Maker = new MakeKeeex($client);
-        $this->expectException(ImproperActionException::class);
-        $Maker->fromString('trigger server error');
+        $mock = new MockHandler(array(new Response($status, array(), 'fake keeexed content')));
+        return new MakeKeeex(new Client(array('handler' => HandlerStack::create($mock))));
     }
 }

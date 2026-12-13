@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Elabftw;
 
 use Elabftw\Exceptions\ImproperActionException;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 use function json_decode;
 use function json_encode;
@@ -60,56 +61,99 @@ class MetadataHelpersTest extends \PHPUnit\Framework\TestCase
         $this->assertArrayNotHasKey('group_id', $merged['extra_fields']['Undefined']);
     }
 
-    public function testMergeMetadataWithEmptySource(): void
+    #[DataProvider('validMetadataMerges')]
+    public function testMergeMetadata(?string $source, string $incoming, string $expected): void
     {
-        $incoming = '{"extra_fields":{"Website":{"type":"url","value":"https://example.org"}}}';
-        $expected = '{"extra_fields":{"Website":{"type":"url","value":"https://example.org"}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata(null, $incoming));
-    }
-
-    public function testMergeMetadataPreservesSourceSchema(): void
-    {
-        $source = '{"extra_fields":{"Weight":{"type":"number","unit":"g","units":["g","kg"],"description":"Mass","value":"1"}}}';
-        $incoming = '{"extra_fields":{"Weight":{"type":"text","unit":"kg","description":"Ignored","value":"12,5"}}}';
-        $expected = '{"extra_fields":{"Weight":{"type":"number","unit":"g","units":["g","kg"],"description":"Mass","value":"12.5"}}}';
-
         $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
     }
 
-    public function testMergeMetadataPreservesValueLabels(): void
+    public static function validMetadataMerges(): iterable
     {
-        $source = '{"extra_fields":{"Checks":{"type":"checkbox","allow_multi_values":true,"value_labels":["Calibrated","Reviewed"],"value":["on","off"]}}}';
-        $incoming = '{"extra_fields":{"Checks":{"type":"text","value_labels":["Incoming A","Incoming B"],"value":["on","on"]}}}';
-        $expected = '{"extra_fields":{"Checks":{"type":"checkbox","allow_multi_values":true,"value_labels":["Calibrated","Reviewed"],"value":["on","on"]}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataAddsNewFieldWithIncomingSchema(): void
-    {
-        $source = '{"extra_fields":{"Existing":{"type":"text","value":"old"}}}';
-        $incoming = '{"extra_fields":{"Website":{"type":"url","description":"Homepage","value":"https://example.org"}}}';
-        $expected = '{"extra_fields":{"Existing":{"type":"text","value":"old"},"Website":{"type":"url","description":"Homepage","value":"https://example.org"}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataIgnoresExistingFieldWithoutValue(): void
-    {
-        $source = '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"42"}}}';
-        $incoming = '{"extra_fields":{"Weight":{"type":"text","unit":"kg"}}}';
-
-        $this->assertJsonStringEqualsJsonString($source, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataNormalizesNumber(): void
-    {
-        $source = '{"extra_fields":{"Weight":{"type":"number","value":""}}}';
-        $incoming = '{"extra_fields":{"Weight":{"value":"12,5"}}}';
-        $expected = '{"extra_fields":{"Weight":{"type":"number","value":"12.5"}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
+        yield 'with empty source' => array(
+            null,
+            '{"extra_fields":{"Website":{"type":"url","value":"https://example.org"}}}',
+            '{"extra_fields":{"Website":{"type":"url","value":"https://example.org"}}}',
+        );
+        yield 'preserves source schema' => array(
+            '{"extra_fields":{"Weight":{"type":"number","unit":"g","units":["g","kg"],"description":"Mass","value":"1"}}}',
+            '{"extra_fields":{"Weight":{"type":"text","unit":"kg","description":"Ignored","value":"12,5"}}}',
+            '{"extra_fields":{"Weight":{"type":"number","unit":"g","units":["g","kg"],"description":"Mass","value":"12.5"}}}',
+        );
+        yield 'preserves value labels' => array(
+            '{"extra_fields":{"Checks":{"type":"checkbox","allow_multi_values":true,"value_labels":["Calibrated","Reviewed"],"value":["on","off"]}}}',
+            '{"extra_fields":{"Checks":{"type":"text","value_labels":["Incoming A","Incoming B"],"value":["on","on"]}}}',
+            '{"extra_fields":{"Checks":{"type":"checkbox","allow_multi_values":true,"value_labels":["Calibrated","Reviewed"],"value":["on","on"]}}}',
+        );
+        yield 'adds new field with incoming schema' => array(
+            '{"extra_fields":{"Existing":{"type":"text","value":"old"}}}',
+            '{"extra_fields":{"Website":{"type":"url","description":"Homepage","value":"https://example.org"}}}',
+            '{"extra_fields":{"Existing":{"type":"text","value":"old"},"Website":{"type":"url","description":"Homepage","value":"https://example.org"}}}',
+        );
+        yield 'ignores existing field without value' => array(
+            '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"42"}}}',
+            '{"extra_fields":{"Weight":{"type":"text","unit":"kg"}}}',
+            '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"42"}}}',
+        );
+        yield 'normalizes number' => array(
+            '{"extra_fields":{"Weight":{"type":"number","value":""}}}',
+            '{"extra_fields":{"Weight":{"value":"12,5"}}}',
+            '{"extra_fields":{"Weight":{"type":"number","value":"12.5"}}}',
+        );
+        yield 'accepts valid select option' => array(
+            '{"extra_fields":{"Choice":{"type":"select","options":["A","B"],"value":"A"}}}',
+            '{"extra_fields":{"Choice":{"value":"B"}}}',
+            '{"extra_fields":{"Choice":{"type":"select","options":["A","B"],"value":"B"}}}',
+        );
+        yield 'normalizes multi select' => array(
+            '{"extra_fields":{"Choice":{"type":"select","allow_multi_values":true,"options":["A","B","C"],"value":[]}}}',
+            '{"extra_fields":{"Choice":{"value":"A, C"}}}',
+            '{"extra_fields":{"Choice":{"type":"select","allow_multi_values":true,"options":["A","B","C"],"value":["A","C"]}}}',
+        );
+        yield 'normalizes multi text' => array(
+            '{"extra_fields":{"Names":{"type":"text","allow_multi_values":true,"value":[]}}}',
+            '{"extra_fields":{"Names":{"value":["alpha","beta"]}}}',
+            '{"extra_fields":{"Names":{"type":"text","allow_multi_values":true,"value":["alpha","beta"]}}}',
+        );
+        yield 'wraps multi text scalar without splitting commas' => array(
+            '{"extra_fields":{"Names":{"type":"text","allow_multi_values":true,"value":[]}}}',
+            '{"extra_fields":{"Names":{"value":"alpha,beta"}}}',
+            '{"extra_fields":{"Names":{"type":"text","allow_multi_values":true,"value":["alpha,beta"]}}}',
+        );
+        yield 'normalizes multi number' => array(
+            '{"extra_fields":{"Concentration":{"type":"number","allow_multi_values":true,"value":[]}}}',
+            '{"extra_fields":{"Concentration":{"value":["12,5","13.7"]}}}',
+            '{"extra_fields":{"Concentration":{"type":"number","allow_multi_values":true,"value":["12.5","13.7"]}}}',
+        );
+        yield 'normalizes multi compounds' => array(
+            '{"extra_fields":{"Components":{"type":"compounds","allow_multi_values":true,"value":[]}}}',
+            '{"extra_fields":{"Components":{"value":["12","34"]}}}',
+            '{"extra_fields":{"Components":{"type":"compounds","allow_multi_values":true,"value":["12","34"]}}}',
+        );
+        yield 'normalizes multi checkbox' => array(
+            '{"extra_fields":{"Certified":{"type":"checkbox","allow_multi_values":true,"value":[]}}}',
+            '{"extra_fields":{"Certified":{"value":["yes","no"]}}}',
+            '{"extra_fields":{"Certified":{"type":"checkbox","allow_multi_values":true,"value":["on",""]}}}',
+        );
+        yield 'normalizes multi radio' => array(
+            '{"extra_fields":{"Choice":{"type":"radio","allow_multi_values":true,"options":["A","B","C"],"value":[]}}}',
+            '{"extra_fields":{"Choice":{"value":["A","C"]}}}',
+            '{"extra_fields":{"Choice":{"type":"radio","allow_multi_values":true,"options":["A","B","C"],"value":["A","C"]}}}',
+        );
+        yield 'accepts empty array for multi text' => array(
+            '{"extra_fields":{"Names":{"type":"text","allow_multi_values":true,"value":["old"]}}}',
+            '{"extra_fields":{"Names":{"value":[]}}}',
+            '{"extra_fields":{"Names":{"type":"text","allow_multi_values":true,"value":[]}}}',
+        );
+        yield 'normalizes multi select array' => array(
+            '{"extra_fields":{"Choice":{"type":"select","allow_multi_values":true,"options":["A","B","C"],"value":[]}}}',
+            '{"extra_fields":{"Choice":{"value":["A","C"]}}}',
+            '{"extra_fields":{"Choice":{"type":"select","allow_multi_values":true,"options":["A","B","C"],"value":["A","C"]}}}',
+        );
+        yield 'normalizes empty checkbox' => array(
+            '{"extra_fields":{"Certified":{"type":"checkbox","value":"on"}}}',
+            '{"extra_fields":{"Certified":{"value":""}}}',
+            '{"extra_fields":{"Certified":{"type":"checkbox","value":""}}}',
+        );
     }
 
     public function testMergeMetadataNormalizesDateFormats(): void
@@ -169,24 +213,77 @@ class MetadataHelpersTest extends \PHPUnit\Framework\TestCase
         MetadataHelpers::mergeMetadata($source, $incoming);
     }
 
-    public function testMergeMetadataRejectsInvalidDate(): void
+    /** @param non-empty-string $message */
+    #[DataProvider('invalidMetadataMerges')]
+    public function testMergeMetadataRejectsInvalidInput(string $source, string $incoming, string $message): void
     {
-        $source = '{"extra_fields":{"Date Received":{"type":"date","value":""}}}';
-        $incoming = '{"extra_fields":{"Date Received":{"value":"31.02.2025"}}}';
-
         $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Date Received contains an invalid date.');
+        $this->expectExceptionMessage($message);
         MetadataHelpers::mergeMetadata($source, $incoming);
     }
 
-    public function testMergeMetadataRejectsInvalidNumber(): void
+    public static function invalidMetadataMerges(): iterable
     {
-        $source = '{"extra_fields":{"Weight":{"type":"number","value":""}}}';
-        $incoming = '{"extra_fields":{"Weight":{"value":"100X89"}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Weight expects a number.');
-        MetadataHelpers::mergeMetadata($source, $incoming);
+        yield 'invalid date' => array(
+            '{"extra_fields":{"Date Received":{"type":"date","value":""}}}',
+            '{"extra_fields":{"Date Received":{"value":"31.02.2025"}}}',
+            'Metadata field Date Received contains an invalid date.',
+        );
+        yield 'invalid number' => array(
+            '{"extra_fields":{"Weight":{"type":"number","value":""}}}',
+            '{"extra_fields":{"Weight":{"value":"100X89"}}}',
+            'Metadata field Weight expects a number.',
+        );
+        yield 'invalid select option' => array(
+            '{"extra_fields":{"Choice":{"type":"select","options":["A","B"],"value":"A"}}}',
+            '{"extra_fields":{"Choice":{"value":"C"}}}',
+            'Metadata field Choice contains an invalid option.',
+        );
+        yield 'multiple values for single text' => array(
+            '{"extra_fields":{"Name":{"type":"text","value":"A"}}}',
+            '{"extra_fields":{"Name":{"value":["A","B"]}}}',
+            'Metadata field Name expects a single value.',
+        );
+        yield 'empty array for single text' => array(
+            '{}',
+            '{"extra_fields":{"Name":{"type":"text","value":[]}}}',
+            'Metadata field Name expects a single value.',
+        );
+        yield 'multiple values for single select' => array(
+            '{"extra_fields":{"Choice":{"type":"select","options":["A","B"],"value":"A"}}}',
+            '{"extra_fields":{"Choice":{"value":["A","B"]}}}',
+            'Metadata field Choice expects a single value.',
+        );
+        yield 'invalid extra fields' => array(
+            '{}',
+            '{"extra_fields":"nope"}',
+            'Invalid metadata extra_fields provided.',
+        );
+        yield 'invalid field' => array(
+            '{}',
+            '{"extra_fields":{"Nope":"not an array"}}',
+            'Invalid metadata field Nope.',
+        );
+        yield 'invalid JSON' => array(
+            '{}',
+            '{nope',
+            'Invalid metadata JSON provided.',
+        );
+        yield 'invalid source field' => array(
+            '{"extra_fields":{"Nope":"not an array"}}',
+            '{"extra_fields":{"Nope":{"value":"test"}}}',
+            'Invalid metadata field Nope.',
+        );
+        yield 'non array JSON' => array(
+            'null',
+            '{}',
+            'Invalid metadata JSON provided.',
+        );
+        yield 'invalid options' => array(
+            '{"extra_fields":{"Choice":{"type":"select","options":"nope","value":"A"}}}',
+            '{"extra_fields":{"Choice":{"value":"A"}}}',
+            'Metadata field Choice has invalid options.',
+        );
     }
 
     public function testMergeMetadataNormalizesCheckboxTruthyValues(): void
@@ -245,342 +342,106 @@ class MetadataHelpersTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testMergeMetadataAcceptsValidSelectOption(): void
+    #[DataProvider('validMetadataValuesMerges')]
+    public function testMergeMetadataValues(string $source, string $incoming, string $expected): void
     {
-        $source = '{"extra_fields":{"Choice":{"type":"select","options":["A","B"],"value":"A"}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":"B"}}}';
-        $expected = '{"extra_fields":{"Choice":{"type":"select","options":["A","B"],"value":"B"}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
+        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadataValues($source, $incoming));
     }
 
-    public function testMergeMetadataRejectsInvalidSelectOption(): void
+    public static function validMetadataValuesMerges(): iterable
     {
-        $source = '{"extra_fields":{"Choice":{"type":"select","options":["A","B"],"value":"A"}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":"C"}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Choice contains an invalid option.');
-        MetadataHelpers::mergeMetadata($source, $incoming);
+        yield 'with value only incoming field' => array(
+            '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"1"}}}',
+            '{"extra_fields":{"Weight":{"value":"12,5"}}}',
+            '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"12.5"}}}',
+        );
+        yield 'with compatible schema' => array(
+            '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"1"}}}',
+            '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"2"}}}',
+            '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"2"}}}',
+        );
+        yield 'keeps existing select options' => array(
+            '{"extra_fields":{"Choice":{"type":"select","options":["A","B"],"value":"A"}}}',
+            '{"extra_fields":{"Choice":{"value":"B"}}}',
+            '{"extra_fields":{"Choice":{"type":"select","options":["A","B"],"value":"B"}}}',
+        );
+        yield 'adds new field' => array(
+            '{"extra_fields":{"Existing":{"type":"text","value":"old"}}}',
+            '{"extra_fields":{"Website":{"type":"url","value":"https://example.org"}}}',
+            '{"extra_fields":{"Existing":{"type":"text","value":"old"},"Website":{"type":"url","value":"https://example.org"}}}',
+        );
+        yield 'normalizes select multi array' => array(
+            '{"extra_fields":{"Choice":{"type":"select-multi","options":["A","B"],"value":[]}}}',
+            '{"extra_fields":{"Choice":{"value":["A","B"]}}}',
+            '{"extra_fields":{"Choice":{"type":"select-multi","options":["A","B"],"value":["A","B"]}}}',
+        );
+        yield 'normalizes select multi string' => array(
+            '{"extra_fields":{"Choice":{"type":"select-multi","options":["A","B","C"],"value":[]}}}',
+            '{"extra_fields":{"Choice":{"value":"A, C"}}}',
+            '{"extra_fields":{"Choice":{"type":"select-multi","options":["A","B","C"],"value":["A","C"]}}}',
+        );
+        yield 'accepts numeric options' => array(
+            '{"extra_fields":{"Choice":{"type":"select","options":[1,2],"value":"2"}}}',
+            '{"extra_fields":{"Choice":{"value":"1"}}}',
+            '{"extra_fields":{"Choice":{"type":"select","options":[1,2],"value":"1"}}}',
+        );
     }
 
-    public function testMergeMetadataNormalizesMultiSelect(): void
-    {
-        $source = '{"extra_fields":{"Choice":{"type":"select","allow_multi_values":true,"options":["A","B","C"],"value":[]}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":"A, C"}}}';
-        $expected = '{"extra_fields":{"Choice":{"type":"select","allow_multi_values":true,"options":["A","B","C"],"value":["A","C"]}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataNormalizesMultiText(): void
-    {
-        $source = '{"extra_fields":{"Names":{"type":"text","allow_multi_values":true,"value":[]}}}';
-        $incoming = '{"extra_fields":{"Names":{"value":["alpha","beta"]}}}';
-        $expected = '{"extra_fields":{"Names":{"type":"text","allow_multi_values":true,"value":["alpha","beta"]}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataWrapsMultiTextScalarWithoutSplittingCommas(): void
-    {
-        $source = '{"extra_fields":{"Names":{"type":"text","allow_multi_values":true,"value":[]}}}';
-        $incoming = '{"extra_fields":{"Names":{"value":"alpha,beta"}}}';
-        $expected = '{"extra_fields":{"Names":{"type":"text","allow_multi_values":true,"value":["alpha,beta"]}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataNormalizesMultiNumber(): void
-    {
-        $source = '{"extra_fields":{"Concentration":{"type":"number","allow_multi_values":true,"value":[]}}}';
-        $incoming = '{"extra_fields":{"Concentration":{"value":["12,5","13.7"]}}}';
-        $expected = '{"extra_fields":{"Concentration":{"type":"number","allow_multi_values":true,"value":["12.5","13.7"]}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataNormalizesMultiCompounds(): void
-    {
-        $source = '{"extra_fields":{"Components":{"type":"compounds","allow_multi_values":true,"value":[]}}}';
-        $incoming = '{"extra_fields":{"Components":{"value":["12","34"]}}}';
-        $expected = '{"extra_fields":{"Components":{"type":"compounds","allow_multi_values":true,"value":["12","34"]}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataNormalizesMultiCheckbox(): void
-    {
-        $source = '{"extra_fields":{"Certified":{"type":"checkbox","allow_multi_values":true,"value":[]}}}';
-        $incoming = '{"extra_fields":{"Certified":{"value":["yes","no"]}}}';
-        $expected = '{"extra_fields":{"Certified":{"type":"checkbox","allow_multi_values":true,"value":["on",""]}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataNormalizesMultiRadio(): void
-    {
-        $source = '{"extra_fields":{"Choice":{"type":"radio","allow_multi_values":true,"options":["A","B","C"],"value":[]}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":["A","C"]}}}';
-        $expected = '{"extra_fields":{"Choice":{"type":"radio","allow_multi_values":true,"options":["A","B","C"],"value":["A","C"]}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataRejectsMultipleValuesForSingleText(): void
-    {
-        $source = '{"extra_fields":{"Name":{"type":"text","value":"A"}}}';
-        $incoming = '{"extra_fields":{"Name":{"value":["A","B"]}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Name expects a single value.');
-        MetadataHelpers::mergeMetadata($source, $incoming);
-    }
-
-    public function testMergeMetadataRejectsEmptyArrayForSingleText(): void
-    {
-        $source = '{}';
-        $incoming = '{"extra_fields":{"Name":{"type":"text","value":[]}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Name expects a single value.');
-        MetadataHelpers::mergeMetadata($source, $incoming);
-    }
-
-    public function testMergeMetadataAcceptsEmptyArrayForMultiText(): void
-    {
-        $source = '{"extra_fields":{"Names":{"type":"text","allow_multi_values":true,"value":["old"]}}}';
-        $incoming = '{"extra_fields":{"Names":{"value":[]}}}';
-        $expected = '{"extra_fields":{"Names":{"type":"text","allow_multi_values":true,"value":[]}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataRejectsMultipleValuesForSingleSelect(): void
-    {
-        $source = '{"extra_fields":{"Choice":{"type":"select","options":["A","B"],"value":"A"}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":["A","B"]}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Choice expects a single value.');
-        MetadataHelpers::mergeMetadata($source, $incoming);
-    }
-
-    public function testMergeMetadataRejectsInvalidExtraFields(): void
-    {
-        $incoming = '{"extra_fields":"nope"}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Invalid metadata extra_fields provided.');
-        MetadataHelpers::mergeMetadata('{}', $incoming);
-    }
-
-    public function testMergeMetadataRejectsInvalidField(): void
-    {
-        $incoming = '{"extra_fields":{"Nope":"not an array"}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Invalid metadata field Nope.');
-        MetadataHelpers::mergeMetadata('{}', $incoming);
-    }
-
-    public function testMergeMetadataRejectsInvalidJson(): void
+    /** @param non-empty-string $message */
+    #[DataProvider('invalidMetadataValuesMerges')]
+    public function testMergeMetadataValuesRejectsInvalidInput(string $source, string $incoming, string $message): void
     {
         $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Invalid metadata JSON provided.');
-        MetadataHelpers::mergeMetadata('{}', '{nope');
+        $this->expectExceptionMessage($message);
+        MetadataHelpers::mergeMetadataValues($source, $incoming);
     }
 
-    public function testMergeMetadataValuesWithValueOnlyIncomingField(): void
+    public static function invalidMetadataValuesMerges(): iterable
     {
-        $base = '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"1"}}}';
-        $incoming = '{"extra_fields":{"Weight":{"value":"12,5"}}}';
-        $expected = '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"12.5"}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadataValues($base, $incoming));
-    }
-
-    public function testMergeMetadataValuesWithCompatibleSchema(): void
-    {
-        $base = '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"1"}}}';
-        $incoming = '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"2"}}}';
-        $expected = '{"extra_fields":{"Weight":{"type":"number","unit":"g","value":"2"}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadataValues($base, $incoming));
-    }
-
-    public function testMergeMetadataValuesRejectsEmptyArrayForSingleText(): void
-    {
-        $base = '{}';
-        $incoming = '{"extra_fields":{"Name":{"type":"text","value":[]}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Name expects a single value.');
-        MetadataHelpers::mergeMetadataValues($base, $incoming);
-    }
-
-    public function testMergeMetadataValuesRejectsIncompatibleType(): void
-    {
-        $base = '{"extra_fields":{"Coffee":{"type":"number","unit":"liter","value":"100"}}}';
-        $incoming = '{"extra_fields":{"Coffee":{"type":"date","unit":"liter","value":"100"}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Coffee has incompatible type.');
-        MetadataHelpers::mergeMetadataValues($base, $incoming);
-    }
-
-    public function testMergeMetadataValuesRejectsIncompatibleUnit(): void
-    {
-        $base = '{"extra_fields":{"Coffee":{"type":"number","unit":"liter","value":"100"}}}';
-        $incoming = '{"extra_fields":{"Coffee":{"type":"number","unit":"gram","value":"100"}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Coffee has incompatible unit.');
-        MetadataHelpers::mergeMetadataValues($base, $incoming);
-    }
-
-    public function testMergeMetadataValuesRejectsInvalidNumber(): void
-    {
-        $base = '{"extra_fields":{"Coffee":{"type":"number","unit":"liter","value":"100"}}}';
-        $incoming = '{"extra_fields":{"Coffee":{"value":"100X89"}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Coffee expects a number.');
-        MetadataHelpers::mergeMetadataValues($base, $incoming);
-    }
-
-    public function testMergeMetadataValuesRejectsInvalidSelectOption(): void
-    {
-        $base = '{"extra_fields":{"Choice":{"type":"radio","options":["A","B"],"value":"A"}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":"C"}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Choice contains an invalid option.');
-        MetadataHelpers::mergeMetadataValues($base, $incoming);
-    }
-
-    public function testMergeMetadataValuesKeepsExistingSelectOptions(): void
-    {
-        $base = '{"extra_fields":{"Choice":{"type":"select","options":["A","B"],"value":"A"}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":"B"}}}';
-        $expected = '{"extra_fields":{"Choice":{"type":"select","options":["A","B"],"value":"B"}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadataValues($base, $incoming));
-    }
-
-    public function testMergeMetadataValuesAddsNewField(): void
-    {
-        $base = '{"extra_fields":{"Existing":{"type":"text","value":"old"}}}';
-        $incoming = '{"extra_fields":{"Website":{"type":"url","value":"https://example.org"}}}';
-        $expected = '{"extra_fields":{"Existing":{"type":"text","value":"old"},"Website":{"type":"url","value":"https://example.org"}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadataValues($base, $incoming));
-    }
-
-    public function testMergeMetadataValuesRejectsInvalidJson(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Invalid metadata JSON provided.');
-        MetadataHelpers::mergeMetadataValues('{}', '{nope');
-    }
-
-    public function testMergeMetadataRejectsInvalidSourceField(): void
-    {
-        $source = '{"extra_fields":{"Nope":"not an array"}}';
-        $incoming = '{"extra_fields":{"Nope":{"value":"test"}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Invalid metadata field Nope.');
-        MetadataHelpers::mergeMetadata($source, $incoming);
-    }
-
-    public function testMergeMetadataRejectsNonArrayJson(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Invalid metadata JSON provided.');
-        MetadataHelpers::mergeMetadata('null', '{}');
-    }
-
-    public function testMergeMetadataNormalizesMultiSelectArray(): void
-    {
-        $source = '{"extra_fields":{"Choice":{"type":"select","allow_multi_values":true,"options":["A","B","C"],"value":[]}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":["A","C"]}}}';
-        $expected = '{"extra_fields":{"Choice":{"type":"select","allow_multi_values":true,"options":["A","B","C"],"value":["A","C"]}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataRejectsInvalidOptions(): void
-    {
-        $source = '{"extra_fields":{"Choice":{"type":"select","options":"nope","value":"A"}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":"A"}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Choice has invalid options.');
-        MetadataHelpers::mergeMetadata($source, $incoming);
-    }
-
-    public function testMergeMetadataNormalizesEmptyCheckbox(): void
-    {
-        $source = '{"extra_fields":{"Certified":{"type":"checkbox","value":"on"}}}';
-        $incoming = '{"extra_fields":{"Certified":{"value":""}}}';
-        $expected = '{"extra_fields":{"Certified":{"type":"checkbox","value":""}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadata($source, $incoming));
-    }
-
-    public function testMergeMetadataValuesNormalizesSelectMultiArray(): void
-    {
-        $base = '{"extra_fields":{"Choice":{"type":"select-multi","options":["A","B"],"value":[]}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":["A","B"]}}}';
-        $expected = '{"extra_fields":{"Choice":{"type":"select-multi","options":["A","B"],"value":["A","B"]}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadataValues($base, $incoming));
-    }
-
-    public function testMergeMetadataValuesNormalizesSelectMultiString(): void
-    {
-        $base = '{"extra_fields":{"Choice":{"type":"select-multi","options":["A","B","C"],"value":[]}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":"A, C"}}}';
-        $expected = '{"extra_fields":{"Choice":{"type":"select-multi","options":["A","B","C"],"value":["A","C"]}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadataValues($base, $incoming));
-    }
-
-    public function testMergeMetadataValuesRejectsInvalidExtraFields(): void
-    {
-        $base = '{"extra_fields":"nope"}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Invalid metadata extra_fields provided.');
-        MetadataHelpers::mergeMetadataValues($base, '{}');
-    }
-
-    public function testMergeMetadataValuesRejectsInvalidField(): void
-    {
-        $incoming = '{"extra_fields":{"Nope":"not an array"}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Invalid metadata field Nope.');
-        MetadataHelpers::mergeMetadataValues('{}', $incoming);
-    }
-
-    public function testMergeMetadataValuesAcceptsNumericOptions(): void
-    {
-        $base = '{"extra_fields":{"Choice":{"type":"select","options":[1,2],"value":"2"}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":"1"}}}';
-        $expected = '{"extra_fields":{"Choice":{"type":"select","options":[1,2],"value":"1"}}}';
-
-        $this->assertJsonStringEqualsJsonString($expected, MetadataHelpers::mergeMetadataValues($base, $incoming));
-    }
-
-    public function testMergeMetadataValuesRejectsNonScalarOption(): void
-    {
-        $base = '{"extra_fields":{"Choice":{"type":"select-multi","options":["A"],"value":[]}}}';
-        $incoming = '{"extra_fields":{"Choice":{"value":[["A"]]}}}';
-
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Metadata field Choice contains an invalid value.');
-        MetadataHelpers::mergeMetadataValues($base, $incoming);
+        yield 'empty array for single text' => array(
+            '{}',
+            '{"extra_fields":{"Name":{"type":"text","value":[]}}}',
+            'Metadata field Name expects a single value.',
+        );
+        yield 'incompatible type' => array(
+            '{"extra_fields":{"Coffee":{"type":"number","unit":"liter","value":"100"}}}',
+            '{"extra_fields":{"Coffee":{"type":"date","unit":"liter","value":"100"}}}',
+            'Metadata field Coffee has incompatible type.',
+        );
+        yield 'incompatible unit' => array(
+            '{"extra_fields":{"Coffee":{"type":"number","unit":"liter","value":"100"}}}',
+            '{"extra_fields":{"Coffee":{"type":"number","unit":"gram","value":"100"}}}',
+            'Metadata field Coffee has incompatible unit.',
+        );
+        yield 'invalid number' => array(
+            '{"extra_fields":{"Coffee":{"type":"number","unit":"liter","value":"100"}}}',
+            '{"extra_fields":{"Coffee":{"value":"100X89"}}}',
+            'Metadata field Coffee expects a number.',
+        );
+        yield 'invalid select option' => array(
+            '{"extra_fields":{"Choice":{"type":"radio","options":["A","B"],"value":"A"}}}',
+            '{"extra_fields":{"Choice":{"value":"C"}}}',
+            'Metadata field Choice contains an invalid option.',
+        );
+        yield 'invalid JSON' => array(
+            '{}',
+            '{nope',
+            'Invalid metadata JSON provided.',
+        );
+        yield 'invalid extra fields' => array(
+            '{"extra_fields":"nope"}',
+            '{}',
+            'Invalid metadata extra_fields provided.',
+        );
+        yield 'invalid field' => array(
+            '{}',
+            '{"extra_fields":{"Nope":"not an array"}}',
+            'Invalid metadata field Nope.',
+        );
+        yield 'non scalar option' => array(
+            '{"extra_fields":{"Choice":{"type":"select-multi","options":["A"],"value":[]}}}',
+            '{"extra_fields":{"Choice":{"value":[["A"]]}}}',
+            'Metadata field Choice contains an invalid value.',
+        );
     }
 }

@@ -29,6 +29,7 @@ use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
 use Elabftw\Traits\TestsUtilsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -299,12 +300,14 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         self::assertSame(Response::HTTP_OK, $res->getStatusCode());
     }
 
-    public function testCannotReadAnotherUsersRors(): void
+    #[TestWith(array('/api/v2/users/1/rors'), 'RORs')]
+    #[TestWith(array('/api/v2/users/1/request_actions'), 'request actions')]
+    public function testCannotReadAnotherUsersRestrictedSubmodel(string $path): void
     {
         $user = $this->getRandomUserInTeam(1);
         $Controller = new Apiv2Controller(
             $user,
-            Request::create('/api/v2/users/1/rors', 'GET'),
+            Request::create($path, 'GET'),
         );
         $res = $Controller->getResponse();
         self::assertSame(Response::HTTP_FORBIDDEN, $res->getStatusCode());
@@ -386,17 +389,6 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         self::assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
     }
 
-    public function testCannotReadAnotherUsersRequestActions(): void
-    {
-        $user = $this->getRandomUserInTeam(1);
-        $Controller = new Apiv2Controller(
-            $user,
-            Request::create('/api/v2/users/1/request_actions', 'GET'),
-        );
-        $res = $Controller->getResponse();
-        self::assertSame(Response::HTTP_FORBIDDEN, $res->getStatusCode());
-    }
-
     public function testAnonymousUserCannotReadSensitiveEndpoints(): void
     {
         $uris = array(
@@ -435,18 +427,12 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         self::assertSame(Response::HTTP_OK, $res->getStatusCode());
     }
 
-    public function testBadJson(): void
+    #[TestWith(array('/api/v2/users/', 'POST', '{'), 'invalid JSON')]
+    #[TestWith(array('/api/v2/users/me', 'PATCH', '{"action": "wrong"}'), 'invalid action')]
+    public function testBadRequest(string $path, string $method, string $content): void
     {
         $user = $this->getRandomUserInTeam(1);
-        $Controller = new Apiv2Controller($user, Request::create('/api/v2/users/', 'POST', content: '{'));
-        $res = $Controller->getResponse();
-        $this->assertEquals(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
-    }
-
-    public function testBadAction(): void
-    {
-        $user = $this->getRandomUserInTeam(1);
-        $Controller = new Apiv2Controller($user, Request::create('/api/v2/users/me', 'PATCH', content: '{"action": "wrong"}'));
+        $Controller = new Apiv2Controller($user, Request::create($path, $method, content: $content));
         $res = $Controller->getResponse();
         $this->assertEquals(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
     }

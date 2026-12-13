@@ -180,11 +180,6 @@ final class WebAuthnHelper
 
         try {
             $credential = $credentials->readOneByCredentialId($data['id']);
-        } catch (ResourceNotFoundException $e) {
-            throw new InvalidWebAuthnResponseException(previous: $e);
-        }
-
-        try {
             $webAuthn->processGet(
                 $data['clientDataJSON'],
                 $data['authenticatorData'],
@@ -195,7 +190,7 @@ final class WebAuthnHelper
                 false,
                 true,
             );
-        } catch (WebAuthnException $e) {
+        } catch (ResourceNotFoundException | WebAuthnException $e) {
             throw new InvalidWebAuthnResponseException(previous: $e);
         }
 
@@ -227,14 +222,9 @@ final class WebAuthnHelper
      */
     private function checkClientData(string $clientDataJson): void
     {
-        try {
-            $clientData = json_decode($clientDataJson, true, 4, JSON_THROW_ON_ERROR);
-        } catch (JsonException $e) {
-            throw new InvalidWebAuthnResponseException(previous: $e);
-        }
-        // strict comparisons: a value of another type is refused too
-        if (!is_array($clientData)
-            || ($clientData['origin'] ?? null) !== $this->expectedOrigin
+        $clientData = self::decodeJson($clientDataJson);
+        if (
+            ($clientData['origin'] ?? null) !== $this->expectedOrigin
             || (array_key_exists('crossOrigin', $clientData) && $clientData['crossOrigin'] !== false)
             || (array_key_exists('topOrigin', $clientData) && $clientData['topOrigin'] !== $this->expectedOrigin)
         ) {
@@ -279,6 +269,19 @@ final class WebAuthnHelper
         return $state['challenge'];
     }
 
+    private static function decodeJson(string $value): array
+    {
+        try {
+            $data = json_decode($value, true, 4, JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            throw new InvalidWebAuthnResponseException(previous: $e);
+        }
+        if (!is_array($data)) {
+            throw new InvalidWebAuthnResponseException();
+        }
+        return $data;
+    }
+
     /**
      * The browser sends a json object with base64url encoded values
      *
@@ -287,16 +290,8 @@ final class WebAuthnHelper
      */
     private function decodeResponse(string $response, array $requiredKeys): array
     {
-        try {
-            $json = json_decode($response, true, 4, JSON_THROW_ON_ERROR);
-        } catch (JsonException $e) {
-            throw new InvalidWebAuthnResponseException(previous: $e);
-        }
-        if (!is_array($json)) {
-            throw new InvalidWebAuthnResponseException();
-        }
         $decoded = array();
-        foreach ($json as $key => $value) {
+        foreach (self::decodeJson($response) as $key => $value) {
             if (!is_string($value)) {
                 continue;
             }

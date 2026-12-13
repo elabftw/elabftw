@@ -12,23 +12,18 @@ declare(strict_types=1);
 namespace Elabftw\Controllers;
 
 use Elabftw\Auth\MfaEnrollment;
-use Elabftw\Auth\TotpEnrollmentProof;
-use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
 use Elabftw\Exceptions\DemoModeException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\Users\Users;
-use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\MfaHelper;
 use Elabftw\Services\WebAuthnHelper;
-use Elabftw\Traits\TestsUtilsTrait;
 use Elabftw\Traits\WebAuthnTestsTrait;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Session\Session;
-use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 use function base64_decode;
 use function json_decode;
@@ -36,33 +31,11 @@ use function strtr;
 
 class WebAuthnOptionsControllerTest extends TestCase
 {
-    use TestsUtilsTrait;
     use WebAuthnTestsTrait;
-
-    private const string ORIGIN = 'https://elab.example.org';
-
-    private Db $Db;
-
-    private Session $Session;
-
-    private int $userid;
-
-    protected function setUp(): void
-    {
-        $this->Db = Db::getConnection();
-        $this->Db->beginTransaction();
-        $this->Session = new Session(new MockArraySessionStorage());
-        $this->userid = $this->getUserWithoutSecondFactor(1)->getUserid();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->Db->rollBack();
-    }
 
     public function testLoginOptionsUseThePendingUserNotTheRequest(): void
     {
-        $this->setPendingLogin($this->userid);
+        $this->setPendingLogin();
         $otherUserid = $this->getUserWithoutSecondFactor(1, array($this->userid))->getUserid();
 
         $json = $this->getOptions(WebAuthnHelper::CONTEXT_LOGIN, array('userid' => $otherUserid));
@@ -70,15 +43,15 @@ class WebAuthnOptionsControllerTest extends TestCase
         $this->assertSame(WebAuthnHelper::CEREMONY_CREATE, $json->ceremony);
         // the user handle is the random one of the pending user, not something derived from the userid
         $userHandle = $this->decodeB64u($json->options->publicKey->user->id);
-        $this->assertSame(new WebAuthnCredentials($this->userid)->readUserHandle(), $userHandle);
+        $this->assertSame($this->credentials->readUserHandle(), $userHandle);
         $this->assertNotSame((string) $this->userid, $userHandle);
         $this->assertSame($this->userid, $this->Session->get(WebAuthnHelper::SESSION_KEY)['userid']);
     }
 
     public function testLoginOptionsAskForTheKeyOnceOneIsRegistered(): void
     {
-        $this->setPendingLogin($this->userid);
-        new WebAuthnCredentials($this->userid)->create($this->newSoftwareKey()['credentialId'], 'pem', null, 'key');
+        $this->setPendingLogin();
+        $this->credentials->create($this->newSoftwareKey()['credentialId'], 'pem', null, 'key');
 
         $json = $this->getOptions(WebAuthnHelper::CONTEXT_LOGIN);
 
@@ -88,7 +61,7 @@ class WebAuthnOptionsControllerTest extends TestCase
 
     public function testLoginOptionsRefuseEnrollmentForAccountWithTotpOnly(): void
     {
-        $this->setPendingLogin($this->userid);
+        $this->setPendingLogin();
         new MfaEnrollment($this->userid)->enrollTotpAtLogin(new MfaHelper()->secret);
 
         $this->expectException(ImproperActionException::class);
@@ -97,9 +70,9 @@ class WebAuthnOptionsControllerTest extends TestCase
 
     public function testLoginOptionsAllowEnrollmentAfterTotpProof(): void
     {
-        $this->setPendingLogin($this->userid);
+        $this->setPendingLogin();
         new MfaEnrollment($this->userid)->enrollTotpAtLogin(new MfaHelper()->secret);
-        new TotpEnrollmentProof($this->Session)->grant($this->userid);
+        $this->proof->grant($this->userid);
 
         $this->assertSame(WebAuthnHelper::CEREMONY_CREATE, $this->getOptions(WebAuthnHelper::CONTEXT_LOGIN)->ceremony);
     }
@@ -113,51 +86,49 @@ class WebAuthnOptionsControllerTest extends TestCase
     public function testSettingsOptionsNeedALoggedInUser(): void
     {
         // a pending login is not enough
-        $this->setPendingLogin($this->userid);
+        $this->setPendingLogin();
         $this->expectException(UnauthorizedException::class);
         $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS);
     }
 
     public function testSettingsOptionsRefuseAnonymousUsers(): void
     {
-        $this->setLoggedIn($this->userid);
+        $this->setLoggedIn();
         $this->Session->set('is_anon', 1);
         $this->expectException(UnauthorizedException::class);
         $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS);
     }
 
-    public function testSettingsOptionsRefusedInDemoMode(): void
+    #[TestWith(array(WebAuthnHelper::CONTEXT_LOGIN))]
+    #[TestWith(array(WebAuthnHelper::CONTEXT_SETTINGS))]
+    public function testDemoCannotEnroll(string $context): void
     {
-        $this->setLoggedIn($this->userid);
+        if ($context === WebAuthnHelper::CONTEXT_LOGIN) {
+            $this->setPendingLogin();
+        } else {
+            $this->setLoggedIn();
+        }
         $this->expectException(DemoModeException::class);
-        $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS, demoMode: true);
-    }
-
-    public function testDemoCannotEnrollAtLogin(): void
-    {
-        $this->setPendingLogin($this->userid);
-        $this->expectException(DemoModeException::class);
-        $this->getOptions(WebAuthnHelper::CONTEXT_LOGIN, demoMode: true);
+        $this->getOptions($context, demoMode: true);
     }
 
     public function testSysadminResetClearsBothFactorsWithinTheCallerTransaction(): void
     {
         $admin = $this->getFreshSysadminInTeam(1, array($this->userid));
         new MfaEnrollment($this->userid)->enrollTotpAtLogin(new MfaHelper()->secret);
-        $credentials = new WebAuthnCredentials($this->userid);
-        $credentials->create($this->newSoftwareKey()['credentialId'], 'pem', null, 'key');
+        $this->credentials->create($this->newSoftwareKey()['credentialId'], 'pem', null, 'key');
         $this->Db->execute($this->Db->prepare('SAVEPOINT before_reset'));
         new Users($this->userid, 1, $admin)->patch(Action::Disable2fa, array());
         self::assertNull(new Users($this->userid)->userData['mfa_secret']);
-        self::assertFalse($credentials->hasAny());
+        self::assertFalse($this->credentials->hasAny());
         $this->Db->execute($this->Db->prepare('ROLLBACK TO SAVEPOINT before_reset'));
         self::assertNotNull(new Users($this->userid)->userData['mfa_secret']);
-        self::assertTrue($credentials->hasAny());
+        self::assertTrue($this->credentials->hasAny());
     }
 
     public function testInvalidContext(): void
     {
-        $this->setLoggedIn($this->userid);
+        $this->setLoggedIn();
         $this->expectException(ImproperActionException::class);
         $this->getOptions('other');
     }
@@ -167,27 +138,25 @@ class WebAuthnOptionsControllerTest extends TestCase
      */
     public function testRegistrationFromSettingsWithFreshOptions(): void
     {
-        $this->setLoggedIn($this->userid);
-        $helper = $this->getHelper();
+        $this->setLoggedIn();
 
         // a first attempt is abandoned (e.g. the key was not touched in time), the next click gets fresh options
         $this->assertSame(WebAuthnHelper::CEREMONY_CREATE, $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS)->ceremony);
         $fresh = $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS);
         self::assertSame('none', $fresh->options->publicKey->attestation);
 
-        $key = $helper->verifyRegistration(
+        $key = $this->helper->verifyRegistration(
             $this->userid,
-            $this->makeRegistrationResponse($this->toArgs($fresh), $this->newSoftwareKey(), self::ORIGIN),
+            $this->makeRegistrationResponse($fresh->options, $this->newSoftwareKey(), self::ORIGIN),
             WebAuthnHelper::CONTEXT_SETTINGS,
         );
         new MfaEnrollment($this->userid)->addKey($key, 'key');
-        $this->assertTrue(new WebAuthnCredentials($this->userid)->hasAny());
+        $this->assertTrue($this->credentials->hasAny());
 
         // The same session can manage keys immediately after registration.
         $this->assertCount(1, $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS)->options->publicKey->excludeCredentials);
-        $credentials = new WebAuthnCredentials($this->userid);
-        new MfaEnrollment($this->userid)->removeKey((int) $credentials->readAll()[0]['id']);
-        self::assertFalse($credentials->hasAny());
+        new MfaEnrollment($this->userid)->removeKey((int) $this->credentials->readAll()[0]['id']);
+        self::assertFalse($this->credentials->hasAny());
     }
 
     private function getOptions(string $context, array $extra = array(), bool $demoMode = false): stdClass
@@ -196,22 +165,12 @@ class WebAuthnOptionsControllerTest extends TestCase
         $response = new WebAuthnOptionsController(
             $request,
             $this->Session,
-            $this->getHelper(),
-            new TotpEnrollmentProof($this->Session),
+            $this->helper,
+            $this->proof,
             $demoMode,
         )->getResponse();
         $this->assertSame(200, $response->getStatusCode());
         return json_decode((string) $response->getContent(), false);
-    }
-
-    private function getHelper(): WebAuthnHelper
-    {
-        return new WebAuthnHelper($this->Session, self::ORIGIN);
-    }
-
-    private function toArgs(stdClass $json): stdClass
-    {
-        return $json->options;
     }
 
     private function decodeB64u(string $value): string
@@ -219,15 +178,15 @@ class WebAuthnOptionsControllerTest extends TestCase
         return (string) base64_decode(strtr($value, '-_', '+/'), true);
     }
 
-    private function setPendingLogin(int $userid): void
+    private function setPendingLogin(): void
     {
         $this->Session->set('mfa_auth_required', true);
-        $this->Session->set('auth_userid', $userid);
+        $this->Session->set('auth_userid', $this->userid);
     }
 
-    private function setLoggedIn(int $userid): void
+    private function setLoggedIn(): void
     {
         $this->Session->set('is_auth', 1);
-        $this->Session->set('userid', $userid);
+        $this->Session->set('userid', $this->userid);
     }
 }

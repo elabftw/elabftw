@@ -17,6 +17,7 @@ use Elabftw\Exceptions\DatabaseErrorException;
 use Elabftw\Exceptions\InvalidWebAuthnResponseException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use PDO;
+use PDOStatement;
 
 use function _;
 use function array_map;
@@ -55,11 +56,7 @@ final class WebAuthnCredentials
             FROM webauthn_credentials
             WHERE users_id = :userid
             ORDER BY created_at ASC';
-        $req = $this->Db->prepare($sql);
-        $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
-        $this->Db->execute($req);
-
-        return $req->fetchAll();
+        return $this->queryForUser($sql)->fetchAll();
     }
 
     /**
@@ -70,24 +67,13 @@ final class WebAuthnCredentials
     public function getCredentialIds(): array
     {
         $sql = 'SELECT credential_id FROM webauthn_credentials WHERE users_id = :userid';
-        $req = $this->Db->prepare($sql);
-        $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
-        $this->Db->execute($req);
-
-        return array_map(
-            fn(array $row): string => self::decodeId($row['credential_id']),
-            $req->fetchAll(),
-        );
+        return array_map(self::decodeId(...), $this->queryForUser($sql)->fetchAll(PDO::FETCH_COLUMN));
     }
 
     public function hasAny(): bool
     {
         $sql = 'SELECT EXISTS(SELECT 1 FROM webauthn_credentials WHERE users_id = :userid)';
-        $req = $this->Db->prepare($sql);
-        $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
-        $this->Db->execute($req);
-
-        return (int) $req->fetchColumn() === 1;
+        return (int) $this->queryForUser($sql)->fetchColumn() === 1;
     }
 
     /**
@@ -158,10 +144,7 @@ final class WebAuthnCredentials
     public function readUserHandle(): ?string
     {
         $sql = 'SELECT user_handle FROM webauthn_user_handles WHERE users_id = :userid';
-        $req = $this->Db->prepare($sql);
-        $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
-        $this->Db->execute($req);
-        $handle = $req->fetchColumn();
+        $handle = $this->queryForUser($sql)->fetchColumn();
 
         return is_string($handle) ? self::decodeId($handle) : null;
     }
@@ -171,12 +154,8 @@ final class WebAuthnCredentials
         $this->Db->transaction(function () use ($id, $signCount): void {
             // Recheck the latest counter and ownership after signature verification.
             // A zero affected-row count alone is ambiguous for counterless keys used twice in one second.
-            $req = $this->Db->prepare('SELECT sign_count FROM webauthn_credentials
-                WHERE id = :id AND users_id = :userid FOR UPDATE');
-            $req->bindValue(':id', $id, PDO::PARAM_INT);
-            $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
-            $this->Db->execute($req);
-            $previous = $req->fetchColumn();
+            $sql = 'SELECT sign_count FROM webauthn_credentials WHERE id = :id AND users_id = :userid FOR UPDATE';
+            $previous = $this->queryForUser($sql, $id)->fetchColumn();
             if ($previous === false || ((int) $previous > 0 && (int) $signCount <= (int) $previous)) {
                 throw new InvalidWebAuthnResponseException();
             }
@@ -187,21 +166,25 @@ final class WebAuthnCredentials
     public function destroy(int $id): void
     {
         $sql = 'DELETE FROM webauthn_credentials WHERE id = :id AND users_id = :userid';
-        $req = $this->Db->prepare($sql);
-        $req->bindValue(':id', $id, PDO::PARAM_INT);
-        $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
-        $this->Db->execute($req);
-        if ($req->rowCount() === 0) {
+        if ($this->queryForUser($sql, $id)->rowCount() === 0) {
             throw new ResourceNotFoundException();
         }
     }
 
     public function destroyAll(): void
     {
-        $sql = 'DELETE FROM webauthn_credentials WHERE users_id = :userid';
+        $this->queryForUser('DELETE FROM webauthn_credentials WHERE users_id = :userid');
+    }
+
+    private function queryForUser(string $sql, ?int $id = null): PDOStatement
+    {
         $req = $this->Db->prepare($sql);
         $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
+        if ($id !== null) {
+            $req->bindValue(':id', $id, PDO::PARAM_INT);
+        }
         $this->Db->execute($req);
+        return $req;
     }
 
     private function updateUsage(int $id, ?int $signCount): void

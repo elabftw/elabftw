@@ -14,6 +14,7 @@ namespace Elabftw\Models;
 use Elabftw\Elabftw\Db;
 use Elabftw\Exceptions\InvalidWebAuthnResponseException;
 use Elabftw\Exceptions\ResourceNotFoundException;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 use function random_bytes;
@@ -60,21 +61,21 @@ class WebAuthnCredentialsTest extends TestCase
         self::assertNull($credential['sign_count']);
     }
 
-    public function testCreateRefusesAKeyRegisteredByAnyone(): void
+    #[TestWith(array(1), 'same account')]
+    #[TestWith(array(2), 'another account')]
+    public function testCreateRefusesAKeyRegisteredByAnyone(int $userid): void
     {
         $credentialId = random_bytes(32);
-        new WebAuthnCredentials(1)->create($credentialId, 'pem', null, 'key');
+        $owner = new WebAuthnCredentials(1);
+        $owner->create($credentialId, 'pem', null, 'key');
 
-        // the same key again, for the same user or another one
-        foreach (array(1, 2) as $userid) {
-            try {
-                new WebAuthnCredentials($userid)->create($credentialId, 'pem', null, 'key');
-                self::fail('A duplicate credential was saved.');
-            } catch (InvalidWebAuthnResponseException) {
-                self::assertSame(array($credentialId), new WebAuthnCredentials(1)->getCredentialIds());
-            }
+        try {
+            new WebAuthnCredentials($userid)->create($credentialId, 'pem', null, 'key');
+            self::fail('A duplicate credential was saved.');
+        } catch (InvalidWebAuthnResponseException) {
+            self::assertSame(array($credentialId), $owner->getCredentialIds());
+            self::assertFalse(new WebAuthnCredentials(2)->hasAny());
         }
-        self::assertFalse(new WebAuthnCredentials(2)->hasAny());
     }
 
     public function testUserHandleIsRandomStableAndPerUser(): void

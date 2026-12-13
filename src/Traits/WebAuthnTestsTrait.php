@@ -11,9 +11,17 @@ declare(strict_types=1);
 
 namespace Elabftw\Traits;
 
+use Elabftw\Auth\TotpEnrollmentProof;
+use Elabftw\Elabftw\Db;
+use Elabftw\Exceptions\InvalidWebAuthnResponseException;
+use Elabftw\Models\WebAuthnCredentials;
+use Elabftw\Services\WebAuthnHelper;
 use OpenSSLAsymmetricKey;
 use RuntimeException;
 use stdClass;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 use function array_merge;
 use function base64_encode;
@@ -43,6 +51,57 @@ use const OPENSSL_KEYTYPE_EC;
  */
 trait WebAuthnTestsTrait
 {
+    use TestsUtilsTrait;
+
+    protected const string ORIGIN = 'https://elab.example.org';
+
+    protected Db $Db;
+
+    protected Session $Session;
+
+    protected MockClock $clock;
+
+    protected int $userid;
+
+    protected WebAuthnCredentials $credentials;
+
+    protected WebAuthnHelper $helper;
+
+    protected TotpEnrollmentProof $proof;
+
+    protected function setUp(): void
+    {
+        $this->Db = Db::getConnection();
+        $this->Db->beginTransaction();
+        $this->userid = $this->getUserWithoutSecondFactor(1)->getUserid();
+        $this->Session = new Session(new MockArraySessionStorage());
+        $this->clock = new MockClock('2026-01-01 12:00:00');
+        $this->credentials = new WebAuthnCredentials($this->userid);
+        $this->helper = new WebAuthnHelper($this->Session, self::ORIGIN, $this->clock);
+        $this->proof = new TotpEnrollmentProof($this->Session, $this->clock);
+    }
+
+    protected function tearDown(): void
+    {
+        $this->Db->rollBack();
+    }
+
+    protected function registrationOptions(string $context = WebAuthnHelper::CONTEXT_SETTINGS): stdClass
+    {
+        return $this->helper->getCreateArgs($this->userid, 'user@example.org', 'User', array(), $context);
+    }
+
+    protected function assertRefused(callable $fn): InvalidWebAuthnResponseException
+    {
+        try {
+            $fn();
+        } catch (InvalidWebAuthnResponseException $e) {
+            self::assertNotSame('', $e->getMessage());
+            return $e;
+        }
+        self::fail('The response was accepted.');
+    }
+
     /**
      * @return array{key: OpenSSLAsymmetricKey, credentialId: string}
      */

@@ -30,26 +30,18 @@ final readonly class MfaVerifier implements MfaVerifierInterface
     #[Override]
     public function verify(int $userid, string $response): void
     {
-        $user = new Users($userid);
-        $storedSecret = $user->userData['mfa_secret'] ?? null;
-
-        if (is_string($storedSecret) && $storedSecret !== '') {
-            if (!new MfaHelper($storedSecret)->verifyCode($response)) {
-                throw new InvalidMfaCodeException();
-            }
-            $this->Session->remove('mfa_secret');
-            return;
-        }
-
-        // no TOTP yet: the code must come from the secret shown on the enrollment page
-        $pendingSecret = $this->Session->get('mfa_secret');
-        if (!is_string($pendingSecret) || $pendingSecret === '' || !new MfaHelper($pendingSecret)->verifyCode($response)) {
+        $stored = new Users($userid)->userData['mfa_secret'] ?? null;
+        $enrolling = !is_string($stored) || $stored === '';
+        $secret = $enrolling ? $this->Session->get('mfa_secret') : $stored;
+        if (!is_string($secret) || $secret === '' || !new MfaHelper($secret)->verifyCode($response)) {
             throw new InvalidMfaCodeException();
         }
 
-        // First MFA verification also confirms enrollment, but only if no factor was enrolled in the meantime (e.g. a key from another session)
+        // Consume a valid pending secret even if another session enrolled a factor first.
         try {
-            new MfaEnrollment($userid)->enrollTotpAtLogin($pendingSecret);
+            if ($enrolling) {
+                new MfaEnrollment($userid)->enrollTotpAtLogin($secret);
+            }
         } finally {
             $this->Session->remove('mfa_secret');
         }

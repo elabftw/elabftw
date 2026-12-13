@@ -30,6 +30,7 @@ use Elabftw\Models\ResourcesCategories;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Templates;
 use Elabftw\Models\Users\Users;
+use Elabftw\Models\WebAuthnCredentials;
 use PDO;
 
 use function array_rand;
@@ -162,9 +163,7 @@ trait TestsUtilsTrait
         $req = $Db->prepare('UPDATE users SET mfa_secret = NULL WHERE userid = :userid');
         $req->bindValue(':userid', $user->getUserid(), PDO::PARAM_INT);
         $Db->execute($req);
-        $req = $Db->prepare('DELETE FROM webauthn_credentials WHERE users_id = :userid');
-        $req->bindValue(':userid', $user->getUserid(), PDO::PARAM_INT);
-        $Db->execute($req);
+        new WebAuthnCredentials($user->getUserid())->destroyAll();
         // reload, the user data was read before the update
         return new AuthenticatedUser($user->getUserid(), $team);
     }

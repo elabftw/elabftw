@@ -12,130 +12,69 @@ declare(strict_types=1);
 
 namespace Elabftw\Auth;
 
-use Elabftw\Elabftw\Db;
 use Elabftw\Exceptions\InvalidMfaCodeException;
 use Elabftw\Models\Users\Users;
-use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\MfaHelper;
 use Elabftw\Services\WebAuthnHelper;
-use Elabftw\Traits\TestsUtilsTrait;
 use Elabftw\Traits\WebAuthnTestsTrait;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 class MfaTest extends \PHPUnit\Framework\TestCase
 {
-    use TestsUtilsTrait;
     use WebAuthnTestsTrait;
 
     public function testTryAuthWithInvalidCode(): void
     {
-        $verifier = new MfaVerifier(new Session());
         $this->expectException(InvalidMfaCodeException::class);
-        $verifier->verify(1, '12');
+        new MfaVerifier($this->Session)->verify($this->userid, '12');
     }
 
-    public function testTryAuthWithValidCode(): void
+    public function testValidCodeSavesAndClearsPendingSecret(): void
     {
-        $MfaHelper = new MfaHelper();
-        $code = $MfaHelper->getCode();
-        $session = new Session();
-        $session->set('mfa_secret', $MfaHelper->secret);
-        $verifier = new MfaVerifier($session);
-        $verifier->verify(1, $code);
-        $this->assertFalse($session->has('mfa_secret'));
+        $totp = new MfaHelper();
+        $this->Session->set('mfa_secret', $totp->secret);
+        new MfaVerifier($this->Session)->verify($this->userid, $totp->getCode());
+
+        self::assertSame($totp->secret, new Users($this->userid)->userData['mfa_secret']);
+        self::assertFalse($this->Session->has('mfa_secret'));
     }
 
-    public function testPendingEnrollmentIsSavedForAccountWithoutFactor(): void
-    {
-        $Db = Db::getConnection();
-        $Db->beginTransaction();
-        try {
-            $userid = $this->getUserWithoutSecondFactor(1)->getUserid();
-            $MfaHelper = new MfaHelper();
-            $session = new Session(new MockArraySessionStorage());
-            $session->set('mfa_secret', $MfaHelper->secret);
-
-            new MfaVerifier($session)->verify($userid, $MfaHelper->getCode());
-
-            $this->assertSame($MfaHelper->secret, new Users($userid)->userData['mfa_secret']);
-        } finally {
-            $Db->rollBack();
-        }
-    }
-
-    /**
-     * Session A shows the TOTP enrollment page, then a key gets registered in session B:
-     * the secret of session A must not become a second way in
-     */
     public function testStalePendingEnrollmentIsRefusedOnceAKeyIsRegistered(): void
     {
-        $Db = Db::getConnection();
-        $Db->beginTransaction();
+        $totp = new MfaHelper();
+        $pending = new Session(new MockArraySessionStorage());
+        $pending->set('mfa_secret', $totp->secret);
+
+        // A different session registers a key before the pending code arrives.
+        $response = $this->makeRegistrationResponse($this->registrationOptions(), $this->newSoftwareKey(), self::ORIGIN);
+        $key = $this->helper->verifyRegistration($this->userid, $response, WebAuthnHelper::CONTEXT_SETTINGS);
+        new MfaEnrollment($this->userid)->addKey($key, 'key');
+
         try {
-            $userid = $this->getUserWithoutSecondFactor(1)->getUserid();
-
-            // session A: the login page generated an enrollment secret
-            $MfaHelper = new MfaHelper();
-            $sessionA = new Session(new MockArraySessionStorage());
-            $sessionA->set('mfa_secret', $MfaHelper->secret);
-
-            // session B: a key is registered for the same account
-            $sessionB = new Session(new MockArraySessionStorage());
-            $helper = new WebAuthnHelper($sessionB, 'https://elab.example.org');
-            $args = $helper->getCreateArgs($userid, 'user@example.org', 'User', array(), WebAuthnHelper::CONTEXT_SETTINGS);
-            $key = $helper->verifyRegistration(
-                $userid,
-                $this->makeRegistrationResponse($args, $this->newSoftwareKey(), 'https://elab.example.org'),
-                WebAuthnHelper::CONTEXT_SETTINGS,
-            );
-            new MfaEnrollment($userid)->addKey($key, 'key');
-
-            // session A submits a valid code of its stale secret
-            try {
-                new MfaVerifier($sessionA)->verify($userid, $MfaHelper->getCode());
-                $this->fail('The stale enrollment was accepted.');
-            } catch (InvalidMfaCodeException) {
-                $this->assertNull(new Users($userid)->userData['mfa_secret']);
-                // and it cannot be tried again
-                $this->assertFalse($sessionA->has('mfa_secret'));
-            }
-        } finally {
-            $Db->rollBack();
+            new MfaVerifier($pending)->verify($this->userid, $totp->getCode());
+            self::fail('The stale enrollment was accepted.');
+        } catch (InvalidMfaCodeException) {
+            self::assertNull(new Users($this->userid)->userData['mfa_secret']);
+            self::assertFalse($pending->has('mfa_secret'));
         }
     }
 
     public function testEnrolledTotpStillWorksNextToAKey(): void
     {
-        $Db = Db::getConnection();
-        $Db->beginTransaction();
-        try {
-            $userid = $this->getUserWithoutSecondFactor(1)->getUserid();
-            $MfaHelper = new MfaHelper();
-            new MfaEnrollment($userid)->enrollTotpAtLogin($MfaHelper->secret);
-            new WebAuthnCredentials($userid)->create($this->newSoftwareKey()['credentialId'], 'pem', null, 'key');
+        $totp = new MfaHelper();
+        new MfaEnrollment($this->userid)->enrollTotpAtLogin($totp->secret);
+        $this->credentials->create($this->newSoftwareKey()['credentialId'], 'pem', null, 'key');
 
-            new MfaVerifier(new Session(new MockArraySessionStorage()))->verify($userid, $MfaHelper->getCode());
-
-            $this->assertSame($MfaHelper->secret, new Users($userid)->userData['mfa_secret']);
-        } finally {
-            $Db->rollBack();
-        }
+        new MfaVerifier($this->Session)->verify($this->userid, $totp->getCode());
+        self::assertSame($totp->secret, new Users($this->userid)->userData['mfa_secret']);
     }
 
     public function testPendingEnrollmentCannotReplaceAnEnrolledTotp(): void
     {
-        $Db = Db::getConnection();
-        $Db->beginTransaction();
-        try {
-            $userid = $this->getUserWithoutSecondFactor(1)->getUserid();
-            $enrolled = new MfaHelper();
-            new MfaEnrollment($userid)->enrollTotpAtLogin($enrolled->secret);
-
-            $this->expectException(InvalidMfaCodeException::class);
-            new MfaEnrollment($userid)->enrollTotpAtLogin(new MfaHelper()->secret);
-        } finally {
-            $Db->rollBack();
-        }
+        $enrollment = new MfaEnrollment($this->userid);
+        $enrollment->enrollTotpAtLogin(new MfaHelper()->secret);
+        $this->expectException(InvalidMfaCodeException::class);
+        $enrollment->enrollTotpAtLogin(new MfaHelper()->secret);
     }
 }

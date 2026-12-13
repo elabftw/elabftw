@@ -11,49 +11,18 @@ declare(strict_types=1);
 
 namespace Elabftw\Services;
 
-use Elabftw\Elabftw\Db;
 use Elabftw\Exceptions\ImproperActionException;
-use Elabftw\Exceptions\InvalidWebAuthnResponseException;
-use Elabftw\Models\WebAuthnCredentials;
-use Elabftw\Traits\TestsUtilsTrait;
 use Elabftw\Traits\WebAuthnTestsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use OpenSSLAsymmetricKey;
 
 class WebAuthnHelperTest extends TestCase
 {
-    use TestsUtilsTrait;
     use WebAuthnTestsTrait;
-
-    private const string SITE_URL = 'https://elab.example.org';
-
-    private const string ORIGIN = 'https://elab.example.org';
-
-    private Db $Db;
-
-    private Session $Session;
-
-    private MockClock $clock;
-
-    private int $userid;
-
-    protected function setUp(): void
-    {
-        $this->Db = Db::getConnection();
-        $this->Db->beginTransaction();
-        $this->Session = new Session(new MockArraySessionStorage());
-        $this->clock = new MockClock('2026-01-01 12:00:00');
-        $this->userid = $this->getUserWithoutSecondFactor(1)->getUserid();
-    }
-
-    protected function tearDown(): void
-    {
-        $this->Db->rollBack();
-    }
 
     public function testSiteUrlIsOnlyCheckedWhenWebAuthnIsUsed(): void
     {
@@ -63,27 +32,16 @@ class WebAuthnHelperTest extends TestCase
         $helper->getGetArgs($this->userid, array());
     }
 
-    public static function siteUrlProvider(): array
-    {
-        return array(
-            'default port' => array('https://elab.example.org', 'https://elab.example.org'),
-            'explicit default port' => array('https://elab.example.org:443', 'https://elab.example.org'),
-            'other port' => array('https://elab.example.org:3148', 'https://elab.example.org:3148'),
-            'uppercase host' => array('https://ELAB.example.org', 'https://elab.example.org'),
-        );
-    }
-
-    #[DataProvider('siteUrlProvider')]
+    #[TestWith(array(self::ORIGIN, self::ORIGIN), 'default port')]
+    #[TestWith(array('https://elab.example.org:443', self::ORIGIN), 'explicit default port')]
+    #[TestWith(array('https://elab.example.org:3148', 'https://elab.example.org:3148'), 'other port')]
+    #[TestWith(array('https://ELAB.example.org', self::ORIGIN), 'uppercase host')]
     public function testRegisterAndAuthenticateWithExpectedOrigin(string $siteUrl, string $origin): void
     {
-        $helper = $this->getHelper($siteUrl);
-        $credentials = new WebAuthnCredentials($this->userid);
-        $softwareKey = $this->register($helper, $origin);
-
-        $getArgs = $helper->getGetArgs($this->userid, $credentials->getCredentialIds());
-        $helper->authenticate($this->userid, $credentials, $this->makeAssertionResponse($getArgs, $softwareKey, $origin, 1, $credentials->readUserHandle()));
-
-        $this->assertNotNull($credentials->readAll()[0]['last_used_at']);
+        $this->helper = new WebAuthnHelper($this->Session, $siteUrl, $this->clock);
+        $response = $this->signedAssertion($origin, includeHandle: true);
+        $this->authenticate($response);
+        self::assertNotNull($this->credentials->readAll()[0]['last_used_at']);
     }
 
     public static function invalidClientDataProvider(): array
@@ -106,236 +64,143 @@ class WebAuthnHelperTest extends TestCase
         );
     }
 
-    /**
-     * The library alone accepts some of these (subdomains, other ports): the response must be refused by our own check,
-     * not by an unrelated failure, hence no previous exception
-     */
     #[DataProvider('invalidClientDataProvider')]
     public function testRegistrationRefusesUnexpectedClientData(array $overrides): void
     {
-        $helper = $this->getHelper();
-        $args = $helper->getCreateArgs($this->userid, 'user@example.org', 'User', array(), WebAuthnHelper::CONTEXT_SETTINGS);
-        $response = $this->makeRegistrationResponse($args, $this->newSoftwareKey(), self::ORIGIN, $overrides);
-
-        $this->assertRefusedByOwnCheck(fn() => $helper->verifyRegistration($this->userid, $response, WebAuthnHelper::CONTEXT_SETTINGS));
+        $response = $this->makeRegistrationResponse($this->registrationOptions(), $this->newSoftwareKey(), self::ORIGIN, $overrides);
+        $error = $this->assertRefused(fn() => $this->helper->verifyRegistration($this->userid, $response, WebAuthnHelper::CONTEXT_SETTINGS));
+        // Our origin check must reject the response before the library runs.
+        self::assertNull($error->getPrevious());
     }
 
     #[DataProvider('invalidClientDataProvider')]
     public function testAuthenticationRefusesUnexpectedClientData(array $overrides): void
     {
-        $helper = $this->getHelper();
-        $credentials = new WebAuthnCredentials($this->userid);
-        $softwareKey = $this->register($helper);
-        $args = $helper->getGetArgs($this->userid, $credentials->getCredentialIds());
-        $response = $this->makeAssertionResponse($args, $softwareKey, self::ORIGIN, 1, null, $overrides);
-
-        $this->assertRefusedByOwnCheck(fn() => $helper->authenticate($this->userid, $credentials, $response));
-        $this->assertNull($credentials->readAll()[0]['last_used_at']);
+        $response = $this->signedAssertion(overrides: $overrides);
+        $error = $this->assertRefused(fn() => $this->authenticate($response));
+        self::assertNull($error->getPrevious());
+        self::assertNull($this->credentials->readAll()[0]['last_used_at']);
     }
 
     public function testChallengeIsValidUntilTheEndOfTheWindow(): void
     {
-        $helper = $this->getHelper();
-        $args = $helper->getCreateArgs($this->userid, 'user@example.org', 'User', array(), WebAuthnHelper::CONTEXT_SETTINGS);
+        $response = $this->registrationResponse();
         $this->clock->sleep(WebAuthnHelper::TIMEOUT);
-
-        $key = $helper->verifyRegistration(
-            $this->userid,
-            $this->makeRegistrationResponse($args, $this->newSoftwareKey(), self::ORIGIN),
-            WebAuthnHelper::CONTEXT_SETTINGS,
-        );
-        $this->assertNotSame('', $key['credentialId']);
+        $key = $this->helper->verifyRegistration($this->userid, $response, WebAuthnHelper::CONTEXT_SETTINGS);
+        self::assertNotSame('', $key['credentialId']);
     }
 
     public function testExpiredChallengeIsRefusedAndCleared(): void
     {
-        $helper = $this->getHelper();
-        $args = $helper->getCreateArgs($this->userid, 'user@example.org', 'User', array(), WebAuthnHelper::CONTEXT_SETTINGS);
+        $response = $this->registrationResponse();
         $this->clock->sleep(WebAuthnHelper::TIMEOUT + 1);
-
-        $this->assertRefused(fn() => $helper->verifyRegistration(
-            $this->userid,
-            $this->makeRegistrationResponse($args, $this->newSoftwareKey(), self::ORIGIN),
-            WebAuthnHelper::CONTEXT_SETTINGS,
-        ));
-        $this->assertNull($helper->getPendingCeremony());
-        $this->assertFalse($this->Session->has(WebAuthnHelper::SESSION_KEY));
+        $this->assertRefused(fn() => $this->helper->verifyRegistration($this->userid, $response, WebAuthnHelper::CONTEXT_SETTINGS));
+        self::assertNull($this->helper->getPendingCeremony());
+        self::assertFalse($this->Session->has(WebAuthnHelper::SESSION_KEY));
     }
 
     public function testExpiredAuthenticationChallengeIsRefused(): void
     {
-        $helper = $this->getHelper();
-        $credentials = new WebAuthnCredentials($this->userid);
-        $softwareKey = $this->register($helper);
-        $args = $helper->getGetArgs($this->userid, $credentials->getCredentialIds());
+        $response = $this->signedAssertion();
         $this->clock->sleep(WebAuthnHelper::TIMEOUT + 1);
-
-        $this->assertRefused(fn() => $helper->authenticate($this->userid, $credentials, $this->makeAssertionResponse($args, $softwareKey, self::ORIGIN, 1)));
+        $this->assertRefused(fn() => $this->authenticate($response));
     }
 
     public function testMissingChallengeIsRefused(): void
     {
-        $helper = $this->getHelper();
-        // options from another session: this one never started a ceremony
-        $args = $this->getHelper(session: new Session(new MockArraySessionStorage()))
-            ->getCreateArgs($this->userid, 'user@example.org', 'User', array(), WebAuthnHelper::CONTEXT_SETTINGS);
-
-        $this->assertRefused(fn() => $helper->verifyRegistration(
-            $this->userid,
-            $this->makeRegistrationResponse($args, $this->newSoftwareKey(), self::ORIGIN),
-            WebAuthnHelper::CONTEXT_SETTINGS,
-        ));
+        $response = $this->registrationResponse();
+        $otherSession = new Session(new MockArraySessionStorage());
+        $other = new WebAuthnHelper($otherSession, self::ORIGIN, $this->clock);
+        $this->assertRefused(fn() => $other->verifyRegistration($this->userid, $response, WebAuthnHelper::CONTEXT_SETTINGS));
     }
 
     public function testChallengeOfAnotherCeremonyIsRefused(): void
     {
-        $helper = $this->getHelper();
-        $credentials = new WebAuthnCredentials($this->userid);
-        $this->register($helper);
-        // a registration response to authentication options
-        $args = $helper->getGetArgs($this->userid, $credentials->getCredentialIds());
+        $this->register();
+        $args = $this->helper->getGetArgs($this->userid, $this->credentials->getCredentialIds());
+        // Build a registration response using the authentication challenge.
         $args->publicKey->rp = (object) array('id' => 'elab.example.org');
-
-        $this->assertRefused(fn() => $helper->verifyRegistration(
-            $this->userid,
-            $this->makeRegistrationResponse($args, $this->newSoftwareKey(), self::ORIGIN),
-            WebAuthnHelper::CONTEXT_LOGIN,
-        ));
-        $this->assertCount(1, $credentials->getCredentialIds());
+        $response = $this->makeRegistrationResponse($args, $this->newSoftwareKey(), self::ORIGIN);
+        $this->assertRefused(fn() => $this->helper->verifyRegistration($this->userid, $response, WebAuthnHelper::CONTEXT_LOGIN));
+        self::assertCount(1, $this->credentials->getCredentialIds());
     }
 
     public function testChallengeOfAnotherUserIsRefused(): void
     {
-        $helper = $this->getHelper();
-        $args = $helper->getCreateArgs($this->userid, 'user@example.org', 'User', array(), WebAuthnHelper::CONTEXT_LOGIN);
-        $otherUserid = $this->getUserWithoutSecondFactor(1, array($this->userid))->getUserid();
-
-        $this->assertRefused(fn() => $helper->verifyRegistration(
-            $otherUserid,
-            $this->makeRegistrationResponse($args, $this->newSoftwareKey(), self::ORIGIN),
-            WebAuthnHelper::CONTEXT_LOGIN,
-        ));
+        $response = $this->registrationResponse(WebAuthnHelper::CONTEXT_LOGIN);
+        $other = $this->getUserWithoutSecondFactor(1, array($this->userid))->getUserid();
+        $this->assertRefused(fn() => $this->helper->verifyRegistration($other, $response, WebAuthnHelper::CONTEXT_LOGIN));
     }
 
     public function testChallengeOfAnotherContextIsRefused(): void
     {
-        $helper = $this->getHelper();
-        $args = $helper->getCreateArgs($this->userid, 'user@example.org', 'User', array(), WebAuthnHelper::CONTEXT_SETTINGS);
-
-        $this->assertRefused(fn() => $helper->verifyRegistration(
-            $this->userid,
-            $this->makeRegistrationResponse($args, $this->newSoftwareKey(), self::ORIGIN),
-            WebAuthnHelper::CONTEXT_LOGIN,
-        ));
+        $response = $this->registrationResponse(WebAuthnHelper::CONTEXT_SETTINGS);
+        $this->assertRefused(fn() => $this->helper->verifyRegistration($this->userid, $response, WebAuthnHelper::CONTEXT_LOGIN));
     }
 
     public function testChallengeCannotBeReusedAfterSuccess(): void
     {
-        $helper = $this->getHelper();
-        $credentials = new WebAuthnCredentials($this->userid);
-        $softwareKey = $this->register($helper);
-        $args = $helper->getGetArgs($this->userid, $credentials->getCredentialIds());
-        $response = $this->makeAssertionResponse($args, $softwareKey, self::ORIGIN, 1);
-        $helper->authenticate($this->userid, $credentials, $response);
-
-        $this->assertRefused(fn() => $helper->authenticate($this->userid, $credentials, $response));
+        $response = $this->signedAssertion();
+        $this->authenticate($response);
+        $this->assertRefused(fn() => $this->authenticate($response));
     }
 
     public function testChallengeCannotBeReusedAfterFailure(): void
     {
-        $helper = $this->getHelper();
-        $credentials = new WebAuthnCredentials($this->userid);
-        $softwareKey = $this->register($helper);
-        $args = $helper->getGetArgs($this->userid, $credentials->getCredentialIds());
-        $this->assertRefused(fn() => $helper->authenticate(
-            $this->userid,
-            $credentials,
-            $this->makeAssertionResponse($args, $softwareKey, 'https://evil.elab.example.org', 1),
-        ));
-
-        // the right answer comes too late: the challenge was used by the failed attempt
-        $this->assertRefused(fn() => $helper->authenticate($this->userid, $credentials, $this->makeAssertionResponse($args, $softwareKey, self::ORIGIN, 1)));
+        $key = $this->register();
+        $args = $this->helper->getGetArgs($this->userid, $this->credentials->getCredentialIds());
+        $wrong = $this->makeAssertionResponse($args, $key, 'https://evil.elab.example.org', 1);
+        $valid = $this->makeAssertionResponse($args, $key, self::ORIGIN, 1);
+        $this->assertRefused(fn() => $this->authenticate($wrong));
+        $this->assertRefused(fn() => $this->authenticate($valid));
     }
 
     public function testNewOptionsReplaceTheActiveCeremony(): void
     {
-        $helper = $this->getHelper();
-        $firstArgs = $helper->getCreateArgs($this->userid, 'user@example.org', 'User', array(), WebAuthnHelper::CONTEXT_SETTINGS);
-        // e.g. the user clicked the button twice: the first options are now stale
-        $helper->getCreateArgs($this->userid, 'user@example.org', 'User', array(), WebAuthnHelper::CONTEXT_SETTINGS);
-
-        $this->assertRefused(fn() => $helper->verifyRegistration(
-            $this->userid,
-            $this->makeRegistrationResponse($firstArgs, $this->newSoftwareKey(), self::ORIGIN),
-            WebAuthnHelper::CONTEXT_SETTINGS,
-        ));
-        // each set of options has its own challenge, and retrying with fresh options works
-        $this->assertNotSame($firstArgs->publicKey->challenge, $helper->getCreateArgs($this->userid, 'user@example.org', 'User', array(), WebAuthnHelper::CONTEXT_SETTINGS)->publicKey->challenge);
-        $this->register($helper);
-        $this->assertCount(1, new WebAuthnCredentials($this->userid)->getCredentialIds());
+        $first = $this->registrationOptions();
+        $response = $this->makeRegistrationResponse($first, $this->newSoftwareKey(), self::ORIGIN);
+        $second = $this->registrationOptions();
+        self::assertNotSame($first->publicKey->challenge, $second->publicKey->challenge);
+        $this->assertRefused(fn() => $this->helper->verifyRegistration($this->userid, $response, WebAuthnHelper::CONTEXT_SETTINGS));
+        $this->register();
+        self::assertCount(1, $this->credentials->getCredentialIds());
     }
 
-    public function testWrongUserHandleIsRefused(): void
+    #[TestWith(array(0), 'the user id itself')]
+    #[TestWith(array(1), 'another user id')]
+    public function testNumericUserHandleIsRefused(int $offset): void
     {
-        $helper = $this->getHelper();
-        $credentials = new WebAuthnCredentials($this->userid);
-        $softwareKey = $this->register($helper);
-        $args = $helper->getGetArgs($this->userid, $credentials->getCredentialIds());
-
-        $this->assertRefused(fn() => $helper->authenticate(
-            $this->userid,
-            $credentials,
-            $this->makeAssertionResponse($args, $softwareKey, self::ORIGIN, 1, (string) ($this->userid + 1)),
-        ));
+        $key = $this->register();
+        $args = $this->helper->getGetArgs($this->userid, $this->credentials->getCredentialIds());
+        $response = $this->makeAssertionResponse($args, $key, self::ORIGIN, 1, (string) ($this->userid + $offset));
+        $this->assertRefused(fn() => $this->authenticate($response));
     }
 
-    public function testUserHandleIsNotTheUserid(): void
+    private function registrationResponse(string $context = WebAuthnHelper::CONTEXT_SETTINGS): string
     {
-        $helper = $this->getHelper();
-        $credentials = new WebAuthnCredentials($this->userid);
-        $softwareKey = $this->register($helper);
-        $args = $helper->getGetArgs($this->userid, $credentials->getCredentialIds());
-
-        // a handle derived from the userid would be predictable, it must be refused
-        $this->assertRefused(fn() => $helper->authenticate(
-            $this->userid,
-            $credentials,
-            $this->makeAssertionResponse($args, $softwareKey, self::ORIGIN, 1, (string) $this->userid),
-        ));
+        return $this->makeRegistrationResponse($this->registrationOptions($context), $this->newSoftwareKey(), self::ORIGIN);
     }
 
-    private function getHelper(string $siteUrl = self::SITE_URL, ?Session $session = null): WebAuthnHelper
-    {
-        return new WebAuthnHelper($session ?? $this->Session, $siteUrl, $this->clock);
-    }
-
-    /**
-     * Register a key for the user in the settings and return it
-     *
-     * @return array{key: OpenSSLAsymmetricKey, credentialId: string}
-     */
-    private function register(WebAuthnHelper $helper, string $origin = self::ORIGIN): array
+    /** @return array{key: OpenSSLAsymmetricKey, credentialId: string} */
+    private function register(string $origin = self::ORIGIN): array
     {
         $softwareKey = $this->newSoftwareKey();
-        $args = $helper->getCreateArgs($this->userid, 'user@example.org', 'User', array(), WebAuthnHelper::CONTEXT_SETTINGS);
-        $key = $helper->verifyRegistration($this->userid, $this->makeRegistrationResponse($args, $softwareKey, $origin), WebAuthnHelper::CONTEXT_SETTINGS);
-        new WebAuthnCredentials($this->userid)->create($key['credentialId'], $key['publicKey'], $key['signCount'], 'key');
+        $response = $this->makeRegistrationResponse($this->registrationOptions(), $softwareKey, $origin);
+        $key = $this->helper->verifyRegistration($this->userid, $response, WebAuthnHelper::CONTEXT_SETTINGS);
+        $this->credentials->create($key['credentialId'], $key['publicKey'], $key['signCount'], 'key');
         return $softwareKey;
     }
 
-    private function assertRefused(callable $fn): InvalidWebAuthnResponseException
+    private function signedAssertion(string $origin = self::ORIGIN, bool $includeHandle = false, array $overrides = array()): string
     {
-        try {
-            $fn();
-        } catch (InvalidWebAuthnResponseException $e) {
-            $this->assertNotSame('', $e->getMessage());
-            return $e;
-        }
-        $this->fail('The response was accepted.');
+        $key = $this->register($origin);
+        $args = $this->helper->getGetArgs($this->userid, $this->credentials->getCredentialIds());
+        $handle = $includeHandle ? $this->credentials->readUserHandle() : null;
+        return $this->makeAssertionResponse($args, $key, $origin, 1, $handle, $overrides);
     }
 
-    private function assertRefusedByOwnCheck(callable $fn): void
+    private function authenticate(string $response): void
     {
-        $this->assertNull($this->assertRefused($fn)->getPrevious());
+        $this->helper->authenticate($this->userid, $this->credentials, $response);
     }
 }

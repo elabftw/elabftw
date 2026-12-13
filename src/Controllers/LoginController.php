@@ -392,25 +392,18 @@ final class LoginController implements ControllerInterface
         }
 
         $authentication = $this->getPendingAuthentication();
+        $userid = $authentication->userid;
 
         // when a security key is required, TOTP is only accepted to prove the identity before enrolling the first key
-        $enrollKeyAfterTotp = false;
-        if ($isTotp && $this->Session->has('webauthn_required')) {
-            $user = new Users($authentication->userid);
-            if (
-                empty($user->userData['mfa_secret'])
-                || new WebAuthnCredentials($authentication->userid)->hasAny()
-            ) {
+        $enrollKeyAfterTotp = $isTotp && $this->Session->has('webauthn_required');
+        if ($enrollKeyAfterTotp) {
+            $user = new Users($userid);
+            if (empty($user->userData['mfa_secret']) || new WebAuthnCredentials($userid)->hasAny()) {
                 throw new ImproperActionException(_('A security key is required to log in.'));
             }
-            $enrollKeyAfterTotp = true;
         }
 
-        if (
-            $this->mfaRateLimiter->isBlocked(
-                $authentication->userid,
-            )
-        ) {
+        if ($this->mfaRateLimiter->isBlocked($userid)) {
             $this->clearPendingLoginState();
 
             throw new TooManyMfaAttemptsException();
@@ -418,30 +411,22 @@ final class LoginController implements ControllerInterface
 
         try {
             $verifier = $isTotp ? $this->mfaVerifier : $this->webAuthnVerifier;
-            $verifier->verify($authentication->userid, $response);
+            $verifier->verify($userid, $response);
         } catch (InvalidMfaCodeException | InvalidWebAuthnResponseException $e) {
-            if (
-                $this->mfaRateLimiter->registerFailure(
-                    $authentication->userid,
-                )
-            ) {
+            if ($this->mfaRateLimiter->registerFailure($userid)) {
                 $this->clearPendingLoginState();
 
-                throw new TooManyMfaAttemptsException(
-                    previous: $e,
-                );
+                throw new TooManyMfaAttemptsException(previous: $e);
             }
 
             throw $e;
         }
 
         // A successful second factor resets the failure history.
-        $this->mfaRateLimiter->clear(
-            $authentication->userid,
-        );
+        $this->mfaRateLimiter->clear($userid);
 
         if ($enrollKeyAfterTotp) {
-            new TotpEnrollmentProof($this->Session)->grant($authentication->userid);
+            new TotpEnrollmentProof($this->Session)->grant($userid);
             return new RedirectResponse('/login.php');
         }
 
@@ -451,9 +436,7 @@ final class LoginController implements ControllerInterface
         // a ceremony started on the page but not used (e.g. the user typed a TOTP code instead)
         $this->Session->remove(WebAuthnHelper::SESSION_KEY);
 
-        return $this->handleLoginStep(
-            $this->loginFlow->afterMfa($authentication),
-        );
+        return $this->handleLoginStep($this->loginFlow->afterMfa($authentication));
     }
 
     private function handleTeamSelection(): Response

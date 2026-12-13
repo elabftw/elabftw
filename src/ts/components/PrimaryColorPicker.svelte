@@ -58,7 +58,8 @@
       class='color-input mr-2'
       type='color'
       bind:value={primaryBg}
-      on:change={apply}
+      disabled={isSaving}
+      on:change={saveColors}
     >
   </div>
   <hr>
@@ -71,7 +72,8 @@
       class='color-input mr-2'
       type='color'
       bind:value={primaryFg}
-      on:change={apply}
+      disabled={isSaving}
+      on:change={saveColors}
     >
   </div>
   <hr>
@@ -84,19 +86,11 @@
   <div class='mt-3'>
     <button
       type='button'
-      class='btn btn-primary mr-2'
-      disabled={isSaving}
-      on:click={saveColors}
-    >
-      {isSaving ? t('please-wait') : t('save')}
-    </button>
-    <button
-      type='button'
       class='btn btn-ghost'
       disabled={isSaving}
       on:click={resetColors}
     >
-      {t('reset')}
+      {t('restore-default-theme-colors')}
     </button>
   </div>
 </div>

@@ -1,4 +1,19 @@
-# eLabFTW — notes for Claude
+# eLabFTW — notes for agents
+
+This file holds the rules that apply to every change. Deeper reference material lives in
+[`.agents/`](.agents/README.md): start there to find where things are and how they fit together.
+
+| Need | Read |
+|---|---|
+| How a request flows from nginx to a model | [`.agents/architecture.md`](.agents/architecture.md) |
+| Where PHP code lives, model hierarchy, permissions | [`.agents/backend.md`](.agents/backend.md) |
+| REST API v2 routing and the OpenAPI spec | [`.agents/api.md`](.agents/api.md) |
+| TypeScript, webpack, Twig templates, SCSS | [`.agents/frontend.md`](.agents/frontend.md) |
+| Translations (gettext, i18next) | [`.agents/i18n.md`](.agents/i18n.md) |
+| Tables, migrations, SQL helpers | [`.agents/database.md`](.agents/database.md) |
+| Docker images, background services, CI, env vars | [`.agents/infrastructure.md`](.agents/infrastructure.md) |
+| Running and writing tests | [`.agents/testing.md`](.agents/testing.md) |
+| Step-by-step recipes for recurring tasks | [`.agents/skills/`](.agents/skills/) |
 
 ## Dev environment
 
@@ -25,10 +40,11 @@ container by installing tools on the host.
 | JS deps | `docker exec elabftw yarn install` |
 | Build JS + main CSS | `docker exec elabftw yarn buildall:dev` |
 | Build PDF-export CSS only | `docker exec elabftw yarn buildcss` |
-| Unit tests | `docker exec elabftw yarn unit` |
-| Full test suite | `docker exec elabftw yarn test` (slow) |
+| One PHP test file (against the dev DB) | `docker exec elabftw php vendor/bin/phpunit tests/unit/<path>Test.php` |
+| All PHP tests (against the dev DB) | `docker exec elabftw yarn unit-ci` |
+| Isolated / full test suite | `./tests/run.sh unit` / `./tests/run.sh` on the host: it starts its own containers and needs a TTY (slow) |
 | Lint/static analysis before commit | `docker exec elabftw yarn pre-commit` |
-| Everything CI checks | `docker exec elabftw yarn full` — must pass before a PR |
+| Everything CI checks | `yarn full` — must pass before a PR. Its lint and static-analysis steps run in the container; its last step (`yarn test unit`) calls `tests/run.sh`, which needs Docker on the host (see [`.agents/testing.md`](.agents/testing.md)) |
 | Static analysis | `docker exec elabftw yarn phpstan` / `yarn psalm` |
 | PHP code style | `docker exec elabftw yarn phpcs` |
 | Regenerate JS i18n terms | `docker exec elabftw bin/console dev:i18n4js` |
@@ -66,7 +82,9 @@ Never use `dev:forceschema` unless explicitly asked; it changes migration state 
 - `src/ts` — all frontend code (TypeScript, bundled by webpack)
 - `src/scss`, `src/sql`, `src/langs`, `src/tools`
 - `containers/` — Docker images; `documentation/` — docs site; `apidoc/` — API specs
-- PSR-4 autoloading, namespace `Elabftw\Elabftw`
+- PSR-4 autoloading: namespace `Elabftw\` maps to `src/` (e.g. `Elabftw\Models\Items` is `src/Models/Items.php`)
+
+A full directory map is in [`.agents/backend.md`](.agents/backend.md).
 
 Glossary: Experiments, Resources, and their templates are all **Entities**. In code, Resources are
 **Items** and Resource templates are **ItemsTypes**.
@@ -102,4 +120,4 @@ Glossary: Experiments, Resources, and their templates are all **Entities**. In c
 
 - Branch from `master`; PRs target `master`.
 - Run `yarn pre-commit` (inside the container) before committing.
-- All PR code must be reviewed by a human and tested. Don't open PRs autonomously; leave that to me.
+- All PR code must be reviewed by a human and tested. Don't open PRs autonomously; leave that to the maintainer.

@@ -1,0 +1,8 @@
+name: reaction_exact
+in: query
+schema:
+  type: integer
+  enum: [0, 1]
+  default: 0
+description: |
+  With reaction_structure: match the full InChIKey, or the complete fingerprint of the SMILES, instead of related structures.

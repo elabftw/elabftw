@@ -1,0 +1,57 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the user or `me`.
+    required: true
+    schema:
+      oneOf:
+        - type: integer
+        - type: string
+          enum: ['me']
+    examples:
+      first:
+        summary: Access our own user.
+        value: 'me'
+      second:
+        summary: Access user with ID 42.
+        value: 42
+get:
+  tags: ['Notifications']
+  summary: Read notifications of a user.
+  operationId: read-notifications
+  responses:
+    '200':
+      description: Notifications of a user.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              id:
+                type: integer
+              category:
+                type: integer
+              body:
+                type: object
+              is_ack:
+                type: integer
+              created_at:
+                type: string
+              userid:
+                type: integer
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Notifications']
+  summary: Delete all notifications of the user.
+  description: All notifications for the user are deleted.
+  operationId: delete-notifications
+  responses:
+    '204':
+      description: The notifications were deleted.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

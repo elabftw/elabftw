@@ -1,0 +1,18 @@
+type: object
+properties:
+  id:
+    type: integer
+  category:
+    type: integer
+  is_ack:
+    type: integer
+  created_at:
+    type: string
+  userid:
+    type: integer
+  send_email:
+    type: integer
+  email_sent_at:
+    type: string
+  body:
+    type: string

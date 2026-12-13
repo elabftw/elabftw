@@ -1,0 +1,9 @@
+type: object
+required: ['ordering']
+properties:
+  ordering:
+    type: array
+    description: Group IDs in the desired display order. All IDs must belong to this entity. Omitted groups keep their existing ordering values.
+    items:
+      type: integer
+    example: [3, 1, 2]

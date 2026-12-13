@@ -1,0 +1,7 @@
+name: reaction_key
+in: query
+schema:
+  type: string
+  pattern: '^[0-9a-f]{64}$'
+description: |
+  Only entries with the same transformation: the reaction_key of a reaction, derived from the InChIKeys of its reactants and products.

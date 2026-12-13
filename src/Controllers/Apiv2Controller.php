@@ -125,9 +125,20 @@ final class Apiv2Controller extends AbstractApiController
 
     private ?string $subIdString = null;
 
-    private bool $hasSubmodel = false;
+    /** Submodels of an entry that anonymous users can read: the ones the entry page shows them */
+    public const array ANONYMOUS_ENTITY_SUBMODELS = array(
+        ApiSubModels::CompoundsLinks,
+        ApiSubModels::ExperimentsLinks,
+        ApiSubModels::ItemsLinks,
+        ApiSubModels::Reactions,
+        ApiSubModels::StepGroups,
+        ApiSubModels::Steps,
+        ApiSubModels::Tags,
+        ApiSubModels::UploadGroups,
+        ApiSubModels::Uploads,
+    );
 
-    private ?ApiSubModels $submodel = null;
+    private bool $hasSubmodel = false;
 
     private array $reqBody = array();
 
@@ -195,8 +206,10 @@ final class Apiv2Controller extends AbstractApiController
             $subId = (int) $subIdString;
             $this->subIdString = !empty($subIdString) ? $subIdString : null;
             $this->subId = $subId > 0 ? $subId : null;
-            $this->submodel = ApiSubModels::tryFrom($submodel);
-            $this->Model = $this->getSubModel($this->submodel);
+            $apiSubModel = ApiSubModels::tryFrom($submodel);
+            // before getSubModel(): it reads the whole entry and builds the submodel, which is wasted on a request we refuse
+            $this->applyAnonymousSubModelRestrictions($apiSubModel);
+            $this->Model = $this->getSubModel($apiSubModel);
             $this->hasSubmodel = true;
         }
 
@@ -576,6 +589,27 @@ final class Apiv2Controller extends AbstractApiController
         }
     }
 
+    /**
+     * Submodels are dispatched under endpoints that anonymous users can reach, so they need their own allowlist:
+     * only the ones whose content the entry page already shows to anonymous visitors.
+     */
+    private function applyAnonymousSubModelRestrictions(?ApiSubModels $submodel): void
+    {
+        if (!($this->requester instanceof AnonymousUser)) {
+            return;
+        }
+        // other parent models are either refused by applyAnonymousRestrictions() or not readable by anonymous users
+        if ($this->Model instanceof Users) {
+            throw new ForbiddenException();
+        }
+        if (!($this->Model instanceof AbstractEntity)) {
+            return;
+        }
+        if (!in_array($submodel, self::ANONYMOUS_ENTITY_SUBMODELS, true)) {
+            throw new ForbiddenException();
+        }
+    }
+
     private function applyAnonymousRestrictions(): void
     {
         if (!($this->requester instanceof AnonymousUser)) {
@@ -592,23 +626,6 @@ final class Apiv2Controller extends AbstractApiController
         if (!in_array($this->endpoint, $allowedEndpoints, true)) {
             throw new ForbiddenException();
         };
-        // submodels are dispatched under an allowed endpoint, so they need their own allowlist:
-        // only the ones whose content is already rendered on the entity view page for anonymous visitors.
-        // Everything else (comments, containers, request actions, revisions, events, user submodels...) is denied.
-        $allowedSubModels = array(
-            ApiSubModels::CompoundsLinks,
-            ApiSubModels::ExperimentsLinks,
-            ApiSubModels::ItemsLinks,
-            ApiSubModels::Reactions,
-            ApiSubModels::StepGroups,
-            ApiSubModels::Steps,
-            ApiSubModels::Tags,
-            ApiSubModels::UploadGroups,
-            ApiSubModels::Uploads,
-        );
-        if ($this->hasSubmodel && !in_array($this->submodel, $allowedSubModels, true)) {
-            throw new ForbiddenException();
-        }
         // bookings are internal team data: the scheduler is not available to anonymous visitors
         if ($this->Model instanceof Scheduler) {
             throw new ForbiddenException();

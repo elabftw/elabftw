@@ -18,6 +18,7 @@ use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Models\Notifications\CommentCreated;
+use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
 use Elabftw\Params\CommentParam;
 use Elabftw\Traits\SetIdTrait;
@@ -52,6 +53,10 @@ class Comments extends AbstractRest
     #[Override]
     public function readOne(): array
     {
+        // comments are discussions between team members: the page does not show them to anonymous users, even on a public entry
+        if ($this->Entity->Users instanceof AnonymousUser) {
+            throw new ForbiddenException();
+        }
         $this->Entity->canOrExplode(AccessType::Read);
         $sql = 'SELECT ' . $this->Entity->entityType->value . "_comments.*,
             CONCAT(users.firstname, ' ', users.lastname) AS fullname,
@@ -69,6 +74,9 @@ class Comments extends AbstractRest
     #[Override]
     public function readAll(?QueryParamsInterface $queryParams = null): array
     {
+        if ($this->Entity->Users instanceof AnonymousUser) {
+            return array();
+        }
         $this->Entity->canOrExplode(AccessType::Read);
         $sql = 'SELECT ' . $this->Entity->entityType->value . "_comments.*,
             CONCAT(users.firstname, ' ', users.lastname) AS fullname,

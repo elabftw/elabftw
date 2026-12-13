@@ -13,12 +13,14 @@ declare(strict_types=1);
 namespace Elabftw\Controllers;
 
 use DateTimeImmutable;
+use Elabftw\Elabftw\CreateUploadFromLocalFile;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Models\ApiKeys;
 use Elabftw\Models\BodyRevisions;
+use Elabftw\Models\Comments;
 use Elabftw\Models\Config;
 use Elabftw\Models\Links\Containers2ItemsLinks;
 use Elabftw\Models\Scheduler;
@@ -37,6 +39,7 @@ use function array_map;
 use function array_unique;
 use function array_values;
 use function basename;
+use function dirname;
 use function json_decode;
 use function json_encode;
 use function sprintf;
@@ -210,6 +213,68 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
                 self::assertSame(Response::HTTP_OK, $Controller->getResponse()->getStatusCode(), $uri);
             }
         }
+    }
+
+    #[DataProvider('concreteEntityTypes')]
+    public function testAnonymousUserSubmodelAllowlist(EntityType $entityType): void
+    {
+        $Entity = $entityType->toInstance($this->getRandomUserInTeam(1));
+        $Entity->setId($Entity->create(canreadBase: BasePermissions::Full));
+        $entityUri = sprintf('/%s%d', $Entity->getApiPath(), $Entity->id);
+
+        foreach (array('comments', 'containers', 'events', 'request_actions', 'revisions', 'not_a_submodel') as $submodel) {
+            $uri = sprintf('%s/%s', $entityUri, $submodel);
+            $Controller = new Apiv2Controller(new AnonymousUser(1), Request::create($uri));
+            self::assertSame(Response::HTTP_FORBIDDEN, $Controller->getResponse()->getStatusCode(), $uri);
+        }
+        // the submodels the entry page shows to anonymous visitors stay readable
+        foreach (Apiv2Controller::ANONYMOUS_ENTITY_SUBMODELS as $submodel) {
+            $uri = sprintf('%s/%s', $entityUri, $submodel->value);
+            $Controller = new Apiv2Controller(new AnonymousUser(1), Request::create($uri));
+            self::assertSame(Response::HTTP_OK, $Controller->getResponse()->getStatusCode(), $uri);
+        }
+    }
+
+    public function testAnonymousUserCannotReadUserSubmodels(): void
+    {
+        foreach (array('notifications', 'request_actions', 'sig_keys', 'rors') as $submodel) {
+            $uri = sprintf('/api/v2/users/me/%s', $submodel);
+            $Controller = new Apiv2Controller(new AnonymousUser(1), Request::create($uri));
+            self::assertSame(Response::HTTP_FORBIDDEN, $Controller->getResponse()->getStatusCode(), $uri);
+        }
+    }
+
+    #[DataProvider('concreteEntityTypes')]
+    public function testAnonymousUserDoesNotGetCommentsInEntry(EntityType $entityType): void
+    {
+        $Entity = $entityType->toInstance($this->getRandomUserInTeam(1));
+        $Entity->setId($Entity->create(canreadBase: BasePermissions::Full));
+        new Comments($Entity)->postAction(Action::Create, array('comment' => 'Team only discussion'));
+        $entityUri = sprintf('/%s%d', $Entity->getApiPath(), $Entity->id);
+
+        $Controller = new Apiv2Controller(new AnonymousUser(1), Request::create($entityUri));
+        $res = $Controller->getResponse();
+        self::assertSame(Response::HTTP_OK, $res->getStatusCode());
+        self::assertSame(array(), json_decode((string) $res->getContent(), true)['comments']);
+    }
+
+    public function testAnonymousUserOnlyGetsNormalUploads(): void
+    {
+        $Entity = EntityType::Items->toInstance($this->getRandomUserInTeam(1));
+        $Entity->setId($Entity->create(canreadBase: BasePermissions::Full));
+        $uploadId = $Entity->Uploads->create(new CreateUploadFromLocalFile('deleted.zip', dirname(__DIR__, 2) . '/_data/importable.zip'));
+        $Entity->Uploads->setId($uploadId);
+        $Entity->Uploads->destroy();
+        $uploadsUri = sprintf('/%s%d/uploads', $Entity->getApiPath(), $Entity->id);
+
+        $Controller = new Apiv2Controller(new AnonymousUser(1), Request::create($uploadsUri, parameters: array('state' => '1,2,3')));
+        $res = $Controller->getResponse();
+        self::assertSame(Response::HTTP_OK, $res->getStatusCode());
+        self::assertSame(array(), json_decode((string) $res->getContent(), true));
+
+        $uri = sprintf('%s/%d', $uploadsUri, $uploadId);
+        $Controller = new Apiv2Controller(new AnonymousUser(1), Request::create($uri));
+        self::assertSame(Response::HTTP_FORBIDDEN, $Controller->getResponse()->getStatusCode(), $uri);
     }
 
     public function testCannotReadAnotherTeamsSubmodel(): void

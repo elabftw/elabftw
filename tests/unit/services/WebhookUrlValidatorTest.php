@@ -151,6 +151,16 @@ class WebhookUrlValidatorTest extends \PHPUnit\Framework\TestCase
         $this->withAllowlist('10.20.30.0/24')->validate('https://10.20.30.5/hook', WebhookScope::User);
     }
 
+    /**
+     * Pointing a user at the allowlist would be misleading, it can never apply to their webhook.
+     */
+    public function testUserWebhookGetsTheScopeErrorWithoutAllowlistToo(): void
+    {
+        $this->expectException(ImproperActionException::class);
+        $this->expectExceptionMessage('only allowed for instance and team webhooks');
+        $this->strict->validate('https://10.20.30.5/hook', WebhookScope::User);
+    }
+
     public function testAddressOutsideTheListedRangeIsRefused(): void
     {
         $this->expectException(ImproperActionException::class);
@@ -170,6 +180,17 @@ class WebhookUrlValidatorTest extends \PHPUnit\Framework\TestCase
     {
         $url = 'https://[::ffff:10.20.30.5]/hook';
         $this->assertEquals($url, $this->withAllowlist('10.20.30.0/24')->validate($url, WebhookScope::Instance));
+    }
+
+    public function testMappedEntryOpensTheAddressItCarries(): void
+    {
+        $validator = $this->withAllowlist('::ffff:10.20.30.5,::ffff:192.168.7.0/120');
+        foreach (array('10.20.30.5', '::ffff:10.20.30.5', '192.168.7.9', '::ffff:192.168.7.9') as $address) {
+            $this->assertEquals(array($address), $validator->resolve($address, WebhookScope::Instance));
+        }
+        // a mapped entry does not open reserved ranges either
+        $this->expectException(ImproperActionException::class);
+        $this->withAllowlist('::ffff:127.0.0.1')->resolve('127.0.0.1', WebhookScope::Instance);
     }
 
     public function testListedV6RangeOpensUniqueLocalAddress(): void

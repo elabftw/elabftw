@@ -28,6 +28,15 @@ class WebhookPrivateTargetsTest extends \PHPUnit\Framework\TestCase
         );
     }
 
+    /**
+     * The validator judges a v4-mapped address as v4, so entries have to be stored that way.
+     */
+    public function testMappedEntriesAreStoredAsV4(): void
+    {
+        $targets = WebhookPrivateTargets::fromString('::ffff:10.20.30.5,[::ffff:a14:1e00]/120');
+        $this->assertEquals(array(array('10.20.30.5', 32), array('10.20.30.0', 24)), $targets->getNetworks());
+    }
+
     public function testHostIsMatchedExactly(): void
     {
         $targets = WebhookPrivateTargets::fromString('apps.internal.example');
@@ -51,6 +60,8 @@ class WebhookPrivateTargetsTest extends \PHPUnit\Framework\TestCase
         $invalid = array(
             '10.0.0.0/33',
             'fd00::/129',
+            // the prefix of a mapped range counts from the start of the v6 address
+            '::ffff:10.0.0.0/8',
             '10.0.0.0/8/1',
             '10.0.0.0/',
             '10.0.0.0/-1',

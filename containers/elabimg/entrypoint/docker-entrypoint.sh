@@ -274,7 +274,12 @@ phpfpmConf() {
     sed -i -e "s/%DEV_MODE%/$(normalizeBool "${dev_mode}")/" "$f"
     sed -i -e "s/%DEMO_MODE%/$(normalizeBool "${demo_mode}")/" $f
     # private hosts and ranges webhooks are allowed to reach
-    sed -i -e "s/%WEBHOOK_ALLOWED_PRIVATE_TARGETS%/$(escape_sed_repl "${webhook_allowed_private_targets}")/" $f
+    if [ -n "$webhook_allowed_private_targets" ]; then
+        sed -i -e "s/%WEBHOOK_ALLOWED_PRIVATE_TARGETS%/$(escape_sed_repl "${webhook_allowed_private_targets}")/" $f
+    else
+        # php-fpm refuses to start on an empty env value, so remove the line if not in use
+        sed -i -e "/%WEBHOOK_ALLOWED_PRIVATE_TARGETS%/d" $f
+    fi
     # pubchem urls
     sed -i -e "s/%PUBCHEM_PUG_URL%/$(escape_sed_repl "${pubchem_pug_url}")/" $f
     sed -i -e "s/%PUBCHEM_PUG_VIEW_URL%/$(escape_sed_repl "${pubchem_pug_view_url}")/" $f

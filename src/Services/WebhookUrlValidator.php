@@ -255,18 +255,19 @@ class WebhookUrlValidator
         if (!$this->isInAny($address, $private)) {
             return;
         }
+        // first, because the allowlist the other message points to cannot help a user webhook
+        if ($scope === WebhookScope::User) {
+            throw new ImproperActionException(sprintf(
+                'Webhook URL points to a private address (%s). Private targets are only allowed for instance and team webhooks.',
+                $address,
+            ));
+        }
         $allowed = $this->privateTargets->hasHost($host) || $this->isInAny($address, $this->privateTargets->getNetworks());
         if (!$allowed) {
             throw new ImproperActionException(sprintf(
                 'Webhook URL points to a private address (%s). Only public addresses are allowed, unless the server operator allows this target in %s.',
                 $address,
                 WebhookPrivateTargets::ENV_KEY,
-            ));
-        }
-        if ($scope === WebhookScope::User) {
-            throw new ImproperActionException(sprintf(
-                'Webhook URL points to a private address (%s). Private targets are only allowed for instance and team webhooks.',
-                $address,
             ));
         }
     }

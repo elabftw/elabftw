@@ -21,13 +21,16 @@ use function ctype_digit;
 use function explode;
 use function filter_var;
 use function in_array;
+use function inet_ntop;
 use function inet_pton;
 use function preg_match;
 use function rtrim;
 use function sprintf;
 use function str_contains;
+use function str_starts_with;
 use function strlen;
 use function strtolower;
+use function substr;
 use function trim;
 
 use const FILTER_VALIDATE_IP;
@@ -51,6 +54,11 @@ use const FILTER_VALIDATE_IP;
 final class WebhookPrivateTargets
 {
     public const string ENV_KEY = 'WEBHOOK_ALLOWED_PRIVATE_TARGETS';
+
+    /** the leading bytes of every v4-mapped address, ::ffff:0:0/96 */
+    private const string V4_MAPPED_PREFIX = "\0\0\0\0\0\0\0\0\0\0\xff\xff";
+
+    private const int V4_MAPPED_BITS = 96;
 
     /**
      * @param array<int, string> $hosts lowercase, without a trailing dot
@@ -115,13 +123,23 @@ final class WebhookPrivateTargets
             throw self::invalid($entry);
         }
         $maxPrefix = strlen($binary) * 8;
-        if (!isset($parts[1])) {
-            return array($address, $maxPrefix);
-        }
-        if (!ctype_digit($parts[1]) || (int) $parts[1] > $maxPrefix) {
+        $prefix = $parts[1] ?? (string) $maxPrefix;
+        if (!ctype_digit($prefix) || (int) $prefix > $maxPrefix) {
             throw self::invalid($entry);
         }
-        return array($address, (int) $parts[1]);
+        if (!str_starts_with($binary, self::V4_MAPPED_PREFIX)) {
+            return array($address, (int) $prefix);
+        }
+        // WebhookUrlValidator judges a v4-mapped address (::ffff:a.b.c.d) as the v4 address it
+        // carries, so the entry has to be in that form too or it would never match. A prefix
+        // that does not cover the mapping itself has no v4 equivalent.
+        if ((int) $prefix < self::V4_MAPPED_BITS) {
+            throw self::invalid($entry);
+        }
+        return array(
+            (string) inet_ntop(substr($binary, strlen(self::V4_MAPPED_PREFIX))),
+            (int) $prefix - self::V4_MAPPED_BITS,
+        );
     }
 
     private static function parseHost(string $entry): string

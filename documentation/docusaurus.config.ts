@@ -15,6 +15,7 @@ const config: Config = {
       "@cmfcmf/docusaurus-search-local",
       {
         indexBlog: false,
+        language: ['en', 'fr'],
       },
     ],
   ],
@@ -33,12 +34,9 @@ const config: Config = {
 
   onBrokenLinks: 'throw',
 
-  // Even if you don't use internationalization, you can use this field to set
-  // useful metadata like html lang. For example, if your site is Chinese, you
-  // may want to replace "en" with "zh-Hans".
   i18n: {
     defaultLocale: 'en',
-    locales: ['en'],
+    locales: ['en', 'fr'],
   },
 
   presets: [
@@ -74,12 +72,16 @@ const config: Config = {
           },
 
           // Point "Edit this page" to the correct Git branch.
-          editUrl: ({version, docPath}) => {
+          editUrl: ({version, docPath, locale}) => {
             const branch = version === 'current'
               ? 'master'
               : `release/${version}`;
 
-            return `https://github.com/elabftw/elabftw/edit/${branch}/documentation/docs/${docPath}`;
+            const directory = locale === 'en'
+              ? 'docs'
+              : `i18n/${locale}/docusaurus-plugin-content-docs/current`;
+
+            return `https://github.com/elabftw/elabftw/edit/${branch}/documentation/${directory}/${docPath}`;
           },
         },
         blog: false,
@@ -128,6 +130,10 @@ const config: Config = {
         sidebarId: "contributingSidebar",
         label: "Contributing",
         position: "left",
+      },
+      {
+        type: 'localeDropdown',
+        position: 'right',
       },
       {
         type: 'docsVersionDropdown',

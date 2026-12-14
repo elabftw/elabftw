@@ -13,11 +13,14 @@ declare(strict_types=1);
 namespace Elabftw\Import;
 
 use Elabftw\Enums\BinaryValue;
+use Elabftw\Enums\Usergroup;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\ResourceNotFoundException;
+use Elabftw\Exceptions\UnprocessableContentException;
 use Elabftw\Make\MakeEln;
 use Elabftw\Models\TeamGroups;
 use Elabftw\Models\Teams;
+use Elabftw\Models\Users2Teams;
 use Elabftw\Models\Users\ExistingUser;
 use Elabftw\Models\Users\UltraAdmin;
 use Elabftw\Models\Users\Users;
@@ -26,6 +29,7 @@ use Elabftw\Services\UserArchiver;
 use Override;
 
 use function sprintf;
+use function array_find;
 use function array_key_exists;
 use function is_array;
 use function is_string;
@@ -116,17 +120,29 @@ final class TrustedEln extends Eln
     private function getOrCreateUser(string $personId): Users
     {
         $person = $this->getNodeFromId($personId);
+        $team = $this->requester->team ?? 0;
+        $role = array_find(
+            is_array($person['memberOf'] ?? null) ? $person['memberOf'] : array(),
+            fn(mixed $role): bool => is_array($role) && ($role[MakeEln::IS_EXPORTED_TEAM_PROPERTY] ?? false) === true,
+        );
+        $isAdmin = ($role[MakeEln::ADMIN_PROPERTY] ?? false) === true ? BinaryValue::True : BinaryValue::False;
         try {
             $Author = ExistingUser::fromEmail($person['email'] ?? 'undefined');
+            // an existing membership in the destination team is never modified
+            if ($role === null || !new Users2Teams($this->requester)->create($Author->getUserid(), $team, $isAdmin)) {
+                return $Author;
+            }
         } catch (ResourceNotFoundException) {
-            $team = $this->requester->team ?? 0;
-            $Author = ValidatedUser::createFromPerson($person, $team);
+            $Author = ValidatedUser::createFromPerson($person, $team, $isAdmin === BinaryValue::True ? Usergroup::Admin : Usergroup::User);
             $this->logger->info(sprintf('Created user with email: %s', $person['email']));
-            // only a created user gets the exported status: an existing user keeps their membership on this instance
-            if (($person['memberOf'][0][MakeEln::ARCHIVED_PROPERTY] ?? false) === true) {
+        }
+        if (($role[MakeEln::ARCHIVED_PROPERTY] ?? false) === true) {
+            try {
                 // the requester can be a regular user (--userid option), but archiving is done on behalf of the CLI
                 new UserArchiver(new UltraAdmin(team: $team), new Users($Author->getUserid(), $team))
                     ->setArchived(BinaryValue::True);
+            } catch (ImproperActionException | UnprocessableContentException $e) {
+                $this->logger->warning(sprintf('Could not archive user %s in team %d: %s', $person['email'], $team, $e->getMessage()));
             }
         }
         return $Author;

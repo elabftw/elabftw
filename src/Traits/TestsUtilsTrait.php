@@ -197,6 +197,18 @@ trait TestsUtilsTrait
         $Db->execute($req);
     }
 
+    /**
+     * Writes to the database: use it inside a transaction that is rolled back.
+     */
+    protected function removeTeamMembership(int $userid, int $team): void
+    {
+        $Db = Db::getConnection();
+        $req = $Db->prepare('DELETE FROM users2teams WHERE users_id = :userid AND teams_id = :team');
+        $req->bindValue(':userid', $userid, PDO::PARAM_INT);
+        $req->bindValue(':team', $team, PDO::PARAM_INT);
+        $Db->execute($req);
+    }
+
     protected function getUserIdFromEmail(string $email): int
     {
         $Db = Db::getConnection();

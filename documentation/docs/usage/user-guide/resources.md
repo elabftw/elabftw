@@ -52,29 +52,23 @@ It is possible to use the scheduler (calendar) present on the Scheduler page to 
 
 ### Making a Resource bookable
 
-Resources are not bookable by default. To enable bookings for a resource, open the resource's page and click the `Modify booking parameters` button in the toolbar.
+Resources are not bookable by default. To enable bookings for a resource, open the resource's page and click the `Make bookable` button next to its status, then save the `Booking settings` modal.
 
-<figure>
-  <img src="/img/resource-activate-booking.webp" width="500" alt="activate booking parameters" />
-  <figcaption>Toolbar: Modify booking parameters.</figcaption>
-</figure>
-
-Once this parameter has been activated, clicking this same button will redirect you to the scheduler with the resource selected.
-If you wish to edit parameters later on, click on the top right menu with three vertical dots:
+Once the resource is bookable, this button becomes `Booking settings`, and the calendar button of the toolbar opens the scheduler with the resource selected. The settings can also be reached from the top right menu with three vertical dots:
 
 <figure>
   <img src="/img/modify-booking-menu.webp" width="300" alt="modify booking menu" />
   <figcaption>Modify booking menu.</figcaption>
 </figure>
 
-A modal with various settings opens:
+The modal groups the settings in three tabs: `Booking` (booking days and hours, approval), `Limits & cancellation` and `Costs`.
 
 <figure>
   <img src="/img/modify-booking-modal.webp" width="600" alt="modify-booking-modal" />
   <figcaption>Modify booking modal.</figcaption>
 </figure>
 
-Once all is set, Users can click the `Book item` button in the toolbar, or select it from the Scheduler page, and click the calendar to drag a booking slot.
+Once all is set, Users can click the `Open in scheduler` calendar button in the toolbar, or select it from the Scheduler page, and click the calendar to drag a booking slot.
 <figure>
   <img src="/img/book-item-button.webp" width='300' alt="book-item-button" />
   <figcaption>Booking in item button.</figcaption>
@@ -95,7 +89,7 @@ You can now move on to the [Scheduler](./scheduler.md) section to see how to wor
 
 ### Requiring approval for bookings
 
-In the `Modify booking parameters` modal, you can enable `Require approval for bookings` and select one or more approvers. Approvers can be any user of the instance, even from another team: start typing a name or an email to search for them.
+In the `Booking` tab of the `Booking settings` modal, you can enable `Require approval for bookings` and select one or more approvers. Approvers can be any user of the instance, even from another team: start typing a name or an email to search for them.
 
 When approval is required:
 
@@ -107,6 +101,17 @@ When approval is required:
 - only approved bookings (and bookings that did not require approval) appear in the booking reports.
 
 Team admins do not get the right to approve bookings unless they are selected as approvers. Disabling approval later does not change requests that are still pending.
+
+### Restricting booking days and hours
+
+In the `Booking` tab of the `Booking settings` modal, you can enable `Restrict booking days and hours`, select the allowed weekdays, and define a time range.
+
+Bookings must meet the following conditions:
+
+- Take place on one of the selected days.
+- Start and end on the same day, within the defined time range (including the exact end time).
+
+Recurring bookings are only accepted if all occurrences meet these conditions: if one occurrence falls outside, the whole series is rejected. These restrictions apply to all users, including team admins and approvers. When approval is required, a slot outside the booking hours is rejected before any request is sent to the approvers, and a request within them holds its slot until it is approved or rejected. Existing bookings remain unchanged.
 
 ## Making a Resource procurable
 

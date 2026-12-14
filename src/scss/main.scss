@@ -323,6 +323,27 @@ h5 {
   }
 }
 
+/* smaller tabs, for modals: the unselected tabs get no underline as they are not on the page background */
+.entity-body-tabs-sm {
+  border-bottom-color: var(--secondary-muted);
+  font-size: 0.85rem;
+  line-height: 170%;
+
+  li {
+    button {
+      border-color: transparent;
+      border-width: 0 0 3px;
+      text-transform: none;
+    }
+
+    .selected {
+      border-bottom-color: var(--primary);
+      border-bottom-width: 3px;
+      color: var(--primary);
+    }
+  }
+}
+
 /* inactive pane or collapsed section of .entity-body-tabs, see tabbed-sections.ts for why it is not display: none */
 .entity-body-pane-inactive {
   height: 0;
@@ -2072,4 +2093,87 @@ div > .sticky-navbar {
   // reserve room for the gear (~56px with its caret) and the custom fields button with its badge:
   // both are icon only, so this width doesn't depend on the language
   padding-left: 136px;
+}
+
+/* BOOKING SETTINGS MODAL, see booking-params-modal.html */
+.booking-settings-modal {
+  .booking-settings-icon {
+    align-items: center;
+    background-color: color-mix(in srgb, var(--primary) 10%, var(--white));
+    border-radius: 7px;
+    color: var(--primary);
+    display: flex;
+    flex: none;
+    height: 38px;
+    justify-content: center;
+    width: 38px;
+  }
+
+  .booking-master-switch {
+    background-color: color-mix(in srgb, var(--primary) 5%, var(--white));
+  }
+
+  .booking-cards {
+    align-items: start;
+    display: grid;
+    gap: 0 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    @media (max-width: 768px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .booking-days {
+    display: grid;
+    gap: 4px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .booking-note {
+    border-left: 2px solid color-mix(in srgb, var(--primary) 50%, var(--white));
+    margin-top: 10px;
+    padding-left: 8px;
+  }
+}
+
+/* the checkbox covers its day: the day is the visible part, and clicking it toggles the checkbox */
+.booking-day {
+  position: relative;
+
+  input {
+    cursor: pointer;
+    height: 100%;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    position: absolute;
+    width: 100%;
+  }
+
+  span {
+    align-items: center;
+    border: 1px solid var(--secondlevel);
+    border-radius: 5px;
+    display: flex;
+    font-size: 0.75rem;
+    font-weight: bold;
+    height: 31px;
+    justify-content: center;
+  }
+
+  input:checked + span {
+    background-color: color-mix(in srgb, var(--primary) 10%, var(--white));
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  input:disabled + span {
+    opacity: 0.5;
+  }
 }

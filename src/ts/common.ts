@@ -642,46 +642,103 @@ on('toggle-pin', (el: HTMLElement) => {
   });
 });
 
-/*
- * Enable/disable dependent container based on its toggle
- * example usage:
- * <input type='checkbox' data-action='toggle-dependent' data-target-toggle='divToDisable' />
- * <div id='divToDisable'><input type='text' value='abcd'></div>
- */
-on('toggle-dependent', (el: HTMLInputElement) => {
-  const targetId = el.dataset.targetToggle;
-  if (!targetId) return;
-  const container = document.getElementById(targetId);
-  if (!container) return;
-  const disabled = !el.checked;
-  container.style.opacity = disabled ? '0.5' : '';
-  container
-    .querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea')
-    .forEach(input => {
-      input.disabled = disabled;
-    });
-});
-
 // The approvers select is a regular users TomSelect (see initPermissionsTomSelects).
 // Keep its enabled state in sync with the booking switches: selections are preserved when disabled.
 function getBookingApproversSelect(): (HTMLSelectElement & { tomselect?: TomSelect }) | null {
   return document.getElementById('bookingApprovers_select_users') as (HTMLSelectElement & { tomselect?: TomSelect }) | null;
 }
 
-function syncBookingApproversState(): void {
-  const select = getBookingApproversSelect();
-  if (!select?.tomselect) return;
-  const required = document.getElementById('requiresApprovalSwitch') as HTMLInputElement | null;
-  const bookable = document.getElementById('isBookableSwitch') as HTMLInputElement | null;
-  if (required?.checked && bookable?.checked) {
-    select.tomselect.enable();
-  } else {
-    select.tomselect.disable();
-  }
+function isSwitchOn(id: string): boolean {
+  return (document.getElementById(id) as HTMLInputElement | null)?.checked ?? false;
 }
 
-$(document).on('shown.bs.modal', '#bookingParamsModal', syncBookingApproversState);
-$(document).on('change', '#requiresApprovalSwitch, #isBookableSwitch', syncBookingApproversState);
+// hidden parts keep their values, and disabled inputs are not saved: see collectForm() and getBookingHours()
+function setBookingPart(id: string, shown: boolean, enabled: boolean = shown): void {
+  const part = document.getElementById(id);
+  if (!part) return;
+  part.hidden = !shown;
+  part.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input:not(.ts-wrapper input), select:not([data-tom-select])').forEach(input => {
+    input.disabled = !enabled;
+  });
+}
+
+// Show and enable the parts of the booking settings modal that depend on a switch
+function syncBookingSettingsState(): void {
+  if (!document.getElementById('bookingParamsModal')) return;
+  const bookable = isSwitchOn('isBookableSwitch');
+  const approval = isSwitchOn('requiresApprovalSwitch');
+  const cancellable = isSwitchOn('isCancellableSwitch');
+
+  // the approval switch is always saved (see save-booking-settings), so it is left enabled
+  setBookingPart('bookingOptionsDiv', bookable);
+  getInput('requiresApprovalSwitch').disabled = false;
+  setBookingPart('bookingHoursDiv', isSwitchOn('restrictBookingHoursSwitch'), bookable && isSwitchOn('restrictBookingHoursSwitch'));
+  setBookingPart('bookingApproversDiv', approval, bookable && approval);
+  const select = getBookingApproversSelect();
+  if (select?.tomselect) {
+    if (bookable && approval) {
+      select.tomselect.enable();
+    } else {
+      select.tomselect.disable();
+    }
+  }
+
+  // the other tabs stay visible, with their inputs disabled, so the values can be seen before making the resource bookable
+  document.querySelectorAll<HTMLElement>('#bookingParamsModal [data-shown-when-not-bookable]').forEach(note => {
+    note.hidden = bookable;
+  });
+  ['bookingLimitsPane', 'bookingCostsPane'].forEach(id => {
+    document.getElementById(id)?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select').forEach(input => {
+      input.disabled = !bookable;
+    });
+  });
+  // Scheduler ignores overlapping slots while approval is required: keep the stored value, but don't let it look active
+  getInput('canOverlapSwitch').disabled = !bookable || approval;
+  document.getElementById('canOverlapNote').hidden = !approval;
+  setBookingPart('bookCancelMinutesDiv', cancellable, bookable && cancellable);
+}
+
+// Returns null to keep the stored value, and an empty string to remove the restriction
+function getBookingHours(): string | null {
+  const restrict = getInput('restrictBookingHoursSwitch');
+  // like collectForm(), skip disabled inputs: the switch is disabled while the resource is not bookable
+  if (restrict.disabled) return null;
+  if (!restrict.checked) return '';
+  const days = Array.from(
+    document.querySelectorAll<HTMLInputElement>('#bookingHoursDiv input[data-weekday]:checked'),
+    input => Number(input.dataset.weekday),
+  );
+  const start = getInput('bookingHoursStart').value;
+  const end = getInput('bookingHoursEnd').value;
+  return JSON.stringify({ days, start, end });
+}
+
+// "Make bookable" opens the modal with the booking switch on: it is turned off again if the modal is closed without saving
+let isMakingBookable = false;
+on('toggle-modal', (el: HTMLElement) => {
+  if (el.dataset.target !== 'bookingParamsModal' || el.dataset.makeBookable !== '1') return;
+  getInput('isBookableSwitch').checked = true;
+  isMakingBookable = true;
+  // the other toggle-modal handler may have shown the modal already
+  syncBookingSettingsState();
+});
+$(document).on('show.bs.modal', '#bookingParamsModal', () => {
+  // always open on the first tab, see tabbed-sections.ts
+  document.getElementById('bookingMainTab')?.click();
+  syncBookingSettingsState();
+});
+$(document).on('hidden.bs.modal', '#bookingParamsModal', () => {
+  if (isMakingBookable) {
+    getInput('isBookableSwitch').checked = false;
+    isMakingBookable = false;
+    syncBookingSettingsState();
+  }
+});
+document.addEventListener('change', event => {
+  if ((event.target as HTMLElement).closest?.('#bookingParamsModal input[type="checkbox"]')) {
+    syncBookingSettingsState();
+  }
+});
 
 on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
   e.preventDefault();
@@ -698,12 +755,22 @@ on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
     notify.error('error-approver-required');
     return;
   }
+  // collectForm() reports the first invalid input: show its tab first, an inactive pane cannot display it
+  const invalidPane = form.querySelector<HTMLElement>('input:invalid:enabled')?.closest<HTMLElement>('[role="tabpanel"]');
+  if (invalidPane) {
+    document.querySelector<HTMLElement>(`[role="tab"][aria-controls="${invalidPane.id}"]`)?.click();
+  }
   const params = collectForm(form);
   if (requiredInput) {
     Object.assign(params, { requires_booking_approval: requiredInput.checked ? 1 : 0, approvers });
   }
+  const bookingHours = getBookingHours();
+  if (bookingHours !== null) {
+    Object.assign(params, { booking_hours: bookingHours });
+  }
   await ApiC.patch(`items/${form.dataset.itemId}`, params);
-  reloadElements(['topToolbar', 'permissionsDiv']);
+  isMakingBookable = false;
+  reloadElements(['topToolbar', 'permissionsDiv', 'bookingSettingsBtnDiv']);
   $('#bookingParamsModal').modal('hide');
 });
 

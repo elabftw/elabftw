@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Traits;
 
+use DateTimeImmutable;
 use Elabftw\Elabftw\Db;
 use Elabftw\Elabftw\NullLocalPassword;
 use Elabftw\Enums\Action;
@@ -42,6 +43,9 @@ use function sprintf;
 
 trait TestsUtilsTrait
 {
+    /** booking hours of a resource that can only be booked during office hours, see Check::bookingHours() */
+    protected const string WEEKDAYS_8_TO_18 = '{"days": [1, 2, 3, 4, 5], "start": "08:00", "end": "18:00"}';
+
     public static function entityTypes(): array
     {
         return array_map(static fn(EntityType $type): array => array($type), EntityType::cases());
@@ -252,7 +256,7 @@ trait TestsUtilsTrait
         return $Entity;
     }
 
-    protected function getFreshBookableItem(int $team): Items
+    protected function getFreshBookableItem(int $team, array $bookingParams = array()): Items
     {
         $Item = $this->getFreshItem($team);
         $ResourcesCategories = new ResourcesCategories(new Teams($Item->Users, $team));
@@ -261,8 +265,15 @@ trait TestsUtilsTrait
             'is_bookable' => '1',
             'booking_hourly_rate_notax' => 10.00,
             'category' => $category,
+            ...$bookingParams,
         ));
         return $Item;
+    }
+
+    // a date on a fixed weekday, to test booking hours: next monday, or another day of that week with e.g. 'saturday 10:00'
+    protected function nextMondayAt(string $modifier): string
+    {
+        return new DateTimeImmutable('next monday')->modify($modifier)->format('c');
     }
 
     protected function getFreshTemplate(): Templates

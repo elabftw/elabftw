@@ -216,16 +216,19 @@
       {# Calendar booking #}
       {% if Entity.entityType.value == 'items' and (Entity.entityData.is_bookable or not Entity.isReadOnly) %}
         {% if Entity.entityData.is_bookable %}
-          <a class='btn mr-2 btn-transparent' title='{{ 'Book item'|trans }}' aria-label='{{ 'Book item'|trans }}' href='scheduler.php?items[]={{ Entity.id }}'>
+          <a class='btn mr-2 btn-transparent' title='{{ 'Open in scheduler'|trans }}' aria-label='{{ 'Open in scheduler'|trans }}' href='scheduler.php?items[]={{ Entity.id }}'>
             <i class='fas fa-calendar-plus fa-fw'></i>
           </a>
           <button type='button' class='btn btn-transparent mr-2' aria-label='{{ 'Send an email to users who have booked this resource within the 4 last & upcoming months.'|trans }}' title='{{ 'Send an email to users who have booked this resource within the 4 last & upcoming months.'|trans }}' data-action='toggle-modal' data-target='sendBookingsEmailModal'>
             <i class='fas fa-fw fa-envelope'></i>
           </button>
         {% else %}
-          <button type='button' class='btn mr-2 btn-transparent' aria-label='{{ 'Modify booking parameters'|trans }}' title='{{ 'Modify booking parameters'|trans }}' data-action='toggle-modal' data-target='bookingParamsModal'>
-            <i class='fas fa-calendar-plus color-disabled fa-fw'></i>
-          </button>
+          {# booking is turned on with the Make bookable button next to the status. The wrapper holds the tooltip: a disabled button gets no pointer events #}
+          <span class='d-inline-block mr-2' title='{{ 'Make this resource bookable to open it in the scheduler.'|trans }}'>
+            <button type='button' class='btn btn-transparent' aria-label='{{ 'Open in scheduler'|trans }}' disabled aria-disabled='true'>
+              <i class='fas fa-calendar-plus color-disabled fa-fw'></i>
+            </button>
+          </span>
         {% endif %}
       {% endif %}
     {% endif %}
@@ -321,7 +324,7 @@
         <div class='dropdown-menu dropdown-menu-right'>
           {% if Entity.entityType.value == 'items' %}
             {# BOOKING PARAMS #}
-            <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='bookingParamsModal'><i class='fas fa-calendar-plus fa-fw' title='{{ 'Modify booking parameters'|trans }}'></i> {{ 'Modify booking parameters'|trans }}</button>
+            <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='bookingParamsModal'><i class='fas fa-calendar-plus fa-fw' title='{{ 'Booking settings'|trans }}'></i> {{ 'Booking settings'|trans }}</button>
 
             {# PROCUREMENT #}
             <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='procurementParamsModal'><i class='fas fa-cart-shopping fa-fw' title='{{ 'Modify procurement parameters'|trans }}'></i> {{ 'Modify procurement parameters'|trans }}</button>

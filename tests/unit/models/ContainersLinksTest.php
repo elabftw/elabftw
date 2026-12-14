@@ -24,6 +24,8 @@ use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
 use Elabftw\Traits\TestsUtilsTrait;
 use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function sprintf;
 use function str_repeat;
@@ -102,10 +104,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     public function testMoveContainerToNonExistentStorageIsRejected(): void
     {
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for missing-target test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(1.0, 'g');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 1.0, 'g');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         $this->expectException(\Elabftw\Exceptions\ResourceNotFoundException::class);
@@ -115,10 +114,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     public function testMoveContainerWithInvalidStorageIdIsRejected(): void
     {
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for invalid-id test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(1.0, 'g');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 1.0, 'g');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         $this->expectException(ImproperActionException::class);
@@ -128,10 +124,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     public function testPatchQtyStillWorks(): void
     {
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for qty test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(1.0, 'g');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 1.0, 'g');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         $result = $Links->patch(Action::Update, array('qty_stored' => 42.5, 'qty_unit' => 'mg'));
@@ -142,10 +135,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     public function testPatchQtyZeroIsPersisted(): void
     {
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for qty zero test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(10.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 10.0, 'mL');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         $result = $Links->patch(Action::Update, array('qty_stored' => 0));
@@ -166,10 +156,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     public function testCannotPatchContainerWithoutParentWriteAccess(): void
     {
         $Item = $this->getFreshItemWithGivenUser($this->getUserInTeam(1, 1));
-        $box = $this->StorageUnits->create('Box for patch authorization test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(1.0, 'g');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 1.0, 'g');
 
         $ReadOnlyItem = new Items($this->getUserInTeam(1), $Item->id);
         $Links = new Containers2ItemsLinks($ReadOnlyItem, $rowId);
@@ -203,10 +190,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     public function testCreateLogsToChangelog(): void
     {
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for create changelog test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(5.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 5.0, 'mL');
 
         $entry = $this->latestChangelogEntry($Item, 'container_created');
         $this->assertNotNull($entry);
@@ -214,47 +198,25 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString(sprintf('(container #%d)', $rowId), $entry['content']);
     }
 
-    public function testQtyChangeLogsToChangelog(): void
+    #[TestWith(array(array('qty_stored' => 3.0), 'container_qty_changed', 'from "10.00" to "3.00"'), 'quantity')]
+    #[TestWith(array(array('qty_unit' => 'g'), 'container_unit_changed', 'from "mL" to "g"'), 'unit')]
+    public function testQuantityChangeLogsToChangelog(array $params, string $target, string $change): void
     {
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for qty changelog test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(10.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
-
+        $rowId = $this->createContainer($Item, 10.0, 'mL');
         $Links = new Containers2ItemsLinks($Item, $rowId);
-        $Links->patch(Action::Update, array('qty_stored' => 3.0));
+        $Links->patch(Action::Update, $params);
 
-        $entry = $this->latestChangelogEntry($Item, 'container_qty_changed');
+        $entry = $this->latestChangelogEntry($Item, $target);
         $this->assertNotNull($entry);
-        $this->assertStringContainsString('from "10.00" to "3.00"', $entry['content']);
-        $this->assertStringContainsString(sprintf('(container #%d)', $rowId), $entry['content']);
-    }
-
-    public function testUnitChangeLogsToChangelog(): void
-    {
-        $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for unit changelog test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(10.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
-
-        $Links = new Containers2ItemsLinks($Item, $rowId);
-        $Links->patch(Action::Update, array('qty_unit' => 'g'));
-
-        $entry = $this->latestChangelogEntry($Item, 'container_unit_changed');
-        $this->assertNotNull($entry);
-        $this->assertStringContainsString('from "mL" to "g"', $entry['content']);
+        $this->assertStringContainsString($change, $entry['content']);
         $this->assertStringContainsString(sprintf('(container #%d)', $rowId), $entry['content']);
     }
 
     public function testDeleteLogsToChangelog(): void
     {
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for delete changelog test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 7.0, 'mL');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         $Links->destroy();
@@ -286,10 +248,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     public function testNoOpQtyDoesNotLog(): void
     {
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for no-op qty test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(10.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 10.0, 'mL');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         // patching to identical values must not create qty/unit changelog entries
@@ -302,10 +261,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     public function testDatabaseRoundedQtyDoesNotLogChange(): void
     {
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for rounded qty test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(1.23, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 1.23, 'mL');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         $result = $Links->patch(Action::Update, array('qty_stored' => 1.231));
@@ -430,63 +386,30 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(1, $this->StorageUnits->countContainers($full));
     }
 
-    public function testDeleteWithReasonLogsIt(): void
+    /** @param non-empty-string $suffix */
+    #[DataProvider('deletionReasons')]
+    public function testDeleteLogsReasonAndComment(array $params, string $suffix): void
     {
         $this->setCaptureDeletionReason(1);
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for deletion reason test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
-
+        $rowId = $this->createContainer($Item, 7.0, 'mL');
         $Links = new Containers2ItemsLinks($Item, $rowId);
-        $Links->patch(Action::Destroy, array('deletion_reason' => ContainerDeletionReason::Contaminated->value));
+        $Links->patch(Action::Destroy, $params);
 
         $entry = $this->latestChangelogEntry($Item, 'container_deleted');
         $this->assertNotNull($entry);
-        $this->assertStringEndsWith('(Contaminated)', $entry['content']);
+        $this->assertStringEndsWith($suffix, $entry['content']);
     }
 
-    public function testDeleteWithReasonAndCommentLogsBoth(): void
+    public static function deletionReasons(): iterable
     {
-        $this->setCaptureDeletionReason(1);
-        $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for deletion comment test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
-
-        $Links = new Containers2ItemsLinks($Item, $rowId);
-        $Links->patch(Action::Destroy, array(
-            'deletion_reason' => ContainerDeletionReason::Other->value,
-            'deletion_comment' => '  spilled in transit  ',
-        ));
-
-        $entry = $this->latestChangelogEntry($Item, 'container_deleted');
-        $this->assertNotNull($entry);
-        $this->assertStringEndsWith('(Other: spilled in transit)', $entry['content']);
-    }
-
-    // the changelog cell is escaped when rendered, so the comment is stored exactly as typed:
-    // encoding it here too would show the user "A &amp; B" where they wrote "A & B"
-    public function testDeleteCommentIsStoredVerbatim(): void
-    {
-        $this->setCaptureDeletionReason(1);
-        $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for verbatim comment test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
-
-        $Links = new Containers2ItemsLinks($Item, $rowId);
-        $Links->patch(Action::Destroy, array(
-            'deletion_reason' => ContainerDeletionReason::Other->value,
-            'deletion_comment' => 'batch A & B, <10% left',
-        ));
-
-        $entry = $this->latestChangelogEntry($Item, 'container_deleted');
-        $this->assertNotNull($entry);
-        $this->assertStringEndsWith('(Other: batch A & B, <10% left)', $entry['content']);
+        $other = array('deletion_reason' => ContainerDeletionReason::Other->value);
+        yield 'reason only' => array(array('deletion_reason' => ContainerDeletionReason::Contaminated->value), '(Contaminated)');
+        yield 'trim whitespace' => array($other + array('deletion_comment' => '  spilled in transit  '), '(Other: spilled in transit)');
+        // Escaping happens at render time. Storing HTML entities would double-escape the comment.
+        yield 'verbatim text' => array($other + array('deletion_comment' => 'batch A & B, <10% left'), '(Other: batch A & B, <10% left)');
+        $comment = str_repeat('a', 255);
+        yield 'maximum length' => array($other + array('deletion_comment' => $comment), sprintf('(Other: %s)', $comment));
     }
 
     // a bodyless DELETE cannot carry the reason, so it is refused when one is required
@@ -494,10 +417,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     {
         $this->setCaptureDeletionReason(1);
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for missing reason test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 7.0, 'mL');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         try {
@@ -516,10 +436,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     {
         $this->setCaptureDeletionReason(1);
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for empty reason test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 7.0, 'mL');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         try {
@@ -538,10 +455,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     {
         $this->setCaptureDeletionReason(1);
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for invalid reason test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 7.0, 'mL');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         // 'contaminated' is what the enum was backed with before it became int-backed
@@ -562,10 +476,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     {
         $this->setCaptureDeletionReason(1);
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for empty comment test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 7.0, 'mL');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         $this->expectException(ImproperActionException::class);
@@ -576,10 +487,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
     {
         $this->setCaptureDeletionReason(1);
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for long comment test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 7.0, 'mL');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         try {
@@ -596,34 +504,10 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($this->latestChangelogEntry($Item, 'container_deleted'));
     }
 
-    public function testDeleteCommentAtTheLimitIsAccepted(): void
-    {
-        $this->setCaptureDeletionReason(1);
-        $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for max comment test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
-
-        $comment = str_repeat('a', 255);
-        $Links = new Containers2ItemsLinks($Item, $rowId);
-        $Links->patch(Action::Destroy, array(
-            'deletion_reason' => ContainerDeletionReason::Other->value,
-            'deletion_comment' => $comment,
-        ));
-
-        $entry = $this->latestChangelogEntry($Item, 'container_deleted');
-        $this->assertNotNull($entry);
-        $this->assertStringEndsWith(sprintf('(Other: %s)', $comment), $entry['content']);
-    }
-
     public function testDeleteWithoutReasonIsFineWhenNotRequired(): void
     {
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box for disabled setting test');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 7.0, 'mL');
 
         $Links = new Containers2ItemsLinks($Item, $rowId);
         $Links->destroy();
@@ -653,10 +537,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
         $this->setCaptureDeletionReason(0);
         $this->setCaptureDeletionReason(1, 2);
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box owned by another team');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 7.0, 'mL');
         $this->moveItemToTeam($Item, 2);
 
         // a fresh object, so entityData carries the new team rather than the cached one
@@ -671,10 +552,7 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
         $this->setCaptureDeletionReason(1);
         $this->setCaptureDeletionReason(0, 2);
         $Item = $this->getFreshItem();
-        $box = $this->StorageUnits->create('Box owned by a team without the setting');
-        $Links = new Containers2ItemsLinks($Item, $box);
-        $Links->createWithQuantity(7.0, 'mL');
-        $rowId = $this->latestContainerRowId('containers2items', $Item->id);
+        $rowId = $this->createContainer($Item, 7.0, 'mL');
         $this->moveItemToTeam($Item, 2);
 
         $Item = new Items($Item->Users, $Item->id);
@@ -715,6 +593,13 @@ class ContainersLinksTest extends \PHPUnit\Framework\TestCase
             }
         }
         return null;
+    }
+
+    private function createContainer(Items $Item, float $qty, string $unit): int
+    {
+        $box = $this->StorageUnits->create('Container test box');
+        new Containers2ItemsLinks($Item, $box)->createWithQuantity($qty, $unit);
+        return $this->latestContainerRowId('containers2items', $Item->id);
     }
 
     private function latestContainerRowId(string $table, int $itemId): int

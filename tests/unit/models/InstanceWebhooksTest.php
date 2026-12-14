@@ -18,6 +18,7 @@ use Elabftw\Enums\WebhookEvent;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use PDO;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function count;
 use function sprintf;
@@ -151,22 +152,12 @@ class InstanceWebhooksTest extends \PHPUnit\Framework\TestCase
         ));
     }
 
-    public function testCreateWithoutEvents(): void
+    #[TestWith(array('https://192.0.2.13/hook', array()), 'no events')]
+    #[TestWith(array('https://192.0.2.14/hook', array('experiment.exploded')), 'unknown event')]
+    public function testCreateWithInvalidEvents(string $url, array $events): void
     {
         $this->expectException(ImproperActionException::class);
-        $this->InstanceWebhooks->postAction(Action::Create, array(
-            'url' => 'https://192.0.2.13/hook',
-            'events' => array(),
-        ));
-    }
-
-    public function testCreateWithUnknownEvent(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->InstanceWebhooks->postAction(Action::Create, array(
-            'url' => 'https://192.0.2.14/hook',
-            'events' => array('experiment.exploded'),
-        ));
+        $this->InstanceWebhooks->postAction(Action::Create, array('url' => $url, 'events' => $events));
     }
 
     /**

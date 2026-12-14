@@ -13,6 +13,8 @@ declare(strict_types=1);
 namespace Elabftw\Services;
 
 use Elabftw\Exceptions\ImproperActionException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function sprintf;
 use function str_repeat;
@@ -29,47 +31,28 @@ class WebhookUrlValidatorTest extends \PHPUnit\Framework\TestCase
         $this->relaxed = new WebhookUrlValidator(false);
     }
 
-    public function testPublicAddressIsAccepted(): void
+    #[TestWith(array('https://93.184.216.34/hook'), 'IPv4')]
+    #[TestWith(array('https://[::ffff:93.184.216.34]/hook'), 'IPv4-mapped IPv6')]
+    public function testPublicAddressIsAccepted(string $url): void
     {
-        // an address literal so the test does not depend on dns
-        $url = 'https://93.184.216.34/hook';
         $this->assertEquals($url, $this->strict->validate($url));
     }
 
-    public function testHttpIsRefused(): void
+    #[DataProvider('invalidUrls')]
+    public function testInvalidUrlIsRefused(string $url): void
     {
         $this->expectException(ImproperActionException::class);
-        $this->strict->validate('http://93.184.216.34/hook');
+        $this->strict->validate($url);
     }
 
-    public function testCredentialsAreRefused(): void
+    public static function invalidUrls(): iterable
     {
-        $this->expectException(ImproperActionException::class);
-        $this->strict->validate('https://user:pass@93.184.216.34/hook');
-    }
-
-    public function testFragmentIsRefused(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->strict->validate('https://93.184.216.34/hook#nope');
-    }
-
-    public function testEmptyIsRefused(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->strict->validate('');
-    }
-
-    public function testTooLongIsRefused(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->strict->validate('https://93.184.216.34/' . str_repeat('a', WebhookUrlValidator::MAX_URL_LENGTH));
-    }
-
-    public function testGarbageIsRefused(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->strict->validate('not a url at all');
+        yield 'HTTP' => array('http://93.184.216.34/hook');
+        yield 'credentials' => array('https://user:pass@93.184.216.34/hook');
+        yield 'fragment' => array('https://93.184.216.34/hook#nope');
+        yield 'empty' => array('');
+        yield 'too long' => array('https://93.184.216.34/' . str_repeat('a', WebhookUrlValidator::MAX_URL_LENGTH));
+        yield 'malformed' => array('not a url at all');
     }
 
     /**
@@ -114,12 +97,6 @@ class WebhookUrlValidatorTest extends \PHPUnit\Framework\TestCase
     {
         $url = 'http://127.0.0.1:9099/hook';
         $this->assertEquals($url, $this->relaxed->validate($url));
-    }
-
-    public function testMappedPublicAddressIsAccepted(): void
-    {
-        $url = 'https://[::ffff:93.184.216.34]/hook';
-        $this->assertEquals($url, $this->strict->validate($url));
     }
 
     public function testAddressLiteralIsReturnedAsIs(): void

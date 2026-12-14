@@ -26,6 +26,7 @@ use Elabftw\Models\Users\ValidatedUser;
 use Elabftw\Services\UsersHelper;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use OneLogin\Saml2\Auth as SamlAuthLib;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -318,30 +319,13 @@ final class SamlTest extends TestCase
         $this->assertIdpResponse($samlUserdata);
     }
 
-    public function testEmptyEmailAttributeIsRejected(): void
+    #[TestWith(array(''), 'empty string')]
+    #[TestWith(array(array()), 'empty array')]
+    #[TestWith(array(42), 'non-string')]
+    public function testInvalidEmailAttributeIsRejected(string|array|int $email): void
     {
         $samlUserdata = $this->samlUserdata;
-        $samlUserdata['User.email'] = '';
-
-        $this->expectException(ImproperActionException::class);
-
-        $this->assertIdpResponse($samlUserdata);
-    }
-
-    public function testEmptyEmailArrayIsRejected(): void
-    {
-        $samlUserdata = $this->samlUserdata;
-        $samlUserdata['User.email'] = array();
-
-        $this->expectException(ImproperActionException::class);
-
-        $this->assertIdpResponse($samlUserdata);
-    }
-
-    public function testNonStringEmailAttributeIsRejected(): void
-    {
-        $samlUserdata = $this->samlUserdata;
-        $samlUserdata['User.email'] = 42;
+        $samlUserdata['User.email'] = $email;
 
         $this->expectException(ImproperActionException::class);
 
@@ -568,11 +552,13 @@ final class SamlTest extends TestCase
         self::assertNull($result->orcid);
     }
 
-    public function testNewUserCanUseStringTeamFromIdp(): void
+    #[TestWith(array('saml-string-team@example.com', 'Alpha', array('Alpha')), 'single team')]
+    #[TestWith(array('saml-array-teams@example.com', array('Bravo', 'Alpha'), array('Alpha', 'Bravo')), 'multiple teams')]
+    public function testNewUserCanUseIdpTeams(string $email, string|array $teams, array $expected): void
     {
         $samlUserdata = $this->samlUserdata;
-        $samlUserdata['User.email'] = 'saml-string-team@example.com';
-        $samlUserdata['User.team'] = 'Alpha';
+        $samlUserdata['User.email'] = $email;
+        $samlUserdata['User.team'] = $teams;
 
         $config = $this->configArr;
         $config['saml_user_default'] = '1';
@@ -581,23 +567,7 @@ final class SamlTest extends TestCase
             $this->assertIdpResponse($samlUserdata, $config),
         );
 
-        self::assertSame(array('Alpha'), $this->getTeamNames($authentication->userid));
-    }
-
-    public function testNewUserCanUseArrayOfTeamsFromIdp(): void
-    {
-        $samlUserdata = $this->samlUserdata;
-        $samlUserdata['User.email'] = 'saml-array-teams@example.com';
-        $samlUserdata['User.team'] = array('Bravo', 'Alpha');
-
-        $config = $this->configArr;
-        $config['saml_user_default'] = '1';
-
-        $authentication = $this->assertAuthentication(
-            $this->assertIdpResponse($samlUserdata, $config),
-        );
-
-        self::assertSame(array('Alpha', 'Bravo'), $this->getTeamNames($authentication->userid));
+        self::assertSame($expected, $this->getTeamNames($authentication->userid));
     }
 
     public function testInvalidTeamAttributeForNewUserIsRejected(): void
@@ -814,52 +784,20 @@ final class SamlTest extends TestCase
         );
     }
 
-    public function testTeamSynchronizationAcceptsStringTeam(): void
+    /** @param list<string> $initial */
+    #[TestWith(array('saml-sync-string-team@example.com', array('Alpha', 'Bravo'), 'Alpha', array('Alpha')), 'single team')]
+    #[TestWith(array('saml-sync-array-teams@example.com', array('Alpha'), array('Bravo', 'Alpha'), array('Alpha', 'Bravo')), 'multiple teams')]
+    public function testTeamSynchronization(string $email, array $initial, string|array $teams, array $expected): void
     {
-        $user = $this->createLocalUser(
-            'saml-sync-string-team@example.com',
-            array('Alpha', 'Bravo'),
-        );
-
+        $user = $this->createLocalUser($email, $initial);
         $samlUserdata = $this->samlUserdata;
         $samlUserdata['User.email'] = $user->userData['email'];
-        $samlUserdata['User.team'] = 'Alpha';
+        $samlUserdata['User.team'] = $teams;
 
         $config = $this->configArr;
         $config['saml_sync_teams'] = '1';
-
-        $this->assertAuthentication(
-            $this->assertIdpResponse($samlUserdata, $config),
-        );
-
-        self::assertSame(
-            array('Alpha'),
-            $this->getTeamNames($user->getUserid()),
-        );
-    }
-
-    public function testTeamSynchronizationAcceptsArrayOfTeams(): void
-    {
-        $user = $this->createLocalUser(
-            'saml-sync-array-teams@example.com',
-            array('Alpha'),
-        );
-
-        $samlUserdata = $this->samlUserdata;
-        $samlUserdata['User.email'] = $user->userData['email'];
-        $samlUserdata['User.team'] = array('Bravo', 'Alpha');
-
-        $config = $this->configArr;
-        $config['saml_sync_teams'] = '1';
-
-        $this->assertAuthentication(
-            $this->assertIdpResponse($samlUserdata, $config),
-        );
-
-        self::assertSame(
-            array('Alpha', 'Bravo'),
-            $this->getTeamNames($user->getUserid()),
-        );
+        $this->assertAuthentication($this->assertIdpResponse($samlUserdata, $config));
+        self::assertSame($expected, $this->getTeamNames($user->getUserid()));
     }
 
     public function testTeamSynchronizationDoesNotCreateUnknownTeamWhenDisabled(): void
@@ -1271,18 +1209,13 @@ final class SamlTest extends TestCase
         Saml::decodeToken('');
     }
 
-    public function testDecodeTokenRejectsUndecodableToken(): void
+    #[TestWith(array('..'), 'undecodable')]
+    #[TestWith(array('this can not be parsed'), 'invalid structure')]
+    public function testDecodeTokenRejectsMalformedToken(string $token): void
     {
         $this->expectException(UnauthorizedException::class);
 
-        Saml::decodeToken('..');
-    }
-
-    public function testDecodeTokenRejectsInvalidTokenStructure(): void
-    {
-        $this->expectException(UnauthorizedException::class);
-
-        Saml::decodeToken('this can not be parsed');
+        Saml::decodeToken($token);
     }
 
     public function testDecodeTokenRejectsWrongAudience(): void

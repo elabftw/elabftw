@@ -13,6 +13,7 @@ namespace Elabftw\Params;
 
 use Elabftw\Enums\Entrypoint;
 use Elabftw\Exceptions\ImproperActionException;
+use PHPUnit\Framework\Attributes\TestWith;
 
 class UserParamsTest extends \PHPUnit\Framework\TestCase
 {
@@ -36,17 +37,10 @@ class UserParamsTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals($orcid, $params->getContent());
     }
 
-    public function testInvalidOrcidFormat(): void
+    #[TestWith(array('1234-5678-1212-001'), 'format')]
+    #[TestWith(array('1234-5678-1212-000X'), 'checksum')]
+    public function testInvalidOrcid(string $orcid): void
     {
-        $orcid = '1234-5678-1212-001';
-        $params = new UserParams('orcid', $orcid);
-        $this->expectException(ImproperActionException::class);
-        $params->getContent();
-    }
-
-    public function testInvalidOrcidChecksum(): void
-    {
-        $orcid = '1234-5678-1212-000X';
         $params = new UserParams('orcid', $orcid);
         $this->expectException(ImproperActionException::class);
         $params->getContent();

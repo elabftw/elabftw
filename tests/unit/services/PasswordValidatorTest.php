@@ -13,25 +13,19 @@ namespace Elabftw\Services;
 
 use Elabftw\Enums\PasswordComplexity;
 use Elabftw\Exceptions\ImproperActionException;
+use PHPUnit\Framework\Attributes\TestWith;
 
 class PasswordValidatorTest extends \PHPUnit\Framework\TestCase
 {
-    public function testPasswordLength(): void
+    #[TestWith(array(PasswordComplexity::None, 'abcdefghijkl', 'ab'), 'ASCII length')]
+    #[TestWith(array(PasswordComplexity::None, 'みうろねかたへゆのけをけ', 'みうろねか'), 'Japanese length')]
+    #[TestWith(array(PasswordComplexity::Medium, 'Abcdefghijkl6', 'Abcdefghijkl'), 'medium complexity')]
+    #[TestWith(array(PasswordComplexity::Strong, 'Abcdefghijkl6.', 'Abcdefghijkl6'), 'strong complexity')]
+    public function testPasswordPolicy(PasswordComplexity $complexity, string $valid, string $invalid): void
     {
-        // 12 chars ascii
-        $this->assertTrue(new PasswordValidator(6, PasswordComplexity::None, 'abcdefghijkl')->validate());
+        $this->assertTrue(new PasswordValidator(6, $complexity, $valid)->validate());
         $this->expectException(ImproperActionException::class);
-        new PasswordValidator(6, PasswordComplexity::None, 'ab')->validate();
-    }
-
-    public function testPasswordJapanese(): void
-    {
-        // 12 chars japanese
-        $this->assertTrue(new PasswordValidator(6, PasswordComplexity::None, 'みうろねかたへゆのけをけ')->validate());
-
-        // 5 chars japanese
-        $this->expectException(ImproperActionException::class);
-        new PasswordValidator(6, PasswordComplexity::None, 'みうろねか')->validate();
+        new PasswordValidator(6, $complexity, $invalid)->validate();
     }
 
     public function testPasswordWeak(): void
@@ -41,19 +35,5 @@ class PasswordValidatorTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue(new PasswordValidator(6, PasswordComplexity::Weak, 'みうろねのけをけか')->validate());
         $this->expectException(ImproperActionException::class);
         new PasswordValidator(6, PasswordComplexity::Weak, 'abcdefghijkl')->validate();
-    }
-
-    public function testPasswordMedium(): void
-    {
-        $this->assertTrue(new PasswordValidator(6, PasswordComplexity::Medium, 'Abcdefghijkl6')->validate());
-        $this->expectException(ImproperActionException::class);
-        new PasswordValidator(6, PasswordComplexity::Medium, 'Abcdefghijkl')->validate();
-    }
-
-    public function testPasswordStrong(): void
-    {
-        $this->assertTrue(new PasswordValidator(6, PasswordComplexity::Strong, 'Abcdefghijkl6.')->validate());
-        $this->expectException(ImproperActionException::class);
-        new PasswordValidator(6, PasswordComplexity::Strong, 'Abcdefghijkl6')->validate();
     }
 }

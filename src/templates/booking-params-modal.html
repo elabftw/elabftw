@@ -2,15 +2,12 @@
 {# parts that depend on a switch are shown and enabled by syncBookingSettingsState() in common.ts #}
 {% set isBookable = Entity.entityData.is_bookable == 1 %}
 {% set notBookableAttr = isBookable ? '' : 'disabled' %}
-<div class='modal fade booking-settings-modal' id='bookingParamsModal' tabindex='-1' role='dialog' aria-labelledby='bookingParamsModalLabel'>
+<div class='modal fade booking-modal' id='bookingParamsModal' tabindex='-1' role='dialog' aria-labelledby='bookingParamsModalLabel'>
   <div class='modal-dialog modal-lg' role='document'>
     <div class='modal-content'>
       <div class='modal-header align-items-center border-0 pb-2'>
-        <div class='booking-settings-icon mr-2' aria-hidden='true'><i class='fas fa-fw fa-calendar'></i></div>
-        <div>
-          <h5 class='modal-title' id='bookingParamsModalLabel'>{{ 'Booking settings'|trans }}</h5>
-          <div class='smallgray'>{{ Entity.entityType.toHumanSingular() }} #{{ Entity.id }} · {{ Entity.entityData.title }}</div>
-        </div>
+        <div class='booking-modal-icon mr-2' aria-hidden='true'><i class='fas fa-fw fa-calendar'></i></div>
+        <h5 class='modal-title' id='bookingParamsModalLabel'>{{ 'Booking settings'|trans }}</h5>
         <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>

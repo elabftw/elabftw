@@ -15,7 +15,7 @@ Select an item by typing its name in the search bar.
   <figcaption>Select an item to create an event.</figcaption>
 </figure>
 
-You can now drag-and-drop a slot, confirm the "Title" of the event and click the `Create event(s)` button. You can select multiple resources to create many events at the same time.
+You can now drag-and-drop a slot: a modal opens with the date and time of the slot. Search the resources to book, optionally filtered by category; the resources selected on the page are already there, and `+ Add` adds others. You can select multiple resources to create many events at the same time. Then add an optional comment and click the `Create event(s)` button, or `Request booking` when every selected resource requires approval. If a resource cannot be booked, it stays in the modal while the others are booked.
 <figure>
   <img src="/img/scheduler-create-events.webp" width='500' alt="scheduler create events modal" />
   <figcaption>Modal to confirm creation of events.</figcaption>
@@ -46,7 +46,7 @@ Below are the date of the event, the time slot, and the duration in minutes.
 
 ### Recurring events
 
-Enable **Repeat** when creating a booking, then choose whether it repeats every period, every other period, or at a custom interval. Bookings can repeat daily, weekly, or monthly. Weekly bookings can use the booking day, two days in the week, weekdays, or a custom selection of weekdays. A recurring booking can end after a chosen number of occurrences or on a chosen date, with up to 100 reservations over a period of up to 10 years.
+Enable **Repeat** when creating a booking, then choose its interval: every 1, 2 or more days, weeks or months. Weekly bookings repeat on the selected days of the week: the day of the booked slot is always one of them, and shortcuts select it alone, with the day two days later, or with all weekdays. A summary of the series is shown below the fields. A recurring booking can end after a chosen number of occurrences or on a chosen date, with up to 100 reservations over a period of up to 10 years.
 
 :::warning
 

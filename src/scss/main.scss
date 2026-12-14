@@ -2095,9 +2095,9 @@ div > .sticky-navbar {
   padding-left: 136px;
 }
 
-/* BOOKING SETTINGS MODAL, see booking-params-modal.html */
-.booking-settings-modal {
-  .booking-settings-icon {
+/* BOOKING MODALS: booking settings of a resource and booking a slot of the scheduler, see booking-params-modal.html and scheduler-pick-items-modal.html */
+.booking-modal {
+  .booking-modal-icon {
     align-items: center;
     background-color: color-mix(in srgb, var(--primary) 10%, var(--white));
     border-radius: 7px;
@@ -2134,6 +2134,27 @@ div > .sticky-navbar {
     border-left: 2px solid color-mix(in srgb, var(--primary) 50%, var(--white));
     margin-top: 10px;
     padding-left: 8px;
+  }
+
+  .booking-chip {
+    align-items: center;
+    background-color: var(--white);
+    border: 1px solid var(--firstlevel);
+    border-radius: 5px;
+    display: inline-flex;
+    margin: 0 6px 6px 0;
+    padding: 3px 6px 3px 8px;
+  }
+
+  .booking-interval,
+  .booking-count {
+    width: 6rem;
+  }
+
+  .booking-frequency,
+  .booking-end-mode,
+  .booking-until {
+    width: auto;
   }
 }
 
@@ -2175,5 +2196,47 @@ div > .sticky-navbar {
 
   input:disabled + span {
     opacity: 0.5;
+  }
+
+  /* the day of the slot being booked: always part of the series */
+  &.booking-day-anchor input + span {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-fg);
+    opacity: 1;
+  }
+}
+
+/* resource search and category filter in one bar */
+.booking-picker-bar {
+  align-items: stretch;
+  border: 1px solid var(--secondlevel);
+  border-radius: 0.25rem;
+  display: flex;
+
+  &:focus-within {
+    border-color: var(--primary);
+  }
+
+  .ts-wrapper {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ts-control {
+    border: 0;
+  }
+
+  /* the selected resources are shown as chips above the bar */
+  .ts-control > .item {
+    display: none;
+  }
+
+  > .form-control {
+    border: 0;
+    border-left: 1px solid var(--secondlevel);
+    border-radius: 0;
+    flex: none;
+    width: 35%;
   }
 }

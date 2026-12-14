@@ -12,7 +12,7 @@ describe('Scheduler', () => {
     cy.get('h1#pageTitle').should('have.text', 'Scheduler');
     cy.get('#loading-spinner').should('not.exist');
     cy.get('#itemPickerSelectModal')
-      .find('.scheduler-recurrence-enabled')
+      .find('#schedulerRecurrenceEnabled')
       .should('have.length', 1);
     cy.htmlvalidate();
   });
@@ -23,23 +23,21 @@ describe('Scheduler', () => {
       .invoke('addClass', 'show')
       .invoke('css', 'display', 'block');
     cy.get('#itemPickerSelectModal').within(() => {
-      cy.get('.scheduler-recurrence-options').should('not.be.visible');
-      cy.get('.scheduler-recurrence-enabled').check({ force: true });
-      cy.get('.scheduler-recurrence-options').should('be.visible');
+      // the booking details are shown once a resource is selected
+      cy.get('#bookSlotDetails').invoke('removeAttr', 'hidden');
+      cy.get('#schedulerRecurrenceOptions').should('not.be.visible');
+      cy.get('#schedulerRecurrenceEnabled').check({ force: true });
+      cy.get('#schedulerRecurrenceOptions').should('be.visible');
 
-      cy.get('.scheduler-recurrence-interval-mode').select('custom');
-      cy.get('.scheduler-recurrence-interval').should('be.visible').clear().type('3');
-      cy.get('.scheduler-recurrence-frequency').select('weekly');
-      cy.get('.scheduler-recurrence-weekly').should('be.visible');
+      cy.get('#schedulerRecurrenceInterval').clear().type('3');
+      cy.get('#schedulerRecurrenceFrequency').select('weekly');
+      cy.get('#schedulerRecurrenceWeekly').should('be.visible');
+      cy.get('.scheduler-recurrence-weekday[value="2"]').check({ force: true });
+      cy.get('.scheduler-recurrence-weekday[value="4"]').check({ force: true });
 
-      cy.get('.scheduler-recurrence-weekday-mode').select('custom');
-      cy.get('.scheduler-recurrence-weekdays').should('be.visible');
-      cy.get('.scheduler-recurrence-weekday[value="2"]').check();
-      cy.get('.scheduler-recurrence-weekday[value="4"]').check();
-
-      cy.get('.scheduler-recurrence-end-mode').select('date');
-      cy.get('.scheduler-recurrence-count-wrapper').should('not.be.visible');
-      cy.get('.scheduler-recurrence-until-wrapper').should('be.visible');
+      cy.get('#schedulerRecurrenceEndMode').select('date');
+      cy.get('#schedulerRecurrenceCount').should('not.be.visible');
+      cy.get('#schedulerRecurrenceUntil').should('be.visible');
     });
   });
 

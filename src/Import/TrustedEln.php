@@ -14,6 +14,7 @@ namespace Elabftw\Import;
 
 use Elabftw\Enums\BinaryValue;
 use Elabftw\Enums\Usergroup;
+use Elabftw\Enums\Users2TeamsTargets;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Exceptions\UnprocessableContentException;
@@ -125,7 +126,7 @@ final class TrustedEln extends Eln
             is_array($person['memberOf'] ?? null) ? $person['memberOf'] : array(),
             fn(mixed $role): bool => is_array($role) && ($role[MakeEln::IS_EXPORTED_TEAM_PROPERTY] ?? false) === true,
         );
-        $isAdmin = ($role[MakeEln::ADMIN_PROPERTY] ?? false) === true ? BinaryValue::True : BinaryValue::False;
+        $isAdmin = ($role[MakeEln::IS_ADMIN_PROPERTY] ?? false) === true ? BinaryValue::True : BinaryValue::False;
         try {
             $Author = ExistingUser::fromEmail($person['email'] ?? 'undefined');
             // an existing membership in the destination team is never modified
@@ -136,7 +137,15 @@ final class TrustedEln extends Eln
             $Author = ValidatedUser::createFromPerson($person, $team, $isAdmin === BinaryValue::True ? Usergroup::Admin : Usergroup::User);
             $this->logger->info(sprintf('Created user with email: %s', $person['email']));
         }
-        if (($role[MakeEln::ARCHIVED_PROPERTY] ?? false) === true) {
+        // is_owner can only be set by a sysadmin: like archiving, this is done on behalf of the CLI
+        $Users2Teams = new Users2Teams(new UltraAdmin(team: $team));
+        if (($role[MakeEln::IS_OWNER_PROPERTY] ?? false) === true) {
+            $Users2Teams->patchUser2Team(array('target' => Users2TeamsTargets::IsOwner->value, 'team' => $team, 'content' => 1), $Author->getUserid());
+        }
+        if (($role[MakeEln::IS_RESTRICTED_PROPERTY] ?? false) === true) {
+            $Users2Teams->patchUser2Team(array('target' => Users2TeamsTargets::IsRestricted->value, 'team' => $team, 'content' => 1), $Author->getUserid());
+        }
+        if (($role[MakeEln::IS_ARCHIVED_PROPERTY] ?? false) === true) {
             try {
                 // the requester can be a regular user (--userid option), but archiving is done on behalf of the CLI
                 new UserArchiver(new UltraAdmin(team: $team), new Users($Author->getUserid(), $team))

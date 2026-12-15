@@ -47,7 +47,7 @@ use function tempnam;
 use function unlink;
 
 /**
- * A team migration with the CLI (export:eln then import:eln) keeps the archived and admin status of the users in the team
+ * A team migration with the CLI (export:eln then import:eln) keeps the admin, archived, owner and restricted status of the users in the team
  */
 final class ElnMembershipTest extends TestCase
 {
@@ -93,16 +93,16 @@ final class ElnMembershipTest extends TestCase
      */
     public function testAllMembershipsAreExported(): void
     {
-        [$User, $Experiment] = $this->getAuthorWithStatus(isAdmin: 1, isArchived: 0);
-        $this->setTeamMembership($User->getUserid(), self::DESTINATION_TEAM, isArchived: 1);
+        [$User, $Experiment] = $this->getAuthorWithStatus(isAdmin: 1, isArchived: 0, isOwner: 1, isRestricted: 0);
+        $this->setTeamMembership($User->getUserid(), self::DESTINATION_TEAM, isArchived: 1, isRestricted: 1);
         $this->setTeamMembership($User->getUserid(), self::OTHER_TEAM);
 
         [, , $crate] = $this->export($Experiment, new UltraAdmin(team: self::SOURCE_TEAM));
         $roles = $this->getPerson($crate, $User)['memberOf'];
 
-        $this->assertSame(array(true, false, true), $this->getRoleFlags($roles, $User, self::SOURCE_TEAM));
-        $this->assertSame(array(false, true, false), $this->getRoleFlags($roles, $User, self::DESTINATION_TEAM));
-        $this->assertSame(array(false, false, false), $this->getRoleFlags($roles, $User, self::OTHER_TEAM));
+        $this->assertSame(array(true, false, true, false, true), $this->getRoleFlags($roles, $User, self::SOURCE_TEAM));
+        $this->assertSame(array(false, true, false, true, false), $this->getRoleFlags($roles, $User, self::DESTINATION_TEAM));
+        $this->assertSame(array(false, false, false, false, false), $this->getRoleFlags($roles, $User, self::OTHER_TEAM));
         $this->assertCount(1, array_filter($roles, fn(array $role): bool => $role[MakeEln::IS_EXPORTED_TEAM_PROPERTY]));
     }
 
@@ -111,7 +111,7 @@ final class ElnMembershipTest extends TestCase
      */
     public function testUserExportHasNoMemberships(): void
     {
-        [$User, $Experiment] = $this->getAuthorWithStatus(isAdmin: 1, isArchived: 0);
+        [$User, $Experiment] = $this->getAuthorWithStatus(isAdmin: 1, isArchived: 0, isOwner: 1, isRestricted: 1);
 
         [, , $crate] = $this->export($Experiment, $User);
 
@@ -121,10 +121,11 @@ final class ElnMembershipTest extends TestCase
     public static function statusProvider(): array
     {
         return array(
-            'regular and active' => array(0, 0),
-            'regular and archived' => array(0, 1),
-            'admin and active' => array(1, 0),
-            'admin and archived' => array(1, 1),
+            'no status' => array(0, 0, 0, 0),
+            'admin and archived' => array(1, 1, 0, 0),
+            'owner' => array(0, 0, 1, 0),
+            'restricted' => array(0, 0, 0, 1),
+            'all statuses' => array(1, 1, 1, 1),
         );
     }
 
@@ -132,41 +133,44 @@ final class ElnMembershipTest extends TestCase
      * The user does not exist on the destination instance: they are created with their status in the exported team
      */
     #[DataProvider('statusProvider')]
-    public function testCreatedUserKeepsTheirStatus(int $isAdmin, int $isArchived): void
+    public function testCreatedUserKeepsTheirStatus(int $isAdmin, int $isArchived, int $isOwner, int $isRestricted): void
     {
-        [$User, $Experiment] = $this->getAuthorWithStatus($isAdmin, $isArchived);
+        [$User, $Experiment] = $this->getAuthorWithStatus($isAdmin, $isArchived, $isOwner, $isRestricted);
         [$path, $metadataPath, $crate] = $this->export($Experiment, new UltraAdmin(team: self::SOURCE_TEAM));
         $email = $this->moveToAnotherInstance($path, $metadataPath, $crate, $User);
 
         $this->trustedImport($path);
 
         $userid = $this->getUserIdFromEmail($email);
-        $this->assertSame(array($isAdmin, $isArchived), $this->getStatus($userid, self::DESTINATION_TEAM));
+        $this->assertSame(array($isAdmin, $isArchived, $isOwner, $isRestricted), $this->getStatus($userid, self::DESTINATION_TEAM));
         $this->assertSame(0, new Users($userid)->userData['is_sysadmin']);
     }
 
     public static function existingMembershipProvider(): array
     {
         return array(
-            'admin and archived in source, regular and active in destination' => array(1, 1, 0, 0),
-            'regular and active in source, admin and archived in destination' => array(0, 0, 1, 1),
+            'all statuses in source, none in destination' => array(array(1, 1, 1, 1), array(0, 0, 0, 0)),
+            'no status in source, all in destination' => array(array(0, 0, 0, 0), array(1, 1, 1, 1)),
         );
     }
 
     /**
      * The user already belongs to the destination team: their membership is not modified
+     *
+     * @param array{int, int, int, int} $source is_admin, is_archived, is_owner and is_restricted in the source team
+     * @param array{int, int, int, int} $destination is_admin, is_archived, is_owner and is_restricted in the destination team
      */
     #[DataProvider('existingMembershipProvider')]
-    public function testExistingMembershipIsNotModified(int $sourceIsAdmin, int $sourceIsArchived, int $destinationIsAdmin, int $destinationIsArchived): void
+    public function testExistingMembershipIsNotModified(array $source, array $destination): void
     {
-        [$User, $Experiment] = $this->getAuthorWithStatus($sourceIsAdmin, $sourceIsArchived);
-        $this->setTeamMembership($User->getUserid(), self::DESTINATION_TEAM, $destinationIsAdmin, $destinationIsArchived);
+        [$User, $Experiment] = $this->getAuthorWithStatus(...$source);
+        $this->setTeamMembership($User->getUserid(), self::DESTINATION_TEAM, ...$destination);
         [$path] = $this->export($Experiment, new UltraAdmin(team: self::SOURCE_TEAM));
 
         $this->trustedImport($path);
 
-        $this->assertSame(array($destinationIsAdmin, $destinationIsArchived), $this->getStatus($User->getUserid(), self::DESTINATION_TEAM));
-        $this->assertSame(array($sourceIsAdmin, $sourceIsArchived), $this->getStatus($User->getUserid(), self::SOURCE_TEAM));
+        $this->assertSame($destination, $this->getStatus($User->getUserid(), self::DESTINATION_TEAM));
+        $this->assertSame($source, $this->getStatus($User->getUserid(), self::SOURCE_TEAM));
     }
 
     /**
@@ -174,22 +178,23 @@ final class ElnMembershipTest extends TestCase
      * without a new account, an onboarding email or a change to their other memberships
      */
     #[DataProvider('statusProvider')]
-    public function testExistingUserJoinsWithTheirStatus(int $isAdmin, int $isArchived): void
+    public function testExistingUserJoinsWithTheirStatus(int $isAdmin, int $isArchived, int $isOwner, int $isRestricted): void
     {
-        [$User, $Experiment] = $this->getAuthorWithStatus($isAdmin, $isArchived);
+        [$User, $Experiment] = $this->getAuthorWithStatus($isAdmin, $isArchived, $isOwner, $isRestricted);
         $userid = $User->getUserid();
-        $this->setTeamMembership($userid, self::OTHER_TEAM);
+        $this->setTeamMembership($userid, self::OTHER_TEAM, isOwner: 1, isRestricted: 1);
         $this->removeTeamMembership($userid, self::DESTINATION_TEAM);
         [$path] = $this->export($Experiment, new UltraAdmin(team: self::SOURCE_TEAM));
         $notifications = $this->countNotifications($userid);
 
         $this->trustedImport($path);
 
-        $this->assertSame(array($isAdmin, $isArchived), $this->getStatus($userid, self::DESTINATION_TEAM));
-        $this->assertSame(array($isAdmin, $isArchived), $this->getStatus($userid, self::SOURCE_TEAM));
-        $this->assertSame(array(0, 0), $this->getStatus($userid, self::OTHER_TEAM));
+        $this->assertSame(array($isAdmin, $isArchived, $isOwner, $isRestricted), $this->getStatus($userid, self::DESTINATION_TEAM));
+        $this->assertSame(array($isAdmin, $isArchived, $isOwner, $isRestricted), $this->getStatus($userid, self::SOURCE_TEAM));
+        $this->assertSame(array(0, 0, 1, 1), $this->getStatus($userid, self::OTHER_TEAM));
         $this->assertSame($userid, $this->getUserIdFromEmail($User->userData['email']));
         $this->assertSame($notifications, $this->countNotifications($userid));
+        $this->assertSame(0, new Users($userid)->userData['is_sysadmin']);
     }
 
     /**
@@ -197,7 +202,7 @@ final class ElnMembershipTest extends TestCase
      */
     public function testSecondImportDoesNotModifyMembership(): void
     {
-        [$User, $Experiment] = $this->getAuthorWithStatus(isAdmin: 1, isArchived: 1);
+        [$User, $Experiment] = $this->getAuthorWithStatus(isAdmin: 1, isArchived: 1, isOwner: 1, isRestricted: 1);
         [$path, $metadataPath, $crate] = $this->export($Experiment, new UltraAdmin(team: self::SOURCE_TEAM));
         $email = $this->moveToAnotherInstance($path, $metadataPath, $crate, $User);
         $this->trustedImport($path);
@@ -206,7 +211,7 @@ final class ElnMembershipTest extends TestCase
 
         $this->trustedImport($path);
 
-        $this->assertSame(array(0, 0), $this->getStatus($userid, self::DESTINATION_TEAM));
+        $this->assertSame(array(0, 0, 0, 0), $this->getStatus($userid, self::DESTINATION_TEAM));
     }
 
     /**
@@ -223,7 +228,7 @@ final class ElnMembershipTest extends TestCase
 
         $this->trustedImport($path);
 
-        $this->assertSame(array(0, 0), $this->getStatus($User->getUserid(), self::DESTINATION_TEAM));
+        $this->assertSame(array(0, 0, 0, 0), $this->getStatus($User->getUserid(), self::DESTINATION_TEAM));
         $this->assertNotNull(array_find($this->warnings, fn(string $warning): bool => str_contains($warning, 'Could not archive user')));
     }
 
@@ -232,7 +237,7 @@ final class ElnMembershipTest extends TestCase
      */
     public function testCrateWithoutMembershipsKeepsCurrentBehavior(): void
     {
-        [$User, $Experiment] = $this->getAuthorWithStatus(isAdmin: 1, isArchived: 1);
+        [$User, $Experiment] = $this->getAuthorWithStatus(isAdmin: 1, isArchived: 1, isOwner: 1, isRestricted: 1);
         $this->removeTeamMembership($User->getUserid(), self::DESTINATION_TEAM);
         [$path, $metadataPath, $crate] = $this->export($Experiment, $User);
 
@@ -241,7 +246,7 @@ final class ElnMembershipTest extends TestCase
 
         $email = $this->moveToAnotherInstance($path, $metadataPath, $crate, $User);
         $this->trustedImport($path);
-        $this->assertSame(array(0, 0), $this->getStatus($this->getUserIdFromEmail($email), self::DESTINATION_TEAM));
+        $this->assertSame(array(0, 0, 0, 0), $this->getStatus($this->getUserIdFromEmail($email), self::DESTINATION_TEAM));
     }
 
     /**
@@ -249,7 +254,7 @@ final class ElnMembershipTest extends TestCase
      */
     public function testWebImportIgnoresMemberships(): void
     {
-        [$User, $Experiment] = $this->getAuthorWithStatus(isAdmin: 1, isArchived: 0);
+        [$User, $Experiment] = $this->getAuthorWithStatus(isAdmin: 1, isArchived: 0, isOwner: 1, isRestricted: 1);
         $this->removeTeamMembership($User->getUserid(), self::DESTINATION_TEAM);
         [$path] = $this->export($Experiment, new UltraAdmin(team: self::SOURCE_TEAM));
         $Importer = $this->getRegularUserInTeam(self::DESTINATION_TEAM);
@@ -264,13 +269,13 @@ final class ElnMembershipTest extends TestCase
      *
      * @return array{Users, Experiments}
      */
-    private function getAuthorWithStatus(int $isAdmin, int $isArchived): array
+    private function getAuthorWithStatus(int $isAdmin, int $isArchived, int $isOwner = 0, int $isRestricted = 0): array
     {
         $User = $this->getRegularUserInTeam(self::SOURCE_TEAM);
         $Experiment = $this->getFreshExperimentWithGivenUser($User);
         // the export reads entityData
         $Experiment->readOne();
-        $this->setTeamMembership($User->getUserid(), self::SOURCE_TEAM, $isAdmin, $isArchived);
+        $this->setTeamMembership($User->getUserid(), self::SOURCE_TEAM, $isAdmin, $isArchived, $isOwner, $isRestricted);
         return array($User, $Experiment);
     }
 
@@ -342,23 +347,29 @@ final class ElnMembershipTest extends TestCase
     }
 
     /**
-     * @return array{bool, bool, bool} admin, archived and exported team flags of the role in that team
+     * @return array{bool, bool, bool, bool, bool} admin, archived, owner, restricted and exported team flags of the role in that team
      */
     private function getRoleFlags(array $roles, Users $User, int $teamId): array
     {
         $name = $this->getMembership($User->getUserid(), $teamId)['name'];
         $role = array_find($roles, fn(array $role): bool => $role['memberOf']['name'] === $name);
         $this->assertIsArray($role);
-        return array($role[MakeEln::ADMIN_PROPERTY], $role[MakeEln::ARCHIVED_PROPERTY], $role[MakeEln::IS_EXPORTED_TEAM_PROPERTY]);
+        return array(
+            $role[MakeEln::IS_ADMIN_PROPERTY],
+            $role[MakeEln::IS_ARCHIVED_PROPERTY],
+            $role[MakeEln::IS_OWNER_PROPERTY],
+            $role[MakeEln::IS_RESTRICTED_PROPERTY],
+            $role[MakeEln::IS_EXPORTED_TEAM_PROPERTY],
+        );
     }
 
     /**
-     * @return array{int, int} is_admin and is_archived
+     * @return array{int, int, int, int} is_admin, is_archived, is_owner and is_restricted
      */
     private function getStatus(int $userid, int $teamId): array
     {
         $team = $this->getMembership($userid, $teamId);
-        return array($team['is_admin'], $team['is_archived']);
+        return array($team['is_admin'], $team['is_archived'], $team['is_owner'], $team['is_restricted']);
     }
 
     private function getMembership(int $userid, int $teamId): array

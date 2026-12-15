@@ -83,9 +83,13 @@ class MakeEln extends AbstractMakeEln
 
     public const string PERMISSIONS_PROPERTY = 'https://www.elabftw.net/ns#permissions';
 
-    public const string ARCHIVED_PROPERTY = 'https://www.elabftw.net/ns#archived';
+    public const string IS_ARCHIVED_PROPERTY = 'https://www.elabftw.net/ns#isArchived';
 
-    public const string ADMIN_PROPERTY = 'https://www.elabftw.net/ns#admin';
+    public const string IS_ADMIN_PROPERTY = 'https://www.elabftw.net/ns#isAdmin';
+
+    public const string IS_OWNER_PROPERTY = 'https://www.elabftw.net/ns#isOwner';
+
+    public const string IS_RESTRICTED_PROPERTY = 'https://www.elabftw.net/ns#isRestricted';
 
     public const string IS_EXPORTED_TEAM_PROPERTY = 'https://www.elabftw.net/ns#isExportedTeam';
 
@@ -656,8 +660,10 @@ class MakeEln extends AbstractMakeEln
                         '@type' => 'Organization',
                         'name' => $team['name'],
                     ),
-                    self::ARCHIVED_PROPERTY => $team['is_archived'] === 1,
-                    self::ADMIN_PROPERTY => $team['is_admin'] === 1,
+                    self::IS_ARCHIVED_PROPERTY => $team['is_archived'] === 1,
+                    self::IS_ADMIN_PROPERTY => $team['is_admin'] === 1,
+                    self::IS_OWNER_PROPERTY => $team['is_owner'] === 1,
+                    self::IS_RESTRICTED_PROPERTY => $team['is_restricted'] === 1,
                     self::IS_EXPORTED_TEAM_PROPERTY => $team['id'] === $this->requester->team,
                 ), new UsersHelper($author->getUserid())->getTeamsFromUserid());
             }

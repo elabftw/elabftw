@@ -182,16 +182,18 @@ trait TestsUtilsTrait
      * Add the user to the team or overwrite their flags there, so leftovers (e.g. an archived membership) cannot leak into a test
      * Writes to the database: use it inside a transaction that is rolled back.
      */
-    protected function setTeamMembership(int $userid, int $team, int $isAdmin = 0, int $isArchived = 0): void
+    protected function setTeamMembership(int $userid, int $team, int $isAdmin = 0, int $isArchived = 0, int $isOwner = 0, int $isRestricted = 0): void
     {
         $Db = Db::getConnection();
         $req = $Db->prepare('INSERT IGNORE INTO users2teams (users_id, teams_id) VALUES (:userid, :team)');
         $req->bindValue(':userid', $userid, PDO::PARAM_INT);
         $req->bindValue(':team', $team, PDO::PARAM_INT);
         $Db->execute($req);
-        $req = $Db->prepare('UPDATE users2teams SET is_admin = :is_admin, is_archived = :is_archived WHERE users_id = :userid AND teams_id = :team');
+        $req = $Db->prepare('UPDATE users2teams SET is_admin = :is_admin, is_archived = :is_archived, is_owner = :is_owner, is_restricted = :is_restricted WHERE users_id = :userid AND teams_id = :team');
         $req->bindValue(':is_admin', $isAdmin, PDO::PARAM_INT);
         $req->bindValue(':is_archived', $isArchived, PDO::PARAM_INT);
+        $req->bindValue(':is_owner', $isOwner, PDO::PARAM_INT);
+        $req->bindValue(':is_restricted', $isRestricted, PDO::PARAM_INT);
         $req->bindValue(':userid', $userid, PDO::PARAM_INT);
         $req->bindValue(':team', $team, PDO::PARAM_INT);
         $Db->execute($req);

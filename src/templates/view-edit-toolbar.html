@@ -323,9 +323,6 @@
 
         <div class='dropdown-menu dropdown-menu-right'>
           {% if Entity.entityType.value == 'items' %}
-            {# BOOKING PARAMS #}
-            <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='bookingParamsModal'><i class='fas fa-calendar-plus fa-fw' title='{{ 'Booking settings'|trans }}'></i> {{ 'Booking settings'|trans }}</button>
-
             {# PROCUREMENT #}
             <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='procurementParamsModal'><i class='fas fa-cart-shopping fa-fw' title='{{ 'Modify procurement parameters'|trans }}'></i> {{ 'Modify procurement parameters'|trans }}</button>
           {% endif %}

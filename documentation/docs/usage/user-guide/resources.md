@@ -54,11 +54,11 @@ It is possible to use the scheduler (calendar) present on the Scheduler page to 
 
 Resources are not bookable by default. To enable bookings for a resource, open the resource's page and click the `Make bookable` button next to its status, then save the `Booking settings` modal.
 
-Once the resource is bookable, this button becomes `Booking settings`, and the calendar button of the toolbar opens the scheduler with the resource selected. The settings can also be reached from the top right menu with three vertical dots:
+Once the resource is bookable, the button next to its status becomes `Booking settings`. Use it to reopen the settings modal.
 
 <figure>
-  <img src="/img/modify-booking-menu.webp" width="300" alt="modify booking menu" />
-  <figcaption>Modify booking menu.</figcaption>
+  <img src="/img/make-resource-bookable.webp" width="450" alt="Booking settings button next to the resource status" />
+  <figcaption>Open Booking settings next to the resource status.</figcaption>
 </figure>
 
 The modal groups the settings in three tabs: `Booking` (booking days and hours, approval), `Limits & cancellation` and `Costs`.
@@ -68,7 +68,7 @@ The modal groups the settings in three tabs: `Booking` (booking days and hours, 
   <figcaption>Modify booking modal.</figcaption>
 </figure>
 
-Once all is set, Users can click the `Open in scheduler` calendar button in the toolbar, or select it from the Scheduler page, and click the calendar to drag a booking slot.
+Click the `Open in scheduler` calendar button in the toolbar to open the Scheduler with this resource selected. You can also select the resource directly from the Scheduler page. Drag across the calendar to create a booking slot.
 <figure>
   <img src="/img/book-item-button.webp" width='300' alt="book-item-button" />
   <figcaption>Booking in item button.</figcaption>

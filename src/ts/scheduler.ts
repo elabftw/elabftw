@@ -425,7 +425,7 @@ if (calendarEl) {
   const bookSlotModal = field('itemPickerSelectModal');
   const bookSlotSelect = field<HTMLSelectElement>('bookSlotItems');
   // every resource, to filter them by category: TomSelect only keeps the options it shows
-  const bookSlotOptions = Array.from(bookSlotSelect.options, option => ({ ...option.dataset, value: option.value, text: option.text.trim() }));
+  const bookSlotOptions = Array.from(bookSlotSelect.options, option => ({ ...option.dataset, category: option.dataset.category, value: option.value, text: option.text.trim() }));
   let bookSlot: DateSelectArg | null = null;
   // once a resource is selected, the picker is only shown to add another one
   let isAddingResources = false;

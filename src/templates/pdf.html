@@ -2,9 +2,9 @@
 <html lang='en'>
   <head>
     <style>{{ css|raw }}</style>
-    {{ useCjk ? '<style>td { font-family:sun-extA; }</style>' }}
+    {% if cjkFont %}<style>td { font-family:{{ cjkFont }}; }</style>{% endif %}
   </head>
-  <body {{ useCjk ? " style='font-family:sun-extA;'" }}>
+  <body{% if cjkFont %} style='font-family:{{ cjkFont }};'{% endif %}>
   <htmlpagefooter name='footer'>
     {% if pdfSig %}
       <div class='footer-block signatures'>

@@ -1398,7 +1398,6 @@ CREATE TABLE `users` (
   `default_write_base` TINYINT UNSIGNED NOT NULL DEFAULT 20,
   `default_read` JSON NOT NULL,
   `default_write` JSON NOT NULL,
-  `cjk_fonts` tinyint UNSIGNED NOT NULL DEFAULT 0,
   `orderby` varchar(255) NOT NULL DEFAULT 'lastchange',
   `sort` varchar(255) NOT NULL DEFAULT 'desc',
   `use_markdown` tinyint UNSIGNED NOT NULL DEFAULT 0,

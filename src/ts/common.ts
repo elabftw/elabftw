@@ -145,11 +145,13 @@ const exportOptions = new Map<string, string[]>([
     'links',
     'pdfa',
     'classification',
+    'cjk_font',
   ]],
   ['zip', [
     'changelog',
     'pdfa',
     'json',
+    'cjk_font',
   ]],
   ['eln', [
     'changelog',

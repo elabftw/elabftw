@@ -1,0 +1,32 @@
+{
+  "sidebar.installSidebar.category.Authentication": {
+    "message": "Authentification"
+  },
+  "sidebar.installSidebar.category.Authentication.link.generated-index.description": {
+    "message": "Plusieurs méthodes d’authentification sont disponibles."
+  },
+  "sidebar.installSidebar.category.Configuration": {
+    "message": "Configuration"
+  },
+  "sidebar.installSidebar.category.Configuration.link.generated-index.description": {
+    "message": "Configurez votre instance eLabFTW."
+  },
+  "sidebar.installSidebar.category.Installation": {
+    "message": "Installation"
+  },
+  "sidebar.installSidebar.category.Installation.link.generated-index.description": {
+    "message": "Commencez par installer elabctl."
+  },
+  "sidebar.installSidebar.category.Upgrade": {
+    "message": "Mise à jour"
+  },
+  "sidebar.installSidebar.category.Upgrade.link.generated-index.description": {
+    "message": "Découvrez comment mettre à jour votre instance."
+  },
+  "sidebar.usageSidebar.category.User guide": {
+    "message": "Guide de l’utilisateur"
+  },
+  "sidebar.usageSidebar.category.User guide.link.generated-index.description": {
+    "message": "Découvrez comment utiliser eLabFTW."
+  }
+}

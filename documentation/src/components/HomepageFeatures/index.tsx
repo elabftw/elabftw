@@ -1,3 +1,4 @@
+import Translate, {translate} from '@docusaurus/Translate';
 import type {ReactNode} from 'react';
 import clsx from 'clsx';
 import Heading from '@theme/Heading';
@@ -12,30 +13,24 @@ type FeatureItem = {
 
 const FeatureList: FeatureItem[] = [
   {
-    title: 'Easy to Install',
+    title: translate({message: "Easy to Install"}),
     image: require('@site/static/img/home-pic1.webp').default,
     description: (
-      <>
-        eLabFTW is easy to install with Docker. Get running in minutes.
-      </>
+      <Translate>eLabFTW is easy to install with Docker. Get running in minutes.</Translate>
     ),
   },
   {
-    title: 'Easy to Use',
+    title: translate({message: "Easy to Use"}),
     image: require('@site/static/img/home-pic2.webp').default,
     description: (
-      <>
-        The detailed documentation and ergonomic interface make eLabFTW accessible to a wide variety of users.
-      </>
+      <Translate>The detailed documentation and ergonomic interface make eLabFTW accessible to a wide variety of users.</Translate>
     ),
   },
   {
-    title: 'Open source',
+    title: translate({message: "Open source"}),
     image: require('@site/static/img/home-pic3.webp').default,
     description: (
-      <>
-        eLabFTW is 100% open source and community-driven, licensed under AGPLv3.
-      </>
+      <Translate>eLabFTW is 100% open source and community-driven, licensed under AGPLv3.</Translate>
     ),
   },
 ];

@@ -468,7 +468,6 @@ final class BookingApprovalTest extends TestCase
         $scheduler->readAll($scheduler->getQueryParams(new InputBag(array('approval_status' => '1,4'))));
     }
 
-    /** Get a validated, non archived user that is not one of the excluded users */
     public function testPendingRequestWithinBookingHoursHoldsSlotUntilDecision(): void
     {
         [$item, $approver, $requester] = $this->getApprovalFixture(array('booking_hours' => self::WEEKDAYS_8_TO_18));
@@ -516,6 +515,7 @@ final class BookingApprovalTest extends TestCase
         self::assertSame(0, (int) $req->fetchColumn());
     }
 
+    /** Get a validated, non archived user that is not one of the excluded users */
     private function getOtherUser(array $excludedUserids): Users
     {
         $req = Db::getConnection()->prepare('SELECT users.userid, users2teams.teams_id FROM users

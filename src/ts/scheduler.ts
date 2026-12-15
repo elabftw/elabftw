@@ -425,6 +425,7 @@ if (calendarEl) {
   const bookSlotModal = field('itemPickerSelectModal');
   const bookSlotSelect = field<HTMLSelectElement>('bookSlotItems');
   // every resource, to filter them by category: TomSelect only keeps the options it shows
+  // category is spelled out: TypeScript drops the index signature of a spread DOMStringMap
   const bookSlotOptions = Array.from(bookSlotSelect.options, option => ({ ...option.dataset, category: option.dataset.category, value: option.value, text: option.text.trim() }));
   let bookSlot: DateSelectArg | null = null;
   // once a resource is selected, the picker is only shown to add another one
@@ -447,12 +448,10 @@ if (calendarEl) {
     },
   });
 
-  function filterBookSlotOptions(category: string): void {
-    // the selected resources stay, see TomSelect.clearOptions()
-    bookSlotItems.clearOptions();
-    bookSlotItems.addOptions(bookSlotOptions.filter(option => !category || option.category === category));
-    bookSlotItems.refreshOptions(bookSlotItems.isFocused);
-  }
+  // the selected resources stay, see TomSelect.clearOptions()
+  const filterBookSlotOptions = (category: string): void => rebuildTomSelectOptions(bookSlotSelect, {
+    options: bookSlotOptions.filter(option => !category || option.category === category),
+  });
   field<HTMLSelectElement>('bookSlotCategory').addEventListener('change', event => {
     filterBookSlotOptions((event.target as HTMLSelectElement).value);
   });
@@ -519,8 +518,11 @@ if (calendarEl) {
       title: field<HTMLInputElement>('bookSlotComment').value.trim(),
       ...(recurrence === null ? {} : { recurrence }),
     };
-    // ApiC shows the error of each resource that could not be booked
+    // ApiC shows the error of each resource that could not be booked. The button is disabled to not book twice
+    const submit = field<HTMLButtonElement>('bookSlotSubmit');
+    submit.disabled = true;
     const results = await Promise.allSettled(itemIds.map(itemId => ApiC.post(`events/${itemId}`, postParams)));
+    submit.disabled = false;
     calendar.refetchEvents();
     // keep only the resources that could not be booked, to send them again after changing the series or the comment
     itemIds.forEach((itemId, index) => {

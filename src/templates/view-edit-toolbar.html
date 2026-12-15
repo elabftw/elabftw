@@ -225,7 +225,7 @@
         {% else %}
           {# booking is turned on with the Make bookable button next to the status. The wrapper holds the tooltip: a disabled button gets no pointer events #}
           <span class='d-inline-block mr-2' title='{{ 'Make this resource bookable to open it in the scheduler.'|trans }}'>
-            <button type='button' class='btn btn-transparent' aria-label='{{ 'Open in scheduler'|trans }}' disabled aria-disabled='true'>
+            <button type='button' class='btn btn-transparent' aria-label='{{ 'Open in scheduler'|trans }}' disabled>
               <i class='fas fa-calendar-plus color-disabled fa-fw'></i>
             </button>
           </span>

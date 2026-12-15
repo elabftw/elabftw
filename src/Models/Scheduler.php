@@ -956,12 +956,10 @@ final class Scheduler extends AbstractRest
         /** @var array{days: list<int>, start: string, end: string} $hours */
         $hours = json_decode($bookingHours, true, flags: JSON_THROW_ON_ERROR);
         $startDate = $this->formatDate($start);
-        $endDate = $this->formatDate($end);
-        // opening and closing times are taken on the start day
-        $opensAt = $startDate->modify($hours['start']);
-        $closesAt = $startDate->modify($hours['end']);
+        // opening and closing times are taken on the start day, so a slot cannot span two days
         $isAllowed = in_array((int) $startDate->format('N'), $hours['days'], true)
-            && $startDate >= $opensAt && $endDate <= $closesAt;
+            && $startDate >= $startDate->modify($hours['start'])
+            && $this->formatDate($end) <= $startDate->modify($hours['end']);
         if (!$isAllowed) {
             $dayNames = array(1 => _('Mon'), 2 => _('Tue'), 3 => _('Wed'), 4 => _('Thu'), 5 => _('Fri'), 6 => _('Sat'), 7 => _('Sun'));
             $allowedDays = array_map(static fn(int $day): string => $dayNames[$day], $hours['days']);

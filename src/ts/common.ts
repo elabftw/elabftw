@@ -648,14 +648,9 @@ function getBookingApproversSelect(): (HTMLSelectElement & { tomselect?: TomSele
   return document.getElementById('bookingApprovers_select_users') as (HTMLSelectElement & { tomselect?: TomSelect }) | null;
 }
 
-function isSwitchOn(id: string): boolean {
-  return (document.getElementById(id) as HTMLInputElement | null)?.checked ?? false;
-}
-
 // hidden parts keep their values, and disabled inputs are not saved: see collectForm() and getBookingHours()
 function setBookingPart(id: string, shown: boolean, enabled: boolean = shown): void {
   const part = document.getElementById(id);
-  if (!part) return;
   part.hidden = !shown;
   part.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input:not(.ts-wrapper input), select:not([data-tom-select])').forEach(input => {
     input.disabled = !enabled;
@@ -664,38 +659,31 @@ function setBookingPart(id: string, shown: boolean, enabled: boolean = shown): v
 
 // Show and enable the parts of the booking settings modal that depend on a switch
 function syncBookingSettingsState(): void {
-  if (!document.getElementById('bookingParamsModal')) return;
-  const bookable = isSwitchOn('isBookableSwitch');
-  const approval = isSwitchOn('requiresApprovalSwitch');
-  const cancellable = isSwitchOn('isCancellableSwitch');
-
-  // the approval switch is always saved (see save-booking-settings), so it is left enabled
-  setBookingPart('bookingOptionsDiv', bookable);
-  getInput('requiresApprovalSwitch').disabled = false;
-  setBookingPart('bookingHoursDiv', isSwitchOn('restrictBookingHoursSwitch'), bookable && isSwitchOn('restrictBookingHoursSwitch'));
-  setBookingPart('bookingApproversDiv', approval, bookable && approval);
-  const select = getBookingApproversSelect();
-  if (select?.tomselect) {
-    if (bookable && approval) {
-      select.tomselect.enable();
-    } else {
-      select.tomselect.disable();
-    }
-  }
-
+  const bookable = getInput('isBookableSwitch').checked;
+  const approval = getInput('requiresApprovalSwitch').checked;
+  const restrict = getInput('restrictBookingHoursSwitch').checked;
+  const cancellable = getInput('isCancellableSwitch').checked;
   // the other tabs stay visible, with their inputs disabled, so the values can be seen before making the resource bookable
+  setBookingPart('bookingLimitsPane', true, bookable);
+  setBookingPart('bookingCostsPane', true, bookable);
   document.querySelectorAll<HTMLElement>('#bookingParamsModal [data-shown-when-not-bookable]').forEach(note => {
     note.hidden = bookable;
   });
-  ['bookingLimitsPane', 'bookingCostsPane'].forEach(id => {
-    document.getElementById(id)?.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select').forEach(input => {
-      input.disabled = !bookable;
-    });
-  });
+  setBookingPart('bookingOptionsDiv', bookable);
+  // the approval switch is always saved (see save-booking-settings), so it is left enabled
+  getInput('requiresApprovalSwitch').disabled = false;
+  setBookingPart('bookingHoursDiv', restrict, bookable && restrict);
+  setBookingPart('bookingApproversDiv', approval, bookable && approval);
+  setBookingPart('bookCancelMinutesDiv', cancellable, bookable && cancellable);
   // Scheduler ignores overlapping slots while approval is required: keep the stored value, but don't let it look active
   getInput('canOverlapSwitch').disabled = !bookable || approval;
   document.getElementById('canOverlapNote').hidden = !approval;
-  setBookingPart('bookCancelMinutesDiv', cancellable, bookable && cancellable);
+  const approvers = getBookingApproversSelect()?.tomselect;
+  if (bookable && approval) {
+    approvers?.enable();
+  } else {
+    approvers?.disable();
+  }
 }
 
 // Returns null to keep the stored value, and an empty string to remove the restriction
@@ -734,8 +722,8 @@ $(document).on('hidden.bs.modal', '#bookingParamsModal', () => {
     syncBookingSettingsState();
   }
 });
-document.addEventListener('change', event => {
-  if ((event.target as HTMLElement).closest?.('#bookingParamsModal input[type="checkbox"]')) {
+document.getElementById('bookingParamsModal')?.addEventListener('change', event => {
+  if ((event.target as HTMLInputElement).type === 'checkbox') {
     syncBookingSettingsState();
   }
 });

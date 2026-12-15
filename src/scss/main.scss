@@ -628,23 +628,12 @@ tr:first-child td {
 }
 
 .full-screen-overlay {
+  align-content: center;
   background: rgba(0, 0, 0, 0.8);
-  height: 100vh;
-  left: 0;
+  color: var(--chrome-fg);
+  inset: 0;
   position: fixed;
-  top: 0;
-  width: 100vw;
   z-index: 1337;
-
-  p {
-    color: var(--white);
-    left: 50%;
-    opacity: 1;
-    position: absolute;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 1342;
-  }
 }
 
 /* ENTITIES */

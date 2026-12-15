@@ -9,7 +9,7 @@ Resources are similar to Experiments, but serve a different purpose: listing and
 
 Many of the options on the Resource entry are the same as those for an Experiment entry.
 <figure>
-  <img src="/img/resources-menu.webp" width="550" alt="Resources menu" />
+  <img src="/img/resources-menu.webp" width="750" alt="Resources menu" />
   <figcaption>Resources dropdown menu.</figcaption>
 </figure>
 
@@ -44,74 +44,74 @@ Furthermore, Resources can be made bookable, see section below.
 
 ## Booking Resources
 
-It is possible to use the scheduler (calendar) present on the Scheduler page to book Resources.
-<figure>
-  <img src="/img/scheduler.webp" width="550" alt="Scheduler page" />
-  <figcaption>Scheduler page.</figcaption>
-</figure>
+Configure booking rules for a resource from its own page. To create a reservation, see [Booking a resource in the Scheduler](./scheduler.md#booking-a-resource).
 
 ### Making a Resource bookable
 
-Resources are not bookable by default. To enable bookings for a resource, open the resource's page and click the `Make bookable` button next to its status, then save the `Booking settings` modal.
-
-Once the resource is bookable, the button next to its status becomes `Booking settings`. Use it to reopen the settings modal.
+Resources are not bookable by default. Open the resource's page and click `Make bookable` next to its status. In the `Booking` tab, turn on `Allow booking this resource` and click `Save`. Once bookings are enabled, click `Booking settings` next to the status to edit the resource's booking rules.
 
 <figure>
   <img src="/img/make-resource-bookable.webp" width="450" alt="Booking settings button next to the resource status" />
   <figcaption>Open Booking settings next to the resource status.</figcaption>
 </figure>
 
-The modal groups the settings in three tabs: `Booking` (booking days and hours, approval), `Limits & cancellation` and `Costs`.
-
 <figure>
-  <img src="/img/modify-booking-modal.webp" width="600" alt="modify-booking-modal" />
-  <figcaption>Modify booking modal.</figcaption>
+  <img src="/img/booking-settings-booking.webp" width="750" alt="Booking tab with Allow booking this resource enabled" />
+  <figcaption>Enable bookings from the Booking tab.</figcaption>
 </figure>
-
-Click the `Open in scheduler` calendar button in the toolbar to open the Scheduler with this resource selected. You can also select the resource directly from the Scheduler page. Drag across the calendar to create a booking slot.
-<figure>
-  <img src="/img/book-item-button.webp" width='300' alt="book-item-button" />
-  <figcaption>Booking in item button.</figcaption>
-</figure>
-
-The scheduler page loads with the selected item:
-<figure>
-  <img src="/img/scheduler-selected-item.webp" width='300' alt="scheduler selected item" />
-  <figcaption>Selected item in the scheduler page.</figcaption>
-</figure>
-
-<figure>
-  <img src="/img/create-event-with-recurring.webp" width='650' alt="create event with recurring" />
-  <figcaption>Create an event along with recurring bookings.</figcaption>
-</figure>
-
-You can now move on to the [Scheduler](./scheduler.md) section to see how to work with your events.
-
-### Requiring approval for bookings
-
-In the `Booking` tab of the `Booking settings` modal, you can enable `Require approval for bookings` and select one or more approvers. Approvers can be any user of the instance, even from another team: start typing a name or an email to search for them.
-
-When approval is required:
-
-- a new booking is created as a pending request, and the approvers receive a notification. Approvers themselves can book without approval;
-- a pending request already occupies its time slot, so other users cannot book it, even if overlapping slots are allowed;
-- approvers review requests in the `Pending approvals` tab of the Scheduler page, where they can approve or reject them, optionally with a reason. A decision on a recurring booking applies to all its pending occurrences;
-- users follow their requests in the `My booking requests` tab, where they can cancel a request that is still pending;
-- the dates and the resource of an approval-controlled booking cannot be changed, cancel it and book again instead;
-- only approved bookings (and bookings that did not require approval) appear in the booking reports.
-
-Team admins do not get the right to approve bookings unless they are selected as approvers. Disabling approval later does not change requests that are still pending.
 
 ### Restricting booking days and hours
 
-In the `Booking` tab of the `Booking settings` modal, you can enable `Restrict booking days and hours`, select the allowed weekdays, and define a time range.
+In the `Booking` tab, turn on `Restrict booking days and hours`, then select the allowed weekdays and set the start and end times. The same time range applies to every selected day.
 
-Bookings must meet the following conditions:
+A booking must start and end on the same allowed day within the configured hours. It may end exactly at closing time. These rules apply to all users, including team admins and approvers, and to every occurrence of a recurring booking. Changes to these settings leave existing bookings unchanged.
 
-- Take place on one of the selected days.
-- Start and end on the same day, within the defined time range (including the exact end time).
+<figure>
+  <img src="/img/booking-settings-hours.webp" width="750" alt="Booking tab with allowed weekdays and a time range" />
+  <figcaption>Set the days and hours when the resource can be booked.</figcaption>
+</figure>
 
-Recurring bookings are only accepted if all occurrences meet these conditions: if one occurrence falls outside, the whole series is rejected. These restrictions apply to all users, including team admins and approvers. When approval is required, a slot outside the booking hours is rejected before any request is sent to the approvers, and a request within them holds its slot until it is approved or rejected. Existing bookings remain unchanged.
+### Requiring approval for bookings
+
+In the `Booking` tab, turn on `Require approval for bookings` and select one or more approvers. Search by name or email. You can select any user on the instance, including users from other teams. Team admins can approve bookings for the resource if they are designated as approvers.
+
+Pending requests hold their time slots, and overlapping bookings are disabled while approval is required. Designated approvers can book without waiting for approval. Turning off approval leaves pending requests in place. See [Booking requests](./scheduler.md#booking-requests) for the workflow.
+
+<figure>
+  <img src="/img/booking-settings-approval.webp" width="750" alt="Booking tab with Require approval for bookings enabled and the Approvers field visible" />
+  <figcaption>Choose who can approve requests for the resource.</figcaption>
+</figure>
+
+### Limits and cancellation
+
+Open the `Limits & cancellation` tab to control whether slots can overlap and whether users can book slots in the past. You can set the maximum duration of a slot, the maximum number of future bookings per user, and how far in advance the resource can be booked. Set a booking limit to `0` to leave it unrestricted.
+
+Under `Cancellation rules`, choose whether users can cancel a booking and how many minutes before its start they must cancel.
+
+<figure>
+  <img src="/img/booking-cancellation.webp" width="750" alt="Limits & cancellation tab" />
+  <figcaption>Set limits and cancellation rules for the resource event.</figcaption>
+</figure>
+
+### Booking costs
+
+Open the `Costs` tab to set the hourly rate with and without taxes and select a currency. The Scheduler uses these rates to calculate booking costs for its CSV export.
+
+<figure>
+  <img src="/img/booking-costs.webp" width="750" alt="Costs tab with hourly rates and currency" />
+  <figcaption>Set hourly booking rates and currency for the resource.</figcaption>
+</figure>
+
+### Adjusting booking permissions
+
+When a Resource is bookable, a new permission appears: "Can book":
+
+<figure>
+  <img src="/img/can-book-setting.webp" width='750' alt="can book settings" />
+  <figcaption>Modify booking permissions.</figcaption>
+</figure>
+
+By default, it will match the `Visibility` permission of the entry, but it can be adjusted to fine-tune who exactly has access to this Resource for booking it.
 
 ## Making a Resource procurable
 

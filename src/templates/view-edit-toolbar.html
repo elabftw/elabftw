@@ -71,6 +71,10 @@
   </div>
 </div>
 
+<div id='loadingOverlay' class='full-screen-overlay' hidden>
+  {% include 'loading-spinner.html' with {'spinnerId': 'bloxberg-spinner'} %}
+</div>
+
 {# Modal for blockchain timestamping #}
 <div class='modal fade' id='blocktimestampModal' tabindex='-1' role='dialog' aria-labelledby='blocktimestampModalLabel'>
   <div class='modal-dialog' role='document'>

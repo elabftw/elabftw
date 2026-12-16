@@ -15,6 +15,87 @@ import { core } from './core';
 import { clearLocalStorage } from './localStorage';
 import './users-table';
 
+const editUserModal = document.getElementById('editUserModal');
+const editUserForm = document.getElementById('editUserInputs') as HTMLFormElement;
+const unsavedWarning = document.getElementById('editUserUnsavedChanges');
+let openingRemoveTeamModal = false;
+
+function changedUserInputs(): HTMLInputElement[] {
+  return Array.from(editUserForm.querySelectorAll<HTMLInputElement>('input:not(:disabled)'))
+    .filter(input => input.type === 'checkbox'
+      ? input.checked !== input.defaultChecked
+      : input.value !== input.defaultValue);
+}
+
+function updateUnsavedWarning(): void {
+  unsavedWarning.hidden = changedUserInputs().length === 0;
+}
+
+editUserForm.addEventListener('input', updateUnsavedWarning);
+$(editUserModal).on('hide.bs.modal', event => {
+  if (editUserModal.inert || (!openingRemoveTeamModal && changedUserInputs().length > 0 && !confirm(editUserForm.dataset.confirmDiscard))) {
+    event.preventDefault();
+  }
+}).on('hidden.bs.modal', () => {
+  unsavedWarning.hidden = true;
+}).on('shown.bs.modal', updateUnsavedWarning);
+
+editUserForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (editUserModal.inert) return;
+
+  const endpoint = `${Model.User}/${editUserModal.dataset.userid}`;
+  const changes = changedUserInputs();
+  const profileInputs = changes.filter(input => input.name);
+  const membershipInputs = changes.filter(input => input.dataset.team);
+  let saved = false;
+  let completed = false;
+  try {
+    const values = collectForm(editUserForm);
+    editUserModal.inert = true;
+    const profile = Object.fromEntries(profileInputs.map(input => [input.name, values[input.name]]));
+    if (profileInputs.length > 0) {
+      await ApiC.patch(endpoint, { ...profile, notifOnSaved: 0 });
+      saved = true;
+      profileInputs.forEach(input => {
+        input.defaultValue = input.value;
+        input.defaultChecked = input.checked;
+      });
+    }
+
+    // Save archives last so edits in those teams still have the original permissions.
+    const isArchiving = (input: HTMLInputElement) => input.dataset.target === 'is_archived' && input.checked;
+    membershipInputs.sort((a, b) => Number(isArchiving(a)) - Number(isArchiving(b)));
+    for (const input of membershipInputs) {
+      await ApiC.patch(endpoint, {
+        action: Action.PatchUser2Team,
+        team: input.dataset.team,
+        target: input.dataset.target,
+        content: Number(input.checked),
+        notifOnSaved: 0,
+      });
+      saved = true;
+      input.defaultChecked = input.checked;
+      if (input.checked && input.dataset.selfDemotionMessage) {
+        input.disabled = true;
+        input.parentElement.classList.add('disabled');
+        input.parentElement.title = input.dataset.selfDemotionMessage;
+      }
+    }
+    completed = true;
+  } catch {
+    // ApiC reports failed writes. Keep the remaining edits staged for retry.
+  } finally {
+    editUserModal.inert = false;
+    updateUnsavedWarning();
+    if (saved) document.dispatchEvent(new CustomEvent('dataReload'));
+  }
+  if (completed) {
+    if (saved) notify.success();
+    $(editUserModal).modal('hide');
+  }
+});
+
 document.getElementById('container')?.addEventListener('click', async (event) => {
   const el = (event.target as HTMLElement).closest<HTMLElement>('[data-action]');
   if (!el) return;
@@ -78,22 +159,6 @@ document.getElementById('container')?.addEventListener('click', async (event) =>
       el.removeAttribute('disabled');
     }
 
-  // EDIT USER
-  } else if (el.matches('[data-action="save-user"]')) {
-    try {
-      if (el.dataset.userid) { // edit
-        const form = document.getElementById('editUserInputs');
-        const params = collectForm(form);
-        ApiC.patch(`users/${el.dataset.userid}`, params).then(() => {
-          document.dispatchEvent(new CustomEvent('dataReload'));
-          $('#editUserModal').modal('hide');
-          clearForm(form);
-        });
-      }
-    } catch (err) {
-      notify.error('Something went wrong: ', {err});
-      return;
-    }
   // CREATE USER(s) FROM REMOTE DIRECTORY
   } else if (el.matches('[data-action="create-user-from-remote"]')) {
     // the users are in a table row, we need to collect all the rows that are selected
@@ -195,8 +260,10 @@ document.getElementById('container')?.addEventListener('click', async (event) =>
   } else if (el.matches('[data-action="create-user2team"]')) {
     const selectEl = (el.previousElementSibling as HTMLSelectElement);
     const team = parseInt(selectEl.options[selectEl.selectedIndex].value, 10);
-    ApiC.patch(`${Model.User}/${userid}`, {action: Action.Add, team: team})
-      .then(response => response.json()).then(user => populateUserModal(user));
+    const response = await ApiC.patch(`${Model.User}/${userid}`, {action: Action.Add, team: team});
+    await populateUserModal(await response.json(), true);
+    updateUnsavedWarning();
+    document.dispatchEvent(new CustomEvent('dataReload'));
   } else if (el.matches('[data-action="import-users-in-team"]')) {
     const idList = el.dataset.target.split(',');
     if (!confirm(`Add ${idList.length} user(s) to your team?`)) {
@@ -215,14 +282,16 @@ document.getElementById('container')?.addEventListener('click', async (event) =>
     document.getElementById('destroyUser2teamUser').textContent = `${firstname} ${lastname}`.trim() || email;
     document.getElementById('destroyUser2teamTeam').textContent = el.dataset.teamname ?? '';
 
-    const editUserModal = $('#editUserModal');
     const destroyUser2teamModal = $('#destroyUser2teamModal');
-    editUserModal.one('hidden.bs.modal', () => {
+    $(editUserModal).one('hidden.bs.modal', () => {
       delayConfirmation(destroyButton);
       destroyUser2teamModal.modal('show');
     });
-    destroyUser2teamModal.one('hidden.bs.modal', () => editUserModal.modal('show'));
-    editUserModal.modal('hide');
+    destroyUser2teamModal.one('hidden.bs.modal', () => $(editUserModal).modal('show'));
+    // Temporarily switch dialogs without discarding the form's pending edits.
+    openingRemoveTeamModal = true;
+    $(editUserModal).modal('hide');
+    openingRemoveTeamModal = false;
   // REMOVE USER FROM TEAM
   } else if (el.matches('[data-action="destroy-user2team"]')) {
     const team = parseInt(el.dataset.teamid ?? '', 10);
@@ -232,7 +301,7 @@ document.getElementById('container')?.addEventListener('click', async (event) =>
     el.setAttribute('disabled', 'disabled');
     try {
       const response = await ApiC.patch(`${Model.User}/${userid}`, {action: Action.Unreference, team});
-      await populateUserModal(await response.json());
+      await populateUserModal(await response.json(), true);
       document.dispatchEvent(new CustomEvent('dataReload'));
       $('#destroyUser2teamModal').modal('hide');
     } catch (error) {

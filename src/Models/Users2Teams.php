@@ -161,7 +161,8 @@ final class Users2Teams
 
     private function patchIsAdmin(int $userid, int $teamid, BinaryValue $isAdmin): int
     {
-        if ($userid === $this->requester->userid && $isAdmin === BinaryValue::False) {
+        // Sysadmins keep their management access after dropping a team Admin role.
+        if ($userid === $this->requester->userid && $isAdmin === BinaryValue::False && !$this->requester->isSysadmin()) {
             throw new ForbiddenException(_('You cannot demote yourself.'));
         }
         $this->requesterCanModifyInTeamOrExplode($teamid);

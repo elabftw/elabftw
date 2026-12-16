@@ -1487,20 +1487,20 @@ input[type='color'] {
 }
 
 .admin-badge {
-  background-color: #ffe8e8;
-  border-color: #efb7b7;
-  color: #702626;
+  background-color: color-mix(in srgb, $dangerred 17%, var(--chrome-fg));
+  border-color: color-mix(in srgb, $dangerred 45%, var(--chrome-fg));
+  color: var(--chrome-bg);
 }
 
 .sysadmin-badge {
-  background-color: #fff4d1;
-  border-color: #e6d394;
-  color: #604908;
+  background-color: color-mix(in srgb, var(--mediumyellow) 35%, var(--chrome-fg));
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--chrome-fg));
+  color: var(--chrome-bg);
 }
 
 .admin-badge.color-disabled,
 .sysadmin-badge.color-disabled {
-  color: #595959 !important;
+  color: color-mix(in srgb, var(--chrome-bg) 55%, var(--disabled)) !important;
 }
 
 .increased-spacing {

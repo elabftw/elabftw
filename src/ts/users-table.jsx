@@ -49,19 +49,22 @@ const teamsText = (teams, isSysadmin) => teams?.map(team => `${team.name} ${team
 async function toggleUserModal(user) {
   const textParams = ['userid', 'firstname', 'lastname', 'email', 'valid_until', 'orgid'];
   textParams.forEach(param => {
-    (document.getElementById(`userInput-${param}`)).value = user[param];
+    const input = document.getElementById(`userInput-${param}`);
+    input.value = user[param] ?? '';
+    input.defaultValue = input.value;
   });
   const binaryParams = ['is_sysadmin', 'can_manage_users2teams', 'can_manage_compounds', 'can_manage_inventory_locations'];
   binaryParams.forEach(param => {
     const input = (document.getElementById(`userInput-${param}`));
     input.checked = user[param] === 1;
+    input.defaultChecked = input.checked;
     if (param === 'is_sysadmin') {
+      // Keep the instance-wide role switch locked when a Sysadmin edits their own account.
       input.disabled = input.dataset.canEdit !== '1' || user.userid === core.currentUserid;
       input.parentElement.classList.toggle('disabled', input.disabled);
     }
   });
-  document.getElementById('editUserModalSaveBtn').dataset.userid = user.userid;
-  populateUserModal(user);
+  await populateUserModal(user);
   $('#editUserModal').modal('toggle');
 }
 

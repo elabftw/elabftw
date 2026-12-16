@@ -34,7 +34,6 @@ import { mount, unmount } from 'svelte';
 import RorsSv from './components/Rors.svelte';
 import type { RorAssociation } from './rorNames';
 import RegisterForm from './components/RegisterForm.svelte';
-import { core } from './core';
 
 // get html of current page reloaded via get
 function fetchCurrentPage(tag = ''): Promise<Document>{
@@ -143,8 +142,6 @@ async function triggerHandler(event: Event, el: HTMLInputElement): Promise<void>
   // for a checkbox element, look at the checked attribute, not the value
   let value: string | number = isCheckbox ? (el.checked ? '1' : '0') : el.value;
 
-  const userid = document.getElementById('editUserModal')?.dataset.userid ?? el.dataset.userid;
-
   // CUSTOM ACTIONS not doing API calls
   // Idea: maybe have a data-dispatch with the custom event name in data-target
   if (el.dataset.customAction === 'show-all-users') {
@@ -162,22 +159,6 @@ async function triggerHandler(event: Event, el: HTMLInputElement): Promise<void>
 
   // use a run function to be able to have a single error handler
   const run = async () => {
-    if (el.dataset.customAction === 'patch-user2team-is') {
-      await ApiC.patch(`${Model.User}/${userid}`, {
-        action: Action.PatchUser2Team,
-        team: el.dataset.team,
-        target: el.dataset.target,
-        content: value,
-      });
-      if (el.dataset.target === 'is_admin' && value === '1' && Number(userid) === core.currentUserid) {
-        el.disabled = true;
-        el.parentElement.classList.add('disabled');
-      }
-      // success side-effect for this path
-      document.dispatchEvent(new CustomEvent('dataReload'));
-      return;
-    }
-
     const params: Record<string, unknown> = {};
     params[el.dataset.target as string] = value;
 
@@ -1458,7 +1439,7 @@ export function delayConfirmation(button: HTMLButtonElement, delay = 2000): void
   }, delay));
 }
 
-export async function populateUserModal(user: Record<string, string|number>) {
+export async function populateUserModal(user: Record<string, string|number>, preserveTeamEdits = false) {
   const manageTeamsDiv = document.getElementById('manageTeamsDiv');
   if (!manageTeamsDiv) {
     return;
@@ -1467,8 +1448,20 @@ export async function populateUserModal(user: Record<string, string|number>) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const userTeams = user.teams as any;
   const canRemoveFromTeam = Boolean(requester.is_sysadmin) || Boolean(requester.can_manage_users2teams);
+  // Sysadmins can drop their own team Admin role because their management access is independent.
+  const isSelf = user.userid === requester.userid;
+  const selfDemotionMessage = isSelf && !requester.is_sysadmin
+    ? i18next.t('cannot-demote-yourself', { defaultValue: 'You cannot demote yourself.' })
+    : undefined;
   // set a dataset.userid on the modal, that's where all js code will fetch current user, instead of having to set it on every elementel.dataset.
   document.getElementById('editUserModal').dataset.userid = String(user.userid);
+  const pending = new Map<string, boolean>();
+  if (preserveTeamEdits) {
+    // Preserve other teams' staged switches when an explicit membership action refreshes the list.
+    manageTeamsDiv.querySelectorAll<HTMLInputElement>('input[data-team]').forEach(input => {
+      if (input.checked !== input.defaultChecked) pending.set(input.id, input.checked);
+    });
+  }
   // manage teams block
   // remove previous content
   manageTeamsDiv.innerHTML = '';
@@ -1495,15 +1488,24 @@ export async function populateUserModal(user: Record<string, string|number>) {
       teamBadge.appendChild(removeTeamBtn);
     }
 
+    // Only Sysadmins can change the Owner switch.
     teamBadge.appendChild(generateIsSomethingElement('owner', team, requester.is_sysadmin ? undefined : i18next.t('only-a-sysadmin')));
-    const selfDemotion = user.userid === requester.userid && team.is_admin === 1;
-    teamBadge.appendChild(generateIsSomethingElement('admin', team, selfDemotion ? i18next.t('cannot-demote-yourself', { defaultValue: 'You cannot demote yourself.' }) : undefined));
-    teamBadge.appendChild(generateIsSomethingElement('archived', team));
+    const adminSwitch = generateIsSomethingElement('admin', team, team.is_admin === 1 ? selfDemotionMessage : undefined);
+    if (selfDemotionMessage) {
+      // Carry the lock reason for members who can promote themselves, such as team managers.
+      adminSwitch.querySelector('input').dataset.selfDemotionMessage = selfDemotionMessage;
+    }
+    teamBadge.appendChild(adminSwitch);
+    const currentTeam = isSelf && team.id === requester.team;
+    const archiveReason = currentTeam ? i18next.t('cannot-archive-current-team', { defaultValue: 'You cannot archive yourself in your current team.' }) : undefined;
+    teamBadge.appendChild(generateIsSomethingElement('archived', team, archiveReason));
     teamBadge.appendChild(generateIsSomethingElement('restricted', team));
 
     manageTeamsDiv.appendChild(teamBadge);
   });
-  listenTrigger(manageTeamsDiv.id);
+  manageTeamsDiv.querySelectorAll<HTMLInputElement>('input[data-team]').forEach(input => {
+    if (!input.disabled) input.checked = pending.get(input.id) ?? input.defaultChecked;
+  });
   // add team section
   // we need to generate the teams that are addable for this user
   const teams = await ApiC.getJson('teams');
@@ -1572,11 +1574,9 @@ function generateIsSomethingElement(what: string, team: Record<string, string|nu
     isSomethingSwitch.classList.add('disabled');
     isSomethingSwitch.title = disabledReason;
   }
-  isSomethingInput.dataset.trigger = 'change';
-  isSomethingInput.dataset.customAction = 'patch-user2team-is';
   isSomethingInput.dataset.target= `is_${what}`;
   isSomethingInput.dataset.team = String(team.id);
-  isSomethingInput.checked = team[`is_${what}`] === 1;
+  isSomethingInput.defaultChecked = team[`is_${what}`] === 1;
   isSomethingInput.id = `is${what}Team_${team.id}`;
   const slider = document.createElement('span');
   slider.classList.add('slider');

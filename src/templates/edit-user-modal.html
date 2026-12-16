@@ -5,24 +5,23 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='editUserModalTitle'><i class='fas fa-fw fa-pencil'></i> {{ 'Edit user'|trans }}</h5>
-        {# the clear-form action is repeated on the x icon or it would only work when clicking just next to the x, on the button element #}
-        <button type='button' class='close' data-dismiss='modal' data-action='clear-form' data-target='editUserInputs' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true' data-action='clear-form' data-target='editUserInputs'>&times;</span>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+          <span aria-hidden='true'>&times;</span>
         </button>
       </div>
       <div class='modal-body'>
-        <div class='mb-2' id='editUserInputs'>
+        <form class='mb-2' id='editUserInputs' data-confirm-discard='{{ 'Discard unsaved changes?'|trans }}'>
           {% set disabledForAdmin = App.Users.userData.is_sysadmin == 0 ? 'readonly disabled' : '' %}
           <label for='userInput-userid'>{{ 'User ID'|trans }}</label>
           <input name='userid' class='form-control' id='userInput-userid' readonly disabled />
           <label for='userInput-firstname'>{{ 'Firstname'|trans }}</label>
-          <input name='firstname' class='form-control' id='userInput-firstname' {{ disabledForAdmin }} />
+          <input name='firstname' class='form-control' data-allow-empty='1' id='userInput-firstname' {{ disabledForAdmin }} />
           <label for='userInput-lastname'>{{ 'Lastname'|trans }}</label>
-          <input name='lastname' class='form-control' id='userInput-lastname' {{ disabledForAdmin }} />
+          <input name='lastname' class='form-control' data-allow-empty='1' id='userInput-lastname' {{ disabledForAdmin }} />
           <label for='userInput-email'>{{ 'Email'|trans }}</label>
-          <input name='email' type='email' class='form-control' id='userInput-email' {{ disabledForAdmin }} />
+          <input name='email' type='email' class='form-control' required id='userInput-email' {{ disabledForAdmin }} />
           <label for='userInput-valid_until'>{{ 'Valid until'|trans }}{{ App.Config.configArr.users_validity_is_externally_managed == '1' ? ' (' ~ 'externally managed'|trans ~ ')' }}</label>
-          <input name='valid_until' type='date' class='form-control' id='userInput-valid_until' {{ App.Config.configArr.users_validity_is_externally_managed == '1' ? 'disabled' }} />
+          <input name='valid_until' type='date' class='form-control' data-allow-empty='1' id='userInput-valid_until' {{ App.Config.configArr.users_validity_is_externally_managed == '1' ? 'disabled' }} />
           <label for='userInput-orgid'>{{ 'Internal ID'|trans }}</label>
           <input name='orgid' class='form-control' data-allow-empty='1' id='userInput-orgid' {{ disabledForAdmin }} />
           {# Toggle is_sysadmin slider #}
@@ -63,8 +62,6 @@
             </label>
           </div>
           <p class='smallgray'>{{ 'Enable this to allow user to manage inventory locations. This has no effect if inventory locations edition is not restricted globally.'|trans }}</p>
-        </div>
-
           <hr>
           <details id='manageUsers2Teams'>
             <summary>{{ 'Manage teams for user'|trans }}</summary>
@@ -83,6 +80,7 @@
               {% endif %}
             </div>
           </details>
+        </form>
 
           <hr>
           <details><summary>{{ 'Manage ROR associations'|trans }}</summary>
@@ -129,8 +127,9 @@
       </div>
 
       <div class='modal-footer'>
+        <span hidden id='editUserUnsavedChanges' role='status'>{{ 'You have unsaved changes'|trans|msg('warning', false) }}</span>
         <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' class='btn btn-primary' id='editUserModalSaveBtn' data-action='save-user'>{{ 'Save'|trans }}</button>
+        <button type='submit' form='editUserInputs' class='btn btn-primary' id='editUserModalSaveBtn'>{{ 'Save'|trans }}</button>
       </div>
     </div>
   </div>

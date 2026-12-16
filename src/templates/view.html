@@ -106,19 +106,32 @@
   <hr>
 
   {# SHOW EVENTS #}
-  {% if Entity.entityData.type == 'items' and Entity.entityData.is_bookable == 1 %}
-    {% if Entity.entityData.events_start %}
-      <div class='d-flex align-content-center'>
+  {% if Entity.entityData.type == 'items' and Entity.entityData.is_bookable == 1 and Entity.entityData.events_start %}
+    {% set bookingLimit = 5 %}
+    {% set bookingStarts = Entity.entityData.events_start|split('|') %}
+    {% set bookingItems = Entity.entityData.events_start_itemid|split('|') %}
+    <div id='scheduledBookings'>
+      <div class='d-flex align-items-start'>
+        <i class='far fa-fw fa-calendar-alt mt-2 mr-1' aria-hidden='true'></i>
         <div>
-          <i class='far fa-fw fa-calendar-alt'></i>
-          {% set splitItemids = Entity.entityData.events_start_itemid|split('|') %}
-          {% for event in Entity.entityData.events_start|split('|') %}
-            <a href='scheduler.php?items[]={{ splitItemids[loop.index - 1] }}&amp;start={{ event|url_encode }}' class='mx-1 btn btn-neutral relative-moment'  title='{{ event|date('Y-m-d H:i:s') }}' aria-label='{{ event|date('Y-m-d H:i:s') }}'></a>
-          {% endfor %}
+          <div id='resourceBookingLinks' class='d-flex flex-wrap' data-booking-limit='{{ bookingLimit }}'
+            data-booking-items='{{ Entity.entityData.events_start_itemid }}'>
+            {# Keep the server-rendered dates for anonymous pages and while the Scheduler API loads. #}
+            {% for start in bookingStarts %}
+              <a href='scheduler.php?items[]={{ bookingItems[loop.index0]|default(Entity.id) }}&amp;start={{ start|url_encode }}'
+                class='m-1 btn btn-neutral relative-moment{% if loop.index > bookingLimit %} scheduled-booking-extra d-none{% endif %}'
+                title='{{ start }}' aria-label='{{ start }}'></a>
+            {% endfor %}
+          </div>
+          <button type='button' class='btn btn-ghost btn-sm ml-1' data-action='toggle-scheduled-bookings' aria-expanded='false'
+            aria-controls='resourceBookingLinks' {{ bookingStarts|length <= bookingLimit ? 'hidden' }}>
+            <span data-role='show-more'>{{ 'Show more'|trans }} <i class='fas fa-chevron-down fa-fw' aria-hidden='true'></i></span>
+            <span data-role='show-less' class='d-none'>{{ 'Show less'|trans }} <i class='fas fa-chevron-up fa-fw' aria-hidden='true'></i></span>
+          </button>
         </div>
       </div>
       <hr>
-    {% endif %}
+    </div>
   {% endif %}
 
   {# SHOW NEXT STEP #}

@@ -89,6 +89,53 @@ export function toRelative(title: string, locale: string, timezone = document.ge
   );
 }
 
+export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly';
+
+export function getRecurrenceCadence(frequency: RecurrenceFrequency, interval: number, locale: string): string {
+  const unit = { daily: 'day', weekly: 'week', monthly: 'month' }[frequency];
+  if (interval === 1) {
+    return i18next.t(`booking-every-${unit}`);
+  }
+  const duration = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(interval);
+  return i18next.t('booking-repeats-every', { interval: duration });
+}
+
+export type BookingOccurrence = {
+  id: number;
+  start: string;
+  modified_at: string;
+  recurrence_id: string | null;
+  recurrence_frequency: RecurrenceFrequency | null;
+  recurrence_interval: number | null;
+};
+
+export type GroupedBooking<T extends BookingOccurrence> = T & { occurrences: number; lastStart: string };
+
+export function getBookingRecurrenceSummary(booking: GroupedBooking<BookingOccurrence>, locale: string): string {
+  const count = i18next.t('booking-occurrences', { num: booking.occurrences });
+  const frequency = booking.recurrence_frequency;
+  return frequency ? `${count} · ${getRecurrenceCadence(frequency, booking.recurrence_interval || 1, locale)}` : count;
+}
+
+export function groupBookingsByRecurrence<T extends BookingOccurrence>(bookings: T[]): GroupedBooking<T>[] {
+  const groups = new Map<string, GroupedBooking<T>>();
+  for (const booking of bookings) {
+    const key = booking.recurrence_id ?? `event:${booking.id}`;
+    const row = groups.get(key);
+    if (!row) {
+      groups.set(key, { ...booking, occurrences: 1, lastStart: booking.start });
+    } else {
+      row.occurrences++;
+      if (booking.start > row.lastStart) row.lastStart = booking.start;
+      // by default, display by the last updated event
+      const modifiedAt = row.modified_at > booking.modified_at ? row.modified_at : booking.modified_at;
+      if (booking.start < row.start) Object.assign(row, booking, { occurrences: row.occurrences, lastStart: row.lastStart });
+      row.modified_at = modifiedAt;
+    }
+  }
+  return Array.from(groups.values());
+}
+
 export const SQL_DATETIME_FORMAT = 'yyyy-MM-dd HH:mm:ss';
 /* eslint-disable-next-line quotes */
 export const DATETIME_LOCAL_FORMAT = "yyyy-MM-dd'T'HH:mm";

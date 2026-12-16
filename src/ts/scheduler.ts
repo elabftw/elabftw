@@ -42,7 +42,8 @@ import { DateTime } from 'luxon';
 import { ApiC } from './api';
 import i18next from './i18n';
 import { Action, BookingApprovalStatus } from './interfaces';
-import { collectForm, rebuildTomSelectOptions, toRelative, TomSelect } from './misc';
+import { collectForm, getBookingRecurrenceSummary, getRecurrenceCadence, groupBookingsByRecurrence, rebuildTomSelectOptions, toRelative, TomSelect } from './misc';
+import type { BookingOccurrence, GroupedBooking, RecurrenceFrequency } from './misc';
 import { notify } from './notify';
 import { on } from './handlers';
 import { hideModal, showModal, showModalAndFocusFirstInput } from './common';
@@ -62,30 +63,24 @@ type CancelNotificationPayload = {
   cancel_event?: boolean;
 };
 type Recurrence = {
-  frequency: 'daily' | 'weekly' | 'monthly';
+  frequency: RecurrenceFrequency;
   interval: number;
   count?: number;
   until?: string;
   weekdays?: number[];
 };
-type BookingRequest = {
-  id: number;
+type BookingRequest = BookingOccurrence & {
   item_title: string;
   title_only: string;
   fullname: string;
-  start: string;
   end: string;
-  modified_at: string;
   approval_status: BookingApprovalStatus;
   approval_comment: string | null;
   canapprove: number;
-  recurrence_id: string | null;
-  recurrence_frequency: 'daily' | 'weekly' | 'monthly' | null;
-  recurrence_interval: number | null;
   recurrence_rule: Recurrence | null;
 };
 
-type BookingRequestRow = BookingRequest & { occurrences: number; lastStart: string };
+type BookingRequestRow = GroupedBooking<BookingRequest>;
 type Range = 'day' | 'week' | 'month';
 type SavedView = Range | 'listWeek';
 const GRID_VIEWS: Record<Range, string> = {
@@ -250,15 +245,6 @@ function formatSlot(start: Date, end: Date): string {
   }
   const day = from.toLocaleString({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   return `${day} · ${from.toLocaleString(DateTime.TIME_SIMPLE)}–${to.toLocaleString(DateTime.TIME_SIMPLE)}`;
-}
-
-function getRecurrenceCadence(frequency: Recurrence['frequency'], interval: number, locale: string): string {
-  const unit = { daily: 'day', weekly: 'week', monthly: 'month' }[frequency];
-  if (interval === 1) {
-    return i18next.t(`booking-every-${unit}`);
-  }
-  const duration = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(interval);
-  return i18next.t('booking-repeats-every', { interval: duration });
 }
 
 function getRecurrenceDescription(recurrence: Recurrence, locale: string): string {
@@ -997,14 +983,8 @@ function renderBookingSchedule(booking: BookingRequestRow): HTMLElement {
     element('span', 'smallgray', `(${formatBookingDuration(start, end)})`));
   container.append(slot, element('div', 'smallgray', toRelative(booking.start, bookingLocale)));
   if (booking.recurrence_id) {
-    const cadence = booking.recurrence_frequency
-      ? getRecurrenceCadence(booking.recurrence_frequency, booking.recurrence_interval || 1, bookingLocale)
-      : null;
-    container.appendChild(element('div', 'smallgray', [
-      i18next.t('booking-recurring'),
-      i18next.t('booking-occurrences', { num: booking.occurrences }),
-      ...(cadence ? [cadence] : []),
-    ].join(' · ')));
+    const summary = getBookingRecurrenceSummary(booking, bookingLocale);
+    container.appendChild(element('div', 'smallgray', `${i18next.t('booking-recurring')} · ${summary}`));
     if (booking.recurrence_rule?.weekdays?.length) {
       const monday = DateTime.fromISO('2026-09-14').setLocale(bookingLocale);
       const weekdays = booking.recurrence_rule.weekdays.map(day => monday.plus({ days: day - 1 }).toFormat('ccc'));
@@ -1046,22 +1026,7 @@ async function loadBookingRequests(kind: 'my' | 'pending'): Promise<void> {
       ? `events?approval_status=${[BookingApprovalStatus.Pending, BookingApprovalStatus.Approved, BookingApprovalStatus.Rejected].join(',')}&userid=${currentUserId}`
       : `events?approval_status=${BookingApprovalStatus.Pending}&approver=${currentUserId}`;
     const bookings = await ApiC.getJson<BookingRequest[]>(query);
-    const groups = new Map<string, BookingRequestRow>();
-    for (const booking of bookings) {
-      const key = booking.recurrence_id ?? `event:${booking.id}`;
-      const row = groups.get(key);
-      if (!row) {
-        groups.set(key, { ...booking, occurrences: 1, lastStart: booking.start });
-      } else {
-        row.occurrences++;
-        if (booking.start > row.lastStart) row.lastStart = booking.start;
-        // by default, display by the last updated event
-        const modifiedAt = row.modified_at > booking.modified_at ? row.modified_at : booking.modified_at;
-        if (booking.start < row.start) Object.assign(row, booking, { occurrences: row.occurrences, lastStart: row.lastStart });
-        row.modified_at = modifiedAt;
-      }
-    }
-    const rows = Array.from(groups.values()).sort((a, b) => b.modified_at.localeCompare(a.modified_at));
+    const rows = groupBookingsByRecurrence(bookings).sort((a, b) => b.modified_at.localeCompare(a.modified_at));
     if (bookingGrids[kind]) {
       bookingGrids[kind]!.setGridOption('rowData', rows);
       return;

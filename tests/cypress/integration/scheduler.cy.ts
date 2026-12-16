@@ -74,12 +74,13 @@ describe('Scheduler', () => {
       cy.get('#itemPickerSelectModal').should('not.be.visible');
 
       for (const itemId of itemIds) {
-        const eventsUrl = `/api/v2/events/${itemId}`;
+        // Use the calendar feed, which includes the booker's fullname for the event modal.
+        const eventsUrl = `/api/v2/events?items[]=${itemId}`;
         cy.request('GET', eventsUrl).then(({ body: events }) => {
           expect(events).to.have.length(recurrence.count);
           expect(events.map(event => event.start.slice(0, 10))).to.have.members(expectedDates);
           const [first, second] = events;
-          expect(first.recurrence_id).to.be.a('string').and.not.be.empty;
+          expect(first.recurrence_id).to.be.a('string').and.not.equal('');
           for (const event of events) {
             expect(event.title_only).to.equal(comment);
             expect(event.recurrence_id).to.equal(first.recurrence_id);

@@ -26,6 +26,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiC } from './api';
 import { DEFAULT_AG_GRID_PAGINATION, populateUserModal } from './misc';
+import { showTab } from './tabbed-sections';
 import { notify } from './notify';
 import i18next from './i18n';
 import $ from 'jquery';
@@ -64,6 +65,11 @@ async function toggleUserModal(user) {
       input.parentElement.classList.toggle('disabled', input.disabled);
     }
   });
+  // keep who is being edited in sight whatever the tab, like the resource in the booking settings modal
+  const name = user.fullname || `${user.firstname ?? ''} ${user.lastname ?? ''}`.trim() || user.email;
+  document.getElementById('editUserModalSubtitle').textContent = `${i18next.t('user-number', { num: user.userid, defaultValue: 'User #{{num}}' })} · ${name}`;
+  // every user opens on the first tab, not on the one left open for the previous user
+  showTab('edituser-profile');
   await populateUserModal(user);
   $('#editUserModal').modal('toggle');
 }

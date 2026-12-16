@@ -304,6 +304,7 @@ final class i18n4Js
             'unarchive-user' => _('Unarchive user'),
             'unarchive-user-description' => _('Unarchiving a user means their account will be restored. This action is reversible.'),
             'upload-file-comment' => _('File comment'),
+            'user-number' => _('User #{{num}}'),
             'userid' => _('Userid'),
             'users' => _('Users'),
             'valid-until' => _('Valid until'),

@@ -13,6 +13,7 @@ import $ from 'jquery';
 import { notify } from './notify';
 import { core } from './core';
 import { clearLocalStorage } from './localStorage';
+import { showTab } from './tabbed-sections';
 import './users-table';
 
 const editUserModal = document.getElementById('editUserModal');
@@ -27,10 +28,23 @@ function changedUserInputs(): HTMLInputElement[] {
 }
 
 function updateUnsavedWarning(): void {
-  unsavedWarning.hidden = changedUserInputs().length === 0;
+  const changes = changedUserInputs();
+  unsavedWarning.hidden = changes.length === 0;
+  // Save sends the changes of every tab: flag the tabs holding some, as they are out of sight once another tab is shown
+  editUserModal.querySelectorAll<HTMLElement>('[role="tab"]').forEach(tab => {
+    const pane = document.getElementById(tab.getAttribute('aria-controls'));
+    tab.classList.toggle('has-unsaved-changes', changes.some(input => pane?.contains(input)));
+  });
 }
 
 editUserForm.addEventListener('input', updateUnsavedWarning);
+// an invalid field on a hidden tab cannot be focused nor show its message: bring its tab forward first
+// invalid does not bubble, hence the capture
+editUserForm.addEventListener('invalid', event => {
+  const pane = (event.target as HTMLElement).closest('[role="tabpanel"]');
+  const tab = pane ? document.getElementById(pane.getAttribute('aria-labelledby')) : null;
+  if (tab?.dataset.tab) showTab(tab.dataset.tab);
+}, true);
 $(editUserModal).on('shown.bs.modal', updateUnsavedWarning);
 
 editUserForm.addEventListener('submit', async event => {

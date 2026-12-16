@@ -3,160 +3,105 @@ import { DateTime } from 'luxon';
 describe('Scheduler', () => {
   beforeEach(() => {
     cy.login();
-    // make sure this test suite works during week-ends...
     cy.request('PATCH', '/api/v2/users/me', { show_weekends: 1 });
   });
 
-  it('Displays Scheduler page', () => {
+  it('Displays the Scheduler page', () => {
     cy.visit('/scheduler.php');
     cy.get('h1#pageTitle').should('have.text', 'Scheduler');
     cy.get('#loading-spinner').should('not.exist');
-    cy.get('#itemPickerSelectModal')
-      .find('#schedulerRecurrenceEnabled')
-      .should('have.length', 1);
     cy.htmlvalidate();
   });
 
-  it('Books multiple resources selected from the same dropdown', () => {
-    const itemIds: string[] = [];
-    for (let index = 0; index < 2; index += 1) {
+  it('Books recurring slots for preselected and additional resources', () => {
+    const itemIds: number[] = [];
+    for (let index = 0; index < 3; index += 1) {
       cy.createResource()
         .then(response => cy.extractIdFromLocation(response))
         .then(itemId => {
-          itemIds.push(String(itemId));
+          itemIds.push(itemId);
           cy.editResource({ itemId, body: { is_bookable: 1 } });
-          cy.intercept('POST', `/api/v2/events/${itemId}`).as(`bookResource${index}`);
         });
     }
 
-    const date = DateTime.local().plus({ months: 1 }).startOf('month').plus({ days: 9 });
-    cy.request('PATCH', '/api/v2/users/me', { scheduler_layout: 0 });
-    cy.visit(`/scheduler.php?start=${date.toISODate()}T12:00:00`, {
-      onBeforeLoad: win => win.localStorage.setItem('persistent_schedulerRange', 'month'),
-    });
-    cy.get(`#scheduler .fc-daygrid-day[data-date="${date.toISODate()}"] .fc-daygrid-day-frame`).click();
+    const start = DateTime.local().plus({ months: 1 }).startOf('month').plus({ days: 9 }).startOf('week');
+    const format = 'yyyy-MM-dd';
+    const date = start.toFormat(format);
+    const recurrence = { frequency: 'weekly', interval: 3, weekdays: [1, 3], count: 3 };
+    const expectedDates = [date, start.plus({ days: 2 }).toFormat(format), start.plus({ weeks: recurrence.interval }).toFormat(format)];
+    const comment = 'Cypress recurring booking for selected resources';
 
-    const comment = 'Book both selected resources';
-    cy.get('#itemPickerSelectModal').should('be.visible').within(() => {
-      cy.get('#bookSlotPicker .ts-control input').should('be.focused');
-      cy.then(() => {
-        cy.get(`#bookSlotPicker .ts-dropdown [data-value="${itemIds[0]}"]`).click();
-        cy.get('#bookSlotPicker .ts-dropdown').should('be.visible');
-        cy.get(`#bookSlotPicker .ts-dropdown [data-value="${itemIds[1]}"]`).click();
+    cy.then(() => {
+      const [preselectedId, secondId, thirdId] = itemIds;
+      cy.request('PATCH', '/api/v2/users/me', { scope_items: 2, scheduler_layout: 0 });
+      cy.visit(`/scheduler.php?items[]=${preselectedId}&start=${date}T12:00:00`, {
+        onBeforeLoad: win => win.localStorage.setItem('persistent_schedulerRange', 'month'),
       });
-      cy.get('#bookSlotChips a').should('have.length', 2);
-      cy.get('#bookSlotComment').type(comment);
-      cy.get('#bookSlotSubmit').click();
-    });
 
-    cy.wait(['@bookResource0', '@bookResource1']).each(interception => {
-      expect(interception.request.body.title).to.equal(comment);
-      expect(interception.response?.statusCode).to.equal(201);
-    });
-  });
-
-  it('Configures recurring bookings from the booking form', () => {
-    cy.visit('/scheduler.php');
-    cy.get('#itemPickerSelectModal')
-      .invoke('addClass', 'show')
-      .invoke('css', 'display', 'block');
-    cy.get('#itemPickerSelectModal').within(() => {
-      // the booking details are shown once a resource is selected
-      cy.get('#bookSlotDetails').invoke('removeAttr', 'hidden');
-      cy.get('#schedulerRecurrenceOptions').should('not.be.visible');
-      cy.get('#schedulerRecurrenceEnabled').check({ force: true });
-      cy.get('#schedulerRecurrenceOptions').should('be.visible');
-
-      cy.get('#schedulerRecurrenceInterval').clear().type('3');
-      cy.get('#schedulerRecurrenceFrequency').select('weekly');
-      cy.get('#schedulerRecurrenceWeekly').should('be.visible');
-      cy.get('.scheduler-recurrence-weekday[value="2"]').check({ force: true });
-      cy.get('.scheduler-recurrence-weekday[value="4"]').check({ force: true });
-
-      cy.get('#schedulerRecurrenceEndMode').select('date');
-      cy.get('#schedulerRecurrenceCount').should('not.be.visible');
-      cy.get('#schedulerRecurrenceUntil').should('be.visible');
-    });
-  });
-
-  it('Display Scheduler with selected item', () => {
-    // TODO: itemId currently has no real active use
-    cy.request('PATCH', '/api/v2/users/me', { scope_items: 2 });
-    cy.createBooking().then(itemId => {
-      cy.visit(`/scheduler.php?items[]=${itemId}`);
       cy.get('#loading-spinner').should('not.exist');
       cy.get('#scopeBtn').should('not.be.visible');
       cy.get('#scopeItemsLocked').should('be.visible')
         .find('button').should('be.disabled')
         .find('i').should('have.class', 'fa-globe');
       cy.get('[data-cy="selectedItemsDisplay"]').should('contain', 'Cypress booked resource');
-    });
-  });
+      cy.get(`#scheduler .fc-daygrid-day[data-date="${date}"] .fc-daygrid-day-frame`).click();
 
-  it('Displays the booked resource and booker in the event modal', () => {
-    cy.createBooking().then(itemId => {
-      // Use the same endpoint as FullCalendar so the test checks the data used by the modal
-      cy.request('GET', `/api/v2/events?items[]=${itemId}`).then(response => {
-        const event = response.body[0];
-        cy.visit(`/scheduler.php?items[]=${itemId}`);
-        cy.get('#loading-spinner').should('not.exist');
-        cy.contains('.fc-event', event.item_title).click();
-        cy.get('#eventModal').should('be.visible');
-        cy.get('#eventModalResourceTitle').should('have.text', event.item_title);
-        cy.get('#eventModalResourceMeta').should('contain', event.fullname);
-        cy.get('#eventResourceSelect').should('have.value', String(itemId));
+      cy.get('#itemPickerSelectModal').should('be.visible').within(() => {
+        cy.get('#bookSlotChips a').should('have.length', 1)
+          .and('have.attr', 'href', `database.php?mode=view&id=${preselectedId}`);
+        cy.get('#bookSlotPicker .ts-control input').click();
+        cy.get(`#bookSlotPicker .ts-dropdown [data-value="${secondId}"]`).click();
+        cy.get('#bookSlotPicker .ts-dropdown').should('be.visible');
+        cy.get(`#bookSlotPicker .ts-dropdown [data-value="${thirdId}"]`).click();
+        cy.get('#bookSlotChips a').should('have.length', 3);
+        cy.get('#bookSlotComment').focus().type(comment);
+
+        cy.get('#schedulerRecurrenceOptions').should('not.be.visible');
+        cy.get('#schedulerRecurrenceEnabled').check({ force: true });
+        cy.get('#schedulerRecurrenceOptions').should('be.visible');
+        cy.get('#schedulerRecurrenceInterval').clear().type(String(recurrence.interval));
+        cy.get('#schedulerRecurrenceFrequency').select(recurrence.frequency);
+        cy.get('#schedulerRecurrenceWeekly').should('be.visible');
+        cy.get('[data-days="start-and-two-days"]').click();
+        cy.get('#schedulerRecurrenceEndMode').select('date');
+        cy.get('#schedulerRecurrenceCount').should('not.be.visible');
+        cy.get('#schedulerRecurrenceUntil').should('be.visible');
+        cy.get('#schedulerRecurrenceEndMode').select('count');
+        cy.get('#schedulerRecurrenceCount').clear().type(String(recurrence.count));
+        cy.get('#bookSlotSubmit').click();
       });
-    });
-  });
 
-  it('Creates and cancels a finite recurrence', () => {
-    cy.createResource().then(response => {
-      cy.extractIdFromLocation(response).then(itemId => {
-        cy.editResource({ itemId, body: { is_bookable: 1 } });
-        // start at a later time just in case
-        const start = DateTime.local()
-          .plus({ days: 2 })
-          .set({ hour: 10, minute: 0, second: 0, millisecond: 0 });
+      cy.get('#itemPickerSelectModal').should('not.be.visible');
 
-        cy.request('POST', `/api/v2/events/${itemId}`, {
-          title: 'Recurring Cypress booking',
-          start: start.toFormat('yyyy-MM-dd HH:mm:ss'),
-          end: start.plus({ hours: 1 }).toFormat('yyyy-MM-dd HH:mm:ss'),
-          // repeat once a day for three occurrences
-          recurrence: {
-            frequency: 'daily',
-            interval: 1,
-            count: 3,
-          },
-        }).its('status').should('eq', 201);
+      for (const itemId of itemIds) {
+        const eventsUrl = `/api/v2/events/${itemId}`;
+        cy.request('GET', eventsUrl).then(({ body: events }) => {
+          expect(events).to.have.length(recurrence.count);
+          expect(events.map(event => event.start.slice(0, 10))).to.have.members(expectedDates);
+          const [first, second] = events;
+          expect(first.recurrence_id).to.be.a('string').and.not.be.empty;
+          for (const event of events) {
+            expect(event.title_only).to.equal(comment);
+            expect(event.recurrence_id).to.equal(first.recurrence_id);
+            expect(event.recurrence_frequency).to.equal(recurrence.frequency);
+            expect(Number(event.recurrence_interval)).to.equal(recurrence.interval);
+            expect(event.recurrence_rule).to.deep.equal(recurrence);
+          }
 
-        cy.request('GET', `/api/v2/events/${itemId}`).then(eventsResponse => {
-          expect(eventsResponse.body).to.have.length(3);
-          const [first, second, third] = eventsResponse.body;
-          expect(first.recurrence_id).to.equal(third.recurrence_id);
-          expect(first.recurrence_frequency).to.equal('daily');
-          expect(Number(first.recurrence_interval)).to.equal(1);
-          expect(first.recurrence_rule).to.deep.equal({
-            frequency: 'daily',
-            interval: 1,
-            count: 3,
-          });
+          if (itemId === preselectedId) {
+            cy.contains('.fc-event', comment).click();
+            cy.get('#eventModal').should('be.visible');
+            cy.get('#eventModalResourceTitle').should('have.text', first.item_title);
+            cy.get('#eventModalResourceMeta').should('contain', first.fullname);
+            cy.get('#eventResourceSelect').should('have.value', String(itemId));
+          }
 
-          // delete only one
-          cy.request('DELETE', `/api/v2/event/${first.id}`)
-            .its('status')
-            .should('eq', 204);
-
-          // delete all remaining occurrences in one shot
-          cy.request('DELETE', `/api/v2/event/${second.id}/recurrences`)
-            .its('status')
-            .should('eq', 204);
+          cy.request('DELETE', `/api/v2/event/${first.id}`).its('status').should('eq', 204);
+          cy.request('GET', eventsUrl).its('body').should('have.length', 2);
+          cy.request('DELETE', `/api/v2/event/${second.id}/recurrences`).its('status').should('eq', 204);
+          cy.request('GET', eventsUrl).its('body').should('be.empty');
         });
-
-        cy.request('GET', `/api/v2/events/${itemId}`)
-          .its('body')
-          .should('have.length', 0);
-      });
+      }
     });
   });
 });

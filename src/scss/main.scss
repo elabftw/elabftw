@@ -1524,6 +1524,12 @@ input[type='color'] {
   color: color-mix(in srgb, var(--chrome-bg) 55%, var(--disabled)) !important;
 }
 
+/* the global .fas color is too close to these light backgrounds in dark themes: icons follow the badge text instead */
+.admin-badge .fas,
+.sysadmin-badge .fas {
+  color: inherit;
+}
+
 /* icon tile and title with a subtitle in a modal header, see edit-user-modal.html */
 .modal-header-icon {
   align-items: center;

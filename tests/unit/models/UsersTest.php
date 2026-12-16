@@ -114,8 +114,8 @@ class UsersTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    #[TestWith([false])]
-    #[TestWith([true])]
+    #[TestWith(array(false))]
+    #[TestWith(array(true))]
     public function testCannotDemoteSelf(bool $isSysadmin): void
     {
         $Db = Db::getConnection();
@@ -706,8 +706,8 @@ class UsersTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    #[TestWith([1])]
-    #[TestWith([2])]
+    #[TestWith(array(1))]
+    #[TestWith(array(2))]
     public function testSelfArchiveOnlyOutsideCurrentTeam(int $team): void
     {
         $Db = Db::getConnection();

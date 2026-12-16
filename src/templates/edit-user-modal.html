@@ -148,7 +148,8 @@
       </div>
 
       <div class='modal-footer'>
-        <span hidden id='editUserUnsavedChanges' role='status'>{{ 'You have unsaved changes'|trans|msg('warning', false) }}</span>
+        {# a div: the msg filter renders a div, which a span cannot contain #}
+        <div hidden id='editUserUnsavedChanges' role='status'>{{ 'You have unsaved changes'|trans|msg('warning', false) }}</div>
         <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
         <button type='submit' form='editUserInputs' class='btn btn-primary' id='editUserModalSaveBtn'>{{ 'Save'|trans }}</button>
       </div>

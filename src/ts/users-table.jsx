@@ -42,8 +42,8 @@ const enabledDisabled = v => v === 1 ? i18next.t('enabled') : i18next.t('disable
 const lastLoginText = v => v === null ? i18next.t('never') : v;
 const validUntilText = v => v === null ? i18next.t('forever') : v;
 const teamRole = (team, isSysadmin) => {
-  if (isSysadmin) return i18next.t('sysadmin', { defaultValue: 'Sysadmin' });
-  return team.is_admin ? i18next.t('admin', { defaultValue: 'Admin' }) : '';
+  if (isSysadmin) return i18next.t('sysadmin');
+  return team.is_admin ? i18next.t('admin') : '';
 };
 const teamsText = (teams, isSysadmin) => teams?.map(team => `${team.name} ${teamRole(team, isSysadmin) || i18next.t('user')}${team.is_restricted ? ` ${i18next.t('is-restricted')}` : ''}`).join(' ') ?? '';
 
@@ -67,7 +67,7 @@ async function toggleUserModal(user) {
   });
   // keep who is being edited in sight whatever the tab, like the resource in the booking settings modal
   const name = user.fullname || `${user.firstname ?? ''} ${user.lastname ?? ''}`.trim() || user.email;
-  document.getElementById('editUserModalSubtitle').textContent = `${i18next.t('user-number', { num: user.userid, defaultValue: 'User #{{num}}' })} · ${name}`;
+  document.getElementById('editUserModalSubtitle').textContent = `${i18next.t('user-number', { num: user.userid })} · ${name}`;
   // every user opens on the first tab, not on the one left open for the previous user
   showTab('edituser-profile');
   await populateUserModal(user);

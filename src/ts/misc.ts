@@ -6,7 +6,7 @@
  * @package elabftw
  */
 import 'jquery-ui/ui/widgets/sortable';
-import { Action, EntityType, Model, Target, FileType } from './interfaces';
+import { EntityType, Model, Target, FileType } from './interfaces';
 import type { CheckableItem, Entity } from './interfaces';
 import { DateTime } from 'luxon';
 import type { MathJaxObject } from '@mathjax/src/js/components/startup.js';
@@ -1451,7 +1451,7 @@ export async function populateUserModal(user: Record<string, string|number>, pre
   // Sysadmins can drop their own team Admin role because their management access is independent.
   const isSelf = user.userid === requester.userid;
   const selfDemotionMessage = isSelf && !requester.is_sysadmin
-    ? i18next.t('cannot-demote-yourself', { defaultValue: 'You cannot demote yourself.' })
+    ? i18next.t('cannot-demote-yourself')
     : undefined;
   // set a dataset.userid on the modal, that's where all js code will fetch current user, instead of having to set it on every elementel.dataset.
   document.getElementById('editUserModal').dataset.userid = String(user.userid);
@@ -1495,7 +1495,7 @@ export async function populateUserModal(user: Record<string, string|number>, pre
     adminSwitch.querySelector('input').dataset.selfDemotionMessage = selfDemotionMessage ?? '';
     teamBadge.appendChild(adminSwitch);
     const currentTeam = isSelf && team.id === requester.team;
-    const archiveReason = currentTeam ? i18next.t('cannot-archive-current-team', { defaultValue: 'You cannot archive yourself in your current team.' }) : undefined;
+    const archiveReason = currentTeam ? i18next.t('cannot-archive-current-team') : undefined;
     teamBadge.appendChild(generateIsSomethingElement('archived', team, archiveReason));
     teamBadge.appendChild(generateIsSomethingElement('restricted', team));
 
@@ -1504,23 +1504,25 @@ export async function populateUserModal(user: Record<string, string|number>, pre
   manageTeamsDiv.querySelectorAll<HTMLInputElement>('input[data-team]').forEach(input => {
     if (!input.disabled) input.checked = pending.get(input.id) ?? input.defaultChecked;
   });
-  // add team section
-  // we need to generate the teams that are addable for this user
-  const teams = await ApiC.getJson('teams');
-  const userTeamIds = new Set(userTeams.map(t => t.id));
-  const addTeamSelect = document.getElementById('addTeamSelect');
-  addTeamSelect.innerHTML = '';
-  const available = teams.filter((team: Record<string, string|number>) => !userTeamIds.has(team.id));
-  available
-    .forEach(({ id, name }) => {
-      const opt = document.createElement('option');
-      opt.value = id;
-      opt.textContent = name;
-      addTeamSelect.appendChild(opt);
-    });
-  // don't show it if empty
+  // add team section: only rendered for Sysadmins and users who can manage users/teams associations
   const addTeamDiv = document.getElementById('addTeamDiv');
-  addTeamDiv.hidden = available.length === 0;
+  if (addTeamDiv) {
+    // we need to generate the teams that are addable for this user
+    const teams = await ApiC.getJson('teams');
+    const userTeamIds = new Set(userTeams.map(t => t.id));
+    const addTeamSelect = document.getElementById('addTeamSelect');
+    addTeamSelect.innerHTML = '';
+    const available = teams.filter((team: Record<string, string|number>) => !userTeamIds.has(team.id));
+    available
+      .forEach(({ id, name }) => {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = name;
+        addTeamSelect.appendChild(opt);
+      });
+    // don't show it if empty
+    addTeamDiv.hidden = available.length === 0;
+  }
 
   // actions
   const disable2faBtn = document.getElementById('disable2faBtn');

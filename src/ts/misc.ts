@@ -1491,10 +1491,8 @@ export async function populateUserModal(user: Record<string, string|number>, pre
     // Only Sysadmins can change the Owner switch.
     teamBadge.appendChild(generateIsSomethingElement('owner', team, requester.is_sysadmin ? undefined : i18next.t('only-a-sysadmin')));
     const adminSwitch = generateIsSomethingElement('admin', team, team.is_admin === 1 ? selfDemotionMessage : undefined);
-    if (selfDemotionMessage) {
-      // Carry the lock reason for members who can promote themselves, such as team managers.
-      adminSwitch.querySelector('input').dataset.selfDemotionMessage = selfDemotionMessage;
-    }
+    // Carry the lock reason if self-promotion succeeds but another change fails to save.
+    adminSwitch.querySelector('input').dataset.selfDemotionMessage = selfDemotionMessage ?? '';
     teamBadge.appendChild(adminSwitch);
     const currentTeam = isSelf && team.id === requester.team;
     const archiveReason = currentTeam ? i18next.t('cannot-archive-current-team', { defaultValue: 'You cannot archive yourself in your current team.' }) : undefined;
@@ -1578,6 +1576,7 @@ function generateIsSomethingElement(what: string, team: Record<string, string|nu
   isSomethingInput.dataset.team = String(team.id);
   isSomethingInput.defaultChecked = team[`is_${what}`] === 1;
   isSomethingInput.id = `is${what}Team_${team.id}`;
+  isSomethingInput.name = isSomethingInput.id;
   const slider = document.createElement('span');
   slider.classList.add('slider');
   isSomethingSwitch.appendChild(isSomethingInput);

@@ -10,7 +10,7 @@
         </button>
       </div>
       <div class='modal-body'>
-        <form class='mb-2' id='editUserInputs' data-confirm-discard='{{ 'Discard unsaved changes?'|trans }}'>
+        <form class='mb-2' id='editUserInputs'>
           {% set disabledForAdmin = App.Users.userData.is_sysadmin == 0 ? 'readonly disabled' : '' %}
           <label for='userInput-userid'>{{ 'User ID'|trans }}</label>
           <input name='userid' class='form-control' id='userInput-userid' readonly disabled />

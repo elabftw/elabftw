@@ -18,7 +18,6 @@ import './users-table';
 const editUserModal = document.getElementById('editUserModal');
 const editUserForm = document.getElementById('editUserInputs') as HTMLFormElement;
 const unsavedWarning = document.getElementById('editUserUnsavedChanges');
-let openingRemoveTeamModal = false;
 
 function changedUserInputs(): HTMLInputElement[] {
   return Array.from(editUserForm.querySelectorAll<HTMLInputElement>('input:not(:disabled)'))
@@ -32,32 +31,21 @@ function updateUnsavedWarning(): void {
 }
 
 editUserForm.addEventListener('input', updateUnsavedWarning);
-$(editUserModal).on('hide.bs.modal', event => {
-  if (editUserModal.inert || (!openingRemoveTeamModal && changedUserInputs().length > 0 && !confirm(editUserForm.dataset.confirmDiscard))) {
-    event.preventDefault();
-  }
-}).on('hidden.bs.modal', () => {
-  unsavedWarning.hidden = true;
-}).on('shown.bs.modal', updateUnsavedWarning);
+$(editUserModal).on('shown.bs.modal', updateUnsavedWarning);
 
 editUserForm.addEventListener('submit', async event => {
   event.preventDefault();
   if (editUserModal.inert) return;
-
   const endpoint = `${Model.User}/${editUserModal.dataset.userid}`;
   const changes = changedUserInputs();
-  const profileInputs = changes.filter(input => input.name);
-  const membershipInputs = changes.filter(input => input.dataset.team);
-  let saved = false;
-  let completed = false;
   try {
     const values = collectForm(editUserForm);
     editUserModal.inert = true;
-    const profile = Object.fromEntries(profileInputs.map(input => [input.name, values[input.name]]));
-    if (profileInputs.length > 0) {
-      await ApiC.patch(endpoint, { ...profile, notifOnSaved: 0 });
-      saved = true;
-      profileInputs.forEach(input => {
+    const profile = changes.filter(input => !input.dataset.team);
+    if (profile.length) {
+      const params = Object.fromEntries(profile.map(({ name }) => [name, values[name]]));
+      await ApiC.patch(endpoint, { ...params, notifOnSaved: 0 });
+      profile.forEach(input => {
         input.defaultValue = input.value;
         input.defaultChecked = input.checked;
       });
@@ -65,35 +53,34 @@ editUserForm.addEventListener('submit', async event => {
 
     // Save archives last so edits in those teams still have the original permissions.
     const isArchiving = (input: HTMLInputElement) => input.dataset.target === 'is_archived' && input.checked;
-    membershipInputs.sort((a, b) => Number(isArchiving(a)) - Number(isArchiving(b)));
-    for (const input of membershipInputs) {
+    const switches = changes.filter(input => input.dataset.team)
+      .sort((a, b) => Number(isArchiving(a)) - Number(isArchiving(b)));
+    for (const input of switches) {
+      const { team, target, selfDemotionMessage } = input.dataset;
       await ApiC.patch(endpoint, {
         action: Action.PatchUser2Team,
-        team: input.dataset.team,
-        target: input.dataset.target,
-        content: Number(input.checked),
+        team,
+        target,
+        content: Number(values[input.name] === 'on'),
         notifOnSaved: 0,
       });
-      saved = true;
       input.defaultChecked = input.checked;
-      if (input.checked && input.dataset.selfDemotionMessage) {
+      if (input.checked && selfDemotionMessage) {
         input.disabled = true;
         input.parentElement.classList.add('disabled');
-        input.parentElement.title = input.dataset.selfDemotionMessage;
+        input.parentElement.title = selfDemotionMessage;
       }
     }
-    completed = true;
   } catch {
     // ApiC reports failed writes. Keep the remaining edits staged for retry.
+    return;
   } finally {
     editUserModal.inert = false;
     updateUnsavedWarning();
-    if (saved) document.dispatchEvent(new CustomEvent('dataReload'));
+    if (changedUserInputs().length < changes.length) document.dispatchEvent(new CustomEvent('dataReload'));
   }
-  if (completed) {
-    if (saved) notify.success();
-    $(editUserModal).modal('hide');
-  }
+  if (changes.length) notify.success();
+  $(editUserModal).modal('hide');
 });
 
 document.getElementById('container')?.addEventListener('click', async (event) => {
@@ -282,16 +269,14 @@ document.getElementById('container')?.addEventListener('click', async (event) =>
     document.getElementById('destroyUser2teamUser').textContent = `${firstname} ${lastname}`.trim() || email;
     document.getElementById('destroyUser2teamTeam').textContent = el.dataset.teamname ?? '';
 
+    const userModal = $(editUserModal);
     const destroyUser2teamModal = $('#destroyUser2teamModal');
-    $(editUserModal).one('hidden.bs.modal', () => {
+    userModal.one('hidden.bs.modal', () => {
       delayConfirmation(destroyButton);
       destroyUser2teamModal.modal('show');
     });
-    destroyUser2teamModal.one('hidden.bs.modal', () => $(editUserModal).modal('show'));
-    // Temporarily switch dialogs without discarding the form's pending edits.
-    openingRemoveTeamModal = true;
-    $(editUserModal).modal('hide');
-    openingRemoveTeamModal = false;
+    destroyUser2teamModal.one('hidden.bs.modal', () => userModal.modal('show'));
+    userModal.modal('hide');
   // REMOVE USER FROM TEAM
   } else if (el.matches('[data-action="destroy-user2team"]')) {
     const team = parseInt(el.dataset.teamid ?? '', 10);

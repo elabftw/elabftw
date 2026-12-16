@@ -428,24 +428,17 @@ if (calendarEl) {
   // category is spelled out: TypeScript drops the index signature of a spread DOMStringMap
   const bookSlotOptions = Array.from(bookSlotSelect.options, option => ({ ...option.dataset, category: option.dataset.category, value: option.value, text: option.text.trim() }));
   let bookSlot: DateSelectArg | null = null;
-  // once a resource is selected, the picker is only shown to add another one
-  let isAddingResources = false;
   const bookSlotItems = new TomSelect(bookSlotSelect, {
     maxItems: null,
     hideSelected: true,
-    closeAfterSelect: true,
+    closeAfterSelect: false,
     placeholder: i18next.t('select-resource'),
     plugins: ['no_active_items', 'no_backspace_delete'],
     render: {
       option: (data, escape) =>
         `<div class='d-flex justify-content-between'><span>${escape(data.text)}</span><small class='smallgray ml-2'>${escape(data.categoryTitle ?? '')}</small></div>`,
     },
-    onChange: () => {
-      const wasEmpty = field('bookSlotSelected').hidden;
-      renderBookSlot();
-      // the picker is hidden after the first resource: go on to the booking
-      if (wasEmpty && bookSlotItems.items.length > 0) field('bookSlotSubmit').focus();
-    },
+    onChange: renderBookSlot,
   });
 
   // the selected resources stay, see TomSelect.clearOptions()
@@ -460,11 +453,7 @@ if (calendarEl) {
     const selected = bookSlotItems.items.map(id => bookSlotItems.options[id]);
     const hasItems = selected.length > 0;
     field('bookSlotSelected').hidden = !hasItems;
-    field('bookSlotPicker').hidden = hasItems && !isAddingResources;
     field('bookSlotDetails').hidden = !hasItems;
-    const addBtn = field('bookSlotAddBtn');
-    addBtn.textContent = isAddingResources ? i18next.t('done') : `+ ${i18next.t('add')}`;
-    addBtn.setAttribute('aria-expanded', String(isAddingResources));
 
     field('bookSlotChips').replaceChildren(...selected.map(option => {
       const chip = element('span', 'booking-chip');
@@ -496,12 +485,6 @@ if (calendarEl) {
     submit.hidden = !hasItems;
     submit.textContent = (hasItems && approvals === selected.length ? bookSlotModal.dataset.requestLabel : bookSlotModal.dataset.bookLabel) ?? '';
   }
-
-  on('book-slot-toggle-picker', () => {
-    isAddingResources = !isAddingResources;
-    renderBookSlot();
-    if (isAddingResources) bookSlotItems.focus();
-  });
 
   // Enter in an input must not submit the form: it is only sent with book-slot
   field('bookSlotForm').addEventListener('submit', event => event.preventDefault());
@@ -621,7 +604,6 @@ if (calendarEl) {
     select: function(info): void {
       bookSlot = info;
       field<HTMLFormElement>('bookSlotForm').reset();
-      isAddingResources = false;
       filterBookSlotOptions('');
       // start with the resources selected on the page
       const pageItems = (document.getElementById('itemSelect') as HTMLSelectElement & { tomselect?: TomSelect }).tomselect?.items ?? [];

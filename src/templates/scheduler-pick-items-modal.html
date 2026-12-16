@@ -1,5 +1,4 @@
 {# Booking the slot selected on the calendar, see the select callback and book-slot in scheduler.ts #}
-{# the resources are shown in the picker until one is selected, then as chips with the booking details below #}
 <div class='modal fade booking-modal' id='itemPickerSelectModal' tabindex='-1' role='dialog' aria-labelledby='itemPickerSelectLabel'
   data-approval-label='{{ 'Approval required'|trans }}'
   data-book-label='{{ 'Create event(s)'|trans }}'
@@ -20,10 +19,7 @@
       <div class='modal-body'>
         {# SELECTED RESOURCES #}
         <div class='box sm mt-0 mb-2 booking-master-switch' id='bookSlotSelected' hidden>
-          <div class='d-flex justify-content-between align-items-center mb-1'>
-            <span class='font-weight-bold' id='bookSlotSelectedLabel'>{{ 'Selected resources:'|trans }}</span>
-            <button type='button' class='btn btn-sm btn-transparent' id='bookSlotAddBtn' data-action='book-slot-toggle-picker' aria-controls='bookSlotPicker' aria-expanded='false'>+ {{ 'Add'|trans }}</button>
-          </div>
+          <div class='font-weight-bold mb-1' id='bookSlotSelectedLabel'>{{ 'Selected resources:'|trans }}</div>
           <div class='d-flex flex-wrap' id='bookSlotChips' role='group' aria-labelledby='bookSlotSelectedLabel'></div>
         </div>
 

@@ -17,6 +17,44 @@ describe('Scheduler', () => {
     cy.htmlvalidate();
   });
 
+  it('Books multiple resources selected from the same dropdown', () => {
+    const itemIds: string[] = [];
+    for (let index = 0; index < 2; index += 1) {
+      cy.createResource()
+        .then(response => cy.extractIdFromLocation(response))
+        .then(itemId => {
+          itemIds.push(String(itemId));
+          cy.editResource({ itemId, body: { is_bookable: 1 } });
+          cy.intercept('POST', `/api/v2/events/${itemId}`).as(`bookResource${index}`);
+        });
+    }
+
+    const date = DateTime.local().plus({ months: 1 }).startOf('month').plus({ days: 9 });
+    cy.request('PATCH', '/api/v2/users/me', { scheduler_layout: 0 });
+    cy.visit(`/scheduler.php?start=${date.toISODate()}T12:00:00`, {
+      onBeforeLoad: win => win.localStorage.setItem('persistent_schedulerRange', 'month'),
+    });
+    cy.get(`#scheduler .fc-daygrid-day[data-date="${date.toISODate()}"] .fc-daygrid-day-frame`).click();
+
+    const comment = 'Book both selected resources';
+    cy.get('#itemPickerSelectModal').should('be.visible').within(() => {
+      cy.get('#bookSlotPicker .ts-control input').should('be.focused');
+      cy.then(() => {
+        cy.get(`#bookSlotPicker .ts-dropdown [data-value="${itemIds[0]}"]`).click();
+        cy.get('#bookSlotPicker .ts-dropdown').should('be.visible');
+        cy.get(`#bookSlotPicker .ts-dropdown [data-value="${itemIds[1]}"]`).click();
+      });
+      cy.get('#bookSlotChips a').should('have.length', 2);
+      cy.get('#bookSlotComment').type(comment);
+      cy.get('#bookSlotSubmit').click();
+    });
+
+    cy.wait(['@bookResource0', '@bookResource1']).each(interception => {
+      expect(interception.request.body.title).to.equal(comment);
+      expect(interception.response?.statusCode).to.equal(201);
+    });
+  });
+
   it('Configures recurring bookings from the booking form', () => {
     cy.visit('/scheduler.php');
     cy.get('#itemPickerSelectModal')

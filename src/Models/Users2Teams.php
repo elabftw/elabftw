@@ -161,6 +161,9 @@ final class Users2Teams
 
     private function patchIsAdmin(int $userid, int $teamid, BinaryValue $isAdmin): int
     {
+        if ($userid === $this->requester->userid && $isAdmin === BinaryValue::False) {
+            throw new ForbiddenException(_('You cannot demote yourself.'));
+        }
         $this->requesterCanModifyInTeamOrExplode($teamid);
         $promoteToAdmin = $isAdmin->toBoolean() && !$this->wasAdminAlready($userid);
 

@@ -31,6 +31,7 @@ import i18next from './i18n';
 import $ from 'jquery';
 import { getAgGridTheme } from './theme';
 import AgGridTableOptions from './ag-grid-table-options';
+import { core } from './core';
 
 const COLUMN_STATE_STORAGE_KEY = 'persistent_users_table_column_state_v1';
 
@@ -39,8 +40,11 @@ const yesNo = v => v === 1 ? i18next.t('yes') : i18next.t('no');
 const enabledDisabled = v => v === 1 ? i18next.t('enabled') : i18next.t('disabled');
 const lastLoginText = v => v === null ? i18next.t('never') : v;
 const validUntilText = v => v === null ? i18next.t('forever') : v;
-// allow filtering for "admin" as well as team name
-const teamsText = teams => teams?.map(t => `${t.name} ${t.is_admin ? i18next.t('admin') : i18next.t('user')}${t.is_restricted ? ` ${i18next.t('is-restricted')}` : ''}`).join(' ') ?? '';
+const teamRole = (team, isSysadmin) => {
+  if (isSysadmin) return i18next.t('sysadmin', { defaultValue: 'Sysadmin' });
+  return team.is_admin ? i18next.t('admin', { defaultValue: 'Admin' }) : '';
+};
+const teamsText = (teams, isSysadmin) => teams?.map(team => `${team.name} ${teamRole(team, isSysadmin) || i18next.t('user')}${team.is_restricted ? ` ${i18next.t('is-restricted')}` : ''}`).join(' ') ?? '';
 
 async function toggleUserModal(user) {
   const textParams = ['userid', 'firstname', 'lastname', 'email', 'valid_until', 'orgid'];
@@ -51,6 +55,10 @@ async function toggleUserModal(user) {
   binaryParams.forEach(param => {
     const input = (document.getElementById(`userInput-${param}`));
     input.checked = user[param] === 1;
+    if (param === 'is_sysadmin') {
+      input.disabled = input.dataset.canEdit !== '1' || user.userid === core.currentUserid;
+      input.parentElement.classList.toggle('disabled', input.disabled);
+    }
   });
   document.getElementById('editUserModalSaveBtn').dataset.userid = user.userid;
   populateUserModal(user);
@@ -122,13 +130,18 @@ const GridExample = () => {
     gridApi.setGridOption('quickFilterText', e.target.value);
   };
   // renderer for teams column
-  const TeamsRenderer = ({ value }) => {
+  const TeamsRenderer = ({ value, data }) => {
     return (
-      <span>{value.map(team => (
-        <span key={team.id} data-id={team.id} className={`mr-2 ${team.is_admin ? 'admin' : 'user'}-badge ${team.is_archived ? 'color-disabled' : ''}`}>
-          {team.name}
-          {team.is_restricted ? <i className='fas fa-user-lock ml-1' title={i18next.t('is-restricted')} aria-label={i18next.t('is-restricted')}></i> : null}
-        </span>))}
+      <span>{value?.map(team => {
+        const role = teamRole(team, data.is_sysadmin);
+        const badge = data.is_sysadmin ? 'sysadmin-badge' : (team.is_admin ? 'admin-badge' : '');
+        return (
+          <span key={team.id} data-id={team.id} className={`mr-2 user-badge ${badge} ${team.is_archived ? 'color-disabled' : ''}`} title={role ? `${team.name} · ${role}` : team.name}>
+            {team.name}{role && <> · <strong>{role}</strong></>}
+            {team.is_restricted ? <i className='fas fa-user-lock ml-1' title={i18next.t('is-restricted')} aria-label={i18next.t('is-restricted')}></i> : null}
+          </span>
+        );
+      })}
       </span>
     );
   };
@@ -159,7 +172,7 @@ const GridExample = () => {
 
   const [columnDefs] = useState([
     { field: 'userid', headerName: i18next.t('userid'), pinned: 'left' },
-    { field: 'teams', headerName: i18next.t('teams'), cellRenderer: TeamsRenderer, filterValueGetter: p => teamsText(p.data.teams) },
+    { field: 'teams', headerName: i18next.t('teams'), cellRenderer: TeamsRenderer, filterValueGetter: p => teamsText(p.data.teams, p.data.is_sysadmin), getQuickFilterText: p => teamsText(p.value, p.data.is_sysadmin) },
     { field: 'firstname', headerName: i18next.t('firstname') },
     { field: 'lastname', headerName: i18next.t('lastname') },
     { field: 'email', headerName: i18next.t('email') },

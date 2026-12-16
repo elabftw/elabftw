@@ -34,6 +34,7 @@ import { mount, unmount } from 'svelte';
 import RorsSv from './components/Rors.svelte';
 import type { RorAssociation } from './rorNames';
 import RegisterForm from './components/RegisterForm.svelte';
+import { core } from './core';
 
 // get html of current page reloaded via get
 function fetchCurrentPage(tag = ''): Promise<Document>{
@@ -168,6 +169,10 @@ async function triggerHandler(event: Event, el: HTMLInputElement): Promise<void>
         target: el.dataset.target,
         content: value,
       });
+      if (el.dataset.target === 'is_admin' && value === '1' && Number(userid) === core.currentUserid) {
+        el.disabled = true;
+        el.parentElement.classList.add('disabled');
+      }
       // success side-effect for this path
       document.dispatchEvent(new CustomEvent('dataReload'));
       return;
@@ -1490,8 +1495,9 @@ export async function populateUserModal(user: Record<string, string|number>) {
       teamBadge.appendChild(removeTeamBtn);
     }
 
-    teamBadge.appendChild(generateIsSomethingElement('owner', team, Boolean(requester.is_sysadmin)));
-    teamBadge.appendChild(generateIsSomethingElement('admin', team));
+    teamBadge.appendChild(generateIsSomethingElement('owner', team, requester.is_sysadmin ? undefined : i18next.t('only-a-sysadmin')));
+    const selfDemotion = user.userid === requester.userid && team.is_admin === 1;
+    teamBadge.appendChild(generateIsSomethingElement('admin', team, selfDemotion ? i18next.t('cannot-demote-yourself', { defaultValue: 'You cannot demote yourself.' }) : undefined));
     teamBadge.appendChild(generateIsSomethingElement('archived', team));
     teamBadge.appendChild(generateIsSomethingElement('restricted', team));
 
@@ -1548,7 +1554,7 @@ export async function populateUserModal(user: Record<string, string|number>) {
 }
 
 // generate the slider element to toggle isAdmin, isOwner, isArchived or isRestricted for a given user in a given team
-function generateIsSomethingElement(what: string, team: Record<string, string|number>, isSysadmin: boolean = false) {
+function generateIsSomethingElement(what: string, team: Record<string, string|number>, disabledReason?: string) {
   const isSomething = document.createElement('div');
   isSomething.classList.add('d-flex', 'justify-content-between');
   const isSomethingLabel = document.createElement('label');
@@ -1561,11 +1567,10 @@ function generateIsSomethingElement(what: string, team: Record<string, string|nu
   const isSomethingInput = document.createElement('input');
   isSomethingInput.type = 'checkbox';
   isSomethingInput.autocomplete = 'off';
-  // the is_owner checkbox is disabled if we are not sysadmin
-  if (what === 'owner' && !isSysadmin) {
+  if (disabledReason) {
     isSomethingInput.disabled = true;
     isSomethingSwitch.classList.add('disabled');
-    isSomethingSwitch.title = i18next.t('only-a-sysadmin');
+    isSomethingSwitch.title = disabledReason;
   }
   isSomethingInput.dataset.trigger = 'change';
   isSomethingInput.dataset.customAction = 'patch-user2team-is';

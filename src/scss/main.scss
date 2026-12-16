@@ -1486,6 +1486,23 @@ input[type='color'] {
   padding: 4px 8px;
 }
 
+.admin-badge {
+  background-color: #ffe8e8;
+  border-color: #efb7b7;
+  color: #702626;
+}
+
+.sysadmin-badge {
+  background-color: #fff4d1;
+  border-color: #e6d394;
+  color: #604908;
+}
+
+.admin-badge.color-disabled,
+.sysadmin-badge.color-disabled {
+  color: #595959 !important;
+}
+
 .increased-spacing {
   letter-spacing: 0.1rem;
 }

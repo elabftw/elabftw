@@ -113,6 +113,27 @@ class UsersTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testCannotDemoteSelf(bool $isSysadmin): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $requester = $isSysadmin ? $this->getFreshSysadminInTeam(1) : $this->getFreshAdminInTeam(1);
+            $user = new Users($requester->getUserid(), 1, $requester);
+            $this->expectException(ForbiddenException::class);
+            $this->expectExceptionCode(403);
+            if ($isSysadmin) {
+                $user->patch(Action::Update, array('is_sysadmin' => 'off'));
+            } else {
+                $user->patch(Action::PatchUser2Team, array('team' => 1, 'target' => 'is_admin', 'content' => 0));
+            }
+        } finally {
+            $Db->rollBack();
+        }
+    }
+
     public function testUpdateAccount(): void
     {
         // A user SHOULD NOT be able to update their own address (under default settings)

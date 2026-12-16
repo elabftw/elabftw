@@ -29,7 +29,7 @@
           <div class='d-flex justify-content-between'>
             <label for='userInput-is_sysadmin' class='col-form-label'>{{ 'Is Sysadmin'|trans }}</label>
             <label class='switch ucp-align {{- App.Users.userData.is_sysadmin == 0 ? ' disabled' }}' title='{{- App.Users.userData.is_sysadmin == 0 ? 'Only a Sysadmin can modify this.'|trans }}' aria-label='{{ 'Is Sysadmin'|trans }}'>
-              <input type='checkbox' id='userInput-is_sysadmin' autocomplete='off' {{ App.Users.userData.is_sysadmin == 0 ? "disabled='disabled'" }} name='is_sysadmin'>
+              <input type='checkbox' id='userInput-is_sysadmin' autocomplete='off' data-can-edit='{{ App.Users.userData.is_sysadmin }}' {{ App.Users.userData.is_sysadmin == 0 ? "disabled='disabled'" }} name='is_sysadmin'>
               <span class='slider'></span>
             </label>
           </div>

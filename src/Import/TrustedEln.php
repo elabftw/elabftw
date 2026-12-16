@@ -147,7 +147,7 @@ final class TrustedEln extends Eln
         }
         if (($role[MakeEln::IS_ARCHIVED_PROPERTY] ?? false) === true) {
             try {
-                // the requester can be a regular user (--userid option), but archiving is done on behalf of the CLI
+                // the requester can be a regular user (--userid option), but archiving is done on behalf of the CLI.
                 new UserArchiver(new UltraAdmin(team: $team), new Users($Author->getUserid(), $team))
                     ->setArchived(BinaryValue::True);
             } catch (ImproperActionException | UnprocessableContentException $e) {

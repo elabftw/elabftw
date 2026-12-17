@@ -1,6 +1,33 @@
+{% macro fieldSwitch(id, label) %}
+  <label class='metadata-field-switch mb-0'>
+    <span class='switch mb-0'>
+      <input type='checkbox' autocomplete='off' id='{{ id }}' role='switch'>
+      <span class='slider' aria-hidden='true'></span>
+    </span>
+    <span>{{ label }}</span>
+  </label>
+{% endmacro %}
+
+{% set fieldTypes = [
+  {value: 'text', icon: 'fa-font', label: 'Text'|trans},
+  {value: 'number', icon: 'fa-hashtag', label: 'Number'|trans},
+  {value: 'select', icon: 'fa-list-ul', label: 'Dropdown menu'|trans},
+  {value: 'radio', icon: 'fa-circle-dot', label: 'Radio buttons'|trans},
+  {value: 'checkbox', icon: 'fa-square-check', label: 'Checkbox'|trans},
+  {value: 'date', icon: 'fa-calendar-days', label: 'Date'|trans},
+  {value: 'datetime-local', icon: 'fa-calendar-day', label: 'Date and time'|trans},
+  {value: 'time', icon: 'fa-clock', label: 'Time'|trans},
+  {value: 'email', icon: 'fa-envelope', label: 'Email'|trans},
+  {value: 'url', icon: 'fa-link', label: 'URL'},
+  {value: 'experiments', icon: 'fa-flask', label: 'Experiment'|trans},
+  {value: 'items', icon: 'fa-cubes-stacked', label: 'Resource'|trans},
+  {value: 'users', icon: 'fa-user', label: 'User'|trans},
+  {value: 'compounds', icon: 'fa-atom', label: 'Compound'|trans},
+] %}
+
 {# Modal for field builder #}
 <div class='modal fade' id='fieldBuilderModal' tabindex='-1' role='dialog' aria-labelledby='fieldBuilderLabel'>
-  <div class='modal-dialog' role='document'>
+  <div class='modal-dialog modal-lg' role='document'>
     <div class='modal-content'>
       {% if App.devMode -%}
         <!-- [html-validate-disable-next wcag/h32: no submit button for navbar search field] -->
@@ -13,129 +40,108 @@
           </button>
         </div>
         <div class='modal-body'>
-          {# NAME #}
-          <label for='newFieldKeyInput' class='required-label'>{{ 'Name'|trans }} <span class='smallgray'>({{ 'required'|trans }})</span></label>
-          <input type='text' autocomplete='off' data-autocomplete='extraFieldsKeys' required placeholder='{{ 'Name'|trans }}' id='newFieldKeyInput' data-duplicate='{{ 'A field with this name already exists.'|trans }}' class='form-control'>
-          <div id='autocompleteAnchorDiv_extra_fields_keys'></div>
-
-          <label for='newFieldGroupSelect' class='mt-2'>{{ 'Group'|trans }}</label>
-          <select id='newFieldGroupSelect' class='form-control' autocomplete='off'>
-            {% for group in metadataGroups %}
-              <option value='{{ group.id }}'>{{ group.name }}</option>
-            {% endfor %}
-          </select>
-          <label for='newFieldTypeSelect' class='mt-2'>{{ 'Field type'|trans }}</label>
-          <select id='newFieldTypeSelect' class='form-control' autocomplete='off'>
-            <option value='text'>{{ 'Text'|trans }}</option>
-            <option value='select'>{{ 'Dropdown menu'|trans }}</option>
-            <option value='radio'>{{ 'Radio buttons'|trans }}</option>
-            <option value='date'>{{ 'Date'|trans }}</option>
-            <option value='datetime-local'>{{ 'Date and time'|trans }}</option>
-            <option value='email'>{{ 'Email'|trans }}</option>
-            <option value='time'>{{ 'Time'|trans }}</option>
-            <option value='checkbox'>{{ 'Checkbox'|trans }}</option>
-            <option value='number'>{{ 'Number'|trans }}</option>
-            <option value='experiments'>{{ 'Experiment'|trans }}</option>
-            <option value='items'>{{ 'Resource'|trans }}</option>
-            <option value='users'>{{ 'User'|trans }}</option>
-            <option value='compounds'>{{ 'Compound'|trans }}</option>
-            <option value='url'>URL</option>
-          </select>
-
-          {# SELECT, RADIO #}
-          <div id='newFieldContentDiv_selectradio' hidden class='mt-2'>
-            <label id='choicesInputLabel'>{{ 'Choices'|trans }}</label>
-            <div id='choicesInputDiv'>
-              {# show two inputs at first #}
-              <input aria-labelledby='choicesInputLabel' type='text' class='form-control mb-1' autocomplete='off'>
-              <input aria-labelledby='choicesInputLabel' type='text' class='form-control mb-1' autocomplete='off'>
+          <div class='form-row'>
+            <div class='form-group col-sm-6'>
+              <label for='newFieldKeyInput' class='required-label'>{{ 'Name'|trans }}</label>
+              <input type='text' autocomplete='off' data-autocomplete='extraFieldsKeys' required placeholder='{{ 'Name'|trans }}' id='newFieldKeyInput' data-duplicate='{{ 'A field with this name already exists.'|trans }}' class='form-control'>
+              <div id='autocompleteAnchorDiv_extra_fields_keys'></div>
             </div>
-            <button type='button' class='btn btn-secondary btn-sm' data-action='new-field-add-option'>{{ 'Add another choice'|trans }}</button>
+            <div class='form-group col-sm-6'>
+              <label for='newFieldGroupSelect'>{{ 'Group'|trans }}</label>
+              <select id='newFieldGroupSelect' class='form-control' autocomplete='off'>
+                {% for group in metadataGroups %}
+                  <option value='{{ group.id }}'>{{ group.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
           </div>
 
-          {# UNITS for NUMBER #}
-          <div id='newFieldContentDiv_number' hidden class='mt-2'>
-            <label for='newFieldNumberValueInput'>{{ 'Default value'|trans }}</label>
-            <input class='form-control mb-2' type='number' step='any' id='newFieldNumberValueInput'>
-            <label id='availableUnitsInputLabel'>{{ 'Available units'|trans }}</label>
-            <div id='unitChoicesInputDiv'>
-              <input aria-labelledby='availableUnitsInputLabel' type='text' class='form-control mb-1' autocomplete='off'>
-              <input aria-labelledby='availableUnitsInputLabel' type='text' class='form-control mb-1' autocomplete='off'>
+          <fieldset>
+            <legend class='col-form-label pt-0 font-weight-bold'>{{ 'Field type'|trans }}</legend>
+            <div class='metadata-field-types' id='metadataFieldTypes'>
+              {% for type in fieldTypes %}
+                <label class='metadata-type-choice mb-0'>
+                  <input class='sr-only' type='radio' name='metadata-field-type' value='{{ type.value }}' {{ loop.first ? 'checked' }}>
+                  <span class='metadata-type-tile'>
+                    <i class='fas {{ type.icon }} fa-fw' data-metadata-type-icon aria-hidden='true'></i>
+                    <span data-metadata-type-label>{{ type.label }}</span>
+                    <i class='fas fa-check fa-fw metadata-type-check' aria-hidden='true'></i>
+                  </span>
+                </label>
+              {% endfor %}
             </div>
-            <button type='button' class='btn btn-secondary btn-sm' data-action='new-field-add-option'>{{ 'Add another choice'|trans }}</button>
-          </div>
-
-          {# CHECKBOX #}
-          <div id='newFieldContentDiv_checkbox' hidden class='mt-2'>
-            <label for='newFieldCheckboxDefaultSelect'>{{ 'Default value'|trans }}</label>
-            <select autocomplete='off' id='newFieldCheckboxDefaultSelect' class='form-control'>
-              <option value='unchecked'>{{ 'Unchecked'|trans }}</option>
-              <option value='checked'>{{ 'Checked'|trans }}</option>
+            {# Keep the field builder's existing type value in sync with the radio tiles. #}
+            <select id='newFieldTypeSelect' hidden autocomplete='off'>
+              {% for type in fieldTypes %}
+                <option value='{{ type.value }}'>{{ type.label }}</option>
+              {% endfor %}
             </select>
-          </div>
+          </fieldset>
 
-          <div id='emptyValueDiv' hidden class='mt-2'>
-            <div class='d-flex justify-content-between align-items-center'>
-              <label for='newFieldEmptyValueCheckbox'>{{ 'Start with empty value'|trans }}</label>
-              <label title='{{ 'Start with empty value'|trans }}' class='switch'><span class='sr-only'>{{ 'Start with empty value'|trans }}</span>
-                <input type='checkbox' autocomplete='off' id='newFieldEmptyValueCheckbox'>
-                <span class='slider'></span>
-              </label>
+          <div class='border-top mt-3 pt-3'>
+            <div id='newFieldContentDiv_text'>
+              <label for='newFieldValueTextArea'>{{ 'Default value'|trans }} <span class='small text-muted'>({{ 'optional'|trans }})</span></label>
+              <textarea id='newFieldValueTextArea' class='form-control form-textarea' rows='2'></textarea>
             </div>
-          </div>
-          <details id='fieldBuilderAdvanced' class='mt-3 pt-2 border-top'>
-            <summary>{{ 'Advanced options'|trans }}</summary>
-            <div class='mt-2'>
-              {# DESCRIPTION #}
-              <label for='newFieldDescriptionInput'>{{ 'Description'|trans }}</label>
-              <input type='text' autocomplete='off' placeholder='{{ 'Enter a description for this field'|trans }}' id='newFieldDescriptionInput' class='form-control'>
-
-              {# TEXTAREA #}
-              <div id='newFieldContentDiv_text'>
-                <label for='newFieldValueTextArea'>{{ 'Default value'|trans }}</label>
-                <textarea id='newFieldValueTextArea' class='form-control form-textarea'></textarea>
+            <div id='newFieldContentDiv_classic' hidden>
+              <label for='newFieldValueInput'>{{ 'Default value'|trans }} <span class='small text-muted'>({{ 'optional'|trans }})</span></label>
+              <input type='text' autocomplete='off' id='newFieldValueInput' class='form-control'>
+            </div>
+            {# SELECT, RADIO #}
+            <div id='newFieldContentDiv_selectradio' hidden>
+              <label id='choicesInputLabel'>{{ 'Choices'|trans }}</label>
+              <div id='choicesInputDiv'></div>
+              <button type='button' class='btn btn-ghost btn-sm' data-action='new-field-add-option' data-choices='choicesInputDiv'><i class='fas fa-plus fa-fw mr-1' aria-hidden='true'></i>{{ 'Add another choice'|trans }}</button>
+              <div id='emptyValueDiv' class='mt-2' hidden>
+                {{ _self.fieldSwitch('newFieldEmptyValueCheckbox', 'Start with empty value'|trans) }}
               </div>
+            </div>
 
-              {# URL, NUMBER, DATE #}
-              <div id='newFieldContentDiv_classic' hidden>
-                <label for='newFieldValueInput'>{{ 'Default value'|trans }}</label>
-                <input type='text' autocomplete='off' placeholder='{{ 'Enter a default value'|trans }}' id='newFieldValueInput' class='form-control'>
-              </div>
-
-              <div class='d-flex flex-column gap-3'>
-                {# Blank value on duplicate switch #}
-                <div class='d-flex justify-content-between align-items-center py-1'>
-                  <label class="mr-3" for="blankValueOnDuplicateSwitch">{{ 'Blank value on duplicate'|trans }}</label>
-                  <label title='{{ 'Blank value on duplicate'|trans }}' class="switch mb-0"><span class='sr-only'>{{ 'Blank value on duplicate'|trans }}</span>
-                    <input type="checkbox" autocomplete="off" id="blankValueOnDuplicateSwitch">
-                    <span class="slider"></span>
-                  </label>
+            {# NUMBER #}
+            <div id='newFieldContentDiv_number' hidden>
+              <div class='form-row'>
+                <div class='col-sm-6 mb-2'>
+                  <label for='newFieldNumberValueInput'>{{ 'Default value'|trans }} <span class='small text-muted'>({{ 'optional'|trans }})</span></label>
+                  <input class='form-control' type='number' step='any' id='newFieldNumberValueInput'>
                 </div>
-                {# required switch #}
-                <div class='d-flex justify-content-between align-items-center'>
-                  <label for='requiredSwitch'>{{ 'Required'|trans }}</label>
-                  <label title='{{ 'Required'|trans }}' class='switch'><span class='sr-only'>{{ 'Required'|trans }}</span>
-                    <input type='checkbox' autocomplete='off' id='requiredSwitch'>
-                    <span class='slider'></span>
-                  </label>
-                </div>
-                {# multiple values switch #}
-                <div id='allowMultiSelectDiv'>
-                  <div class="d-flex justify-content-between align-items-center">
-                    <label for='newFieldAllowMultiSelect'>{{ 'Allow multiple values?'|trans }}</label>
-                    <label title='{{ 'Allow multiple values?'|trans }}' class='switch'><span class='sr-only'>{{ 'Allow multiple values?'|trans }}</span>
-                      <input type='checkbox' autocomplete='off' id='newFieldAllowMultiSelect'>
-                      <span class='slider'></span>
-                    </label>
+                <div class='col-sm-6'>
+                  <label id='availableUnitsInputLabel'>{{ 'Available units'|trans }}</label>
+                  <div class='metadata-field-units'>
+                    <div id='unitChoicesInputDiv' class='metadata-field-unit-choices'></div>
+                    <button type='button' class='btn btn-ghost btn-sm' data-action='new-field-add-option' data-choices='unitChoicesInputDiv'><i class='fas fa-plus fa-fw mr-1' aria-hidden='true'></i>{{ 'Add unit'|trans }}</button>
                   </div>
                 </div>
               </div>
             </div>
+
+            {# CHECKBOX #}
+            <div id='newFieldContentDiv_checkbox' hidden>
+              <label for='newFieldCheckboxDefaultSelect'>{{ 'Default value'|trans }}</label>
+              <select autocomplete='off' id='newFieldCheckboxDefaultSelect' class='form-control'>
+                <option value='unchecked'>{{ 'Unchecked'|trans }}</option>
+                <option value='checked'>{{ 'Checked'|trans }}</option>
+              </select>
+            </div>
+          </div>
+
+          <details id='fieldBuilderDescription' class='metadata-field-description mt-2'>
+            <summary class='text-primary'>
+              <span class='metadata-description-add'><i class='fas fa-plus fa-fw mr-1' aria-hidden='true'></i>{{ 'Add a description'|trans }}</span>
+              <span class='metadata-description-existing'><i class='fas fa-caret-down fa-fw mr-1' aria-hidden='true'></i>{{ 'Description'|trans }}</span>
+            </summary>
+            <label class='sr-only' for='newFieldDescriptionInput'>{{ 'Description'|trans }}</label>
+            <input type='text' autocomplete='off' placeholder='{{ 'Enter a description for this field'|trans }}' id='newFieldDescriptionInput' class='form-control mt-2'>
           </details>
+
+          <div class='metadata-field-switches border-top mt-3 pt-3'>
+            {{ _self.fieldSwitch('requiredSwitch', 'Required'|trans) }}
+            {{ _self.fieldSwitch('newFieldAllowMultiSelect', 'Allow multiple values?'|trans) }}
+            {{ _self.fieldSwitch('blankValueOnDuplicateSwitch', 'Blank value on duplicate'|trans) }}
+          </div>
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
-          <button type='button' class='btn btn-primary' data-action='save-new-field'>{{ 'Save'|trans }}</button>
+          <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='button' class='btn btn-primary' data-action='save-new-field'>{{ 'Add field'|trans }}</button>
           <button type='button' class='btn btn-primary' data-action='edit-extra-field' hidden>{{ 'Update'|trans }}</button>
         </div>
       </form>

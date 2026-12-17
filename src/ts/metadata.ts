@@ -25,6 +25,9 @@ const isChoice = (type: ExtraFieldInputType): boolean => [ExtraFieldInputType.Se
 
 function fieldTypeChanged(): void {
   const type = select('newFieldTypeSelect').value as ExtraFieldInputType;
+  document.querySelectorAll<HTMLInputElement>('#metadataFieldTypes input[type="radio"]').forEach(radio => {
+    radio.checked = radio.value === type;
+  });
   const key = isChoice(type) ? 'selectradio' : (
     [ExtraFieldInputType.Text, ExtraFieldInputType.Number, ExtraFieldInputType.Checkbox].includes(type) ? type : 'classic'
   );
@@ -39,7 +42,7 @@ function fieldTypeChanged(): void {
   document.getElementById('emptyValueDiv').hidden = !isChoice(type);
 }
 
-function addChoice(container: HTMLElement, value = ''): void {
+function addChoice(container: HTMLElement, value = ''): HTMLInputElement {
   const label = container === document.getElementById('unitChoicesInputDiv') ? 'availableUnitsInputLabel' : 'choicesInputLabel';
   const row = document.createElement('div');
   row.classList.add('input-group', 'mb-1', 'metadata-choice');
@@ -53,13 +56,14 @@ function addChoice(container: HTMLElement, value = ''): void {
   append.className = 'input-group-append';
   const remove = document.createElement('button');
   remove.type = 'button';
-  remove.className = 'btn btn-secondary';
+  remove.className = 'btn btn-ghost';
   remove.dataset.action = 'remove-self';
   remove.setAttribute('aria-label', i18next.t('remove'));
-  remove.textContent = '−';
+  remove.textContent = '×';
   append.append(remove);
   row.append(choice, append);
   container.append(row);
+  return choice;
 }
 
 function putChoices(id: string, values: string[], minimum: number): void {
@@ -141,6 +145,9 @@ if (metadataDiv && entity.id) {
   const moveForm = document.getElementById('metadataMoveForm') as HTMLFormElement;
   const addGroupBtn = document.getElementById('metadataAddGroup');
   const groupSelect = select('newFieldGroupSelect');
+  const typeSelect = select('newFieldTypeSelect');
+  const typeTiles = document.getElementById('metadataFieldTypes');
+  const description = document.getElementById('fieldBuilderDescription') as HTMLDetailsElement;
   const fieldName = input('newFieldKeyInput');
   const groupName = input('metadataGroupName');
   const newGroupName = input('metadataRenameGroupName');
@@ -206,17 +213,23 @@ if (metadataDiv && entity.id) {
   onModalEvent(builder, 'hidden', () => {
     fieldKey = undefined;
     builderForm.reset();
-    select('newFieldTypeSelect').querySelector('[data-temporary-type]')?.remove();
+    builderForm.querySelectorAll('[data-temporary-type]').forEach(element => element.remove());
     fieldName.setCustomValidity('');
-    (document.getElementById('fieldBuilderAdvanced') as HTMLDetailsElement).open = false;
+    description.open = false;
     putChoices('choicesInputDiv', [], 2);
-    putChoices('unitChoicesInputDiv', [], 2);
+    putChoices('unitChoicesInputDiv', [], 0);
     title.textContent = title.dataset.add;
     saveButton.hidden = false;
     editButton.hidden = true;
     fieldTypeChanged();
   });
-  select('newFieldTypeSelect').addEventListener('change', fieldTypeChanged);
+  typeSelect.addEventListener('change', fieldTypeChanged);
+  typeTiles.addEventListener('change', event => {
+    const radio = event.target as HTMLInputElement;
+    if (!radio.checked) return;
+    typeSelect.value = radio.value;
+    fieldTypeChanged();
+  });
   fieldName.addEventListener('input', () => fieldName.setCustomValidity(''));
 
   on('metadata-add-field', el => {
@@ -235,16 +248,24 @@ if (metadataDiv && entity.id) {
     saveButton.hidden = true;
     editButton.hidden = false;
     groupSelect.value = String(metadataGroupId(metadata, field));
-    const typeSelect = select('newFieldTypeSelect');
     const type = field.type?.trim() || ExtraFieldInputType.Text;
     if (!Array.from(typeSelect.options).some(option => option.value === type)) {
       const option = new Option(type, type);
       option.dataset.temporaryType = 'true';
       typeSelect.add(option);
+
+      // Older or imported metadata can use a type outside the usual picker.
+      const tile = typeTiles.firstElementChild.cloneNode(true) as HTMLElement;
+      tile.dataset.temporaryType = 'true';
+      tile.querySelector('input').value = type;
+      tile.querySelector('[data-metadata-type-label]').textContent = type;
+      tile.querySelector('[data-metadata-type-icon]').className = 'fas fa-circle-question fa-fw';
+      typeTiles.append(tile);
     }
     typeSelect.value = type;
     const value = firstValue(field);
     input('newFieldDescriptionInput').value = field.description ?? '';
+    description.open = Boolean(field.description);
     (document.getElementById('newFieldValueTextArea') as HTMLTextAreaElement).value = value;
     fieldTypeChanged();
     input('newFieldValueInput').value = value;
@@ -255,14 +276,12 @@ if (metadataDiv && entity.id) {
     input('newFieldEmptyValueCheckbox').checked = Array.isArray(field.value) ? field.value.every(item => item === '') : value === '';
     select('newFieldCheckboxDefaultSelect').value = value === 'on' ? 'checked' : 'unchecked';
     putChoices('choicesInputDiv', field.options ?? [], 2);
-    putChoices('unitChoicesInputDiv', field.units ?? [], 2);
+    putChoices('unitChoicesInputDiv', field.units ?? [], 0);
     showModalAndFocusFirstInput(builder);
   });
 
   async function saveField(): Promise<void> {
     if (saveButton.disabled) return;
-    const advanced = document.getElementById('fieldBuilderAdvanced') as HTMLDetailsElement;
-    if (advanced.querySelector(':invalid')) advanced.open = true;
     if (!builderForm.reportValidity()) return;
     const original = fieldKey;
     const name = fieldName.value === original ? original : normalizeFieldName(fieldName.value);
@@ -306,7 +325,7 @@ if (metadataDiv && entity.id) {
     event.preventDefault();
     (fieldKey === undefined ? saveButton : editButton).click();
   });
-  on('new-field-add-option', el => addChoice(el.parentElement.querySelector('div')));
+  on('new-field-add-option', el => addChoice(document.getElementById(el.dataset.choices)).focus());
   on('remove-self', el => el.closest('.metadata-choice')?.remove());
 
   on('metadata-rm-field', el => {
@@ -583,6 +602,6 @@ if (metadataDiv && entity.id) {
   });
 
   putChoices('choicesInputDiv', [], 2);
-  putChoices('unitChoicesInputDiv', [], 2);
+  putChoices('unitChoicesInputDiv', [], 0);
   fieldTypeChanged();
 }

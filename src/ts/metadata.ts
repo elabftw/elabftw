@@ -133,13 +133,17 @@ if (metadataDiv && entity.id) {
 
   const builder = '#fieldBuilderModal';
   const moveModal = '#metadataMoveModal';
+  const renameModal = '#metadataRenameGroupModal';
   const builderForm = document.getElementById('newFieldForm') as HTMLFormElement;
   const groupForm = document.getElementById('metadataGroupForm') as HTMLFormElement;
+  const renameGroupForm = document.getElementById('metadataRenameGroupForm') as HTMLFormElement;
+  const renameGroupSubmit = renameGroupForm.querySelector<HTMLButtonElement>('[type="submit"]');
   const moveForm = document.getElementById('metadataMoveForm') as HTMLFormElement;
   const addGroupBtn = document.getElementById('metadataAddGroup');
   const groupSelect = select('newFieldGroupSelect');
   const fieldName = input('newFieldKeyInput');
   const groupName = input('metadataGroupName');
+  const newGroupName = input('metadataRenameGroupName');
   const title = document.getElementById('fieldBuilderTitle');
   const saveButton = builderForm.querySelector<HTMLButtonElement>('[data-action="save-new-field"]');
   const editButton = builderForm.querySelector<HTMLButtonElement>('[data-action="edit-extra-field"]');
@@ -326,63 +330,90 @@ if (metadataDiv && entity.id) {
     });
   });
 
-  function openGroupForm(id?: number): void {
-    renameGroupId = id;
-    groupName.value = id === undefined ? '' : groupSection(id).querySelector('[data-metadata-group-name]').textContent;
+  on('metadata-add-group', () => {
+    groupName.value = '';
     groupName.setCustomValidity('');
     groupForm.hidden = false;
     addGroupBtn.setAttribute('aria-expanded', 'true');
     groupName.focus();
-  }
+  });
 
   function closeGroupForm(): void {
     groupForm.hidden = true;
     addGroupBtn.setAttribute('aria-expanded', 'false');
-    (renameGroupId === undefined ? addGroupBtn : groupSection(renameGroupId)?.querySelector<HTMLElement>('.metadata-group-toggle'))?.focus();
-    renameGroupId = undefined;
+    addGroupBtn.focus();
   }
 
-  on('metadata-add-group', () => openGroupForm());
-  on('metadata-rename-group', el => openGroupForm(Number(el.closest<HTMLElement>('[data-metadata-group]').dataset.metadataGroup)));
   on('metadata-cancel-group', closeGroupForm);
   groupName.addEventListener('input', () => groupName.setCustomValidity(''));
+  newGroupName.addEventListener('input', () => newGroupName.setCustomValidity(''));
+
+  async function saveGroupName(control: HTMLInputElement, id?: number): Promise<number | undefined> {
+    const name = control.value.trim();
+    if (!name) return;
+    const changed = await mutate(metadata => {
+      const config = metadata.elabftw ??= {};
+      const groups = config.extra_fields_groups ??= [];
+      if (groups.some(group => group.id !== id && group.name === name)) {
+        control.setCustomValidity(control.dataset.duplicate);
+        control.reportValidity();
+        return false;
+      }
+      if (id === undefined) {
+        id = Math.max(0, ...groups.map(group => group.id)) + 1;
+        groups.push({id, name});
+      } else {
+        const group = groups.find(group => group.id === id);
+        if (!group) return false;
+        group.name = name;
+      }
+      return true;
+    });
+    return changed ? id : undefined;
+  }
 
   groupForm.addEventListener('submit', async event => {
     event.preventDefault();
-    const name = groupName.value.trim();
-    if (!name) return;
-    let id = renameGroupId;
     const submit = groupForm.querySelector<HTMLButtonElement>('[type="submit"]');
     if (submit.disabled) return;
     submit.disabled = true;
     try {
-      const changed = await mutate(metadata => {
-        const config = metadata.elabftw ??= {};
-        const groups = config.extra_fields_groups ??= [];
-        if (groups.some(group => group.id !== id && group.name === name)) {
-          groupName.setCustomValidity(groupName.dataset.duplicate);
-          groupName.reportValidity();
-          return false;
-        }
-        if (id === undefined) {
-          id = Math.max(0, ...groups.map(group => group.id)) + 1;
-          groups.push({id, name});
-        } else {
-          const group = groups.find(group => group.id === id);
-          if (!group) return false;
-          group.name = name;
-        }
-        return true;
-      });
-      if (changed) {
+      const id = await saveGroupName(groupName);
+      if (id !== undefined) {
         closeGroupForm();
         groupSection(id)?.querySelector<HTMLElement>('.metadata-group-toggle')?.focus();
       }
-    } catch {
-      // The API client already reports the error. Keep the group name for retry.
     } finally {
       submit.disabled = false;
     }
+  });
+
+  on('metadata-rename-group', el => {
+    const group = el.closest<HTMLElement>('[data-metadata-group]');
+    renameGroupId = Number(group.dataset.metadataGroup);
+    newGroupName.value = group.querySelector('[data-metadata-group-name]').textContent;
+    newGroupName.setCustomValidity('');
+    showModalAndFocusFirstInput(renameModal);
+  });
+  onModalEvent(renameModal, 'hide', event => {
+    if (renameGroupSubmit.disabled) event.preventDefault();
+  });
+  onModalEvent(renameModal, 'hidden', () => {
+    groupSection(renameGroupId)?.querySelector<HTMLElement>('[data-action="metadata-rename-group"]')?.focus();
+    renameGroupId = undefined;
+  });
+
+  renameGroupForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (renameGroupSubmit.disabled || renameGroupId === undefined) return;
+    renameGroupSubmit.disabled = true;
+    let id: number | undefined;
+    try {
+      id = await saveGroupName(newGroupName, renameGroupId);
+    } finally {
+      renameGroupSubmit.disabled = false;
+    }
+    if (id !== undefined) hideModal(renameModal);
   });
 
   async function moveGroup(id: number, targetId: number, after: boolean): Promise<void> {

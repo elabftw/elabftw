@@ -146,7 +146,7 @@ if (metadataDiv && entity.id) {
   let fieldKey: string | undefined;
   let renameGroupId: number | undefined;
   let movingField: string | undefined;
-  let draggedField: string | undefined;
+  let dragged: {kind: 'field'; name: string} | {kind: 'group'; id: number} | undefined;
   let dropHighlight: HTMLElement | undefined;
 
   function mutate(change: (metadata: ValidMetadata) => boolean): Promise<boolean> {
@@ -385,17 +385,21 @@ if (metadataDiv && entity.id) {
     }
   });
 
-  on('metadata-order-group', el => {
-    const id = Number(el.closest<HTMLElement>('[data-metadata-group]').dataset.metadataGroup);
-    return mutate(metadata => {
+  async function moveGroup(id: number, targetId: number, after: boolean): Promise<void> {
+    if (id === -1 || targetId === -1 || id === targetId) return;
+    const changed = await mutate(metadata => {
       const groups = metadata.elabftw?.extra_fields_groups ?? [];
       const index = groups.findIndex(group => group.id === id);
-      const next = index + Number(el.dataset.direction);
-      if (index < 0 || !groups[next]) return false;
-      [groups[index], groups[next]] = [groups[next], groups[index]];
+      const target = groups.findIndex(group => group.id === targetId);
+      if (index < 0 || target < 0) return false;
+      const destination = target + (after ? 1 : 0) - (index < target ? 1 : 0);
+      if (destination === index) return false;
+      const [group] = groups.splice(index, 1);
+      groups.splice(destination, 0, group);
       return true;
     });
-  });
+    if (changed) groupSection(id)?.querySelector<HTMLButtonElement>('.metadata-group-grip')?.focus();
+  }
 
   on('metadata-delete-group', el => {
     const id = Number(el.closest<HTMLElement>('[data-metadata-group]').dataset.metadataGroup);
@@ -446,58 +450,76 @@ if (metadataDiv && entity.id) {
     dropHighlight = undefined;
   }
 
-  function afterRow(row: HTMLElement, event: DragEvent): boolean {
-    const rect = row.getBoundingClientRect();
+  function afterTarget(target: HTMLElement, event: DragEvent): boolean {
+    const rect = target.getBoundingClientRect();
     return event.clientY >= rect.top + rect.height / 2;
   }
 
   metadataDiv.addEventListener('dragstart', event => {
-    const grip = (event.target as HTMLElement).closest('.metadata-field-grip');
-    if (!grip) return;
-    draggedField = grip.closest<HTMLElement>('[data-name]').dataset.name;
+    const grip = (event.target as HTMLElement).closest('.metadata-group-grip:not(:disabled), .metadata-field-grip');
+    if (!grip || !event.dataTransfer) return;
+    dragged = grip.classList.contains('metadata-group-grip')
+      ? {kind: 'group', id: Number(grip.closest<HTMLElement>('[data-metadata-group]').dataset.metadataGroup)}
+      : {kind: 'field', name: grip.closest<HTMLElement>('[data-name]').dataset.name};
     event.dataTransfer.effectAllowed = 'move';
-    event.dataTransfer.setData('text/plain', draggedField);
+    event.dataTransfer.setData('text/plain', dragged.kind === 'group' ? String(dragged.id) : dragged.name);
   });
   metadataDiv.addEventListener('dragover', event => {
     const target = event.target as HTMLElement;
     const group = target.closest<HTMLElement>('[data-metadata-group]');
-    if (draggedField === undefined || !group) return;
+    if (!dragged || !group || !event.dataTransfer) return;
+    clearDrop();
+    if (dragged.kind === 'group') {
+      const targetId = Number(group.dataset.metadataGroup);
+      if (targetId === -1 || targetId === dragged.id) return;
+    }
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
-    clearDrop();
-    const row = target.closest<HTMLElement>('[data-name]');
+    const row = dragged.kind === 'field' ? target.closest<HTMLElement>('[data-name]') : group;
     dropHighlight = row ?? group;
     dropHighlight.classList.add(row
-      ? (afterRow(row, event) ? 'metadata-drop-after' : 'metadata-drop-before')
+      ? (afterTarget(row, event) ? 'metadata-drop-after' : 'metadata-drop-before')
       : 'metadata-drop-group');
   });
   metadataDiv.addEventListener('dragleave', event => {
     if (!(event.relatedTarget instanceof Node) || !metadataDiv.contains(event.relatedTarget)) clearDrop();
   });
   metadataDiv.addEventListener('dragend', () => {
-    draggedField = undefined;
+    dragged = undefined;
     clearDrop();
   });
   metadataDiv.addEventListener('drop', event => {
     const target = event.target as HTMLElement;
     const group = target.closest<HTMLElement>('[data-metadata-group]');
-    if (draggedField === undefined || !group) return;
+    if (!dragged || !group) return;
     event.preventDefault();
-    const name = draggedField;
-    const row = target.closest<HTMLElement>('[data-name]');
-    const before = row && afterRow(row, event) ? row.nextElementSibling as HTMLElement : row;
-    draggedField = undefined;
+    const source = dragged;
+    dragged = undefined;
     clearDrop();
-    if (row?.dataset.name === name) return;
-    void moveField(name, Number(group.dataset.metadataGroup), before?.dataset.name).then(changed => {
-      if (changed) revealField(name, true);
+    const groupId = Number(group.dataset.metadataGroup);
+    if (source.kind === 'group') {
+      void moveGroup(source.id, groupId, afterTarget(group, event));
+      return;
+    }
+    const row = target.closest<HTMLElement>('[data-name]');
+    const before = row && afterTarget(row, event) ? row.nextElementSibling as HTMLElement : row;
+    if (row?.dataset.name === source.name) return;
+    void moveField(source.name, groupId, before?.dataset.name).then(changed => {
+      if (changed) revealField(source.name, true);
     });
   });
 
   metadataDiv.addEventListener('keydown', event => {
-    const grip = (event.target as HTMLElement).closest('.metadata-field-grip');
+    const grip = (event.target as HTMLElement).closest('.metadata-group-grip:not(:disabled), .metadata-field-grip');
     if (!grip || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();
+    if (grip.classList.contains('metadata-group-grip')) {
+      const group = grip.closest<HTMLElement>('[data-metadata-group]');
+      const down = event.key === 'ArrowDown';
+      const sibling = (down ? group.nextElementSibling : group.previousElementSibling) as HTMLElement | null;
+      if (sibling) void moveGroup(Number(group.dataset.metadataGroup), Number(sibling.dataset.metadataGroup), down);
+      return;
+    }
     const row = grip.closest<HTMLElement>('[data-name]');
     const sibling = event.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
     if (!sibling) return;

@@ -742,6 +742,14 @@ tr:first-child td {
 .metadata-group {
   border: 1px solid var(--secondlevel);
   border-radius: 0.375rem;
+
+  &.metadata-drop-before {
+    box-shadow: 0 -2px var(--primary);
+  }
+
+  &.metadata-drop-after {
+    box-shadow: 0 2px var(--primary);
+  }
 }
 
 .metadata-group-header {

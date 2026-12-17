@@ -250,4 +250,39 @@ describe('Metadata Extra fields', () => {
     cy.get(`[data-metadata-group="-1"] ${row}`).should('exist');
     cy.get('[data-metadata-group="1"]').should('contain', 'Storage');
   });
+
+  it('drags a named group past multiple groups and keeps its fields', () => {
+    cy.request('POST', '/api/v2/experiments', {title: `Cypress metadata group order ${Date.now()}`})
+      .then(response => cy.extractIdFromLocation(response)).then(id => {
+        cy.request('PATCH', `/api/v2/experiments/${id}`, {
+          metadata: JSON.stringify({
+            elabftw: {extra_fields_groups: [
+              {id: 1, name: 'Storage'},
+              {id: 2, name: 'Analysis'},
+              {id: 3, name: 'Quality'},
+              {id: 4, name: 'Review'},
+            ]},
+            extra_fields: {Temperature: {type: 'number', value: '25', group_id: 1}},
+          }),
+        });
+        cy.visit(`/experiments.php?mode=edit&id=${id}`);
+        cy.get('[data-metadata-group="1"] .metadata-group-grip').should('be.visible').then($grip => {
+          const grip = $grip[0];
+          const doc = grip.ownerDocument;
+          const win = doc.defaultView as Window & typeof globalThis;
+          const target = doc.querySelector<HTMLElement>('[data-metadata-group="4"]');
+          const bounds = target.getBoundingClientRect();
+          const dataTransfer = new win.DataTransfer();
+          grip.dispatchEvent(new win.DragEvent('dragstart', {bubbles: true, dataTransfer}));
+          target.dispatchEvent(new win.DragEvent('drop', {bubbles: true, clientY: bounds.bottom - 1, dataTransfer}));
+        });
+        const expectOrder = () => cy.get('[data-metadata-group]').should(groups => {
+          expect([...groups].map(group => group.dataset.metadataGroup)).to.deep.eq(['-1', '2', '3', '4', '1']);
+        });
+        expectOrder();
+        cy.reload();
+        expectOrder();
+        cy.get('[data-metadata-group="1"] input[data-field="Temperature"]').should('have.value', '25');
+      });
+  });
 });

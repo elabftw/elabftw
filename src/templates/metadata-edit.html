@@ -24,16 +24,12 @@
       <button type='button' class='btn btn-sm btn-transparent text-left metadata-group-toggle' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' aria-expanded='true'>
         <i class='fas fa-caret-down fa-fw mr-1' aria-hidden='true'></i><strong data-metadata-group-name></strong>
       </button>
-      <span class='small text-muted mr-auto' data-metadata-group-count data-singular='{{ '%d field'|trans }}' data-plural='{{ '%d fields'|trans }}'></span>
+      <span class='small text-muted pl-2 mr-auto' data-metadata-group-count data-singular='{{ '%d field'|trans }}' data-plural='{{ '%d fields'|trans }}'></span>
       <button type='button' class='btn btn-sm btn-secondary ml-2' data-action='metadata-add-field' data-cy='addMetadataField'><i class='fas fa-plus fa-fw mr-1' aria-hidden='true'></i>{{ 'Add field'|trans }}</button>
-      <div class='dropdown ml-1' data-metadata-group-actions>
-        <button type='button' class='btn btn-sm btn-transparent' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}'><i class='fas fa-ellipsis-h fa-fw' aria-hidden='true'></i></button>
-        <div class='dropdown-menu dropdown-menu-right'>
-          <button type='button' class='dropdown-item' data-action='metadata-rename-group'>{{ 'Rename group'|trans }}</button>
-          <button type='button' class='dropdown-item' data-action='metadata-order-group' data-direction='-1'>{{ 'Move up'|trans }}</button>
-          <button type='button' class='dropdown-item' data-action='metadata-order-group' data-direction='1'>{{ 'Move down'|trans }}</button>
-          <button type='button' class='dropdown-item text-danger' data-action='metadata-delete-group' data-confirm='{{ 'Delete this group? Its fields will move to Default group.'|trans }}'>{{ 'Delete group'|trans }}</button>
-        </div>
+      <div class='d-flex ml-1' data-metadata-group-actions>
+        <button type='button' class='btn btn-sm btn-transparent' data-action='metadata-rename-group' title='{{ 'Rename group'|trans }}' aria-label='{{ 'Rename group'|trans }}'><i class='fas fa-pencil-alt fa-fw' aria-hidden='true'></i></button>
+        <button type='button' class='btn btn-sm btn-transparent draggable metadata-group-grip ml-1' draggable='true' aria-keyshortcuts='ArrowUp ArrowDown' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'><i class='fas fa-sort fa-fw' aria-hidden='true'></i></button>
+        <button type='button' class='btn btn-sm btn-danger-ghost ml-1' data-action='metadata-delete-group' title='{{ 'Delete group'|trans }}' aria-label='{{ 'Delete group'|trans }}' data-confirm='{{ 'Delete this group? Its fields will move to Default group.'|trans }}'><i class='fas fa-trash-alt fa-fw' aria-hidden='true'></i></button>
       </div>
     </div>
     <div data-metadata-group-body>

@@ -861,7 +861,7 @@ export class Metadata {
     return row;
   }
 
-  private renderGroup(metadata: ValidMetadata, group: ExtraFieldsGroup, index: number, count: number): Element {
+  private renderGroup(metadata: ValidMetadata, group: ExtraFieldsGroup, count: number): Element {
     const template = document.getElementById('metadataGroupTemplate') as HTMLTemplateElement;
     const section = template.content.firstElementChild.cloneNode(true) as HTMLElement;
     const body = section.querySelector<HTMLElement>('[data-metadata-group-body]');
@@ -887,9 +887,8 @@ export class Metadata {
     );
     if (group.id === -1) {
       section.querySelector('[data-metadata-group-actions]').remove();
-    } else {
-      section.querySelector<HTMLButtonElement>('[data-direction="-1"]').disabled = index <= 1;
-      section.querySelector<HTMLButtonElement>('[data-direction="1"]').disabled = index === count - 1;
+    } else if (count < 3) {
+      section.querySelector<HTMLButtonElement>('.metadata-group-grip').disabled = true;
     }
     return section;
   }
@@ -907,7 +906,7 @@ export class Metadata {
         {id: -1, name: container.dataset.defaultGroup},
         ...(metadata.elabftw?.extra_fields_groups ?? []).filter(group => group.id !== -1),
       ];
-      container.replaceChildren(...groups.map((group, index) => this.renderGroup(metadata, group, index, groups.length)));
+      container.replaceChildren(...groups.map(group => this.renderGroup(metadata, group, groups.length)));
 
       const select = document.getElementById('newFieldGroupSelect') as HTMLSelectElement;
       const selected = select.value;

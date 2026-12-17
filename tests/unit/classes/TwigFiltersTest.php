@@ -198,6 +198,36 @@ class TwigFiltersTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('<p><span data-replace-with-title="true" data-id="34" data-endpoint="compounds">34</span></p>', $result);
     }
 
+    public function testMetadataViewKeepsNamedGroupsAndDistinguishesEmptyValues(): void
+    {
+        $metadata = TwigFilters::metadataView('{
+          "extra_fields": {
+            "reading": {"type": "number", "value": [0, ""], "unit": "mg", "value_labels": ["Initial", "Day 7"], "group_id": 2},
+            "ready": {"type": "checkbox", "value": "", "group_id": 2},
+            "unassigned": {"type": "url", "value": "", "group_id": 123},
+            "empty list": {"value": [], "value_labels": ["Old label"], "group_id": 2}
+          },
+          "elabftw": {
+            "extra_fields_groups": [{"id": 1, "name": "Empty group"}, {"id": 2, "name": "Measurements"}]
+          },
+          "details": {"note": "Keep this raw metadata"}
+        }');
+
+        $this->assertSame(array('Default group', 'Measurements'), array_column($metadata['groups'], 'name'));
+        $unassigned = $metadata['groups'][0]['fields'][0];
+        $this->assertSame('unassigned', $unassigned['name']);
+        $this->assertNull($unassigned['entries'][0]['value']);
+
+        list($reading, $ready, $emptyList) = $metadata['groups'][1]['fields'];
+        $this->assertSame('mg', $reading['unit']);
+        $this->assertSame(array('Initial', 'Day 7'), array_column($reading['entries'], 'label'));
+        $this->assertSame('0', (string) $reading['entries'][0]['value']);
+        $this->assertNull($reading['entries'][1]['value']);
+        $this->assertStringContainsString('disabled type="checkbox"', (string) $ready['entries'][0]['value']);
+        $this->assertSame(array(array('label' => '', 'value' => null)), $emptyList['entries']);
+        $this->assertStringContainsString('Keep this raw metadata', (string) $metadata['other']);
+    }
+
     public function testFormatMetadataFailed(): void
     {
         $metadataJsonFailed = '{

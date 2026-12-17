@@ -1,0 +1,34 @@
+<div class='modal fade' id='stepEditorModal' tabindex='-1' role='dialog' aria-labelledby='stepEditorTitle'>
+  <div class='modal-dialog' role='document'>
+    <form class='modal-content' id='stepEditorForm'>
+      <div class='modal-header'>
+        <h5 class='modal-title' id='stepEditorTitle'></h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+      </div>
+      <div class='modal-body'>
+        <div id='stepEditorBody'>
+          <label for='stepEditorInput'>{{ 'Title'|trans }}</label>
+          <input type='text' class='form-control' id='stepEditorInput' data-cy='step-title-input' autocomplete='off' required>
+        </div>
+        <div id='stepEditorDate'>
+          <p id='stepEditorContext' class='text-muted breakable'></p>
+          <label for='stepEditorDatetime'>{{ 'Date and time'|trans }}</label>
+          <input type='datetime-local' class='form-control' id='stepEditorDatetime' data-cy='step-date-input' autocomplete='off'>
+          <div id='stepEditorDeadlineOptions'>
+            <div class='d-flex flex-wrap mt-2'>
+              <button class='btn btn-sm btn-secondary mr-2 mb-1' type='button' data-action='step-deadline-shortcut' data-duration='PT1H'>{{ '%d hour'|trans|format(1) }}</button>
+              <button class='btn btn-sm btn-secondary mr-2 mb-1' type='button' data-action='step-deadline-shortcut' data-duration='P1D'>{{ '%d day'|trans|format(1) }}</button>
+              <button class='btn btn-sm btn-secondary mb-1' type='button' data-action='step-deadline-shortcut' data-duration='P1W'>{{ '%d week'|trans|format(1) }}</button>
+            </div>
+            <label class='mt-2 mb-0'><input type='checkbox' id='stepEditorReminder' data-cy='step-reminder-input'> {{ 'Notify me at the deadline'|trans }}</label>
+          </div>
+        </div>
+      </div>
+      <div class='modal-footer'>
+        <button type='button' class='btn btn-danger-ghost mr-auto' id='stepEditorClear' data-action='step-clear-deadline'>{{ 'Clear deadline'|trans }}</button>
+        <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='submit' class='btn btn-primary' data-cy='save-step'>{{ 'Save'|trans }}</button>
+      </div>
+    </form>
+  </div>
+</div>

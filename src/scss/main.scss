@@ -736,11 +736,22 @@ tr:first-child td {
 }
 
 /* EXPERIMENT STEPS */
-/* this is a hack to make the steps that are long work fine in multiline
-the form-control fails to do that so we do the border ourselves */
-.step-static {
-  border: 1px solid var(--secondary);
-  border-radius: 0 4px 4px 0;
+.steps-panel {
+  max-width: 47.5rem;
+}
+
+.step-title {
+  flex: 1 1 12rem;
+  min-width: 0;
+
+  &.finished {
+    text-decoration: line-through;
+  }
+}
+
+.step-progress {
+  accent-color: var(--primary);
+  width: 4rem;
 }
 
 .step-group-card {
@@ -847,13 +858,6 @@ tr.upload-group-drop-target td {
  */
 .hl-hover:hover {
   background-color: rgba(41, 174, 185, 0.5);
-}
-
-/* make it obvious that a step date (deadline, completion time) can be clicked to be modified */
-.step-datetime {
-  border: 1px dashed rgba(127, 127, 127, 0.6);
-  cursor: pointer;
-  white-space: nowrap;
 }
 
 .hl-hover-superlight:hover {

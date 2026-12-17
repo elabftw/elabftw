@@ -74,6 +74,7 @@ use function stream_copy_to_stream;
 use function stream_get_meta_data;
 use function str_contains;
 use function stream_get_contents;
+use function in_array;
 
 use const PREG_SPLIT_DELIM_CAPTURE;
 

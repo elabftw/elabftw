@@ -23,11 +23,17 @@ interface GroupedSortableOptions {
   groupEndpoint: string;
   reload: () => Promise<void>;
   requireHandles?: boolean;
+  itemDrag?: {
+    start(item: HTMLElement): void;
+    drag(x: number, y: number): void;
+    drop(item: HTMLElement, x: number, y: number, moved: boolean): boolean;
+  };
 }
 
 /** Called again on DOM reloads; destroys existing handlers before reinstating them. */
 export function createGroupedSortables(options: GroupedSortableOptions): () => void {
   let orderingTimer: number | undefined;
+  let layoutChanged = false;
 
   const syncOrdering = (): void => {
     const groupedOrdering = Array.from(document.querySelectorAll<HTMLElement>(options.itemContainerSelector)).map(container => ({
@@ -35,12 +41,15 @@ export function createGroupedSortables(options: GroupedSortableOptions): () => v
       [options.itemIdsKey]: Array.from(container.querySelectorAll<HTMLElement>(':scope > .countable'))
         .map(item => parseInt(item.id.replace(options.itemIdPrefix, ''), 10)),
     }));
-    ApiC.patch(options.itemEndpoint, {grouped_ordering: groupedOrdering}).then(() => options.reload());
+    ApiC.patch(options.itemEndpoint, {grouped_ordering: groupedOrdering})
+      .catch(() => undefined)
+      .then(() => options.reload());
   };
 
   // A cross-group move fires events on the source and destination. Only send
   // the final state once, after the drag operation has completed.
   const scheduleSync = (): void => {
+    layoutChanged = true;
     window.clearTimeout(orderingTimer);
     orderingTimer = window.setTimeout(syncOrdering, 0);
   };
@@ -62,6 +71,20 @@ export function createGroupedSortables(options: GroupedSortableOptions): () => v
         forcePlaceholderSize: true,
         placeholder: 'step-sortable-placeholder',
         tolerance: 'pointer',
+        start: (_, ui) => {
+          if (!options.itemDrag) return;
+          layoutChanged = false;
+          options.itemDrag.start(ui.item[0]);
+        },
+        sort: event => {
+          options.itemDrag?.drag(event.pageX - window.scrollX, event.pageY - window.scrollY);
+        },
+        stop: (event, ui) => {
+          if (!options.itemDrag) return;
+          if (options.itemDrag.drop(ui.item[0], event.pageX - window.scrollX, event.pageY - window.scrollY, layoutChanged)) {
+            scheduleSync();
+          }
+        },
         receive: scheduleSync,
         update: scheduleSync,
       });

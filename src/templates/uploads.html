@@ -3,17 +3,18 @@
 {% set defaultUploads = Entity.entityData.uploads|filter(u => u.group_id is null) %}
 
 {% macro groupHeader(groupId, suffix, title, count, mode) %}
-  <div class='step-group-header d-flex align-items-center px-2 py-2'>
-    <button class='btn btn-transparent mr-2' data-action='toggle-next' data-toggle-target='upload_group_body_{{ suffix }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='upload_group_body_{{ suffix }}' title='{{ 'Toggle visibility'|trans }}'>
+  <div class='step-group-header d-flex align-items-center px-2 py-1'{% if mode == 'edit' %} data-upload-drop-group='{{ groupId ?? '' }}'{% endif %}>
+    <button class='btn btn-sm btn-transparent mr-2' data-action='toggle-next' data-toggle-target='upload_group_body_{{ suffix }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='upload_group_body_{{ suffix }}' title='{{ 'Toggle visibility'|trans }}'>
       <i class='fas fa-caret-down fa-fw'></i>
     </button>
+    <i class='far fa-folder fa-fw mr-2 text-muted' aria-hidden='true'></i>
     <strong class='{{ groupId is not null and mode == 'edit' ? 'upload-group-title editable hl-hover rounded' }}' {% if groupId is not null %}data-groupid='{{ groupId }}'{% endif %}>{{ title }}</strong>
     <span class='text-muted ml-2'>{{ count }} {{ 'Attached files'|trans|lower }}</span>
     {% if groupId is not null and mode == 'edit' %}
-      <button type='button' class='btn btn-transparent draggable upload-group-sortable-handle ml-auto mr-2' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'>
+      <button type='button' class='btn btn-sm btn-transparent draggable upload-group-sortable-handle ml-auto mr-2' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'>
         <i class='fas fa-sort'></i>
       </button>
-      <button class='btn btn-danger-ghost' data-action='destroy-upload-group' data-id='{{ groupId }}' title='{{ 'Delete group'|trans }}' aria-label='{{ 'Delete group'|trans }}' type='button'>
+      <button class='btn btn-sm btn-danger-ghost' data-action='destroy-upload-group' data-id='{{ groupId }}' title='{{ 'Delete group'|trans }}' aria-label='{{ 'Delete group'|trans }}' type='button'>
         <i class='fas fa-trash-alt'></i>
       </button>
     {% endif %}
@@ -23,7 +24,7 @@
 {% macro groupUploadButton(groupId, suffix, mode) %}
   {% if mode == 'edit' %}
     <div class='mt-2'>
-      <button type='button' class='btn btn-transparent' data-action='upload-file-to-group' data-inputid='upload_group_file_{{ suffix }}' title='{{ 'Upload new file'|trans }}' aria-label='{{ 'Upload new file'|trans }}'>
+      <button type='button' class='btn btn-sm btn-transparent' data-action='upload-file-to-group' data-inputid='upload_group_file_{{ suffix }}' title='{{ 'Upload new file'|trans }}' aria-label='{{ 'Upload new file'|trans }}'>
         <i class='fas fa-upload fa-fw mr-1'></i>{{ 'Upload new file'|trans }}
       </button>
       <input hidden multiple type='file' class='upload-group-file-input' id='upload_group_file_{{ suffix }}' data-groupid='{{ groupId is not null ? groupId : '' }}' aria-label='{{ 'Upload new file'|trans }}'>
@@ -64,6 +65,18 @@
   </div>
 </div>
 
+<div class='modal fade' id='uploadGridModal' tabindex='-1' role='dialog' aria-labelledby='uploadGridModalTitle'>
+  <div class='modal-dialog modal-lg' role='document'>
+    <div class='modal-content'>
+      <div class='modal-header'>
+        <h5 class='modal-title breakable' id='uploadGridModalTitle'></h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+      </div>
+      <div class='modal-body' id='uploadGridModalBody'></div>
+    </div>
+  </div>
+</div>
+
 {# UPLOADED FILES #}
 <div id='filesDiv'>
   <div class='d-flex justify-content-between'>
@@ -80,8 +93,8 @@
   <div class='row mt-2 mx-0' id='uploadsDiv' data-count-for='uploadsCount' data-save-hidden='uploadsDiv'>
     <div id='uploadsViewToggler' class='w-100 text-right'>
       <button type='button' title='{{ 'Switch layout'|trans }}' aria-label='{{ 'Switch layout'|trans }}' class='btn btn-transparent' data-action='toggle-uploads-layout' data-target-layout='{{ App.Users.userData.uploads_layout ? 0 : 1 }}'>
-        <i class='fas fa-fw fa-list fa-flip-horizontal'></i>
-        <i class='fas fa-fw fa-table-cells'></i>
+        <i class='fas fa-fw fa-list fa-flip-horizontal {{ App.Users.userData.uploads_layout == 0 ? 'text-primary' }}' aria-hidden='true'></i>
+        <i class='fas fa-fw fa-table-cells {{ App.Users.userData.uploads_layout != 0 ? 'text-primary' }}' aria-hidden='true'></i>
       </button>
       <button type='button' title='{{ 'Show archived'|trans }}' aria-label='{{ 'Show archived'|trans }}' class='btn {{ App.Request.query.has('state') ? 'btn-secondary' : 'btn-transparent' }}' data-action='toggle-uploads-show-archived'>
         <i class='fas fa-fw fa-box-archive'></i>
@@ -90,11 +103,30 @@
 
     {# New uploads start ungrouped and appear under Default group once groups exist #}
     {% if mode == 'edit' %}
-      <div class='col-md-4 col-sm-6'>
+      <div class='w-100'>
         {% if App.devMode -%}
           <!-- [html-validate-disable-next wcag/h32: no submit button for dropzone input] -->
         {%- endif %}
-        <form action='api/v2/{{ Entity.entityType.value }}/{{ Entity.id }}/uploads' class='dropzone my-2 rounded' id='elabftw-dropzone' aria-label='file attachment form'></form>
+        <form action='api/v2/{{ Entity.entityType.value }}/{{ Entity.id }}/uploads' class='dropzone upload-dropzone my-2 rounded' id='elabftw-dropzone' aria-label='file attachment form'></form>
+      </div>
+    {% endif %}
+
+    {% if mode == 'edit' %}
+      <div hidden class='upload-selection-toolbar w-100 rounded px-2 py-1 mb-2' data-upload-toolbar data-cy='upload-selection-toolbar'>
+        <div class='d-flex flex-wrap justify-content-between align-items-center'>
+          <span role='status' data-upload-selection-count data-singular='{{ '%d file selected'|trans }}' data-plural='{{ '%d files selected'|trans }}'></span>
+          {% if uploadGroups is not empty %}
+            <div class='dropdown'>
+              <button class='btn btn-sm btn-secondary dropdown-toggle' type='button' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>{{ 'Move to…'|trans }}</button>
+              <div class='dropdown-menu dropdown-menu-right'>
+                <button class='dropdown-item' type='button' data-action='move-upload-selection' data-groupid=''>{{ 'Default group'|trans }}</button>
+                {% for group in uploadGroups %}
+                  <button class='dropdown-item' type='button' data-action='move-upload-selection' data-groupid='{{ group.id }}'>{{ group.title }}</button>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+        </div>
       </div>
     {% endif %}
 
@@ -113,9 +145,11 @@
           </table>
         </div>
       {% else %}
-        {% for upload in Entity.entityData.uploads %}
-          {% include 'upload-grid-card.html' %}
-        {% endfor %}
+        <div class='upload-grid w-100'>
+          {% for upload in Entity.entityData.uploads %}
+            {% include 'upload-grid-card.html' %}
+          {% endfor %}
+        </div>
       {% endif %}
     {% elseif App.Users.userData.uploads_layout == 0 %}
       {# GROUPED TABLE LAYOUT #}
@@ -173,7 +207,7 @@
           <div class='step-group step-group-card mb-3 upload-group'>
             {{ _self.groupHeader(null, 'default', 'Default group'|trans, defaultUploads|length, mode) }}
             <div id='upload_group_body_default' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_default'>
-              <div class='row mx-0 uploads-sortable' data-groupid=''>
+              <div class='upload-grid uploads-sortable' data-cy='ungrouped-upload-grid' data-groupid=''>
                 {% for upload in defaultUploads %}
                   {% include 'upload-grid-card.html' %}
                 {% endfor %}
@@ -189,7 +223,7 @@
             <div class='step-group step-group-card mb-3 upload-group' id='upload_group_{{ group.id }}' data-groupid='{{ group.id }}'>
               {{ _self.groupHeader(group.id, group.id, group.title, groupUploads|length, mode) }}
               <div id='upload_group_body_{{ group.id }}' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_{{ group.id }}'>
-                <div class='row mx-0 uploads-sortable {{ groupUploads is empty and mode == 'edit' ? 'upload-group-drop-target' }}' data-groupid='{{ group.id }}'>
+                <div class='upload-grid uploads-sortable {{ groupUploads is empty and mode == 'edit' ? 'upload-group-drop-target' }}' data-groupid='{{ group.id }}'>
                   {% for upload in groupUploads %}
                     {% include 'upload-grid-card.html' %}
                   {% endfor %}
@@ -203,10 +237,10 @@
     {% endif %}
 
     {% if mode == 'edit' %}
-      <button type='button' class='btn btn-transparent text-muted text-left w-100 px-3 py-2 add-step-group-toggle' data-action='toggle-next' data-focus-first-input='true' data-toggle-target='addUploadGroupForm' aria-expanded='false' aria-controls='addUploadGroupForm'>
-        <i class='fas fa-plus fa-fw mr-1 mt-2'></i>{{ 'Add a group'|trans }}
+      <button type='button' class='btn btn-sm btn-transparent text-muted px-2 add-step-group-toggle' data-action='toggle-next' data-focus-first-input='true' data-toggle-target='addUploadGroupForm' aria-expanded='false' aria-controls='addUploadGroupForm'>
+        <i class='fas fa-plus fa-fw mr-1' aria-hidden='true'></i>{{ 'Add a group'|trans }}
       </button>
-      <form hidden aria-label='{{ 'Add a group'|trans }}' id='addUploadGroupForm' class='mt-2'>
+      <form hidden aria-label='{{ 'Add a group'|trans }}' id='addUploadGroupForm' class='mt-2 w-100'>
         <div class='input-group'>
           <input aria-label='{{ 'Group name'|trans }}' type='text' name='title' class='form-control' required placeholder='{{ 'Group name'|trans }}' />
           <div class='input-group-append'>

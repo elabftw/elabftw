@@ -217,4 +217,49 @@ describe('Upload groups', () => {
       });
     });
   });
+
+  it('moves a rectangular selection into a collapsed group and back from the list', () => {
+    createExperiment().then(entityId => {
+      createUpload(entityId, 'first.json', '{}').then(first => {
+        createUpload(entityId, 'second.json', '{}').then(second => {
+          cy.visit(`/experiments.php?mode=edit&id=${entityId}`);
+          createUploadGroup('Results').then(groupId => {
+            const group = `#upload_group_body_${groupId}`;
+            cy.get(`[aria-controls="upload_group_body_${groupId}"]`).click();
+
+            cy.get('[data-cy="ungrouped-upload-grid"]').scrollIntoView().then($grid => {
+              const grid = $grid[0];
+              const win = grid.ownerDocument.defaultView as Window & typeof globalThis;
+              const boundary = grid.getBoundingClientRect();
+              const end = grid.querySelector(`#uploadDiv_${second}`)!.getBoundingClientRect();
+              // Synthetic pointer events have no browser pointer capture to acquire.
+              cy.stub(grid, 'setPointerCapture');
+              function send(type: string, clientX: number, clientY: number): void {
+                grid.dispatchEvent(new win.PointerEvent(type, {
+                  bubbles: true, view: win, pointerType: 'mouse', pointerId: 1, clientX, clientY,
+                }));
+              }
+              send('pointerdown', boundary.left + 1, boundary.top + 1);
+              send('pointermove', end.right - 1, end.bottom - 1);
+              send('pointerup', end.right - 1, end.bottom - 1);
+            });
+
+            cy.get('[data-cy="upload-selection-toolbar"]').should('contain.text', '2 files selected')
+              .contains('button', 'Move to').click();
+            cy.get(`[data-action="move-upload-selection"][data-groupid="${groupId}"]`).click();
+            cy.get(group).should('not.be.visible').find('[data-upload-item]').should('have.length', 2);
+            cy.get('[data-action="toggle-uploads-layout"]').click();
+            cy.get(`${group} tbody`).should('exist');
+            cy.get(`[aria-controls="upload_group_body_${groupId}"]`).click();
+            cy.get(`[data-upload-checkbox="${first}"]`).check();
+            cy.get(`[data-upload-checkbox="${second}"]`).check();
+            cy.get('[data-cy="upload-selection-toolbar"]').contains('button', 'Move to').click();
+            cy.get('[data-action="move-upload-selection"][data-groupid=""]').click();
+            cy.get('#upload_group_body_default [data-upload-item]').should('have.length', 2);
+            cy.request('DELETE', `/api/v2/experiments/${entityId}`);
+          });
+        });
+      });
+    });
+  });
 });

@@ -33,6 +33,8 @@ import { notify } from './notify';
 import { read as readXlsx, utils as xlsxUtils } from '@e965/xlsx';
 import { on } from './handlers';
 import { createGroupedSortables } from './grouped-sortables';
+import { initUploadSelection } from './upload-selection';
+import { hideModal, onModalEventOnce, showModal } from './common';
 
 type Cell = string | number | boolean | null;
 let spreadsheetUpload: { id: number; name: string } | null = null;
@@ -57,6 +59,10 @@ function processNewFilename(event, original: HTMLElement, parent: HTMLElement): 
       event.target.remove();
       // change the link text with the new one
       original.textContent = newFilename;
+      if (original instanceof HTMLAnchorElement) original.title = newFilename;
+      const tile = parent.closest('.upload-tile');
+      const checkbox = tile?.querySelector('[data-upload-checkbox]');
+      checkbox?.setAttribute('aria-label', newFilename);
       parent.prepend(original);
     });
   }
@@ -194,12 +200,47 @@ on('toggle-uploads-show-archived', () => {
   window.location.replace(modifiedUrl);
 });
 
+const gridModal = '#uploadGridModal';
+
+function openUploadGridModal(el: HTMLElement, templateId: string, prepare?: (body: HTMLElement) => void): void {
+  const template = document.getElementById(templateId);
+  if (!(template instanceof HTMLTemplateElement)) return;
+  const body = document.getElementById('uploadGridModalBody');
+  const tile = el.closest('.upload-tile');
+  const filename = tile?.querySelector<HTMLElement>('.upload-tile-name');
+  document.getElementById('uploadGridModalTitle').textContent = filename?.title ?? '';
+  body.replaceChildren(template.content.cloneNode(true));
+  prepare?.(body);
+  const trigger = el.closest('.dropdown')?.querySelector<HTMLElement>('[data-toggle="dropdown"]') ?? el;
+  onModalEventOnce(gridModal, 'hidden', () => {
+    body.replaceChildren();
+    trigger.focus();
+  });
+  showModal(gridModal);
+}
+
 on('replace-upload', (el: HTMLElement) => {
-  document.getElementById('replaceUploadForm_' + el.dataset.uploadid).hidden = false;
+  const id = 'replaceUploadForm_' + el.dataset.uploadid;
+  if (el.closest('.upload-tile')) {
+    openUploadGridModal(el, 'uploadDetails_' + el.dataset.uploadid, () => {
+      document.getElementById(id).hidden = false;
+      malleableFilecomment.listen();
+    });
+  } else {
+    document.getElementById(id).hidden = false;
+  }
 });
 
 on('more-info-upload', (el: HTMLElement) => {
-  document.getElementById('moreInfo_' + el.dataset.uploadid).classList.remove('d-none');
+  openUploadGridModal(el, 'uploadDetails_' + el.dataset.uploadid, () => malleableFilecomment.listen());
+});
+
+on('preview-upload-media', (el: HTMLElement) => {
+  onModalEventOnce(gridModal, 'shown', () => {
+    void displayMoleculeViewer();
+    void displayPlasmidViewer(entity);
+  });
+  openUploadGridModal(el, 'uploadMedia_' + el.dataset.uploadid);
 });
 
 on('open-in-nmrium', (el: HTMLElement) => {
@@ -356,17 +397,21 @@ const malleableUploadGroupTitle = new Malle({
 });
 malleableUploadGroupTitle.listen();
 
+const uploadsDiv = document.getElementById('uploadsDiv');
+const uploadsEndpoint = `${entity.type}/${entity.id}/${Model.Upload}`;
+const uploadSelection = initUploadSelection(uploadsDiv, uploadsEndpoint, reloadUploads);
 const initUploadGroupSortables = createGroupedSortables({
   itemContainerSelector: '.uploads-sortable',
   itemHandleSelector: '.upload-sortable-handle',
   itemIdPrefix: 'uploadDiv_',
   itemIdsKey: 'upload_ids',
-  itemEndpoint: `${entity.type}/${entity.id}/${Model.Upload}`,
+  itemEndpoint: uploadsEndpoint,
   groupContainerSelector: '.upload-groups-sortable',
   groupItemSelector: '.upload-group[data-groupid]',
   groupHandleSelector: '.upload-group-sortable-handle',
   groupEndpoint: uploadGroupsEndpoint,
   requireHandles: true,
+  itemDrag: uploadSelection,
   reload: () => reloadUploads(),
 });
 
@@ -465,10 +510,9 @@ function fancyboxCaption(this: HTMLElement | JQuery): string {
 (($ as unknown) as { fancybox: { defaults: { caption: unknown } } }).fancybox.defaults.caption = fancyboxCaption;
 $('[data-fancybox]').fancybox({ caption: fancyboxCaption });
 
-const uploadsDiv = document.getElementById('uploadsDiv');
 new MutationObserver(() => {
-  displayMoleculeViewer();
-  displayPlasmidViewer(entity);
+  hideModal(gridModal);
+  uploadSelection.refresh();
   malleableFilecomment.listen();
   malleableUploadGroupTitle.listen();
   initUploadGroupSortables();

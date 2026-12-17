@@ -410,9 +410,24 @@ final class Uploads extends AbstractRest
             if (!is_array($params['grouped_ordering'])) {
                 throw new ImproperActionException(_('Invalid grouped ordering.'));
             }
-            $this->updateGroupedOrdering($params['grouped_ordering']);
-            $this->Entity->touch();
-            new Changelog($this->Entity)->create(new ContentParams('uploads', Action::Update->value));
+            // A bulk move must leave all attachments in their original groups if it fails.
+            $ownTransaction = !$this->Db->inTransaction();
+            if ($ownTransaction) {
+                $this->Db->beginTransaction();
+            }
+            try {
+                $this->updateGroupedOrdering($params['grouped_ordering']);
+                $this->Entity->touch();
+                new Changelog($this->Entity)->create(new ContentParams('uploads', Action::Update->value));
+                if ($ownTransaction) {
+                    $this->Db->commit();
+                }
+            } catch (Throwable $e) {
+                if ($ownTransaction) {
+                    $this->Db->rollBack();
+                }
+                throw $e;
+            }
             return $this->readAll();
         }
         if ($this->id === null) {

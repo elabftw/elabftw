@@ -181,6 +181,10 @@ select:not([multiple]) {
   }
 }
 
+.modal-header {
+  background-color: color-mix(in srgb, var(--primary) 6%, transparent);
+}
+
 .logo-dark { display: none; }
 
 :is(.dark-mode, .midnight) {

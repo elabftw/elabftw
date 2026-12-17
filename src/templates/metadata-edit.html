@@ -1,0 +1,85 @@
+{% include 'field-builder-modal.html' %}
+<h3 data-action='toggle-next' data-scroll-btn='fa-rectangle-list' data-scroll-btn-label='{{ 'Custom fields'|trans }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' data-toggle-target='metadataDiv' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='metadataDiv'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Custom fields'|trans }}</h3>
+<div id='metadataDiv' data-save-hidden='metadataDiv' class='metadata-panel mt-2'>
+  <div id='metadataGroups' data-default-group='{{ 'Default group'|trans }}'></div>
+  <div class='d-flex flex-wrap align-items-center mt-2'>
+    <button type='button' id='metadataAddGroup' data-action='metadata-add-group' class='btn btn-sm btn-transparent mr-2' aria-controls='metadataGroupForm' aria-expanded='false'><i class='fas fa-plus fa-fw mr-1' aria-hidden='true'></i>{{ 'Add a group'|trans }}</button>
+    <button type='button' data-action='toggle-modal' data-target='fieldLoaderModal' class='btn btn-sm btn-ghost' data-cy='loadMetadataFields'>{{ 'Load fields'|trans }}</button>
+  </div>
+  <form id='metadataGroupForm' class='mt-2' hidden>
+    <label for='metadataGroupName'>{{ 'Group name'|trans }}</label>
+    <div class='input-group'>
+      <input id='metadataGroupName' data-duplicate='{{ 'A group with this name already exists.'|trans }}' class='form-control' required autocomplete='off'>
+      <div class='input-group-append'>
+        <button type='submit' class='btn btn-primary'>{{ 'Save'|trans }}</button>
+        <button type='button' class='btn btn-ghost' data-action='metadata-cancel-group'>{{ 'Cancel'|trans }}</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<template id='metadataGroupTemplate'>
+  <section class='metadata-group mb-2'>
+    <div class='metadata-group-header'>
+      <button type='button' class='btn btn-sm btn-transparent text-left metadata-group-toggle' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' aria-expanded='true'>
+        <i class='fas fa-caret-down fa-fw mr-1' aria-hidden='true'></i><strong data-metadata-group-name></strong>
+      </button>
+      <span class='small text-muted mr-auto' data-metadata-group-count data-singular='{{ '%d field'|trans }}' data-plural='{{ '%d fields'|trans }}'></span>
+      <button type='button' class='btn btn-sm btn-secondary ml-2' data-action='metadata-add-field' data-cy='addMetadataField'><i class='fas fa-plus fa-fw mr-1' aria-hidden='true'></i>{{ 'Add field'|trans }}</button>
+      <div class='dropdown ml-1' data-metadata-group-actions>
+        <button type='button' class='btn btn-sm btn-transparent' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}'><i class='fas fa-ellipsis-h fa-fw' aria-hidden='true'></i></button>
+        <div class='dropdown-menu dropdown-menu-right'>
+          <button type='button' class='dropdown-item' data-action='metadata-rename-group'>{{ 'Rename group'|trans }}</button>
+          <button type='button' class='dropdown-item' data-action='metadata-order-group' data-direction='-1'>{{ 'Move up'|trans }}</button>
+          <button type='button' class='dropdown-item' data-action='metadata-order-group' data-direction='1'>{{ 'Move down'|trans }}</button>
+          <button type='button' class='dropdown-item text-danger' data-action='metadata-delete-group' data-confirm='{{ 'Delete this group? Its fields will move to Default group.'|trans }}'>{{ 'Delete group'|trans }}</button>
+        </div>
+      </div>
+    </div>
+    <div data-metadata-group-body>
+      <p class='small text-muted px-3 py-2 mb-0' data-metadata-empty>{{ 'No fields in this group yet.'|trans }}</p>
+      <ul class='list-unstyled mb-0' data-metadata-fields></ul>
+    </div>
+  </section>
+</template>
+
+<template id='metadataFieldTemplate'>
+  <li class='metadata-field-row'>
+    <button type='button' class='btn btn-sm btn-transparent draggable metadata-field-grip' draggable='true' aria-keyshortcuts='ArrowUp ArrowDown' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'><i class='fas fa-grip-vertical fa-fw' aria-hidden='true'></i></button>
+    <div class='metadata-field-label'>
+      <label class='mb-0 font-weight-bold'></label>
+      <i class='fas fa-lock fa-fw small text-muted ml-1' data-metadata-lock title='{{ 'Read-only'|trans }}' aria-label='{{ 'Read-only'|trans }}' hidden></i>
+      <p class='small text-muted mb-0' data-metadata-description hidden></p>
+    </div>
+    <div class='metadata-field-value' data-metadata-value></div>
+    <div class='dropdown metadata-field-menu'>
+      <button type='button' class='btn btn-sm btn-transparent' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}'><i class='fas fa-ellipsis-h fa-fw' aria-hidden='true'></i></button>
+      <div class='dropdown-menu dropdown-menu-right'>
+        <button type='button' class='dropdown-item' data-action='metadata-edit-field'>{{ 'Edit field'|trans }}</button>
+        <button type='button' class='dropdown-item' data-action='metadata-move-field'>{{ 'Move to…'|trans }}</button>
+        <button type='button' class='dropdown-item' data-action='metadata-toggle-readonly' data-lock='{{ 'Read-only'|trans }}' data-unlock='{{ 'Make editable'|trans }}'></button>
+        <button type='button' class='dropdown-item text-danger' data-action='metadata-rm-field'>{{ 'Delete'|trans }}</button>
+      </div>
+    </div>
+  </li>
+</template>
+
+<div class='modal fade' id='metadataMoveModal' tabindex='-1' role='dialog' aria-labelledby='metadataMoveTitle'>
+  <div class='modal-dialog' role='document'>
+    <form id='metadataMoveForm' class='modal-content'>
+      <div class='modal-header'>
+        <h5 class='modal-title' id='metadataMoveTitle'>{{ 'Move field'|trans }}</h5>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+      </div>
+      <div class='modal-body'>
+        <p id='metadataMoveFieldName' class='text-muted'></p>
+        <label for='metadataMoveGroup'>{{ 'Destination group'|trans }}</label>
+        <select id='metadataMoveGroup' class='form-control' required></select>
+      </div>
+      <div class='modal-footer'>
+        <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='submit' class='btn btn-primary'>{{ 'Move'|trans }}</button>
+      </div>
+    </form>
+  </div>
+</div>

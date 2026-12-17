@@ -135,7 +135,8 @@ Cypress.Commands.add('addUserMetadataField', (fieldName: string, username = 'Tit
 Cypress.Commands.add('removeMetadataField', () => {
   cy.get('#metadataDiv').should('be.visible');
   cy.on('window:confirm', () => true);
-  cy.get('[data-action="metadata-rm-field"]').click();
+  cy.get('#metadataDiv .metadata-field-menu [data-toggle="dropdown"]').first().click();
+  cy.get('#metadataDiv .dropdown-menu.show [data-action="metadata-rm-field"]').click();
 });
 
 Cypress.Commands.add('getAllBookings', () => {

@@ -221,4 +221,33 @@ describe('Metadata Extra fields', () => {
     // no option selected: jQuery val() gives null, so check the DOM property
     cy.get(`#metadataDiv select[data-field="${fieldName}"]`).should('have.prop', 'value', '');
   });
+
+  it('creates a group independently and moves fields without losing values', () => {
+    cy.createEntity();
+    cy.get('[data-action="metadata-add-group"]').click();
+    cy.get('#metadataGroupName').should('be.focused').type('Storage');
+    cy.get('#metadataGroupForm [type="submit"]').click();
+    cy.get('[data-metadata-group="1"]').should('contain', 'Storage');
+    cy.reload();
+
+    cy.get('[data-metadata-group="1"]').within(() => {
+      cy.contains('No fields in this group yet.').should('be.visible');
+      cy.get('[data-cy="addMetadataField"]').click();
+    });
+    cy.get('#newFieldGroupSelect').should('have.value', '1');
+    cy.get('#newFieldKeyInput').type('Temperature');
+    cy.get('#newFieldTypeSelect').select('number');
+    cy.get('#newFieldNumberValueInput').type('25');
+    cy.get('[data-action="save-new-field"]').click();
+
+    const row = '[data-name="Temperature"]';
+    cy.get(`[data-metadata-group="1"] ${row} input[data-field="Temperature"]`).should('have.value', '25');
+    cy.get(`${row} [data-toggle="dropdown"]`).click();
+    cy.get(`${row} [data-action="metadata-move-field"]`).click();
+    cy.get('#metadataMoveForm [type="submit"]').click();
+    cy.get(`[data-metadata-group="-1"] ${row} input[data-field="Temperature"]`).should('have.value', '25');
+    cy.reload();
+    cy.get(`[data-metadata-group="-1"] ${row}`).should('exist');
+    cy.get('[data-metadata-group="1"]').should('contain', 'Storage');
+  });
 });

@@ -30,6 +30,7 @@ use Elabftw\Params\UserParams;
 use Elabftw\Services\TeamsHelper;
 use Elabftw\Traits\TestsUtilsTrait;
 use PDO;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function bin2hex;
 use function array_column;
@@ -454,25 +455,14 @@ class UsersTest extends \PHPUnit\Framework\TestCase
         $Users->patch(Action::Disable2fa, array());
     }
 
-    public function testUpdatePasswordNoCurrentPasswordProvided(): void
+    #[TestWith(array(array('password' => 'newPassw0rd')), 'missing current password')]
+    #[TestWith(array(array('password' => 'newPassw0rd', 'current_password' => 'incorrectPassword')), 'incorrect current password')]
+    #[TestWith(array(array('password' => '', 'current_password' => 'testPassword')), 'empty new password')]
+    public function testInvalidPasswordChangeIsRejected(array $params): void
     {
         $Users = new Users(4, 2, new Users(4, 2));
         $this->expectException(ImproperActionException::class);
-        $Users->patch(Action::UpdatePassword, array('password' => 'newPassw0rd'));
-    }
-
-    public function testUpdatePasswordIncorrectCurrentPasswordProvided(): void
-    {
-        $Users = new Users(4, 2, new Users(4, 2));
-        $this->expectException(ImproperActionException::class);
-        $Users->patch(Action::UpdatePassword, array('password' => 'newPassw0rd', 'current_password' => 'incorrectPassword'));
-    }
-
-    public function testUpdatePasswordWithEmptyPassword(): void
-    {
-        $Users = new Users(4, 2, new Users(4, 2));
-        $this->expectException(ImproperActionException::class);
-        $Users->patch(Action::UpdatePassword, array('password' => '', 'current_password' => 'testPassword'));
+        $Users->patch(Action::UpdatePassword, $params);
     }
 
     public function testUpdatePassword(): void

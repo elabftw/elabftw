@@ -30,6 +30,7 @@ use Elabftw\Factories\MakeThumbnailFactory;
 use Elabftw\Hash\StreamHasher;
 use Elabftw\Interfaces\CreateUploadParamsInterface;
 use Elabftw\Interfaces\QueryParamsInterface;
+use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Params\ContentParams;
 use Elabftw\Params\Guard;
 use Elabftw\Params\UploadParams;
@@ -50,6 +51,7 @@ use function array_column;
 use function array_filter;
 use function array_key_exists;
 use function array_map;
+use function array_values;
 use function is_array;
 use function is_string;
 use function base64_decode;
@@ -322,6 +324,10 @@ final class Uploads extends AbstractRest
         $req->bindValue(':type', $this->Entity->entityType->value);
         $this->Db->execute($req);
         $this->uploadData = $this->Db->fetch($req);
+        // archived and deleted files are not listed on the page for anonymous users, so they cannot reach them by id either
+        if ($this->Entity->Users instanceof AnonymousUser && ($this->uploadData['state'] ?? null) !== State::Normal->value) {
+            throw new ForbiddenException();
+        }
         return $this->uploadData;
     }
 
@@ -354,6 +360,13 @@ final class Uploads extends AbstractRest
     {
         // if no states array is provided, select all
         $states ??= array(State::Normal, State::Archived, State::Deleted);
+        // anonymous users only get the files shown on the page, whatever states the request asks for
+        if ($this->Entity->Users instanceof AnonymousUser) {
+            $states = array_values(array_filter($states, fn(State $state): bool => $state === State::Normal));
+            if ($states === array()) {
+                return array();
+            }
+        }
         $statesSql = sprintf(' AND uploads.state IN (%s)', implode(', ', array_map(fn($state) => $state->value, $states)));
         $hasGroups = (new UploadGroups($this->Entity))->readAll() !== array();
         $orderSql = $hasGroups

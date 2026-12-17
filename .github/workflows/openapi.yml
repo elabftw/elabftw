@@ -27,4 +27,3 @@ jobs:
           GH_TOKEN: ${{ secrets.ELABAPI_GO_TOKEN }}
           TAG: ${{ github.event.release.tag_name }}
         run: gh workflow run release.yml -R elabftw/elabapi-go -f version="$TAG"
-

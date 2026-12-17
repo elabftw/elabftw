@@ -14,6 +14,8 @@ namespace Elabftw\Services;
 
 use Elabftw\Enums\WebhookScope;
 use Elabftw\Exceptions\ImproperActionException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function gethostbynamel;
 use function gethostname;
@@ -34,47 +36,28 @@ class WebhookUrlValidatorTest extends \PHPUnit\Framework\TestCase
         $this->relaxed = new WebhookUrlValidator(false);
     }
 
-    public function testPublicAddressIsAccepted(): void
+    #[TestWith(array('https://93.184.216.34/hook'), 'IPv4')]
+    #[TestWith(array('https://[::ffff:93.184.216.34]/hook'), 'IPv4-mapped IPv6')]
+    public function testPublicAddressIsAccepted(string $url): void
     {
-        // an address literal so the test does not depend on dns
-        $url = 'https://93.184.216.34/hook';
         $this->assertEquals($url, $this->strict->validate($url, WebhookScope::Instance));
     }
 
-    public function testHttpIsRefused(): void
+    #[DataProvider('invalidUrls')]
+    public function testInvalidUrlIsRefused(string $url): void
     {
         $this->expectException(ImproperActionException::class);
-        $this->strict->validate('http://93.184.216.34/hook', WebhookScope::Instance);
+        $this->strict->validate($url, WebhookScope::Instance);
     }
 
-    public function testCredentialsAreRefused(): void
+    public static function invalidUrls(): iterable
     {
-        $this->expectException(ImproperActionException::class);
-        $this->strict->validate('https://user:pass@93.184.216.34/hook', WebhookScope::Instance);
-    }
-
-    public function testFragmentIsRefused(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->strict->validate('https://93.184.216.34/hook#nope', WebhookScope::Instance);
-    }
-
-    public function testEmptyIsRefused(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->strict->validate('', WebhookScope::Instance);
-    }
-
-    public function testTooLongIsRefused(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->strict->validate('https://93.184.216.34/' . str_repeat('a', WebhookUrlValidator::MAX_URL_LENGTH), WebhookScope::Instance);
-    }
-
-    public function testGarbageIsRefused(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->strict->validate('not a url at all', WebhookScope::Instance);
+        yield 'HTTP' => array('http://93.184.216.34/hook');
+        yield 'credentials' => array('https://user:pass@93.184.216.34/hook');
+        yield 'fragment' => array('https://93.184.216.34/hook#nope');
+        yield 'empty' => array('');
+        yield 'too long' => array('https://93.184.216.34/' . str_repeat('a', WebhookUrlValidator::MAX_URL_LENGTH));
+        yield 'malformed' => array('not a url at all');
     }
 
     /**
@@ -121,12 +104,6 @@ class WebhookUrlValidatorTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals($url, $this->relaxed->validate($url, WebhookScope::Instance));
     }
 
-    public function testMappedPublicAddressIsAccepted(): void
-    {
-        $url = 'https://[::ffff:93.184.216.34]/hook';
-        $this->assertEquals($url, $this->strict->validate($url, WebhookScope::Instance));
-    }
-
     public function testAddressLiteralIsReturnedAsIs(): void
     {
         $this->assertEquals(array('93.184.216.34'), $this->strict->resolve('93.184.216.34', WebhookScope::Instance));
@@ -142,23 +119,16 @@ class WebhookUrlValidatorTest extends \PHPUnit\Framework\TestCase
 
     /**
      * Anyone with an account can set up a user webhook, so the allowlist must not become a way
-     * for a regular user to reach the internal network.
+     * for a regular user to reach the internal network. Without an allowlist the message is the
+     * same: pointing a user at a setting that can never apply to their webhook is misleading.
      */
-    public function testListedRangeStaysClosedForUserWebhooks(): void
+    #[TestWith(array('10.20.30.0/24'), 'listed')]
+    #[TestWith(array(''), 'empty allowlist')]
+    public function testPrivateAddressIsRefusedForUserWebhooks(string $allowlist): void
     {
         $this->expectException(ImproperActionException::class);
         $this->expectExceptionMessage('only allowed for instance and team webhooks');
-        $this->withAllowlist('10.20.30.0/24')->validate('https://10.20.30.5/hook', WebhookScope::User);
-    }
-
-    /**
-     * Pointing a user at the allowlist would be misleading, it can never apply to their webhook.
-     */
-    public function testUserWebhookGetsTheScopeErrorWithoutAllowlistToo(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('only allowed for instance and team webhooks');
-        $this->strict->validate('https://10.20.30.5/hook', WebhookScope::User);
+        $this->withAllowlist($allowlist)->validate('https://10.20.30.5/hook', WebhookScope::User);
     }
 
     public function testAddressOutsideTheListedRangeIsRefused(): void

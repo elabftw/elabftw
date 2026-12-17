@@ -17,6 +17,7 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Items;
 use Elabftw\Models\Users\Users;
 use Elabftw\Params\DisplayParams;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -34,138 +35,27 @@ class CsvTest extends \PHPUnit\Framework\TestCase
         $this->logger = $this->createMock(LoggerInterface::class);
     }
 
-    public function testImport(): void
+    #[TestWith(array('importable.csv', EntityType::Items, 1), 'items with template')]
+    #[TestWith(array('importable.csv', EntityType::Experiments, null), 'experiments')]
+    #[TestWith(array('importable-tab.csv', EntityType::Items, null), 'tab delimiter')]
+    #[TestWith(array('importable-trimmed-header.csv', EntityType::Items, 1), 'trimmed header')]
+    public function testImport(string $filename, EntityType $type, ?int $template): void
     {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/importable.csv',
-            'importable.csv',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Csv(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->logger,
-            EntityType::Items,
-            category: 1,
-            template: 1,
-        );
-        $Import->import();
-        $this->assertEquals(3, $Import->getInserted());
-    }
-
-    public function testImportToExperiments(): void
-    {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/importable.csv',
-            'importable.csv',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Csv(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->logger,
-            EntityType::Experiments,
-            category: 1,
-        );
-        $Import->import();
-        $this->assertEquals(3, $Import->getInserted());
-    }
-
-    // import a tab delimited csv file
-    public function testImportWithTab(): void
-    {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/importable-tab.csv',
-            'importable-tab.csv',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Csv(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->logger,
-            EntityType::Items,
-            category: 1,
-        );
-        $Import->import();
-        $this->assertEquals(3, $Import->getInserted());
-    }
-
-    public function testImportTrimmedHeader(): void
-    {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/importable-trimmed-header.csv',
-            'importable-trimmed-header.csv',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Csv(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->logger,
-            EntityType::Items,
-            category: 1,
-            template: 1,
-        );
+        $Import = $this->createImport($filename, $type, $template);
         $Import->import();
         $this->assertEquals(3, $Import->getInserted());
     }
 
     public function testImportNoTitle(): void
     {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/no-title.csv',
-            'no-title.csv',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Csv(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->logger,
-            EntityType::Items,
-            category: 1,
-        );
+        $Import = $this->createImport('no-title.csv', EntityType::Items);
         $this->expectException(ImproperActionException::class);
         $Import->import();
     }
 
     public function testImportRejectsInvalidExplicitMetadata(): void
     {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/invalid-metadata.csv',
-            'invalid-metadata.csv',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Csv(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->logger,
-            EntityType::Items,
-            category: 1,
-        );
-
+        $Import = $this->createImport('invalid-metadata.csv', EntityType::Items);
         $this->expectException(ImproperActionException::class);
         $this->expectExceptionMessage('Invalid metadata JSON provided.');
         $Import->import();
@@ -207,5 +97,19 @@ class CsvTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(BasePermissions::Full->value, $last['canread_base']);
         $this->assertEquals(BasePermissions::Full->value, $last['canwrite_base']);
         $this->assertEquals($category, $last['category']);
+    }
+
+    private function createImport(string $filename, EntityType $type, ?int $template = null): Csv
+    {
+        $uploadedFile = new UploadedFile(dirname(__DIR__, 2) . '/_data/' . $filename, $filename, null, UPLOAD_ERR_OK, true);
+        return new Csv(
+            new Users(1, 1),
+            new Users(1, 1),
+            $uploadedFile,
+            $this->logger,
+            $type,
+            category: 1,
+            template: $template,
+        );
     }
 }

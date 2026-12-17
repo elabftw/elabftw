@@ -20,7 +20,9 @@ use Elabftw\Enums\FileFromString;
 use Elabftw\Enums\Meaning;
 use Elabftw\Enums\State;
 use Elabftw\Exceptions\ImproperActionException;
+use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Exceptions\UnprocessableContentException;
+use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
 use Elabftw\Params\DisplayParams;
 use Elabftw\Params\EntityParams;
@@ -30,6 +32,7 @@ use Elabftw\Traits\TestsUtilsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\InputBag;
 
+use function array_column;
 use function array_filter;
 use function bin2hex;
 use function count;
@@ -778,5 +781,41 @@ class EntityTest extends \PHPUnit\Framework\TestCase
         $decoded = json_decode($entityData['metadata'], true);
         $this->assertEquals(0, $decoded['extra_fields']['multiselect']['position']);
         $this->assertEquals(1, $decoded['extra_fields']['test']['position']);
+    }
+
+    // a public entry moved to the trash must only stay visible to those who can restore it
+    #[DataProvider('entityTypes')]
+    public function testDeletedPublicEntryIsHiddenFromReaders(EntityType $type): void
+    {
+        $Entity = $this->getFreshEntityWithGivenUser($type, $this->Users);
+        $Entity->patch(Action::Update, array(
+            'canread_base' => BasePermissions::Full->value,
+            'canwrite_base' => BasePermissions::User->value,
+        ));
+        $id = $Entity->id;
+        $this->assertIsInt($id);
+        $Entity->destroy();
+        $trash = new InputBag(array('state' => (string) State::Deleted->value));
+
+        // the owner can still read it and list it, to restore it
+        $this->assertSame(State::Deleted->value, $Entity->readOne()['state']);
+        $Owned = $type->toInstance($this->Users);
+        $this->assertContains($id, array_column($Owned->readAll($Owned->getQueryParams($trash)), 'id'));
+
+        $readers = array(
+            new AnonymousUser(1),
+            $this->getRegularUserInTeam(1, array($this->Users->userid)),
+        );
+        foreach ($readers as $reader) {
+            $Reader = $type->toInstance($reader);
+            $this->assertNotContains($id, array_column($Reader->readAll($Reader->getQueryParams($trash)), 'id'));
+            try {
+                // setId() reads the entry
+                $Reader->setId($id);
+                $this->fail('A deleted entry must not be readable without write access.');
+            } catch (ResourceNotFoundException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 }

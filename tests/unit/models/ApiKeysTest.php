@@ -17,6 +17,7 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\Users\Users;
 use PDO;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function bin2hex;
 use function hash;
@@ -64,16 +65,12 @@ class ApiKeysTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($this->ApiKeys->destroyInTeam(2));
     }
 
-    public function testPatchInvalidUpdate(): void
+    #[TestWith(array(Action::Update), 'update')]
+    #[TestWith(array(Action::Archive), 'archive')]
+    public function testInvalidPatch(Action $action): void
     {
         $this->expectException(ImproperActionException::class);
-        $this->ApiKeys->patch(Action::Update, array());
-    }
-
-    public function testPatchInvalidArchive(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->ApiKeys->patch(Action::Archive, array());
+        $this->ApiKeys->patch($action, array());
     }
 
     public function testReadOne(): void

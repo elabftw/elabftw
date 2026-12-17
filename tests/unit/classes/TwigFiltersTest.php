@@ -13,6 +13,8 @@ namespace Elabftw\Elabftw;
 
 use Elabftw\Enums\MessageLevels;
 
+use function array_column;
+
 class TwigFiltersTest extends \PHPUnit\Framework\TestCase
 {
     public function testDisplayMessage(): void
@@ -218,7 +220,7 @@ class TwigFiltersTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('unassigned', $unassigned['name']);
         $this->assertNull($unassigned['entries'][0]['value']);
 
-        list($reading, $ready, $emptyList) = $metadata['groups'][1]['fields'];
+        [$reading, $ready, $emptyList] = $metadata['groups'][1]['fields'];
         $this->assertSame('mg', $reading['unit']);
         $this->assertSame(array('Initial', 'Day 7'), array_column($reading['entries'], 'label'));
         $this->assertSame('0', (string) $reading['entries'][0]['value']);

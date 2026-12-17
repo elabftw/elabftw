@@ -840,18 +840,18 @@ tr:first-child td {
   }
 
   input:checked + & {
-    background-color: var(--firstlevel);
-    border-color: var(--primary);
+    background-color: color-mix(in srgb, var(--primary) 6%, transparent);
+    border-color: var(--link);
   }
 
   input:focus-visible + & {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--link);
     outline-offset: 1px;
   }
 }
 
 .metadata-type-check {
-  color: var(--primary);
+  color: var(--link);
   margin-left: auto;
   visibility: hidden;
 
@@ -860,8 +860,9 @@ tr:first-child td {
   }
 }
 
-.metadata-field-description {
+.metadata-field-disclosure {
   summary {
+    color: var(--link);
     cursor: pointer;
     list-style: none;
   }
@@ -870,8 +871,8 @@ tr:first-child td {
     display: none;
   }
 
-  &:not([open]) .metadata-description-existing,
-  &[open] .metadata-description-add {
+  &:not([open]) .metadata-disclosure-label,
+  &[open] .metadata-disclosure-add {
     display: none;
   }
 }

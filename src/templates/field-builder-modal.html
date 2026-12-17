@@ -8,6 +8,13 @@
   </label>
 {% endmacro %}
 
+{% macro disclosureSummary(addLabel, label) %}
+  <summary>
+    <span class='metadata-disclosure-add'><i class='fas fa-plus fa-fw mr-1' aria-hidden='true'></i>{{ addLabel }}</span>
+    <span class='metadata-disclosure-label'><i class='fas fa-caret-down fa-fw mr-1' aria-hidden='true'></i>{{ label }}</span>
+  </summary>
+{% endmacro %}
+
 {% set fieldTypes = [
   {value: 'text', icon: 'fa-font', label: 'Text'|trans},
   {value: 'number', icon: 'fa-hashtag', label: 'Number'|trans},
@@ -34,7 +41,7 @@
       {%- endif %}
       <form id='newFieldForm' class='new-field-form' aria-label='new extra field'>
         <div class='modal-header'>
-          <h5 class='modal-title' id='fieldBuilderLabel'><i class='fas fa-fw fa-trowel'></i> <span id='fieldBuilderTitle' data-add='{{ 'Add a custom field'|trans }}' data-edit='{{ 'Edit field'|trans }}'>{{ 'Add a custom field'|trans }}</span></h5>
+          <h5 class='modal-title' id='fieldBuilderLabel'><span id='fieldBuilderTitle' data-add='{{ 'Add a custom field'|trans }}' data-edit='{{ 'Edit field'|trans }}'>{{ 'Add a custom field'|trans }}</span></h5>
           <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
             <span aria-hidden='true'>&times;</span>
           </button>
@@ -79,14 +86,16 @@
           </fieldset>
 
           <div class='border-top mt-3 pt-3'>
-            <div id='newFieldContentDiv_text'>
-              <label for='newFieldValueTextArea'>{{ 'Default value'|trans }} <span class='small text-muted'>({{ 'optional'|trans }})</span></label>
-              <textarea id='newFieldValueTextArea' class='form-control form-textarea' rows='2'></textarea>
-            </div>
-            <div id='newFieldContentDiv_classic' hidden>
-              <label for='newFieldValueInput'>{{ 'Default value'|trans }} <span class='small text-muted'>({{ 'optional'|trans }})</span></label>
-              <input type='text' autocomplete='off' id='newFieldValueInput' class='form-control'>
-            </div>
+            <details id='newFieldContentDiv_text' class='metadata-field-disclosure' data-field-default>
+              {{ _self.disclosureSummary('Add a default value'|trans, 'Default value'|trans) }}
+              <label class='sr-only' for='newFieldValueTextArea'>{{ 'Default value'|trans }}</label>
+              <textarea id='newFieldValueTextArea' class='form-control form-textarea mt-2' rows='2'></textarea>
+            </details>
+            <details id='newFieldContentDiv_classic' class='metadata-field-disclosure' data-field-default hidden>
+              {{ _self.disclosureSummary('Add a default value'|trans, 'Default value'|trans) }}
+              <label class='sr-only' for='newFieldValueInput'>{{ 'Default value'|trans }}</label>
+              <input type='text' autocomplete='off' id='newFieldValueInput' class='form-control mt-2'>
+            </details>
             {# SELECT, RADIO #}
             <div id='newFieldContentDiv_selectradio' hidden>
               <label id='choicesInputLabel'>{{ 'Choices'|trans }}</label>
@@ -101,8 +110,11 @@
             <div id='newFieldContentDiv_number' hidden>
               <div class='form-row'>
                 <div class='col-sm-6 mb-2'>
-                  <label for='newFieldNumberValueInput'>{{ 'Default value'|trans }} <span class='small text-muted'>({{ 'optional'|trans }})</span></label>
-                  <input class='form-control' type='number' step='any' id='newFieldNumberValueInput'>
+                  <details class='metadata-field-disclosure' data-field-default>
+                    {{ _self.disclosureSummary('Add a default value'|trans, 'Default value'|trans) }}
+                    <label class='sr-only' for='newFieldNumberValueInput'>{{ 'Default value'|trans }}</label>
+                    <input class='form-control mt-2' type='number' step='any' id='newFieldNumberValueInput'>
+                  </details>
                 </div>
                 <div class='col-sm-6'>
                   <label id='availableUnitsInputLabel'>{{ 'Available units'|trans }}</label>
@@ -115,20 +127,18 @@
             </div>
 
             {# CHECKBOX #}
-            <div id='newFieldContentDiv_checkbox' hidden>
-              <label for='newFieldCheckboxDefaultSelect'>{{ 'Default value'|trans }}</label>
-              <select autocomplete='off' id='newFieldCheckboxDefaultSelect' class='form-control'>
+            <details id='newFieldContentDiv_checkbox' class='metadata-field-disclosure' data-field-default hidden>
+              {{ _self.disclosureSummary('Add a default value'|trans, 'Default value'|trans) }}
+              <label class='sr-only' for='newFieldCheckboxDefaultSelect'>{{ 'Default value'|trans }}</label>
+              <select autocomplete='off' id='newFieldCheckboxDefaultSelect' class='form-control mt-2'>
                 <option value='unchecked'>{{ 'Unchecked'|trans }}</option>
                 <option value='checked'>{{ 'Checked'|trans }}</option>
               </select>
-            </div>
+            </details>
           </div>
 
-          <details id='fieldBuilderDescription' class='metadata-field-description mt-2'>
-            <summary class='text-primary'>
-              <span class='metadata-description-add'><i class='fas fa-plus fa-fw mr-1' aria-hidden='true'></i>{{ 'Add a description'|trans }}</span>
-              <span class='metadata-description-existing'><i class='fas fa-caret-down fa-fw mr-1' aria-hidden='true'></i>{{ 'Description'|trans }}</span>
-            </summary>
+          <details id='fieldBuilderDescription' class='metadata-field-disclosure mt-2'>
+            {{ _self.disclosureSummary('Add a description'|trans, 'Description'|trans) }}
             <label class='sr-only' for='newFieldDescriptionInput'>{{ 'Description'|trans }}</label>
             <input type='text' autocomplete='off' placeholder='{{ 'Enter a description for this field'|trans }}' id='newFieldDescriptionInput' class='form-control mt-2'>
           </details>

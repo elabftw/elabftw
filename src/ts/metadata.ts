@@ -148,6 +148,7 @@ if (metadataDiv && entity.id) {
   const typeSelect = select('newFieldTypeSelect');
   const typeTiles = document.getElementById('metadataFieldTypes');
   const description = document.getElementById('fieldBuilderDescription') as HTMLDetailsElement;
+  const defaultValues = builderForm.querySelectorAll<HTMLDetailsElement>('[data-field-default]');
   const fieldName = input('newFieldKeyInput');
   const groupName = input('metadataGroupName');
   const newGroupName = input('metadataRenameGroupName');
@@ -216,6 +217,7 @@ if (metadataDiv && entity.id) {
     builderForm.querySelectorAll('[data-temporary-type]').forEach(element => element.remove());
     fieldName.setCustomValidity('');
     description.open = false;
+    defaultValues.forEach(details => { details.open = false; });
     putChoices('choicesInputDiv', [], 2);
     putChoices('unitChoicesInputDiv', [], 0);
     title.textContent = title.dataset.add;
@@ -231,6 +233,10 @@ if (metadataDiv && entity.id) {
     fieldTypeChanged();
   });
   fieldName.addEventListener('input', () => fieldName.setCustomValidity(''));
+  builderForm.addEventListener('invalid', event => {
+    const details = (event.target as HTMLElement).closest<HTMLDetailsElement>('[data-field-default]');
+    if (details) details.open = true;
+  }, true);
 
   on('metadata-add-field', el => {
     groupSelect.value = (el.closest<HTMLElement>('[data-metadata-group]')).dataset.metadataGroup;
@@ -275,6 +281,11 @@ if (metadataDiv && entity.id) {
     input('newFieldAllowMultiSelect').checked = Boolean(field.allow_multi_values);
     input('newFieldEmptyValueCheckbox').checked = Array.isArray(field.value) ? field.value.every(item => item === '') : value === '';
     select('newFieldCheckboxDefaultSelect').value = value === 'on' ? 'checked' : 'unchecked';
+    defaultValues.forEach(details => {
+      const control = details.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input, textarea, select');
+      const hasValue = control.id === 'newFieldCheckboxDefaultSelect' ? control.value === 'checked' : control.value !== '';
+      details.open = !control.disabled && hasValue;
+    });
     putChoices('choicesInputDiv', field.options ?? [], 2);
     putChoices('unitChoicesInputDiv', field.units ?? [], 0);
     showModalAndFocusFirstInput(builder);

@@ -436,7 +436,11 @@ final class Uploads extends AbstractRest
         $this->canWriteOrExplode();
         $this->Entity->touch();
         if ($action === Action::Archive) {
-            return $this->archive();
+            $targetState = array_key_exists('state', $params)
+                ? State::tryFrom(Guard::getNonZeroPositiveIntValueOfRequiredParam('state', $params))
+                    ?? throw new ImproperActionException(_('Invalid file state.'))
+                : null;
+            return $this->archive($targetState);
         }
         unset($params['action']);
         foreach ($params as $key => $value) {
@@ -746,12 +750,28 @@ final class Uploads extends AbstractRest
         );
     }
 
-    private function update(UploadParams $params): bool
+    private function update(UploadParams $params, ?State $previousState = null): bool
     {
         $sql = 'UPDATE uploads SET ' . $params->getColumn() . ' = :content WHERE id = :id';
+        if ($previousState !== null) {
+            $sql .= ' AND state = :previous_state';
+        }
         $req = $this->Db->prepare($sql);
-        $req->bindValue(':content', $params->getContent());
+        $content = $params->getContent();
+        $req->bindValue(':content', $content);
         $req->bindParam(':id', $this->id, PDO::PARAM_INT);
+        $updated = null;
+        if ($previousState !== null) {
+            // Do not overwrite a concurrent state change, especially deletion.
+            $req->bindValue(':previous_state', $previousState->value, PDO::PARAM_INT);
+            $updated = $this->Db->execute($req);
+            if ($req->rowCount() === 0) {
+                if ($this->readOne()['state'] !== $content) {
+                    throw new ImproperActionException(_('This file has changed. Reload and try again.'));
+                }
+                return $updated;
+            }
+        }
         $Changelog = new Changelog($this->Entity);
         $contentParams = new ContentParams(
             'uploads',
@@ -764,7 +784,7 @@ final class Uploads extends AbstractRest
             ),
         );
         $Changelog->create($contentParams);
-        return $this->Db->execute($req);
+        return $updated ?? $this->Db->execute($req);
     }
 
     private function updateGroupedOrdering(array $groups): void
@@ -842,16 +862,23 @@ final class Uploads extends AbstractRest
         $this->Entity->canOrExplode(AccessType::Write);
     }
 
-    private function archive(): array
+    private function archive(?State $targetState = null): array
     {
         $this->canWriteOrExplode();
-        // no check on references in the body here: an archived file can still be downloaded, so the links keep working
-        $targetState = State::Archived->value;
-        // if already archived, unarchive
-        if ($this->uploadData['state'] === State::Archived->value) {
-            $targetState = State::Normal->value;
+        $currentState = State::from($this->uploadData['state']);
+        // Archived files remain available to entries that link to them.
+        if ($targetState === null) {
+            $targetState = $currentState === State::Archived ? State::Normal : State::Archived;
+            $this->update(new UploadParams('state', (string) $targetState->value));
+            return $this->readOne();
         }
-        $this->update(new UploadParams('state', (string) $targetState));
+        $archivable = array(State::Normal, State::Archived);
+        if (!in_array($targetState, $archivable, true) || !in_array($currentState, $archivable, true)) {
+            throw new ImproperActionException(_('Invalid file state.'));
+        }
+        if ($currentState !== $targetState) {
+            $this->update(new UploadParams('state', (string) $targetState->value), $currentState);
+        }
         return $this->readOne();
     }
 

@@ -85,7 +85,11 @@ describe('Upload groups', () => {
   const moveUploadToGroup = (uploadId: number, groupId: number): void => {
     cy.get(`#uploadDiv_${uploadId}`).then($upload => {
       cy.get(`.uploads-sortable[data-groupid="${groupId}"]`).then($target => {
-        $target[0].append($upload[0]);
+        // Drag helpers can still be in the grid when a cross-group update is queued.
+        const helper = $upload[0].cloneNode(true) as HTMLElement;
+        helper.removeAttribute('id');
+        helper.classList.add('ui-sortable-helper');
+        $target[0].append($upload[0], helper);
         triggerSortableUpdate($target[0], '@updateUploadOrdering');
       });
     });
@@ -260,6 +264,41 @@ describe('Upload groups', () => {
           });
         });
       });
+    });
+  });
+
+  it('archives, restores and deletes selected files on an entry without groups', () => {
+    createExperiment().then(entityId => {
+      createUpload(entityId, 'first.json', '{}');
+      createUpload(entityId, 'second.json', '{}');
+      cy.visit(`/experiments.php?mode=edit&id=${entityId}`);
+
+      const checkBoth = () => cy.get('[data-upload-checkbox]').should('have.length', 2).check({force: true});
+      const openActions = () => cy.get('[data-upload-batch-menu]').contains('button', 'Actions').click();
+
+      checkBoth();
+      openActions();
+      cy.get('[data-action="set-selected-uploads-state"][data-upload-state="2"]').click();
+      cy.get('[data-upload-item]').should('not.exist');
+
+      cy.get('[data-action="toggle-uploads-show-archived"]').click();
+      checkBoth();
+      cy.get('[data-upload-checkbox]').each(input => {
+        cy.wrap(input).should('have.attr', 'data-upload-state', '2');
+      });
+      openActions();
+      cy.get('[data-action="set-selected-uploads-state"][data-upload-state="1"]').click();
+      cy.get('[data-upload-checkbox]').first().should('have.attr', 'data-upload-state', '1');
+
+      cy.on('window:confirm', message => {
+        expect(message).to.eq('Delete 2 selected files?');
+        return true;
+      });
+      checkBoth();
+      openActions();
+      cy.get('[data-action="delete-selected-uploads"]').click();
+      cy.get('[data-upload-item]').should('not.exist');
+      cy.request('DELETE', `/api/v2/experiments/${entityId}`);
     });
   });
 });

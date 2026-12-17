@@ -1,1 +1,1 @@
-<input type='checkbox' class='upload-select' data-upload-checkbox='{{ upload.id }}' aria-label='{{ upload.real_name }}' autocomplete='off'>
+<input type='checkbox' class='upload-select' data-upload-checkbox='{{ upload.id }}' data-upload-state='{{ upload.state }}' data-upload-mutable='{{ not upload.immutable and not Entity.isReadOnly ? '1' : '0' }}' aria-label='{{ upload.real_name }}' autocomplete='off'>

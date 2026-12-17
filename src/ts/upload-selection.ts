@@ -5,16 +5,25 @@
  */
 import { ApiC } from './api';
 import { on } from './handlers';
+import { notify } from './notify';
+import { Action } from './interfaces';
 
 type Point = { x: number; y: number };
 
 export function initUploadSelection(root: HTMLElement, endpoint: string, reload: () => Promise<void>) {
   const selected = new Set<string>();
-  let moveInProgress = false;
+  let operationInProgress = false;
   let draggedSelection: HTMLElement[] = [];
   let activeHeader: HTMLElement | undefined;
+  let draggedTile: HTMLElement | undefined;
   // Sortable's helper clone can already be in the grid when its start callback runs.
   const items = () => Array.from(root.querySelectorAll<HTMLElement>('[id^="uploadDiv_"][data-upload-item]:not(.ui-sortable-helper)'));
+
+  function editableSelection(): HTMLInputElement[] {
+    return items().filter(item => selected.has(item.dataset.uploadItem))
+      .map(item => item.querySelector<HTMLInputElement>('[data-upload-checkbox][data-upload-mutable="1"]'))
+      .filter(input => input !== null);
+  }
 
   function render(updateToolbar = true): void {
     const toolbar = root.querySelector<HTMLElement>('[data-upload-toolbar]');
@@ -28,6 +37,17 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
     const counter = toolbar.querySelector<HTMLElement>('[data-upload-selection-count]');
     const text = selected.size === 1 ? counter.dataset.singular : counter.dataset.plural;
     counter.textContent = text.replace('%d', String(selected.size));
+    const batchMenu = toolbar.querySelector<HTMLElement>('[data-upload-batch-menu]');
+    if (batchMenu) {
+      const editable = editableSelection();
+      batchMenu.hidden = editable.length === 0;
+      batchMenu.querySelectorAll<HTMLButtonElement>('[data-action="set-selected-uploads-state"]').forEach(button => {
+        button.hidden = !editable.some(input => input.dataset.uploadState !== button.dataset.uploadState);
+      });
+    }
+    toolbar.querySelectorAll<HTMLButtonElement>('button').forEach(button => {
+      button.disabled = operationInProgress;
+    });
   }
 
   function refresh(): void {
@@ -52,7 +72,16 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
     render();
   });
 
+  // Fancybox handles clicks on the preview link before Sortable's bubbling click listener.
+  root.addEventListener('click', event => {
+    if (event.detail > 0 && draggedTile && draggedTile.contains(event.target as Node)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }, true);
+
   root.addEventListener('pointerdown', event => {
+    if (event.button === 0) draggedTile = undefined;
     const target = event.target as HTMLElement;
     const grid = target.closest<HTMLElement>('.upload-grid');
     if (event.button !== 0 || event.pointerType === 'touch' || target !== grid || !root.querySelector('[data-upload-toolbar]')) return;
@@ -128,14 +157,15 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
   }
 
   on('move-upload-selection', async el => {
-    if (moveInProgress || selected.size === 0) return;
+    if (operationInProgress || selected.size === 0) return;
     const groupId = el.dataset.groupid;
     const target = Array.from(root.querySelectorAll<HTMLElement>('.uploads-sortable')).find(group => group.dataset.groupid === groupId);
     const batch = items().filter(item => selected.has(item.dataset.uploadItem));
     const remaining = Array.from(target?.querySelectorAll<HTMLElement>(':scope > [data-upload-item]') ?? [])
       .filter(item => !selected.has(item.dataset.uploadItem));
     const ids = [...remaining, ...batch].map(item => Number(item.dataset.uploadItem));
-    moveInProgress = true;
+    operationInProgress = true;
+    render();
     try {
       await ApiC.patch(endpoint, { grouped_ordering: [{ group_id: groupId ? Number(groupId) : null, upload_ids: ids }] });
       clear();
@@ -143,8 +173,55 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
     } catch {
       // The API client displays the error and the selection stays available for a retry.
     } finally {
-      moveInProgress = false;
+      operationInProgress = false;
+      render();
     }
+  });
+
+  on('clear-upload-selection', clear);
+
+  async function applyToSelection(batch: HTMLInputElement[], apply: (url: string) => Promise<Response>): Promise<void> {
+    if (operationInProgress || batch.length === 0) return;
+    operationInProgress = true;
+    render();
+    let firstError: string | undefined;
+    let saved = 0;
+    try {
+      for (const input of batch) {
+        const id = input.dataset.uploadCheckbox;
+        try {
+          await apply(`${endpoint}/${id}`);
+          selected.delete(id);
+          saved++;
+        } catch (error) {
+          firstError ??= (error as Error).message;
+        }
+      }
+      if (saved > 0) {
+        notify.success();
+        await reload();
+      }
+      if (firstError) notify.error(firstError);
+    } finally {
+      operationInProgress = false;
+      render();
+    }
+  }
+
+  const quiet = { notifOnSaved: 0, notifOnError: 0 };
+
+  on('set-selected-uploads-state', el => {
+    const state = el.dataset.uploadState;
+    const batch = editableSelection().filter(input => input.dataset.uploadState !== state);
+    return applyToSelection(batch, url => ApiC.patch(url, { ...quiet, action: Action.Archive, state: Number(state) }));
+  });
+
+  on('delete-selected-uploads', el => {
+    if (operationInProgress) return;
+    const batch = editableSelection();
+    if (batch.length === 0) return;
+    const message = batch.length === 1 ? el.dataset.confirmOne : el.dataset.confirmMany.replace('%d', String(batch.length));
+    if (confirm(message)) return applyToSelection(batch, url => ApiC.delete(url, { ...quiet }));
   });
 
   function headerAt(x: number, y: number): HTMLElement | undefined {
@@ -158,6 +235,7 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
   return {
     refresh,
     start(item: HTMLElement): void {
+      if (item.classList.contains('upload-tile')) draggedTile = item;
       draggedSelection = selected.has(item.dataset.uploadItem)
         ? items().filter(candidate => selected.has(candidate.dataset.uploadItem))
         : [item];
@@ -174,7 +252,7 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
       activeHeader = undefined;
       const batch = draggedSelection;
       draggedSelection = [];
-      if (moveInProgress || !batch.length) return false;
+      if (operationInProgress || !batch.length) return false;
       const header = headerAt(x, y);
       const target = header?.closest('.upload-group')?.querySelector('.uploads-sortable');
       if (target) {

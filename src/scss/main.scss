@@ -848,6 +848,20 @@ tr:first-child td {
   }
 }
 
+.uploads-sortable .upload-sortable-content {
+  cursor: grab;
+  user-select: none;
+
+  a,
+  button {
+    cursor: inherit;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
 .upload-tile-preview {
   align-items: center;
   display: flex;
@@ -861,10 +875,16 @@ tr:first-child td {
     object-fit: contain;
   }
 
+  a,
   .btn {
+    align-items: center;
+    display: flex;
     font-size: inherit;
+    height: 100%;
+    justify-content: center;
     line-height: 1;
     padding: 0.125rem;
+    width: 100%;
   }
 }
 

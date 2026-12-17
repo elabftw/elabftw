@@ -115,17 +115,40 @@
       <div hidden class='upload-selection-toolbar w-100 rounded px-2 py-1 mb-2' data-upload-toolbar data-cy='upload-selection-toolbar'>
         <div class='d-flex flex-wrap justify-content-between align-items-center'>
           <span role='status' data-upload-selection-count data-singular='{{ '%d file selected'|trans }}' data-plural='{{ '%d files selected'|trans }}'></span>
-          {% if uploadGroups is not empty %}
-            <div class='dropdown'>
-              <button class='btn btn-sm btn-secondary dropdown-toggle' type='button' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>{{ 'Move to…'|trans }}</button>
-              <div class='dropdown-menu dropdown-menu-right'>
-                <button class='dropdown-item' type='button' data-action='move-upload-selection' data-groupid=''>{{ 'Default group'|trans }}</button>
-                {% for group in uploadGroups %}
-                  <button class='dropdown-item' type='button' data-action='move-upload-selection' data-groupid='{{ group.id }}'>{{ group.title }}</button>
-                {% endfor %}
+          <div class='d-flex flex-wrap align-items-center'>
+            {% if not Entity.isReadOnly %}
+              <div class='dropdown mr-2' data-upload-batch-menu>
+                <button class='btn btn-sm btn-secondary dropdown-toggle' type='button' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>{{ 'Actions'|trans }}</button>
+                <div class='dropdown-menu dropdown-menu-right'>
+                  <button class='dropdown-item' type='button' data-action='set-selected-uploads-state' data-upload-state='{{ enum('Elabftw\\Enums\\State').Archived.value }}'>
+                    <i class='fas fa-box-archive fa-fw mr-1' aria-hidden='true'></i>{{ 'Archive'|trans }}
+                  </button>
+                  <button class='dropdown-item' type='button' data-action='set-selected-uploads-state' data-upload-state='{{ enum('Elabftw\\Enums\\State').Normal.value }}'>
+                    <i class='fas fa-box-open fa-fw mr-1' aria-hidden='true'></i>{{ 'Unarchive'|trans }}
+                  </button>
+                  <button class='dropdown-item text-danger' type='button' data-action='delete-selected-uploads'
+                    data-confirm-one='{{ 'Delete the selected file?'|trans }}'
+                    data-confirm-many='{{ 'Delete %d selected files?'|trans }}'>
+                    <i class='fas fa-trash-alt fa-fw mr-1' aria-hidden='true'></i>{{ 'Delete'|trans }}
+                  </button>
+                </div>
               </div>
-            </div>
-          {% endif %}
+            {% endif %}
+            {% if uploadGroups is not empty %}
+              <div class='dropdown'>
+                <button class='btn btn-sm btn-secondary dropdown-toggle' type='button' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>{{ 'Move to…'|trans }}</button>
+                <div class='dropdown-menu dropdown-menu-right'>
+                  <button class='dropdown-item' type='button' data-action='move-upload-selection' data-groupid=''>{{ 'Default group'|trans }}</button>
+                  {% for group in uploadGroups %}
+                    <button class='dropdown-item' type='button' data-action='move-upload-selection' data-groupid='{{ group.id }}'>{{ group.title }}</button>
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+            <button class='btn btn-sm btn-transparent ml-1' type='button' data-action='clear-upload-selection' title='{{ 'Clear selection'|trans }}' aria-label='{{ 'Clear selection'|trans }}'>
+              <i class='fas fa-times fa-fw' aria-hidden='true'></i>
+            </button>
+          </div>
         </div>
       </div>
     {% endif %}
@@ -145,7 +168,7 @@
           </table>
         </div>
       {% else %}
-        <div class='upload-grid w-100'>
+        <div class='upload-grid w-100 {{ mode == 'edit' ? 'uploads-sortable' }}' data-groupid=''>
           {% for upload in Entity.entityData.uploads %}
             {% include 'upload-grid-card.html' %}
           {% endfor %}

@@ -402,7 +402,9 @@ const uploadsEndpoint = `${entity.type}/${entity.id}/${Model.Upload}`;
 const uploadSelection = initUploadSelection(uploadsDiv, uploadsEndpoint, reloadUploads);
 const initUploadGroupSortables = createGroupedSortables({
   itemContainerSelector: '.uploads-sortable',
-  itemHandleSelector: '.upload-sortable-handle',
+  itemHandleSelector: '.upload-sortable-handle, .upload-sortable-content',
+  itemCancelSelector: '.upload-tile-controls, input, select, option, textarea, [contenteditable]',
+  itemDragDistance: 5,
   itemIdPrefix: 'uploadDiv_',
   itemIdsKey: 'upload_ids',
   itemEndpoint: uploadsEndpoint,

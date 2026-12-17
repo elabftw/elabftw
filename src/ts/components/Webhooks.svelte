@@ -31,6 +31,9 @@
   let nameInput = $state<HTMLInputElement>();
   let addButton = $state<HTMLButtonElement>();
   const editButtons = $state<Record<number, HTMLButtonElement>>({});
+  // incremented for each request of the list, and each time a form is opened
+  let lastListRequest = 0;
+  let lastForm = 0;
 
   const uid = $props.id();
   const t = i18next.t.bind(i18next);
@@ -53,12 +56,18 @@
   }
 
   async function loadWebhooks(): Promise<void> {
-    webhooks = await ApiC.getJson<Webhook[]>(endpoint);
+    const request = ++lastListRequest;
+    const list = await ApiC.getJson<Webhook[]>(endpoint);
+    // answers can arrive in another order than the requests: an older list must not replace a newer one
+    if (request === lastListRequest) {
+      webhooks = list;
+    }
   }
 
   async function openForm(webhook?: Webhook): Promise<void> {
     draft = { name: webhook?.name ?? '', url: webhook?.url ?? '', events: [...(webhook?.events ?? [])] };
     formError = '';
+    lastForm++;
     editing = webhook?.id ?? 'new';
     await tick();
     nameInput?.focus();
@@ -81,8 +90,10 @@
     formError = '';
     // the error is shown next to the fields, where it stays visible while the user fixes them
     const params = { ...$state.snapshot(draft), notifOnError: 0 };
-    // another form can be opened before the answer is there, and it must be left alone
     const submitted = editing;
+    // another form can be opened before the answer is there, even for the same webhook, and it must be left alone
+    const submittedForm = lastForm;
+    const isStillOpen = (): boolean => editing !== null && lastForm === submittedForm;
     let newId: number | null = null;
     try {
       if (submitted === 'new') {
@@ -91,7 +102,7 @@
         await ApiC.patch(`${endpoint}/${submitted}`, params);
       }
     } catch (error) {
-      if (editing === submitted) {
+      if (isStillOpen()) {
         formError = (error as Error).message;
       } else {
         notify.error(error as Error);
@@ -100,7 +111,7 @@
     } finally {
       isSubmitting = false;
     }
-    if (editing === submitted) {
+    if (isStillOpen()) {
       await closeForm();
     }
     await loadWebhooks();

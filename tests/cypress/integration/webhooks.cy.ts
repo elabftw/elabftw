@@ -1,26 +1,20 @@
-type WebhooksPage = {
-  path: string;
-  endpoint: string;
-};
+// the same component is used for the webhooks of the instance, of the team and of the user
+const pages = ['/sysconfig.php', '/admin.php', '/profile.php'];
 
-const pages: WebhooksPage[] = [
-  { path: '/sysconfig.php', endpoint: 'instance/webhooks' },
-  { path: '/admin.php', endpoint: 'teams/current/webhooks' },
-  { path: '/profile.php', endpoint: 'users/me/webhooks' },
-];
+const webhook = { url: 'https://example.org/', events: ['item.updated'], enabled: 1, consecutive_failures: 0, last_error: null, disabled_at: null };
 
 describe('Webhooks component', () => {
   beforeEach(() => {
     cy.login();
   });
 
-  pages.forEach(({ path, endpoint }) => {
+  pages.forEach(path => {
     it(`creates, edits, disables and deletes a webhook on ${path}`, () => {
       const name = `Cypress webhook ${Date.now()}`;
       const url = 'https://example.org/cypress-webhook';
 
       cy.visit(path);
-      cy.get(`[data-svelte-component="webhooks"][data-endpoint="${endpoint}"]`).as('webhooks');
+      cy.get('[data-cy="webhooks"]').as('webhooks');
 
       // CREATE: the error of the api is shown in the form, and what was typed is kept
       cy.get('@webhooks').find('[data-cy="webhook-add"]').click();
@@ -75,22 +69,20 @@ describe('Webhooks component', () => {
   it('loads the webhooks of a team on sysconfig only when they are opened', () => {
     cy.intercept('GET', '/api/v2/teams/*/webhooks').as('teamWebhooks');
     cy.visit('/sysconfig.php?tab=2');
-    cy.get('[data-svelte-component="webhooks"][data-endpoint="teams/1/webhooks"]').as('webhooks').should('be.empty');
-    cy.get('@webhooks').closest('details').find('summary').first().click();
+    cy.get('[data-cy="webhooks-team-1"]').as('webhooks').should('be.empty');
+    cy.get('[data-cy="webhooks-team-1-toggle"]').click();
     cy.wait('@teamWebhooks').its('request.url').should('contain', 'teams/1/webhooks');
     cy.get('@webhooks').find('[data-cy="webhook-add"]').should('be.visible');
     cy.get('@teamWebhooks.all').should('have.length', 1);
   });
 
   it('does not filter the webhooks along with the teams', () => {
-    cy.intercept('GET', '/api/v2/teams/1/webhooks', [{
-      id: 1, name: 'Target', url: 'https://example.org/', events: ['item.updated'], enabled: 1, consecutive_failures: 0, last_error: null, disabled_at: null,
-    }]);
+    cy.intercept('GET', '/api/v2/teams/1/webhooks', [{ id: 1, name: 'Target', ...webhook }]);
     cy.visit('/sysconfig.php?tab=2');
-    cy.get('[data-endpoint="teams/1/webhooks"]').closest('details').find('summary').first().click();
+    cy.get('[data-cy="webhooks-team-1-toggle"]').click();
     cy.get('[data-cy="webhook-row"]').should('be.visible');
-    cy.get('input[data-filter-target="teamsTableBody"]').type('alpha');
-    cy.get('[data-endpoint="teams/2/webhooks"]').should('not.be.visible');
+    cy.get('[data-cy="filter-teamsTableBody"]').type('alpha');
+    cy.get('[data-cy="webhooks-team-2"]').should('not.be.visible');
     cy.get('[data-cy="webhook-row"]').should('be.visible');
   });
 
@@ -111,7 +103,6 @@ describe('Webhooks component', () => {
   });
 
   it('keeps the form opened while another one is being saved', () => {
-    const webhook = { url: 'https://example.org/', events: ['item.updated'], enabled: 1, consecutive_failures: 0, last_error: null, disabled_at: null };
     cy.intercept('GET', '/api/v2/users/me/webhooks', [{ id: 1, name: 'First', ...webhook }, { id: 2, name: 'Second', ...webhook }]).as('list');
     cy.intercept('PATCH', '/api/v2/users/me/webhooks/1', { delay: 500, body: {} }).as('save');
     cy.visit('/profile.php');
@@ -125,6 +116,22 @@ describe('Webhooks component', () => {
     // closing a form gives the focus back to the button that opened it
     cy.get('[data-cy="webhook-cancel"]').click();
     cy.contains('[data-cy="webhook-row"]', 'Second').find('[data-cy="webhook-edit"]').should('have.focus');
+  });
+
+  it('keeps what was typed when the form is opened again while the previous one is being saved', () => {
+    cy.intercept('GET', '/api/v2/users/me/webhooks', [{ id: 1, name: 'First', ...webhook }]).as('list');
+    cy.intercept('PATCH', '/api/v2/users/me/webhooks/1', { delay: 1000, body: {} }).as('save');
+    cy.visit('/profile.php');
+    cy.wait('@list');
+    cy.get('[data-cy="webhook-edit"]').click();
+    cy.get('[data-cy="webhook-save"]').click();
+    cy.get('[data-cy="webhook-cancel"]').click();
+    cy.get('[data-cy="webhook-edit"]').click();
+    cy.get('[data-cy="webhook-name"]').type(' again');
+    cy.wait('@save');
+    // the list is requested once the save is dealt with
+    cy.wait('@list');
+    cy.get('[data-cy="webhook-name"]').should('have.value', 'First again');
   });
 
   it('shows why a webhook was disabled', () => {

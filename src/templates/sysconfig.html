@@ -290,7 +290,7 @@
 
   <h2 class='p-2 pl-3 section-title'>{{ 'Webhooks'|trans }}</h2>
 
-  <div class='mb-2' data-svelte-component='webhooks' data-endpoint='instance/webhooks'></div>
+  <div class='mb-2' data-svelte-component='webhooks' data-endpoint='instance/webhooks' data-cy='webhooks'></div>
 
   <h2 class='mb-3 p-2 pl-3 section-title'>{{ 'Remote directory configuration'|trans }}</h2>
   <div class='pl-3'>
@@ -414,8 +414,8 @@
                 <details><summary>{{ 'Manage ROR associations'|trans }}</summary>
                   <div class='mb-2' data-svelte-component='rors' data-endpoint='teams/{{ team.id }}/rors' data-batch='team' data-team-id='{{ team.id }}'></div>
                 </details>
-                <details><summary>{{ 'Manage webhooks'|trans }}</summary>
-                  <div class='mb-2' data-svelte-component='webhooks' data-endpoint='teams/{{ team.id }}/webhooks'></div>
+                <details><summary data-cy='webhooks-team-{{ team.id }}-toggle'>{{ 'Manage webhooks'|trans }}</summary>
+                  <div class='mb-2' data-svelte-component='webhooks' data-endpoint='teams/{{ team.id }}/webhooks' data-cy='webhooks-team-{{ team.id }}'></div>
                 </details>
                 {#
                 <p class='smallgray p-1'>{{ 'Members'|trans }}: {{ count.totusers }} &ndash;

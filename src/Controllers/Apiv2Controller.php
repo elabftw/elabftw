@@ -125,6 +125,19 @@ use function trim;
  */
 final class Apiv2Controller extends AbstractApiController
 {
+    /** Submodels of an entry that anonymous users can read: the ones the entry page shows them */
+    public const array ANONYMOUS_ENTITY_SUBMODELS = array(
+        ApiSubModels::CompoundsLinks,
+        ApiSubModels::ExperimentsLinks,
+        ApiSubModels::ItemsLinks,
+        ApiSubModels::Reactions,
+        ApiSubModels::StepGroups,
+        ApiSubModels::Steps,
+        ApiSubModels::Tags,
+        ApiSubModels::UploadGroups,
+        ApiSubModels::Uploads,
+    );
+
     private array $allowedMethods = array('GET', 'POST', 'DELETE', 'PATCH');
 
     private RestInterface $Model;
@@ -201,7 +214,10 @@ final class Apiv2Controller extends AbstractApiController
             $subId = (int) $subIdString;
             $this->subIdString = !empty($subIdString) ? $subIdString : null;
             $this->subId = $subId > 0 ? $subId : null;
-            $this->Model = $this->getSubModel(ApiSubModels::tryFrom($submodel));
+            $apiSubModel = ApiSubModels::tryFrom($submodel);
+            // before getSubModel(): it reads the whole entry and builds the submodel, which is wasted on a request we refuse
+            $this->applyAnonymousSubModelRestrictions($apiSubModel);
+            $this->Model = $this->getSubModel($apiSubModel);
             $this->hasSubmodel = true;
         }
 
@@ -646,9 +662,36 @@ final class Apiv2Controller extends AbstractApiController
         }
     }
 
+    /**
+     * Submodels are dispatched under endpoints that anonymous users can reach, so they need their own allowlist:
+     * only the ones whose content the entry page already shows to anonymous visitors.
+     */
+    private function applyAnonymousSubModelRestrictions(?ApiSubModels $submodel): void
+    {
+        if (!($this->requester instanceof AnonymousUser)) {
+            return;
+        }
+        // an anonymous user only gets its own limited profile, none of the user submodels
+        if ($this->Model instanceof Users) {
+            throw new ForbiddenException();
+        }
+        // let other parents through: applyAnonymousRestrictions() refuses them later, except the public branding images
+        // (instance/branding/{id}?format=binary), which must stay readable by anonymous visitors
+        if (!($this->Model instanceof AbstractEntity)) {
+            return;
+        }
+        if (!in_array($submodel, self::ANONYMOUS_ENTITY_SUBMODELS, true)) {
+            throw new ForbiddenException();
+        }
+    }
+
     private function applyAnonymousRestrictions(): void
     {
         if (!($this->requester instanceof AnonymousUser)) {
+            return;
+        }
+        // Branding images are public, including for logged-in anonymous visitors.
+        if ($this->Model instanceof Branding && $this->format === ExportFormat::Binary && $this->Request->isMethod(Request::METHOD_GET)) {
             return;
         }
         $allowedEndpoints = array(

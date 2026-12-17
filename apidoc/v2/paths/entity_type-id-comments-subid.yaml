@@ -1,0 +1,71 @@
+summary: Actions on comment of an entity
+parameters:
+  - name: entity_type
+    in: path
+    description: Entity type
+    required: true
+    schema:
+      type: string
+      enum: ['experiments', 'items']
+  - name: id
+    in: path
+    description: ID of the entity
+    required: true
+    schema:
+      type: integer
+  - name: subid
+    in: path
+    description: ID of the comment
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Comments']
+  summary: Read a comment of that entity.
+  operationId: read-entity-comment
+  responses:
+    '200':
+      description: A comment.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/comment.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Comments']
+  summary: Modify an entity comment.
+  operationId: patch-entity-comment
+  requestBody:
+    description: Parameters for patching an entity comment.
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/comment.yaml'
+  responses:
+    '200':
+      description: The patched comment
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/comment.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Comments']
+  summary: Delete an entity comment.
+  description: The comment gets deleted.
+  operationId: delete-entity-comment
+  responses:
+    '204':
+      description: The comment was deleted
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

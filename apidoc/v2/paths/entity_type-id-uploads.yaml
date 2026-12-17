@@ -1,0 +1,133 @@
+parameters:
+  - name: entity_type
+    in: path
+    description: Entity type
+    required: true
+    schema:
+      type: string
+      enum: ['experiments', 'items', 'experiments_templates', 'items_types']
+  - name: id
+    in: path
+    description: ID of the entity
+    required: true
+    schema:
+      type: integer
+  - name: state
+    in: query
+    schema:
+      type: string
+      default: "1"
+    examples:
+      first:
+        summary: Display only archived uploads
+        value: "2"
+      second:
+        summary: Display archived and deleted uploads
+        value: "2,3"
+    description: |
+      Filter results based on their state: 1 (Normal), 2 (Archived), 3 (Deleted). Supports comma separated values.
+get:
+  tags: ['Uploads']
+  summary: Read attached files of that entity.
+  description: When named groups exist, Default group comes first, followed by named groups in group order and uploads in their within-group order. Otherwise uploads are newest first.
+  operationId: read-uploads
+  responses:
+    '200':
+      description: A list of uploads.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/upload.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Uploads']
+  summary: Move and reorder attachments within groups.
+  description: Requires write access to the entity. Does not change the order of the named groups.
+  operationId: patch-uploads
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/grouped_uploads_ordering.yaml'
+  responses:
+    '200':
+      description: The updated list of attachments.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/upload.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+post:
+  tags: ['Uploads']
+  summary: Create an upload.
+  operationId: post-upload
+  requestBody:
+    description: Parameters for creating an upload.
+    content:
+      multipart/form-data:
+        schema:
+          type: object
+          required: ['file']
+          properties:
+            file:
+              type: string
+              format: binary
+              description: The file to upload.
+            comment:
+              type: string
+              description: Optional file comment.
+            group_id:
+              type: integer
+              nullable: true
+              description: ID of an attachment group belonging to this entity. Omit or leave empty to upload into Default group.
+      application/json:
+        schema:
+          type: object
+          required: ['action', 'real_name', 'file_type', 'content']
+          properties:
+            action:
+              type: string
+              enum: ['create_from_string']
+            real_name:
+              type: string
+              description: Name of the new attachment.
+            file_type:
+              type: string
+              enum: ['chemjson', 'json', 'mol', 'png', 'rxn', 'xlsx']
+            content:
+              type: string
+              description: File contents. For PNG files, use a base64 data URL.
+            group_id:
+              type: integer
+              nullable: true
+              default: null
+              description: ID of an attachment group belonging to this entity. Omit or use null for Default group.
+  responses:
+    '201':
+      description: The file has been uploaded.
+      headers:
+        location:
+          description: A URL to the uploaded file that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

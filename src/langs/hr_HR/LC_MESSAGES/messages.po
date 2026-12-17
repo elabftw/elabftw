@@ -6903,3 +6903,7 @@ msgstr "Puno"
 #: src/templates/storage-list.html:50
 msgid "Capacity"
 msgstr "Kapacitet"
+
+#: src/Elabftw/i18n4Js.php:244
+msgid "Restore default theme colors"
+msgstr "Vrati zadane boje teme"

@@ -15,6 +15,7 @@ use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Exceptions\ForbiddenException;
+use Elabftw\Models\Links\AbstractLinks;
 use Elabftw\Models\Links\Experiments2ExperimentsLinks;
 use Elabftw\Models\Links\Experiments2ItemsLinks;
 use Elabftw\Models\Links\ItemsTypes2ItemsLinks;
@@ -59,45 +60,11 @@ class LinksTest extends \PHPUnit\Framework\TestCase
 
     public function testCreateReadDestroy(): void
     {
-        // Experiment with links to resources
-        $this->Experiments->ItemsLinks->setId($this->Items->id);
-        $this->Experiments->ItemsLinks->postAction(Action::Create, array());
-        $count = count($this->Experiments->ItemsLinks->readAll());
-        $this->assertEquals(1, $count);
-        $this->Experiments->ItemsLinks->destroy();
-        $this->assertEquals(0, count($this->Experiments->ItemsLinks->readAll()));
-
-        // Experiment with links to other experiments
-        $this->Experiments->ExperimentsLinks->setId($this->Experiments->id - 1);
-        $this->Experiments->ExperimentsLinks->postAction(Action::Create, array());
-        $count = count($this->Experiments->ExperimentsLinks->readAll());
-        $this->assertEquals(1, $count);
-        $this->Experiments->ExperimentsLinks->destroy();
-        $this->assertEquals(0, count($this->Experiments->ExperimentsLinks->readAll()));
-
-        // Exp Templates with links to experiments
-        $this->Templates->ExperimentsLinks->setId($this->Experiments->id);
-        $this->Templates->ExperimentsLinks->postAction(Action::Create, array());
-        $count = count($this->Templates->ExperimentsLinks->readAll());
-        $this->assertEquals(1, $count);
-        $this->Templates->ExperimentsLinks->destroy();
-        $this->assertEquals(0, count($this->Templates->ExperimentsLinks->readAll()));
-
-        // Resource Template with links to experiments
-        $this->ItemsTypes->ExperimentsLinks->setId($this->Experiments->id);
-        $this->ItemsTypes->ExperimentsLinks->postAction(Action::Create, array());
-        $count = count($this->ItemsTypes->ExperimentsLinks->readAll());
-        $this->assertEquals(1, $count);
-        $this->ItemsTypes->ExperimentsLinks->destroy();
-        $this->assertEquals(0, count($this->ItemsTypes->ExperimentsLinks->readAll()));
-
-        // Resource Template with links to items
-        $this->ItemsTypes->ItemsLinks->setId($this->Items->id);
-        $this->ItemsTypes->ItemsLinks->postAction(Action::Create, array());
-        $count = count($this->ItemsTypes->ItemsLinks->readAll());
-        $this->assertEquals(1, $count);
-        $this->ItemsTypes->ItemsLinks->destroy();
-        $this->assertEquals(0, count($this->ItemsTypes->ItemsLinks->readAll()));
+        $this->assertLinkLifecycle($this->Experiments->ItemsLinks, $this->Items->id);
+        $this->assertLinkLifecycle($this->Experiments->ExperimentsLinks, $this->Experiments->id - 1);
+        $this->assertLinkLifecycle($this->Templates->ExperimentsLinks, $this->Experiments->id);
+        $this->assertLinkLifecycle($this->ItemsTypes->ExperimentsLinks, $this->Experiments->id);
+        $this->assertLinkLifecycle($this->ItemsTypes->ItemsLinks, $this->Items->id);
     }
 
     public function testImport(): void
@@ -166,94 +133,18 @@ class LinksTest extends \PHPUnit\Framework\TestCase
 
     public function testObeyReadPermissionAfterLinksImportWithinTeam(): void
     {
-        // compare to #5523, #5524
-        // In the most simple case, we stay within a given team
-
-        // User 1 creates experiment A that is visible to the team
-        $Experiments = $this->getFreshExperiment();
-        $ExperimentAId = $Experiments->create(title: 'Experiment A');
-
-        // User 1 creates experiment B that is visible only to themself
-        $secretTitle = 'Experiment B - This title shall not be visible to user 2 after importing links';
-        $ExperimentBId = $Experiments->create(
-            title: $secretTitle,
-            canreadBase: BasePermissions::User,
-        );
-
-        // Experiment A links to experiment B
-        $Experiments->setId($ExperimentAId);
-        $Experiments->ExperimentsLinks->setId($ExperimentBId);
-        $Experiments->ExperimentsLinks->postAction(Action::Create, array());
-
-        // User 2 creates experiment C and adds a link to experiment A
-        $Experiments = new Experiments(new Users(2, 1));
-        $ExperimentCId = $Experiments->create(title: 'Experiment C');
-        $Experiments->setId($ExperimentCId);
-        $Experiments->ExperimentsLinks->setId($ExperimentAId);
-        $Experiments->ExperimentsLinks->postAction(Action::Create, array());
-
-        // User 2 imports the links from experiment A to experiment C
-        $Experiments->ExperimentsLinks->postAction(Action::Duplicate, array());
-
-        // User 2 should only see the link to experiment A but not the imported link to experiment B
-        $titles = array_column($Experiments->ExperimentsLinks->readAll(), 'title');
-        $this->assertEquals(1, count($titles));
-        $this->assertNotContains($secretTitle, $titles);
-
-        // User 1 should see both links (i.e to experiments A and B) in experiment C
-        $Experiments = new Experiments(new Users(1, 1), $ExperimentCId);
-        $titles = array_column($Experiments->ExperimentsLinks->readAll(), 'title');
-        $this->assertEquals(2, count($titles));
-        $this->assertContains($secretTitle, $titles);
-        $this->assertContains('Experiment A', $titles);
+        $this->assertImportedLinkVisibility(new Users(2, 1), new Users(1, 1), BasePermissions::Team, BasePermissions::User);
     }
 
     public function testObeyReadPermissionAfterLinksImportAcrossTeams(): void
     {
-        // But perhaps more importantly, we need to make sure that the permissions are obeyed when importing links across teams
-
-        // User 1 from team alpha creates experiment A that is visible to the organization
-        $Experiments = $this->getFreshExperiment();
-        $ExperimentAId = $Experiments->create(
-            title: 'Experiment A',
-            canreadBase: BasePermissions::Organization,
+        // Organization-wide access requires AuthenticatedUser (see Permissions::getCan).
+        $this->assertImportedLinkVisibility(
+            new AuthenticatedUser(5, 2),
+            new AuthenticatedUser(1, 1),
+            BasePermissions::Organization,
+            BasePermissions::Team,
         );
-
-        // User 1 creates experiment B that is visible to their team
-        $secretTitle = 'Experiment B - This title shall not be visible to user 5 after importing links';
-        $ExperimentBId = $Experiments->create(title: $secretTitle);
-
-        // Experiment A links to experiment B
-        $Experiments->setId($ExperimentAId);
-        $Experiments->ExperimentsLinks->setId($ExperimentBId);
-        $Experiments->ExperimentsLinks->postAction(Action::Create, array());
-
-        // User 5 from team bravo creates experiment C and adds a link to experiment A
-        // Need AuthenticatedUser so organization-wide permissions are evaluated like in the app
-        $Experiments = new Experiments(new AuthenticatedUser(5, 2));
-        $ExperimentCId = $Experiments->create(
-            title: 'Experiment C',
-            canreadBase: BasePermissions::Organization,
-        );
-        $Experiments->setId($ExperimentCId);
-        $Experiments->ExperimentsLinks->setId($ExperimentAId);
-        $Experiments->ExperimentsLinks->postAction(Action::Create, array());
-
-        // User 2 imports the links from experiment A to experiment C
-        $Experiments->ExperimentsLinks->postAction(Action::Duplicate, array());
-
-        // User 2 should only see the link to experiment A but not the imported link to experiment B
-        $titles = array_column($Experiments->ExperimentsLinks->readAll(), 'title');
-        $this->assertEquals(1, count($titles));
-        $this->assertNotContains($secretTitle, $titles);
-
-        // User 1 should see both links (i.e to experiments A and B) in experiment C
-        // Need AuthenticatedUser to read across teams (see Permissions::getCan)
-        $Experiments = new Experiments(new AuthenticatedUser(1, 1), $ExperimentCId);
-        $titles = array_column($Experiments->ExperimentsLinks->readAll(), 'title');
-        $this->assertEquals(2, count($titles));
-        $this->assertContains($secretTitle, $titles);
-        $this->assertContains('Experiment A', $titles);
     }
 
     public function testCreateIgnoresSelfLinking(): void
@@ -376,5 +267,47 @@ class LinksTest extends \PHPUnit\Framework\TestCase
         $this->assertNotEmpty($TargetItem->ItemsLinks->readRelated());
         $this->assertSame(array(), $ItemsType->ExperimentsLinks->readRelated());
         $this->assertSame(array(), $ItemsType->ItemsLinks->readRelated());
+    }
+
+    private function assertLinkLifecycle(AbstractLinks $Links, int $targetId): void
+    {
+        $Links->setId($targetId);
+        $Links->postAction(Action::Create, array());
+        $this->assertCount(1, $Links->readAll());
+        $Links->destroy();
+        $this->assertCount(0, $Links->readAll());
+    }
+
+    // #5523, #5524: importing links must preserve the read restrictions on their targets.
+    private function assertImportedLinkVisibility(
+        Users $importer,
+        Users $owner,
+        BasePermissions $shared,
+        BasePermissions $restricted,
+    ): void {
+        $Experiments = $this->getFreshExperiment();
+        $sourceId = $Experiments->create(title: 'Experiment A', canreadBase: $shared);
+        $secretTitle = sprintf('Experiment B - This title shall not be visible to user %d after importing links', $importer->userid);
+        $secretId = $Experiments->create(title: $secretTitle, canreadBase: $restricted);
+        $Experiments->setId($sourceId);
+        $Experiments->ExperimentsLinks->setId($secretId);
+        $Experiments->ExperimentsLinks->postAction(Action::Create, array());
+
+        $Destination = new Experiments($importer);
+        $destinationId = $Destination->create(title: 'Experiment C', canreadBase: $shared);
+        $Destination->setId($destinationId);
+        $Destination->ExperimentsLinks->setId($sourceId);
+        $Destination->ExperimentsLinks->postAction(Action::Create, array());
+        $Destination->ExperimentsLinks->postAction(Action::Duplicate, array());
+
+        $titles = array_column($Destination->ExperimentsLinks->readAll(), 'title');
+        $this->assertCount(1, $titles);
+        $this->assertNotContains($secretTitle, $titles);
+
+        $OwnerView = new Experiments($owner, $destinationId);
+        $titles = array_column($OwnerView->ExperimentsLinks->readAll(), 'title');
+        $this->assertCount(2, $titles);
+        $this->assertContains($secretTitle, $titles);
+        $this->assertContains('Experiment A', $titles);
     }
 }

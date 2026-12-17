@@ -49,6 +49,7 @@ use Elabftw\Models\Teams;
 use Elabftw\Models\Users\ExistingUser;
 use Elabftw\Traits\TestsUtilsTrait;
 use LogicException;
+use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionClass;
 use ReflectionMethod;
 use RuntimeException;
@@ -319,15 +320,14 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         self::assertFalse($session->has('auth_method'));
     }
 
-    public function testMfaActionRequiresMfaPendingState(): void
+    #[TestWith(array(array('auth_type' => 'mfa', 'mfa_code' => '123456')), 'MFA')]
+    #[TestWith(array(array('auth_type' => 'team', 'selected_team' => 1)), 'team selection')]
+    #[TestWith(array(array('auth_type' => 'teamselection', 'team_id' => 1)), 'team request')]
+    #[TestWith(array(array('auth_type' => 'teaminit', 'team_id' => 1)), 'initial team selection')]
+    public function testLoginActionRequiresPendingState(array $params): void
     {
-        $request = Request::create('/login.php', 'POST', array(
-            'auth_type' => 'mfa',
-            'mfa_code' => '123456',
-        ));
-
+        $request = Request::create('/login.php', 'POST', $params);
         $this->expectException(UnauthorizedException::class);
-
         $this->createController($request)->getResponse();
     }
 
@@ -414,30 +414,6 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testTeamSelectionRequiresPendingSelectionState(): void
-    {
-        $request = Request::create('/login.php', 'POST', array(
-            'auth_type' => 'team',
-            'selected_team' => 1,
-        ));
-
-        $this->expectException(UnauthorizedException::class);
-
-        $this->createController($request)->getResponse();
-    }
-
-    public function testTeamRequestRequiresPendingRequestState(): void
-    {
-        $request = Request::create('/login.php', 'POST', array(
-            'auth_type' => 'teamselection',
-            'team_id' => 1,
-        ));
-
-        $this->expectException(UnauthorizedException::class);
-
-        $this->createController($request)->getResponse();
-    }
-
     public function testTeamRequestRejectsInvisibleTeamBeforeChangingMembership(): void
     {
         $session = new Session();
@@ -455,18 +431,6 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
             $request,
             session: $session,
         )->getResponse();
-    }
-
-    public function testInitialTeamSelectionRequiresPendingState(): void
-    {
-        $request = Request::create('/login.php', 'POST', array(
-            'auth_type' => 'teaminit',
-            'team_id' => 1,
-        ));
-
-        $this->expectException(UnauthorizedException::class);
-
-        $this->createController($request)->getResponse();
     }
 
     public function testInitialTeamSelectionRequiresPendingUserInfo(): void

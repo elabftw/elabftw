@@ -1,0 +1,17 @@
+{# Shared workspace navigation links and disclosures. #}
+{% macro link(href, name, glyph, active, disabled, pinnable=true, color=null, filterValue=null) %}
+  {% if pinnable and not disabled %}<div class='sidebar-pin-row'>{% endif %}
+  <a class='sidebar-link {{ active ? 'active' }} {{ disabled ? 'disabled' }}' href='{{ href }}' title='{{ name }}'{% if filterValue is not null %} data-filter-value='{{ filterValue }}'{% endif %}{% if active %} aria-current='page'{% endif %}{% if disabled %} aria-disabled='true' tabindex='-1'{% endif %}>
+    <i class='fas {{ glyph }} fa-fw'{% if color is not null %} style='color: #{{ color }}'{% endif %} aria-hidden='true'></i><span class='sidebar-label'>{{ name }}</span>
+  </a>
+  {% if pinnable and not disabled %}
+    <button type='button' class='sidebar-pin' aria-pressed='false' title='{{ 'Pin'|trans }}: {{ name }}' aria-label='{{ 'Pin'|trans }}: {{ name }}'><i class='fas fa-thumbtack fa-fw' aria-hidden='true'></i></button>
+    </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro disclosure(id, target, name, glyph, active) %}
+  <button type='button' id='{{ id }}' class='sidebar-link sidebar-disclosure {{ active ? 'sidebar-current-group' }}' aria-controls='{{ target }}' aria-expanded='{{ active ? 'true' : 'false' }}' title='{{ name|e('html_attr') }}' aria-label='{{ name|e('html_attr') }}'>
+    <i class='fas {{ glyph }} fa-fw' aria-hidden='true'></i><span class='sidebar-label'>{{ name }}</span><i class='fas fa-chevron-down fa-fw sidebar-chevron' aria-hidden='true'></i>
+  </button>
+{% endmacro %}

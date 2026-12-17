@@ -19,6 +19,7 @@ use Elabftw\Models\Config;
 use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\AuthenticatedUser;
 use Elabftw\Models\Users\Users;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
 use Symfony\Component\HttpFoundation\Request;
@@ -56,25 +57,19 @@ final class AppLanguageTest extends \PHPUnit\Framework\TestCase
         self::assertSame('de_DE', $App->getLang());
     }
 
-    public function testStaleSessionLanguageFallsBackToAllowedInstanceDefault(): void
+    #[TestWith(array('en_GB,de_DE', 'de_DE', 'de_DE'), 'allowed instance default')]
+    #[TestWith(array('de_DE,en_GB', 'fr_FR', 'en_GB'), 'first allowed language')]
+    public function testStaleSessionLanguageFallsBack(string $allowed, string $default, string $expected): void
     {
-        $App = $this->getApp('en_GB,de_DE', 'de_DE');
+        $App = $this->getApp($allowed, $default);
         $App->Session->set('lang', 'fr_FR');
 
-        self::assertSame('de_DE', $App->getLang());
+        self::assertSame($expected, $App->getLang());
     }
 
     public function testDisallowedInstanceDefaultFallsBackToFirstAllowedLanguage(): void
     {
         $App = $this->getApp('de_DE,en_GB', 'fr_FR');
-
-        self::assertSame('en_GB', $App->getLang());
-    }
-
-    public function testDisallowedSessionAndInstanceDefaultFallBackToFirstAllowedLanguage(): void
-    {
-        $App = $this->getApp('de_DE,en_GB', 'fr_FR');
-        $App->Session->set('lang', 'fr_FR');
 
         self::assertSame('en_GB', $App->getLang());
     }
@@ -112,20 +107,14 @@ final class AppLanguageTest extends \PHPUnit\Framework\TestCase
         self::assertSame('de_DE', $App->getLang());
     }
 
-    public function testUnknownLanguageIsRejectedBeforeSavingThePolicy(): void
+    #[TestWith(array('en_GB,invalid'), 'unknown language')]
+    #[TestWith(array(array('en_GB')), 'invalid type')]
+    public function testInvalidLanguagePolicyIsRejectedBeforeSaving(string|array $policy): void
     {
         $App = $this->getApp();
         $this->expectException(UnprocessableContentException::class);
 
-        $App->Config->patch(Action::Update, array('allowed_unauthenticated_languages' => 'en_GB,invalid'));
-    }
-
-    public function testInvalidPolicyTypeIsRejectedBeforeSaving(): void
-    {
-        $App = $this->getApp();
-        $this->expectException(UnprocessableContentException::class);
-
-        $App->Config->patch(Action::Update, array('allowed_unauthenticated_languages' => array('en_GB')));
+        $App->Config->patch(Action::Update, array('allowed_unauthenticated_languages' => $policy));
     }
 
     private function getApp(string $allowed = '', string $default = 'en_GB'): App

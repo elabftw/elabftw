@@ -15,6 +15,7 @@ use DateTimeImmutable;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Parser;
 use Lcobucci\JWT\Token;
+use PHPUnit\Framework\Attributes\TestWith;
 
 class DeviceTokenValidatorTest extends \PHPUnit\Framework\TestCase
 {
@@ -57,15 +58,11 @@ class DeviceTokenValidatorTest extends \PHPUnit\Framework\TestCase
         self::assertFalse($validator->validate());
     }
 
-    public function testUndecodableToken(): void
+    #[TestWith(array('..'), 'undecodable')]
+    #[TestWith(array('this cannot be parsed!'), 'not parsable')]
+    public function testRejectsMalformedToken(string $token): void
     {
-        $DeviceTokenValidator = new DeviceTokenValidator($this->config, '..', 1);
-        $this->assertFalse($DeviceTokenValidator->validate());
-    }
-
-    public function testNotParsableToken(): void
-    {
-        $DeviceTokenValidator = new DeviceTokenValidator($this->config, 'this cannot be parsed!', 1);
+        $DeviceTokenValidator = new DeviceTokenValidator($this->config, $token, 1);
         $this->assertFalse($DeviceTokenValidator->validate());
     }
 

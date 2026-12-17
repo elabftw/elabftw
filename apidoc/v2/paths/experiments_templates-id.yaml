@@ -1,0 +1,95 @@
+summary: Actions on a specific experiment template
+parameters:
+  - name: id
+    in: path
+    description: ID of the experiment template
+    required: true
+    schema:
+      type: integer
+post:
+  tags: ['Experiments templates']
+  summary: Duplicate an experiment template with its ID
+  operationId: post-experiment_template-by-id
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The unique identifier of the experiment template to duplicate.
+      schema:
+        type: integer
+  requestBody:
+    description: Parameters for duplicating an experiment template
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/entity_duplicate.yaml'
+  responses:
+    '201':
+      description: The experiment template has been duplicated.
+      headers:
+        location:
+          description: A URL to the experiment template that was duplicated.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+get:
+  tags: ['Experiments templates']
+  summary: Read an experiment template
+  operationId: get-experiment_template
+  responses:
+    '200':
+      description: An experiment template
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/entity_template.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Experiments templates']
+  summary: Modify an experiment template
+  operationId: patch-experiment_template
+  requestBody:
+    description: Parameters for modifying an experiment template
+    content:
+      application/json:
+        schema:
+          anyOf:
+            - type: object
+              properties:
+                action:
+                  type: string
+                  enum: ['lock', 'pin', 'update']
+            - $ref: '../components/schemas/entity_template_editable.yaml'
+  responses:
+    '200':
+      description: The patched experiment template
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/entity_template.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Experiments templates']
+  summary: Delete an experiment template.
+  description: The experiment template gets soft-deleted.
+  operationId: delete-experiment_template
+  responses:
+    '204':
+      description: The entry was deleted.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

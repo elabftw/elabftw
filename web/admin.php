@@ -16,9 +16,7 @@ use Elabftw\Enums\PasswordComplexity;
 use Elabftw\Enums\AccessType;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Factories\LinksFactory;
-use Elabftw\Models\ExperimentsStatus;
 use Elabftw\Models\FavTags;
-use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\OntologyProviders;
 use Elabftw\Models\TeamGroups;
@@ -29,7 +27,6 @@ use Elabftw\Services\Filter;
 use Elabftw\Services\UsersHelper;
 use Exception;
 use GuzzleHttp\Client;
-use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
 
 use function array_filter;
@@ -49,8 +46,6 @@ try {
     }
 
     $ItemsTypes = new ItemsTypes($App->Users, Filter::intOrNull($Request->query->getInt('templateid')));
-    $Status = new ExperimentsStatus($App->Teams);
-    $ItemsStatus = new ItemsStatus($App->Teams);
     $TeamTags = new TeamTags($App->Users);
     $TeamGroups = new TeamGroups($App->Users);
     $PermissionsHelper = new PermissionsHelper();
@@ -64,7 +59,6 @@ try {
         $ContainersLinks = LinksFactory::getContainersLinks($ItemsTypes);
         $ItemsTypes->entityData['containers'] = $ContainersLinks->readAll();
     }
-    $statusArr = $Status->readAll($Status->getQueryParams(new InputBag(array('limit' => 9999))));
     $teamGroupsArr = $TeamGroups->readAll();
     $allTeamUsersArr = $App->Users->readAllFromTeam();
     // only the unvalidated ones
@@ -114,8 +108,8 @@ try {
         'metadataGroups' => $metadataGroups,
         'ontologyProviders' => new OntologyProviders($App->Users)->readAll(),
         'allTeamgroupsArr' => $TeamGroups->readAllEverything(),
-        'statusArr' => $statusArr,
-        'itemsStatusArr' => $ItemsStatus->readAll(),
+        'statusArr' => $App->experimentsStatusArr,
+        'itemsStatusArr' => $App->itemsStatusArr,
         'favTagsArr' => $favTagsArr,
         'pageTitle' => _('Admin panel'),
         'passwordInputHelp' => $passwordComplexity->toHuman(),

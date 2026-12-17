@@ -1,0 +1,62 @@
+type: object
+nullable: true
+description: The metadata is a JSON type attribute that is mainly used to hold the custom fields, but it can hold anything you want
+properties:
+  elabftw:
+    type: object
+    nullable: true
+    properties:
+      extra_fields_groups:
+        type: array
+        nullable: true
+        description: This array stores the custom fields groups
+        default: []
+        items:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+  extra_fields:
+    type: object
+    nullable: true
+    description: |
+      Custom fields for the item. The object keys are the custom field names.
+      See https://doc.elabftw.net/docs/usage/user-guide/custom-fields
+    additionalProperties:
+      type: object
+      nullable: true
+      properties:
+        type:
+          nullable: true
+          type: string
+          enum: ['checkbox', 'compounds', 'date', 'datetime-local', 'email', 'experiments', 'items', 'number', 'radio', 'select', 'text', 'time', 'uploads', 'url', 'users']
+        value:
+          description: |
+            The selected or input value. Fields accept a single string or number by default.
+            When `allow_multi_values` is `true`, the value is stored as an array of strings
+            or numbers. An empty array represents a multi-value field with no values.
+          oneOf:
+            - type: string
+              nullable: true
+            - type: number
+            - type: array
+              items:
+                oneOf:
+                  - type: string
+                  - type: number
+          example: ['first', 'second']
+        allow_multi_values:
+          type: boolean
+          default: false
+          description: |
+            Allow this custom field to hold multiple values. When enabled, `value` is stored
+            as an array. Dropdown fields use a multi-select input; all other field types use
+            repeatable inputs. Arrays are not accepted for fields where this is `false`.
+        group_id:
+          type: integer
+          nullable: true
+        description:
+          type: string
+          nullable: true

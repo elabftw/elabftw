@@ -22,7 +22,7 @@
         {% endif %}
       </button>
       {% if step.deadline %}
-        {% set reminderLabel = (step.deadline_notif ? 'Notification enabled' : 'Notify me at the deadline')|trans %}
+        {% set reminderLabel = (step.deadline_notif ? 'Notification enabled' : 'Notify me before the deadline')|trans %}
         <button class='btn btn-sm {{ step.deadline_notif ? 'btn-secondary' : 'btn-transparent' }}' type='button' data-action='open-step-editor' aria-haspopup='dialog' data-target='deadline' data-focus-reminder='true' data-cy='edit-step-reminder' data-label='{{ 'Deadline'|trans }}' title='{{ reminderLabel }}' aria-label='{{ reminderLabel }}'>
           <i class='{{ step.deadline_notif ? 'fas' : 'far' }} fa-bell fa-fw' aria-hidden='true'></i>
         </button>

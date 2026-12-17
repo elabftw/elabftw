@@ -20,7 +20,12 @@
               <button class='btn btn-sm btn-secondary mr-2 mb-1' type='button' data-action='step-deadline-shortcut' data-duration='P1D'>{{ '%d day'|trans|format(1) }}</button>
               <button class='btn btn-sm btn-secondary mb-1' type='button' data-action='step-deadline-shortcut' data-duration='P1W'>{{ '%d week'|trans|format(1) }}</button>
             </div>
-            <label class='mt-2 mb-0'><input type='checkbox' id='stepEditorReminder' data-cy='step-reminder-input'> {{ 'Notify me at the deadline'|trans }}</label>
+            <label class='mt-2 mb-0'>
+              <input type='checkbox' id='stepEditorReminder' data-cy='step-reminder-input' aria-describedby='stepEditorReminderHelp'> {{ 'Notify me before the deadline'|trans }}
+            </label>
+            <small id='stepEditorReminderHelp' class='form-text text-muted'>
+              {{ 'The reminder is scheduled for %d minutes before the deadline.'|trans|format(constant('Elabftw\\Models\\Notifications\\StepDeadline::NOTIFLEADTIME')) }}
+            </small>
           </div>
         </div>
       </div>

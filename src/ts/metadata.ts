@@ -6,7 +6,7 @@
  * @package elabftw
  */
 import { normalizeFieldName } from './misc';
-import { Metadata, metadataGroupFields, metadataGroupId } from './Metadata.class';
+import { cleanupMetadata, metadataGroupFields, metadataGroupId } from './Metadata.class';
 import { ExtraFieldInputType } from './metadataInterfaces';
 import type { ExtraFieldProperties, ValidMetadata } from './metadataInterfaces';
 import JsonEditorHelper from './JsonEditorHelper.class';
@@ -14,7 +14,6 @@ import { JsonEditorActions } from './JsonEditorActions.class';
 import { ApiC } from './api';
 import i18next from './i18n';
 import { merge } from 'lodash-es';
-import { notify } from './notify';
 import { entity } from './getEntity';
 import { on } from './handlers';
 import { hideModal, onModalEvent, showModalAndFocusFirstInput } from './common';
@@ -197,15 +196,14 @@ if (metadataDiv && entity.id) {
     order.forEach((key, position) => { metadata.extra_fields[key].position = position; });
   }
 
-  async function moveField(name: string, groupId: number, before?: string): Promise<boolean> {
-    if (name === before) return false;
-    const changed = await mutate(metadata => {
+  function moveField(name: string, groupId: number, before?: string): Promise<boolean> {
+    if (name === before) return Promise.resolve(false);
+    return mutate(metadata => {
       if (!Object.hasOwn(metadata.extra_fields ?? {}, name)) return false;
       if (groupId !== -1 && !metadata.elabftw?.extra_fields_groups?.some(group => group.id === groupId)) return false;
       insertField(metadata, name, groupId, before);
       return true;
     });
-    return changed;
   }
 
   onModalEvent(builder, 'hide', event => {
@@ -302,27 +300,24 @@ if (metadataDiv && entity.id) {
       'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
     ));
     controls.forEach(control => control.disabled = true);
-    let changed = false;
-    try {
-      changed = await mutate(metadata => {
-        const fields = metadata.extra_fields ?? {};
-        if (name !== original && Object.hasOwn(fields, name)) {
-          fieldName.setCustomValidity(fieldName.dataset.duplicate);
-          return false;
-        }
-        if (original !== undefined && !Object.hasOwn(fields, original)) return false;
-        const previous = original === undefined ? undefined : fields[original];
-        const field = readField(previous);
-        metadata.extra_fields = original === undefined
-          ? {...fields, [name]: field}
-          : Object.fromEntries(Object.entries(fields).map(([key, value]) => key === original ? [name, field] : [key, value]));
-        const destination = metadata.elabftw?.extra_fields_groups?.some(group => group.id === groupId) ? groupId : -1;
-        if (!previous || metadataGroupId(metadata, previous) !== destination) insertField(metadata, name, destination);
-        return true;
-      });
-    } finally {
-      controls.forEach(control => control.disabled = false);
-    }
+    // mutate() never rejects, so the controls are always enabled again
+    const changed = await mutate(metadata => {
+      const fields = metadata.extra_fields ?? {};
+      if (name !== original && Object.hasOwn(fields, name)) {
+        fieldName.setCustomValidity(fieldName.dataset.duplicate);
+        return false;
+      }
+      if (original !== undefined && !Object.hasOwn(fields, original)) return false;
+      const previous = original === undefined ? undefined : fields[original];
+      const field = readField(previous);
+      metadata.extra_fields = original === undefined
+        ? {...fields, [name]: field}
+        : Object.fromEntries(Object.entries(fields).map(([key, value]) => key === original ? [name, field] : [key, value]));
+      const destination = metadata.elabftw?.extra_fields_groups?.some(group => group.id === groupId) ? groupId : -1;
+      if (!previous || metadataGroupId(metadata, previous) !== destination) insertField(metadata, name, destination);
+      return true;
+    });
+    controls.forEach(control => control.disabled = false);
     if (changed) {
       hideModal(builder);
       revealField(name);
@@ -345,7 +340,7 @@ if (metadataDiv && entity.id) {
     return mutate(metadata => {
       if (!Object.hasOwn(metadata.extra_fields ?? {}, name)) return false;
       delete metadata.extra_fields[name];
-      metadataModel.cleanupMetadata(metadata);
+      cleanupMetadata(metadata);
       return true;
     });
   });
@@ -471,7 +466,7 @@ if (metadataDiv && entity.id) {
       const fields = metadataGroupFields(metadata, id);
       fields.forEach(name => insertField(metadata, name, -1));
       metadata.elabftw.extra_fields_groups = groups.filter(group => group.id !== id);
-      metadataModel.cleanupMetadata(metadata);
+      cleanupMetadata(metadata);
       return true;
     });
   });
@@ -493,16 +488,12 @@ if (metadataDiv && entity.id) {
     const submit = moveForm.querySelector<HTMLButtonElement>('[type="submit"]');
     if (submit.disabled) return;
     submit.disabled = true;
-    try {
-      if (await moveField(movingField, Number(select('metadataMoveGroup').value))) {
-        const name = movingField;
-        hideModal(moveModal);
-        revealField(name);
-      }
-    } catch {
-      // The API client reports the error.
-    } finally {
-      submit.disabled = false;
+    const name = movingField;
+    const changed = await moveField(name, Number(select('metadataMoveGroup').value));
+    submit.disabled = false;
+    if (changed) {
+      hideModal(moveModal);
+      revealField(name);
     }
   });
 

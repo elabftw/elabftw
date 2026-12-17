@@ -120,14 +120,16 @@ if (stepEditor) {
     date.value = date.defaultValue;
     context.textContent = stepTitle;
     deadlineOptions.hidden = !isDeadline;
-    reminder.checked = row.dataset.deadlineNotif === '1' || (fromBell && !storedDate);
+    reminder.checked = row.dataset.deadlineNotif === '1';
     clearButton.hidden = !isDeadline || !storedDate;
-    const focus = isBody ? body : (fromBell && storedDate ? reminder : date);
+    const focus = isBody ? body : (fromBell ? reminder : date);
     onModalEventOnce(modal, 'shown', () => focus.focus());
     onModalEventOnce(modal, 'hidden', () => {
       const controls = document.getElementById(row.id)?.querySelectorAll<HTMLElement>('[data-action="open-step-editor"]');
-      Array.from(controls ?? []).find(button => button.dataset.target === el.dataset.target
-        && button.dataset.focusReminder === el.dataset.focusReminder)?.focus();
+      const matchingControls = Array.from(controls ?? []).filter(button => button.dataset.target === el.dataset.target);
+      const trigger = matchingControls.find(button => button.dataset.focusReminder === el.dataset.focusReminder);
+      // When the deadline is cleared from the bell's dialog, only the calendar remains.
+      (trigger ?? matchingControls[0])?.focus();
     });
     showModal(modal);
   });

@@ -749,6 +749,10 @@ tr:first-child td {
   }
 }
 
+.step-actions {
+  gap: 0.25rem;
+}
+
 .step-progress {
   accent-color: var(--primary);
   width: 4rem;

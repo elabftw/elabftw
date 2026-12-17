@@ -41,23 +41,27 @@ describe('Experiments', () => {
     cy.get('[data-cy="save-step"]').click();
     cy.contains('[data-cy="step-title"]', 'updated step').should('be.visible');
 
-    // Set an exact deadline on the first visit, then enable a reminder from the row.
+    // Schedule a deadline and reminder together.
+    cy.get('[data-cy="edit-step-reminder"]').should('not.exist');
     cy.get('[data-cy="edit-step-deadline"]').click();
     cy.get('[data-cy="step-date-input"]').should('be.visible').type('2099-07-01T09:30');
-    cy.get('[data-cy="save-step"]').click();
-    cy.get('[data-cy="step-row"]').should('have.attr', 'data-deadline').and('not.be.empty');
-    cy.get('[data-cy="edit-step-reminder"]').click();
-    cy.get('[data-cy="step-date-input"]').should('have.value', '2099-07-01T09:30');
-    cy.get('[data-cy="step-reminder-input"]').check();
+    cy.get('[data-cy="step-reminder-input"]').should('not.be.checked').check();
     cy.get('[data-cy="save-step"]').click();
     cy.get('[data-cy="step-row"]').should('have.attr', 'data-deadline-notif', '1');
+
+    // The bell opens the same form and can remove the reminder without removing the deadline.
+    cy.get('[data-cy="edit-step-reminder"]').click();
+    cy.get('[data-cy="step-date-input"]').should('have.value', '2099-07-01T09:30');
+    cy.get('[data-cy="step-reminder-input"]').should('be.checked').uncheck();
+    cy.get('[data-cy="save-step"]').click();
+    cy.get('[data-cy="step-row"]').should('have.attr', 'data-deadline-notif', '0');
+    cy.get('[data-cy="edit-step-reminder"]').should('be.visible');
 
     // Complete the step and refresh its progress.
     cy.get('[data-cy="toggle-step-completion"]').check();
     cy.get('[data-cy="step-progress"]').should('have.attr', 'value', '1');
 
-    // Delete the step from its options.
-    cy.get('[data-cy="step-options"]').click();
+    // Delete the step directly from its row.
     cy.get('[data-cy="delete-step"]').click();
     cy.contains('[data-cy="step-title"]', 'updated step').should('not.exist');
     cy.get('#stepsDiv').should('not.contain.text', 'Default group');

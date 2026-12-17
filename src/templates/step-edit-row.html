@@ -21,9 +21,21 @@
           {{ 'Add a deadline'|trans }}
         {% endif %}
       </button>
-      <button class='btn btn-sm {{ step.deadline_notif ? 'btn-secondary' : 'btn-transparent' }}' type='button' data-action='open-step-editor' aria-haspopup='dialog' data-target='deadline' data-focus-reminder='true' data-cy='edit-step-reminder' data-label='{{ 'Notifications'|trans }}' title='{{ (step.deadline_notif ? 'Notification enabled' : 'Notifications')|trans }}' aria-label='{{ (step.deadline_notif ? 'Notification enabled' : 'Notifications')|trans }}'>
-        <i class='{{ step.deadline_notif ? 'fas' : 'far' }} fa-bell fa-fw' aria-hidden='true'></i>
+      {% if step.deadline %}
+        {% set reminderLabel = (step.deadline_notif ? 'Notification enabled' : 'Notify me at the deadline')|trans %}
+        <button class='btn btn-sm {{ step.deadline_notif ? 'btn-secondary' : 'btn-transparent' }}' type='button' data-action='open-step-editor' aria-haspopup='dialog' data-target='deadline' data-focus-reminder='true' data-cy='edit-step-reminder' data-label='{{ 'Deadline'|trans }}' title='{{ reminderLabel }}' aria-label='{{ reminderLabel }}'>
+          <i class='{{ step.deadline_notif ? 'fas' : 'far' }} fa-bell fa-fw' aria-hidden='true'></i>
+        </button>
+      {% endif %}
+      {% set copyLabel = 'Copy step to cursor position'|trans %}
+      <button type='button' class='btn btn-sm btn-transparent' data-action='import-step-body' data-stepid='{{ step.id }}' title='{{ copyLabel }}' aria-label='{{ copyLabel }}'>
+        <i class='fas fa-file-import fa-fw' aria-hidden='true'></i>
       </button>
+      {% if not disabled %}
+        <button class='btn btn-sm btn-danger-ghost' data-action='destroy-step' data-cy='delete-step' data-id='{{ step.id }}' type='button' title='{{ 'Delete'|trans }}' aria-label='{{ 'Delete'|trans }}'>
+          <i class='fas fa-trash-alt fa-fw' aria-hidden='true'></i>
+        </button>
+      {% endif %}
       <button class='btn btn-sm btn-transparent' data-action='toggle-next' data-cy='step-options' data-toggle-target='extendedStep_{{ step.id }}' type='button' aria-controls='extendedStep_{{ step.id }}' aria-expanded='false' aria-label='{{ 'More options'|trans }}'>
         <i class='fas fa-ellipsis-h fa-fw' aria-hidden='true'></i>
       </button>
@@ -44,20 +56,12 @@
         {{ 'Not finished'|trans }}
       {% endif %}
     </div>
-    <button type='button' class='btn btn-sm btn-transparent' data-action='import-step-body' data-stepid='{{ step.id }}'>
-      <i class='fas fa-file-import fa-fw' aria-hidden='true'></i> {{ 'Copy step to cursor position'|trans }}
-    </button>
     {% if isTemplate %}
       {% set lockLabel = (step.is_immutable ? 'Unlock' : 'Lock')|trans %}
       <label class='mb-0 mr-2'>
         <input type='checkbox' autocomplete='off' data-trigger='change' data-model='{{ Entity.entityType.value ~ '/' ~ Entity.id ~ '/steps/' ~ step.id }}' data-target='is_immutable' id='stepIsImmutable_{{ step.id }}' {{ step.is_immutable ? 'checked' }} data-reload='stepsDiv'>
         {{ lockLabel }}
       </label>
-    {% endif %}
-    {% if not disabled %}
-      <button class='btn btn-sm btn-danger-ghost' data-action='destroy-step' data-cy='delete-step' data-id='{{ step.id }}' type='button'>
-        <i class='fas fa-trash-alt fa-fw' aria-hidden='true'></i> {{ 'Delete'|trans }}
-      </button>
     {% endif %}
   </div>
 </div>

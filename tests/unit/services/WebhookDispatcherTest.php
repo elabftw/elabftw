@@ -33,6 +33,8 @@ class WebhookDispatcherTest extends \PHPUnit\Framework\TestCase
 {
     use TestsUtilsTrait;
 
+    private Db $Db;
+
     private int $webhookId;
 
     private string $secret;
@@ -42,6 +44,8 @@ class WebhookDispatcherTest extends \PHPUnit\Framework\TestCase
 
     protected function setUp(): void
     {
+        $this->Db = Db::getConnection();
+        $this->Db->beginTransaction();
         $this->captured = array();
         $this->webhookId = new InstanceWebhooks(true)->postAction(Action::Create, array(
             'name' => 'dispatcher test',
@@ -55,7 +59,7 @@ class WebhookDispatcherTest extends \PHPUnit\Framework\TestCase
 
     protected function tearDown(): void
     {
-        new InstanceWebhooks(true, $this->webhookId)->destroy();
+        $this->Db->rollBack();
     }
 
     public function testSuccessfulDeliveryIsMarkedDelivered(): void
@@ -133,10 +137,9 @@ class WebhookDispatcherTest extends \PHPUnit\Framework\TestCase
         $staleToken = (string) $first['claim_token'];
 
         // pretend the claim has been sitting there longer than the stale window
-        $Db = Db::getConnection();
-        $req = $Db->prepare('UPDATE webhooks_queue SET next_attempt_at = DATE_SUB(NOW(), INTERVAL 11 MINUTE) WHERE id = :id');
+        $req = $this->Db->prepare('UPDATE webhooks_queue SET next_attempt_at = DATE_SUB(NOW(), INTERVAL 11 MINUTE) WHERE id = :id');
         $req->bindValue(':id', (int) $first['id'], PDO::PARAM_INT);
-        $Db->execute($req);
+        $this->Db->execute($req);
 
         $Queue->releaseStaleClaims();
         $second = $this->claimOurs($Queue);
@@ -159,7 +162,7 @@ class WebhookDispatcherTest extends \PHPUnit\Framework\TestCase
      */
     public function testResolveEntryIsInCurlsFormat(): void
     {
-        $webhookId = new InstanceWebhooks(true)->postAction(Action::Create, array(
+        new InstanceWebhooks(true)->postAction(Action::Create, array(
             'name' => 'named target',
             'url' => 'https://hook.example.test:8443/hook',
             'events' => array(WebhookEvent::ExperimentCreated->value),
@@ -178,8 +181,6 @@ class WebhookDispatcherTest extends \PHPUnit\Framework\TestCase
             array('hook.example.test:8443:198.51.100.7,[2001:db8::1]'),
             $options['curl'][CURLOPT_RESOLVE],
         );
-
-        new InstanceWebhooks(true, $webhookId)->destroy();
     }
 
     /**
@@ -218,8 +219,6 @@ class WebhookDispatcherTest extends \PHPUnit\Framework\TestCase
         $this->sendWith($allowed, new Response(200, array(), '{"ok":true}'));
         $this->assertNotNull($this->capturedFor('https://10.20.30.5/hook'));
         $this->assertEquals(WebhookState::Delivered->value, (int) $this->getRowsFor($webhookId)[0]['state']);
-
-        new InstanceWebhooks(true, $webhookId)->destroy();
     }
 
     /**
@@ -280,31 +279,27 @@ class WebhookDispatcherTest extends \PHPUnit\Framework\TestCase
             WebhookEmitter::reset();
             $this->getFreshExperiment();
         }
-        try {
-            $this->assertGreaterThan(1, count($this->getRowsFor($this->webhookId)));
+        $this->assertGreaterThan(1, count($this->getRowsFor($this->webhookId)));
 
-            $this->sendWithResponses(array(
-                'https://192.0.2.30/hook' => new Response(500, array(), 'nope'),
-                'https://192.0.2.31/hook' => new Response(200, array(), '{"ok":true}'),
-            ));
+        $this->sendWithResponses(array(
+            'https://192.0.2.30/hook' => new Response(500, array(), 'nope'),
+            'https://192.0.2.31/hook' => new Response(200, array(), '{"ok":true}'),
+        ));
 
-            // one attempt spent on the broken target, and its other rows are untouched: still
-            // queued, and the attempt they were claimed with handed back
-            $attempted = 0;
-            foreach ($this->getRowsFor($this->webhookId) as $row) {
-                $this->assertEquals(WebhookState::Queued->value, (int) $row['state']);
-                $attempted += (int) $row['attempts'];
-            }
-            $this->assertEquals(1, $attempted);
+        // one attempt spent on the broken target, and its other rows are untouched: still
+        // queued, and the attempt they were claimed with handed back
+        $attempted = 0;
+        foreach ($this->getRowsFor($this->webhookId) as $row) {
+            $this->assertEquals(WebhookState::Queued->value, (int) $row['state']);
+            $attempted += (int) $row['attempts'];
+        }
+        $this->assertEquals(1, $attempted);
 
-            // meanwhile the healthy target behind it got everything it had queued
-            $healthyRows = $this->getRowsFor($healthyId);
-            $this->assertGreaterThan(1, count($healthyRows));
-            foreach ($healthyRows as $row) {
-                $this->assertEquals(WebhookState::Delivered->value, (int) $row['state']);
-            }
-        } finally {
-            new InstanceWebhooks(true, $healthyId)->destroy();
+        // meanwhile the healthy target behind it got everything it had queued
+        $healthyRows = $this->getRowsFor($healthyId);
+        $this->assertGreaterThan(1, count($healthyRows));
+        foreach ($healthyRows as $row) {
+            $this->assertEquals(WebhookState::Delivered->value, (int) $row['state']);
         }
     }
 
@@ -339,20 +334,18 @@ class WebhookDispatcherTest extends \PHPUnit\Framework\TestCase
      */
     private function getRowsFor(int $webhookId): array
     {
-        $Db = Db::getConnection();
-        $req = $Db->prepare('SELECT state, attempts FROM webhooks_queue WHERE webhooks_id = :id ORDER BY id ASC');
+        $req = $this->Db->prepare('SELECT state, attempts FROM webhooks_queue WHERE webhooks_id = :id ORDER BY id ASC');
         $req->bindValue(':id', $webhookId, PDO::PARAM_INT);
-        $Db->execute($req);
+        $this->Db->execute($req);
         return $req->fetchAll();
     }
 
     // a refused delivery is retried later, this makes it due again now
     private function forceDue(int $webhookId): void
     {
-        $Db = Db::getConnection();
-        $req = $Db->prepare('UPDATE webhooks_queue SET next_attempt_at = DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE webhooks_id = :id');
+        $req = $this->Db->prepare('UPDATE webhooks_queue SET next_attempt_at = DATE_SUB(NOW(), INTERVAL 1 MINUTE) WHERE webhooks_id = :id');
         $req->bindValue(':id', $webhookId, PDO::PARAM_INT);
-        $Db->execute($req);
+        $this->Db->execute($req);
     }
 
     private function send(Response $response): void
@@ -392,13 +385,12 @@ class WebhookDispatcherTest extends \PHPUnit\Framework\TestCase
 
     private function getRow(): array
     {
-        $Db = Db::getConnection();
         $sql = 'SELECT state, attempts, claim_token, delivered_at, last_error,
                 TIMESTAMPDIFF(SECOND, NOW(), next_attempt_at) AS due_in_seconds
             FROM webhooks_queue WHERE webhooks_id = :id';
-        $req = $Db->prepare($sql);
+        $req = $this->Db->prepare($sql);
         $req->bindValue(':id', $this->webhookId, PDO::PARAM_INT);
-        $Db->execute($req);
-        return $Db->fetch($req);
+        $this->Db->execute($req);
+        return $this->Db->fetch($req);
     }
 }

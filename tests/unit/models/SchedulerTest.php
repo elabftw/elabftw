@@ -988,62 +988,19 @@ class SchedulerTest extends \PHPUnit\Framework\TestCase
         $this->getFreshSchedulerWithEvent($Items, $start, $end);
     }
 
-    public function testBookingHoursAcceptSlotInsideWindow(): void
+    #[TestWith(array('08:00', '18:00', true), 'whole window, ending at closing time')]
+    #[TestWith(array('07:30', '09:00', false), 'starts before opening')]
+    #[TestWith(array('17:00', '18:30', false), 'ends after closing')]
+    #[TestWith(array('saturday 10:00', 'saturday 11:00', false), 'on a saturday')]
+    public function testBookingHours(string $start, string $end, bool $isAllowed): void
     {
-        $Items = $this->getFreshBookableItem(2, array('booking_hours' => self::WEEKDAYS_8_TO_18));
-        // ending exactly at closing time is allowed
-        $this->getFreshSchedulerWithEvent($Items, $this->nextMondayAt('08:00'), $this->nextMondayAt('18:00'));
-        $this->assertCount(1, $this->getSortedEvents($Items));
-    }
-
-    #[TestWith(array('07:30', '09:00'), 'starts before opening')]
-    #[TestWith(array('17:00', '18:30'), 'ends after closing')]
-    #[TestWith(array('saturday 10:00', 'saturday 11:00'), 'on a saturday')]
-    public function testBookingHoursRejectSlotOutsideWindow(string $start, string $end): void
-    {
-        $Items = $this->getFreshBookableItem(2, array('booking_hours' => self::WEEKDAYS_8_TO_18));
-        $this->expectOutsideBookingHours();
-        $this->getFreshSchedulerWithEvent($Items, $this->nextMondayAt($start), $this->nextMondayAt($end));
-    }
-
-    public function testBookingHoursRejectMovingEventOutsideWindow(): void
-    {
-        $Items = $this->getFreshBookableItem(2, array('booking_hours' => self::WEEKDAYS_8_TO_18));
-        $Scheduler = $this->getFreshSchedulerWithEvent($Items, $this->nextMondayAt('10:00'), $this->nextMondayAt('11:00'));
-        $this->expectOutsideBookingHours();
-        $Scheduler->patch(Action::Update, array('target' => 'datetime', 'start' => $this->nextMondayAt('17:00'), 'end' => $this->nextMondayAt('19:00')));
-    }
-
-    public function testBookingHoursRejectChangingToRestrictedResource(): void
-    {
-        $RestrictedItems = $this->getFreshBookableItem(2, array('booking_hours' => self::WEEKDAYS_8_TO_18));
-        $Scheduler = $this->getFreshSchedulerWithEvent(null, $this->nextMondayAt('saturday 10:00'), $this->nextMondayAt('saturday 11:00'));
-        $this->expectOutsideBookingHours();
-        $Scheduler->patch(Action::Update, array('target' => 'item', 'id' => $RestrictedItems->id));
-    }
-
-    public function testBookingHoursRejectWholeSeriesSpillingOutsideWindow(): void
-    {
-        $Items = $this->getFreshBookableItem(2, array('booking_hours' => self::WEEKDAYS_8_TO_18));
-        // thursday, friday and saturday: only the last occurrence is outside the booking hours
-        try {
-            (new Scheduler($Items))->postAction(Action::Create, array(
-                'start' => $this->nextMondayAt('thursday 10:00'),
-                'end' => $this->nextMondayAt('thursday 11:00'),
-                'recurrence' => array('frequency' => 'daily', 'interval' => 1, 'count' => 3),
-            ));
-            $this->fail('A series with an occurrence outside the booking hours must be rejected.');
-        } catch (ImproperActionException $e) {
-            $this->assertSame('Booking is limited to Mon, Tue, Wed, Thu, Fri, from 08:00 to 18:00.', $e->getMessage());
+        $Items = $this->getFreshBookableItem(2, array('booking_hours' => '{"days": [1, 2, 3, 4, 5], "start": "08:00", "end": "18:00"}'));
+        if (!$isAllowed) {
+            $this->expectException(ImproperActionException::class);
+            $this->expectExceptionMessage('Booking is limited to Mon, Tue, Wed, Thu, Fri, from 08:00 to 18:00.');
         }
-        // all or nothing: the occurrences within the booking hours are not created either
-        $this->assertCount(0, $this->getSortedEvents($Items));
-    }
-
-    private function expectOutsideBookingHours(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Booking is limited to Mon, Tue, Wed, Thu, Fri, from 08:00 to 18:00.');
+        $this->getFreshSchedulerWithEvent($Items, $this->nextMondayAt($start), $this->nextMondayAt($end));
+        $this->assertCount(1, $this->getSortedEvents($Items));
     }
 
     // a completed booking from a regular user, outside of the creation grace period

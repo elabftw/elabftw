@@ -73,34 +73,20 @@ describe('Scheduler', () => {
 
       cy.get('#itemPickerSelectModal').should('not.be.visible');
 
+      // the API side of recurrences (creation, cancellation) is in SchedulerTest: check what the modal sent
       for (const itemId of itemIds) {
-        // Use the calendar feed, which includes the booker's fullname for the event modal.
-        const eventsUrl = `/api/v2/events?items[]=${itemId}`;
-        cy.request('GET', eventsUrl).then(({ body: events }) => {
-          expect(events).to.have.length(recurrence.count);
+        // the calendar feed includes the booker's fullname, shown in the event modal
+        cy.request('GET', `/api/v2/events?items[]=${itemId}`).then(({ body: events }) => {
           expect(events.map(event => event.start.slice(0, 10))).to.have.members(expectedDates);
-          const [first, second] = events;
-          expect(first.recurrence_id).to.be.a('string').and.not.equal('');
-          for (const event of events) {
-            expect(event.title_only).to.equal(comment);
-            expect(event.recurrence_id).to.equal(first.recurrence_id);
-            expect(event.recurrence_frequency).to.equal(recurrence.frequency);
-            expect(Number(event.recurrence_interval)).to.equal(recurrence.interval);
-            expect(event.recurrence_rule).to.deep.equal(recurrence);
-          }
-
+          expect(events[0].title_only).to.equal(comment);
+          expect(events[0].recurrence_rule).to.deep.equal(recurrence);
           if (itemId === preselectedId) {
             cy.contains('.fc-event', comment).click();
             cy.get('#eventModal').should('be.visible');
-            cy.get('#eventModalResourceTitle').should('have.text', first.item_title);
-            cy.get('#eventModalResourceMeta').should('contain', first.fullname);
+            cy.get('#eventModalResourceTitle').should('have.text', events[0].item_title);
+            cy.get('#eventModalResourceMeta').should('contain', events[0].fullname);
             cy.get('#eventResourceSelect').should('have.value', String(itemId));
           }
-
-          cy.request('DELETE', `/api/v2/event/${first.id}`).its('status').should('eq', 204);
-          cy.request('GET', eventsUrl).its('body').should('have.length', 2);
-          cy.request('DELETE', `/api/v2/event/${second.id}/recurrences`).its('status').should('eq', 204);
-          cy.request('GET', eventsUrl).its('body').should('be.empty');
         });
       }
     });

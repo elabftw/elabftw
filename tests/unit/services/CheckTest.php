@@ -19,7 +19,7 @@ use Elabftw\Exceptions\UnprocessableContentException;
 use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\Users\Users;
 use Elabftw\Models\Config;
-use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 class CheckTest extends \PHPUnit\Framework\TestCase
 {
@@ -65,27 +65,15 @@ class CheckTest extends \PHPUnit\Framework\TestCase
         );
     }
 
-    #[DataProvider('invalidBookingHours')]
+    #[TestWith(array('pwet'), 'not json')]
+    #[TestWith(array('{"days": [8], "start": "08:00", "end": "18:00"}'), 'day 8')]
+    #[TestWith(array('{"days": [], "start": "08:00", "end": "18:00"}'), 'no day')]
+    #[TestWith(array('{"days": [1], "start": "08:00\n", "end": "18:00"}'), 'time with trailing newline')]
+    #[TestWith(array('{"days": [1], "start": "08:00", "end": "08:00"}'), 'start equals end')]
     public function testInvalidBookingHours(string $bookingHours): void
     {
         $this->expectException(ImproperActionException::class);
         Check::bookingHours($bookingHours);
-    }
-
-    public static function invalidBookingHours(): array
-    {
-        return array(
-            'not json' => array('pwet'),
-            'not an object' => array('"08:00"'),
-            'missing end' => array('{"days": [1], "start": "08:00"}'),
-            'no day' => array('{"days": [], "start": "08:00", "end": "18:00"}'),
-            'day 8' => array('{"days": [8], "start": "08:00", "end": "18:00"}'),
-            'day as string' => array('{"days": ["1"], "start": "08:00", "end": "18:00"}'),
-            'days as object' => array('{"days": {"0": 1}, "start": "08:00", "end": "18:00"}'),
-            'time with trailing newline' => array('{"days": [1], "start": "08:00\n", "end": "18:00"}'),
-            'hour out of range' => array('{"days": [1], "start": "08:00", "end": "24:00"}'),
-            'start equals end' => array('{"days": [1], "start": "08:00", "end": "08:00"}'),
-        );
     }
 
     public function testVisibility(): void

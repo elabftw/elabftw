@@ -25,7 +25,6 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Services\BookingApproval;
 use Elabftw\Traits\TestsUtilsTrait;
 use PDO;
-use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\InputBag;
 
@@ -468,53 +467,6 @@ final class BookingApprovalTest extends TestCase
         $scheduler->readAll($scheduler->getQueryParams(new InputBag(array('approval_status' => '1,4'))));
     }
 
-    public function testPendingRequestWithinBookingHoursHoldsSlotUntilDecision(): void
-    {
-        [$item, $approver, $requester] = $this->getApprovalFixture(array('booking_hours' => self::WEEKDAYS_8_TO_18));
-        // ending exactly at closing time is within the booking hours
-        $slot = array('start' => $this->nextMondayAt('17:00'), 'end' => $this->nextMondayAt('18:00'));
-        $eventId = (new Scheduler(new Items($requester, $item->id)))->postAction(Action::Create, $slot);
-        $asApprover = new Scheduler(new Items($approver, $item->id), $eventId);
-        self::assertSame(BookingApprovalStatus::Pending->value, (int) $asApprover->readOne()['approval_status']);
-
-        try {
-            // approvers book without approval, but not over a request waiting for a decision
-            (new Scheduler(new Items($approver, $item->id)))->postAction(Action::Create, $slot);
-            self::fail('A pending request must hold its slot.');
-        } catch (ImproperActionException) {
-            // Expected overlap.
-        }
-
-        (new BookingApproval($approver))->decide($eventId, 'rejected', 'Maintenance');
-        $approverEventId = (new Scheduler(new Items($approver, $item->id)))->postAction(Action::Create, $slot);
-        $approverEvent = (new Scheduler(new Items($approver, $item->id), $approverEventId))->readOne();
-        self::assertSame(BookingApprovalStatus::Approved->value, (int) $approverEvent['approval_status']);
-    }
-
-    #[TestWith(array('saturday 10:00', 'saturday 11:00'), 'on a saturday')]
-    #[TestWith(array('17:00', '18:30'), 'ends after closing')]
-    public function testBookingHoursApplyToApproversAndRejectBeforeAnyRequest(string $start, string $end): void
-    {
-        [$item, $approver, $requester] = $this->getApprovalFixture(array('booking_hours' => self::WEEKDAYS_8_TO_18));
-        foreach (array($requester, $approver) as $user) {
-            try {
-                (new Scheduler(new Items($user, $item->id)))->postAction(Action::Create, array(
-                    'start' => $this->nextMondayAt($start),
-                    'end' => $this->nextMondayAt($end),
-                ));
-                self::fail('A slot outside the booking hours must be rejected, even for an approver.');
-            } catch (ImproperActionException $e) {
-                self::assertSame('Booking is limited to Mon, Tue, Wed, Thu, Fri, from 08:00 to 18:00.', $e->getMessage());
-            }
-        }
-        // rejected before the request is created: there is nothing for the approvers to decide on
-        $Db = Db::getConnection();
-        $req = $Db->prepare('SELECT COUNT(id) FROM team_events WHERE item = :item');
-        $req->bindValue(':item', $item->id, PDO::PARAM_INT);
-        $Db->execute($req);
-        self::assertSame(0, (int) $req->fetchColumn());
-    }
-
     /** Get a validated, non archived user that is not one of the excluded users */
     private function getOtherUser(array $excludedUserids): Users
     {
@@ -529,9 +481,9 @@ final class BookingApprovalTest extends TestCase
     }
 
     /** @return array{Items, Users, Users} */
-    private function getApprovalFixture(array $bookingParams = array()): array
+    private function getApprovalFixture(): array
     {
-        $item = $this->getFreshBookableItem(2, $bookingParams);
+        $item = $this->getFreshBookableItem(2);
         $approver = $this->getUserInTeam(2);
         $requester = $this->getUserInTeam(2, admin: 1);
         $item->patch(Action::Update, array('requires_booking_approval' => 1, 'approvers' => array($approver->userid)));

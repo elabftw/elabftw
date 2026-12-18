@@ -43,9 +43,6 @@ use function sprintf;
 
 trait TestsUtilsTrait
 {
-    /** booking hours of a resource that can only be booked during office hours, see Check::bookingHours() */
-    protected const string WEEKDAYS_8_TO_18 = '{"days": [1, 2, 3, 4, 5], "start": "08:00", "end": "18:00"}';
-
     public static function entityTypes(): array
     {
         return array_map(static fn(EntityType $type): array => array($type), EntityType::cases());

@@ -701,12 +701,10 @@ function getBookingHours(): string | null {
   return JSON.stringify({ days, start, end });
 }
 
-// "Make bookable" opens the modal with the booking switch on: it is turned off again if the modal is closed without saving
-let isMakingBookable = false;
+// "Make bookable" opens the modal with the booking switch on
 on('toggle-modal', (el: HTMLElement) => {
   if (el.dataset.target !== 'bookingParamsModal' || el.dataset.makeBookable !== '1') return;
   getInput('isBookableSwitch').checked = true;
-  isMakingBookable = true;
   // the other toggle-modal handler may have shown the modal already
   syncBookingSettingsState();
 });
@@ -715,12 +713,11 @@ $(document).on('show.bs.modal', '#bookingParamsModal', () => {
   document.getElementById('bookingMainTab')?.click();
   syncBookingSettingsState();
 });
+// closed without saving: the booking switch goes back to the saved value, kept in defaultChecked
 $(document).on('hidden.bs.modal', '#bookingParamsModal', () => {
-  if (isMakingBookable) {
-    getInput('isBookableSwitch').checked = false;
-    isMakingBookable = false;
-    syncBookingSettingsState();
-  }
+  const bookable = getInput('isBookableSwitch');
+  bookable.checked = bookable.defaultChecked;
+  syncBookingSettingsState();
 });
 document.getElementById('bookingParamsModal')?.addEventListener('change', event => {
   if ((event.target as HTMLInputElement).type === 'checkbox') {
@@ -756,8 +753,12 @@ on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
   if (bookingHours !== null) {
     Object.assign(params, { booking_hours: bookingHours });
   }
+  const bookable = getInput('isBookableSwitch');
+  const isBookable = bookable.checked;
   await ApiC.patch(`items/${form.dataset.itemId}`, params);
-  isMakingBookable = false;
+  // the modal can be closed while saving, and the hidden handler then restores the previous value: show the saved one
+  bookable.checked = bookable.defaultChecked = isBookable;
+  syncBookingSettingsState();
   reloadElements(['topToolbar', 'permissionsDiv', 'bookingSettingsBtnDiv']);
   $('#bookingParamsModal').modal('hide');
 });

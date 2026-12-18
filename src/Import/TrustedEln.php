@@ -37,16 +37,22 @@ final class TrustedEln extends Eln
     // CLI imports are not subject to the web interface's archive limits.
     protected bool $enforceLimits = false;
 
+    /**
+     * The original author, found or created like the others. Without one (deleted on the source instance), there is none.
+     */
     #[Override]
-    protected function getChangelogAuthor(array $action): Users
+    protected function getHistoryAuthor(mixed $person): ?Users
     {
-        $agent = $action['agent'] ?? null;
-        if (!is_array($agent) || !is_string($agent['@id'] ?? null)) {
-            throw new ImproperActionException(
-                'Cannot restore changelog author: missing or invalid agent.'
-            );
+        $personId = is_array($person) ? ($person['@id'] ?? null) : null;
+        if (!is_string($personId)) {
+            return null;
         }
-        return $this->getOrCreateUser($agent['@id']);
+        try {
+            return $this->getOrCreateUser($personId);
+        } catch (ImproperActionException $e) {
+            $this->logger->warning(sprintf('Could not create user %s: %s', $personId, $e->getMessage()));
+            return null;
+        }
     }
 
     #[Override]

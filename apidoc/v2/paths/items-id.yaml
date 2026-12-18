@@ -125,6 +125,13 @@ get:
         default: false
       description: |
         Toggles if the permissions (read, write, booking and the access given to teams, groups and users) should be included in .eln exports.
+    - name: revisions
+      in: query
+      schema:
+        type: boolean
+        default: false
+      description: |
+        Toggles if the revisions of the main text (with their date and author) should be included in .eln exports.
   # End copy paste from experiments/id
   responses:
     '200':

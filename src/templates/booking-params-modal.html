@@ -31,37 +31,48 @@
             </div>
 
             <div class='booking-cards' id='bookingOptionsDiv'>
-              {# no name attributes: getBookingHours() in common.ts saves these inputs as one value #}
-              {% set restrictHours = Entity.entityData.booking_hours is not empty %}
-              {% set hours = restrictHours ? Entity.entityData.booking_hours|jsonDecode : {days: [1, 2, 3, 4, 5], start: '08:00', end: '18:00'} %}
-              <div class='box sm'>
+              {# WEEKLY SCHEDULE: no name attributes, getBookingHours() in common.ts saves the time slots of the available days as one list #}
+              {% set slots = Entity.entityData.booking_hours|default([]) %}
+              <div class='box sm booking-hours-card'>
                 <div class='d-flex justify-content-between align-items-center'>
                   <label class='mb-0 font-weight-bold' for='restrictBookingHoursSwitch'>{{ 'Restrict booking days and hours'|trans }}</label>
                   <label class='switch mb-0' title='{{ 'Restrict booking days and hours'|trans }}'><span class='sr-only'>{{ 'Restrict booking days and hours'|trans }}</span>
-                    <input type='checkbox' autocomplete='off' id='restrictBookingHoursSwitch' {{ restrictHours ? 'checked="checked"' }}>
+                    <input type='checkbox' autocomplete='off' id='restrictBookingHoursSwitch' {{ slots is not empty ? 'checked="checked"' }}>
                     <span class='slider'></span>
                   </label>
                 </div>
                 <div id='bookingHoursDiv'>
-                  <div class='smallgray mt-3 mb-1' id='bookingDaysLabel'>{{ 'Allowed days'|trans }}</div>
-                  <div class='booking-days' role='group' aria-labelledby='bookingDaysLabel'>
-                    {% for label in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
-                      <label class='booking-day mb-0'>
-                        <input type='checkbox' autocomplete='off' data-weekday='{{ loop.index }}' {{ loop.index in hours.days ? 'checked="checked"' }}>
-                        <span>{{ label|trans }}</span>
+                  <p class='smallgray mt-2 mb-1'>{{ 'A booking must start and end within one of the time slots of its day.'|trans }}</p>
+                  {% for label in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+                    {% set day = loop.index %}
+                    {% set daySlots = slots|filter(slot => slot.day == day) %}
+                    {# without any restriction yet, suggest the working days #}
+                    {% set isOpen = daySlots is not empty or (slots is empty and day <= 5) %}
+                    {# a closed day keeps one slot, used when it is opened again #}
+                    {% set daySlots = daySlots is empty ? [{start: '09:00', end: '18:00'}] : daySlots %}
+                    <div class='booking-weekday' data-weekday='{{ day }}'>
+                      <label class='switch mb-0' title='{{ label|trans }}'><span class='sr-only'>{{ label|trans }}</span>
+                        <input type='checkbox' autocomplete='off' class='booking-weekday-switch' {{ isOpen ? 'checked="checked"' }}>
+                        <span class='slider'></span>
                       </label>
-                    {% endfor %}
-                  </div>
-                  <div class='form-row mt-2'>
-                    <div class='col'>
-                      <label for='bookingHoursStart' class='smallgray mb-1'>{{ 'Start time'|trans }}</label>
-                      <input class='form-control' type='time' id='bookingHoursStart' value='{{ hours.start }}' />
+                      <span class='booking-weekday-name'>{{ label|trans }}</span>
+                      <div class='booking-weekday-slots' {{ isOpen ? '' : 'hidden' }}>
+                        {% for slot in daySlots %}
+                          <div class='booking-slot'>
+                            <input class='form-control form-control-sm' type='time' data-slot='start' value='{{ slot.start }}' aria-label='{{ 'Start time'|trans }}' />
+                            <span class='smallgray'>{{ 'to'|trans }}</span>
+                            <input class='form-control form-control-sm' type='time' data-slot='end' value='{{ slot.end }}' aria-label='{{ 'End time'|trans }}' />
+                            <button type='button' class='btn btn-sm btn-ghost' data-action='booking-hours-remove-slot' title='{{ 'Remove this time slot'|trans }}' aria-label='{{ 'Remove this time slot'|trans }}'><i class='fas fa-xmark' aria-hidden='true'></i></button>
+                          </div>
+                        {% endfor %}
+                      </div>
+                      <span class='booking-weekday-closed smallgray' {{ isOpen ? 'hidden' }}>{{ 'Unavailable all day'|trans }}</span>
+                      <div class='booking-weekday-actions' {{ isOpen ? '' : 'hidden' }}>
+                        <button type='button' class='btn btn-sm btn-ghost' data-action='booking-hours-add-slot' title='{{ 'Add a time slot'|trans }}' aria-label='{{ 'Add a time slot'|trans }}'><i class='fas fa-plus' aria-hidden='true'></i></button>
+                        <button type='button' class='btn btn-sm btn-ghost' data-action='booking-hours-copy' title='{{ 'Copy these time slots to the other available days'|trans }}' aria-label='{{ 'Copy these time slots to the other available days'|trans }}'><i class='fas fa-copy' aria-hidden='true'></i></button>
+                      </div>
                     </div>
-                    <div class='col'>
-                      <label for='bookingHoursEnd' class='smallgray mb-1'>{{ 'End time'|trans }}</label>
-                      <input class='form-control' type='time' id='bookingHoursEnd' value='{{ hours.end }}' />
-                    </div>
-                  </div>
+                  {% endfor %}
                 </div>
               </div>
 

@@ -42,10 +42,31 @@ properties:
     type: integer
     description: How many days in advance users can book an item. 0 means no limit.
   booking_hours:
-    type: string
-    nullable: true
-    description: Days (1 is Monday, 7 is Sunday) and HH:MM hours during which the item can be booked, as a JSON string. Empty or null means no restriction.
-    example: '{"days": [1, 2, 3, 4, 5], "start": "08:00", "end": "18:00"}'
+    type: array
+    description: |
+      Time slots during which the item can be booked. A booking must start and end within the slots of its day, touching slots count as one.
+      Slots of the same day cannot overlap, and a slot cannot span midnight. An empty list means no restriction. Sending this list replaces all the slots.
+    items:
+      type: object
+      required: [day, start, end]
+      properties:
+        day:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: 1 is Monday, 7 is Sunday.
+        start:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: HH:MM, in the time zone of the server.
+        end:
+          type: string
+          pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+          description: HH:MM, after start.
+    example:
+      - {day: 1, start: '08:00', end: '12:00'}
+      - {day: 1, start: '14:00', end: '18:00'}
+      - {day: 2, start: '08:00', end: '18:00'}
   booking_hourly_rate_notax:
     type: number
     description: The hourly rate of booked resource, without taxes.

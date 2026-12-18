@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "Entri {{num, number}} telah diproses",
     "error": "Kesalahan",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "Nama file tidak ada.",
     "error-fetch-request": "Terjadi kesalahan saat mengambil data yang diminta: {{error}}",

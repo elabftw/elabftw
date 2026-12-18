@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "{{num, number}}개의 항목이 처리되었습니다",
     "error": "오류",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "파일 이름이 없습니다.",
     "error-fetch-request": "요청한 데이터를 불러오는 중 오류가 발생했습니다: {{error}}",

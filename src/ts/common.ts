@@ -673,6 +673,7 @@ function syncBookingSettingsState(): void {
   // the approval switch is always saved (see save-booking-settings), so it is left enabled
   getInput('requiresApprovalSwitch').disabled = false;
   setBookingPart('bookingHoursDiv', restrict, bookable && restrict);
+  syncBookingWeekdays(bookable && restrict);
   setBookingPart('bookingApproversDiv', approval, bookable && approval);
   setBookingPart('bookCancelMinutesDiv', cancellable, bookable && cancellable);
   // Scheduler ignores overlapping slots while approval is required: keep the stored value, but don't let it look active
@@ -686,20 +687,76 @@ function syncBookingSettingsState(): void {
   }
 }
 
-// Returns null to keep the stored value, and an empty string to remove the restriction
-function getBookingHours(): string | null {
+// A closed day keeps its time slots, hidden and not saved, for when it is opened again
+function syncBookingWeekdays(enabled: boolean): void {
+  document.querySelectorAll<HTMLElement>('#bookingHoursDiv .booking-weekday').forEach(row => {
+    const daySwitch = row.querySelector<HTMLInputElement>('.booking-weekday-switch');
+    daySwitch.disabled = !enabled;
+    const isOpen = daySwitch.checked;
+    row.querySelector<HTMLElement>('.booking-weekday-slots').hidden = !isOpen;
+    row.querySelector<HTMLElement>('.booking-weekday-actions').hidden = !isOpen;
+    row.querySelector<HTMLElement>('.booking-weekday-closed').hidden = isOpen;
+    row.querySelectorAll<HTMLInputElement>('.booking-slot input').forEach(input => {
+      input.disabled = !enabled || !isOpen;
+    });
+  });
+}
+
+interface BookingSlot {
+  day: number;
+  start: string;
+  end: string;
+}
+
+// The time slots of the open days, see Check::bookingHours(). Returns null to keep the stored slots, and an empty list to remove the restriction
+function getBookingHours(): BookingSlot[] | null {
   const restrict = getInput('restrictBookingHoursSwitch');
   // like collectForm(), skip disabled inputs: the switch is disabled while the resource is not bookable
   if (restrict.disabled) return null;
-  if (!restrict.checked) return '';
-  const days = Array.from(
-    document.querySelectorAll<HTMLInputElement>('#bookingHoursDiv input[data-weekday]:checked'),
-    input => Number(input.dataset.weekday),
-  );
-  const start = getInput('bookingHoursStart').value;
-  const end = getInput('bookingHoursEnd').value;
-  return JSON.stringify({ days, start, end });
+  if (!restrict.checked) return [];
+  return Array.from(document.querySelectorAll<HTMLElement>('#bookingHoursDiv .booking-weekday'))
+    .filter(row => row.querySelector<HTMLInputElement>('.booking-weekday-switch').checked)
+    .flatMap(row => Array.from(row.querySelectorAll<HTMLElement>('.booking-slot'), slot => ({
+      day: Number(row.dataset.weekday),
+      start: slot.querySelector<HTMLInputElement>('[data-slot="start"]').value,
+      end: slot.querySelector<HTMLInputElement>('[data-slot="end"]').value,
+    })));
 }
+
+on('booking-hours-add-slot', (el: HTMLElement) => {
+  const slots = el.closest('.booking-weekday').querySelector('.booking-weekday-slots');
+  // a clone keeps the inputs, and the new slot starts when the previous one ends
+  const slot = slots.lastElementChild.cloneNode(true) as HTMLElement;
+  const start = slot.querySelector<HTMLInputElement>('[data-slot="start"]');
+  const end = slot.querySelector<HTMLInputElement>('[data-slot="end"]');
+  start.value = end.value;
+  end.value = '';
+  slots.append(slot);
+  end.focus();
+});
+
+on('booking-hours-remove-slot', (el: HTMLElement) => {
+  const row = el.closest('.booking-weekday');
+  // the last slot of a day stays for when it is opened again: removing it closes the day
+  if (row.querySelectorAll('.booking-slot').length === 1) {
+    row.querySelector<HTMLInputElement>('.booking-weekday-switch').checked = false;
+    syncBookingSettingsState();
+    return;
+  }
+  el.closest('.booking-slot').remove();
+});
+
+// copy the time slots of a day to the other open days
+on('booking-hours-copy', (el: HTMLElement) => {
+  const row = el.closest('.booking-weekday');
+  const slots = row.querySelector('.booking-weekday-slots');
+  document.querySelectorAll<HTMLElement>('#bookingHoursDiv .booking-weekday').forEach(other => {
+    if (other !== row && other.querySelector<HTMLInputElement>('.booking-weekday-switch').checked) {
+      // cloned inputs keep their current value
+      other.querySelector('.booking-weekday-slots').replaceWith(slots.cloneNode(true));
+    }
+  });
+});
 
 // "Make bookable" opens the modal with the booking switch on
 on('toggle-modal', (el: HTMLElement) => {
@@ -740,6 +797,12 @@ on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
     notify.error('error-approver-required');
     return;
   }
+  const bookingHours = getBookingHours();
+  // an empty list removes the restriction, which is not what a checked switch means
+  if (getInput('restrictBookingHoursSwitch').checked && bookingHours?.length === 0) {
+    notify.error('error-booking-day-required');
+    return;
+  }
   // collectForm() reports the first invalid input: show its tab first, an inactive pane cannot display it
   const invalidPane = form.querySelector<HTMLElement>('input:invalid:enabled')?.closest<HTMLElement>('[role="tabpanel"]');
   if (invalidPane) {
@@ -749,7 +812,6 @@ on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
   if (requiredInput) {
     Object.assign(params, { requires_booking_approval: requiredInput.checked ? 1 : 0, approvers });
   }
-  const bookingHours = getBookingHours();
   if (bookingHours !== null) {
     Object.assign(params, { booking_hours: bookingHours });
   }

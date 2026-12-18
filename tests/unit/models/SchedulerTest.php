@@ -988,16 +988,21 @@ class SchedulerTest extends \PHPUnit\Framework\TestCase
         $this->getFreshSchedulerWithEvent($Items, $start, $end);
     }
 
-    #[TestWith(array('08:00', '18:00', true), 'whole window, ending at closing time')]
+    #[TestWith(array('08:00', '14:00', true), 'over two touching slots')]
+    #[TestWith(array('15:00', '18:00', true), 'a whole slot, ending at closing time')]
+    #[TestWith(array('13:30', '15:30', false), 'over the break between two slots')]
     #[TestWith(array('07:30', '09:00', false), 'starts before opening')]
     #[TestWith(array('17:00', '18:30', false), 'ends after closing')]
-    #[TestWith(array('saturday 10:00', 'saturday 11:00', false), 'on a saturday')]
+    #[TestWith(array('saturday 10:00', 'saturday 11:00', false), 'on a day without slots')]
     public function testBookingHours(string $start, string $end, bool $isAllowed): void
     {
-        $Items = $this->getFreshBookableItem(2, array('booking_hours' => '{"days": [1, 2, 3, 4, 5], "start": "08:00", "end": "18:00"}'));
+        $Items = $this->getFreshBookableItem(2, array('booking_hours' => array(
+            array('day' => 1, 'start' => '08:00', 'end' => '12:00'),
+            array('day' => 1, 'start' => '12:00', 'end' => '14:00'),
+            array('day' => 1, 'start' => '15:00', 'end' => '18:00'),
+        )));
         if (!$isAllowed) {
             $this->expectException(ImproperActionException::class);
-            $this->expectExceptionMessage('Booking is limited to Mon, Tue, Wed, Thu, Fri, from 08:00 to 18:00.');
         }
         $this->getFreshSchedulerWithEvent($Items, $this->nextMondayAt($start), $this->nextMondayAt($end));
         $this->assertCount(1, $this->getSortedEvents($Items));

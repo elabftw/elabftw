@@ -601,6 +601,12 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 FROM items_booking_approvers
                 WHERE entity_id = entity.id
             ), JSON_ARRAY()) AS approvers';
+            // LEFT() turns the TIME into HH:MM, as Check::bookingHours() expects it, without a % that would trip the sprintf() of getReadSqlBeforeWhere()
+            $this->selectSql[] = "COALESCE((
+                SELECT JSON_ARRAYAGG(JSON_OBJECT('day', weekday, 'start', LEFT(start_time, 5), 'end', LEFT(end_time, 5)))
+                FROM items_booking_hours
+                WHERE entity_id = entity.id
+            ), JSON_ARRAY()) AS booking_hours";
             $eventsColumn = 'item_link = entity.id OR team_events.item';
         } elseif ($this->entity instanceof AbstractTemplateEntity) {
             return;

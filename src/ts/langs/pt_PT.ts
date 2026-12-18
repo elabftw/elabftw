@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "{{num, number}} entradas processadas",
     "error": "Erro",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "Falta o nome do ficheiro.",
     "error-fetch-request": "Ocorreu um erro ao obter os dados solicitados: {{error}}",

@@ -2117,6 +2117,63 @@ div > .sticky-navbar {
     overflow: visible;
   }
 
+  /* the weekly schedule needs the whole width of the modal */
+  .booking-hours-card {
+    grid-column: 1 / -1;
+  }
+
+  /* one row per day: switch, name, time slots or "Unavailable all day", actions */
+  .booking-weekday {
+    align-items: start;
+    border-top: 1px solid var(--secondlevel);
+    display: grid;
+    gap: 6px 12px;
+    grid-template-columns: auto 3rem minmax(0, 1fr) auto;
+    padding: 6px 0;
+
+    /* align with the first time slot, which is as high as a small input */
+    > .switch {
+      margin-top: 5px;
+    }
+
+    @media (max-width: 576px) {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+
+      .booking-weekday-slots,
+      .booking-weekday-closed {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  .booking-weekday-name,
+  .booking-weekday-closed {
+    align-items: center;
+    display: flex;
+    font-weight: bold;
+    min-height: 31px;
+  }
+
+  .booking-weekday-closed {
+    font-weight: normal;
+  }
+
+  .booking-weekday-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .booking-slot {
+    align-items: center;
+    display: flex;
+    gap: 6px;
+
+    input {
+      width: 7.5rem;
+    }
+  }
+
   .booking-days {
     display: grid;
     gap: 4px;

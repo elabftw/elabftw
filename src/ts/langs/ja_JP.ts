@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "{{num, number}}件のエントリーを処理しました",
     "error": "エラー",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "ファイル名がありません。",
     "error-fetch-request": "要求されたデータのフェッチ中にエラーが発生しました：{{error}}",

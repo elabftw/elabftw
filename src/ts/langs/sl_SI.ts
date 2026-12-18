@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "{{num, number}} vnosov obdelanih",
     "error": "Napaka",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "Manjka ime datoteke.",
     "error-fetch-request": "Prišlo je do napake pri pridobivanju zahtevanih podatkov: {{error}}",

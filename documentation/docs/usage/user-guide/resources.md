@@ -62,15 +62,15 @@ Resources are not bookable by default. Open the resource's page and click `Make 
 
 ### Restricting booking days and hours
 
-In the `Booking` tab, turn on `Restrict booking days and hours`, then select the allowed weekdays and set the start and end times. The same time range applies to every selected day.
+In the `Booking` tab, turn on `Restrict booking days and hours` to set a weekly schedule. Each day has a switch: a day that is turned off is unavailable all day. For each available day, set one or more time slots, for instance 08:00 to 12:00 and 14:00 to 18:00 to close during lunch. Use `+` to add a slot, `×` to remove one, and the copy button to apply the slots of a day to the other available days. The slots of a day cannot overlap, and a slot cannot span midnight.
 
-A booking must start and end on the same allowed day within the configured hours. It may end exactly at closing time. These rules apply to all users, including team admins and approvers, and to every occurrence of a recurring booking. Changes to these settings leave existing bookings unchanged.
+A booking must start and end on the same day, within one of the slots of that day. Touching slots count as one: with 08:00 to 12:00 and 12:00 to 14:00, a booking from 11:00 to 13:00 is accepted. A booking may end exactly at closing time. These rules apply to all users, including team admins and approvers, and to every occurrence of a recurring booking. Changes to these settings leave existing bookings unchanged.
 
-On the Scheduler page, when every resource selected in the search bar has booking days and hours, the times when none of them can be booked are greyed out. The hours are those of the server's time zone.
+On the Scheduler page, when every resource selected in the search bar has a weekly schedule, the times when none of them can be booked are greyed out. The hours are those of the server's time zone.
 
 <figure>
-  <img src="/img/booking-settings-hours.webp" width="750" alt="Booking tab with allowed weekdays and a time range" />
-  <figcaption>Set the days and hours when the resource can be booked.</figcaption>
+  <img src="/img/booking-settings-hours.webp" width="750" alt="Booking tab with the weekly schedule and the time slots of each day" />
+  <figcaption>Set the days and time slots when the resource can be booked.</figcaption>
 </figure>
 
 ### Requiring approval for bookings

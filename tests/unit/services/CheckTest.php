@@ -57,20 +57,29 @@ class CheckTest extends \PHPUnit\Framework\TestCase
 
     public function testBookingHours(): void
     {
-        $this->assertNull(Check::bookingHours(''));
-        // duplicate days are removed and days are sorted
+        $this->assertSame(array(), Check::bookingHours(array()));
+        // slots are sorted by day and start time, and touching slots are allowed
         $this->assertSame(
-            '{"days":[1,5],"start":"08:00","end":"18:00"}',
-            Check::bookingHours('{"days": [5, 1, 1], "start": "08:00", "end": "18:00"}'),
+            array(
+                array('day' => 1, 'start' => '08:00', 'end' => '12:00'),
+                array('day' => 1, 'start' => '12:00', 'end' => '18:00'),
+                array('day' => 5, 'start' => '09:00', 'end' => '10:00'),
+            ),
+            Check::bookingHours(array(
+                array('day' => 5, 'start' => '09:00', 'end' => '10:00'),
+                array('day' => 1, 'start' => '12:00', 'end' => '18:00'),
+                array('day' => 1, 'start' => '08:00', 'end' => '12:00'),
+            )),
         );
     }
 
-    #[TestWith(array('pwet'), 'not json')]
-    #[TestWith(array('{"days": [8], "start": "08:00", "end": "18:00"}'), 'day 8')]
-    #[TestWith(array('{"days": [], "start": "08:00", "end": "18:00"}'), 'no day')]
-    #[TestWith(array('{"days": [1], "start": "08:00\n", "end": "18:00"}'), 'time with trailing newline')]
-    #[TestWith(array('{"days": [1], "start": "08:00", "end": "08:00"}'), 'start equals end')]
-    public function testInvalidBookingHours(string $bookingHours): void
+    #[TestWith(array('[{"day": 1, "start": "08:00", "end": "18:00"}]'), 'not decoded')]
+    #[TestWith(array(array('day' => 1, 'start' => '08:00', 'end' => '18:00')), 'not a list')]
+    #[TestWith(array(array(array('day' => 8, 'start' => '08:00', 'end' => '18:00'))), 'day 8')]
+    #[TestWith(array(array(array('day' => 1, 'start' => "08:00\n", 'end' => '18:00'))), 'time with trailing newline')]
+    #[TestWith(array(array(array('day' => 1, 'start' => '08:00', 'end' => '08:00'))), 'start equals end')]
+    #[TestWith(array(array(array('day' => 1, 'start' => '08:00', 'end' => '12:00'), array('day' => 1, 'start' => '11:00', 'end' => '14:00'))), 'overlapping slots')]
+    public function testInvalidBookingHours(mixed $bookingHours): void
     {
         $this->expectException(ImproperActionException::class);
         Check::bookingHours($bookingHours);

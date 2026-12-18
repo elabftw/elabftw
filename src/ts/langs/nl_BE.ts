@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "{{num, number}} items verwerkt",
     "error": "Fout",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "Bestandsnaam ontbreekt.",
     "error-fetch-request": "Er is een fout opgetreden bij het ophalen van de gevraagde gegevens: {{error}}",

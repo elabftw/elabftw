@@ -22,9 +22,7 @@ use Elabftw\Models\Config;
 use Elabftw\Models\Users\Users;
 use JsonException;
 
-use function array_all;
 use function array_is_list;
-use function array_unique;
 use function filter_var;
 use function intval;
 use function mb_strlen;
@@ -39,9 +37,8 @@ use function is_array;
 use function is_int;
 use function is_string;
 use function json_decode;
-use function json_encode;
 use function preg_match;
-use function sort;
+use function usort;
 use function str_starts_with;
 use function strtolower;
 
@@ -58,9 +55,6 @@ final class Check
 
     /** how deep goes the canread/canwrite json */
     private const PERMISSIONS_JSON_MAX_DEPTH = 3;
-
-    /** depth of the booking hours json: object > days list > day numbers */
-    private const BOOKING_HOURS_JSON_MAX_DEPTH = 3;
 
     /**
      * Check the number of character of a password
@@ -179,44 +173,43 @@ final class Check
     }
 
     /**
-     * Days (1 is Monday, 7 is Sunday) and hours during which a resource can be booked, e.g.
-     * {"days": [1, 2, 3, 4, 5], "start": "08:00", "end": "18:00"}
-     * Saved as one value so the start time can be checked against the end time
+     * Time slots during which a resource can be booked, e.g.
+     * [{"day": 1, "start": "08:00", "end": "12:00"}, {"day": 1, "start": "14:00", "end": "18:00"}]
+     * Day 1 is Monday, 7 is Sunday. An empty list removes the restriction.
+     * Returns the slots sorted by day and start time, as stored in items_booking_hours
+     *
+     * @return list<array{day: int, start: string, end: string}>
      */
-    public static function bookingHours(string $bookingHours): ?string
+    public static function bookingHours(mixed $slots): array
     {
-        if ($bookingHours === '') {
-            return null;
+        if (!is_array($slots) || !array_is_list($slots)) {
+            throw new ImproperActionException(_('Booking hours must be a list of time slots.'));
         }
-        try {
-            $decoded = json_decode($bookingHours, false, self::BOOKING_HOURS_JSON_MAX_DEPTH, JSON_THROW_ON_ERROR);
-        } catch (JsonException) {
-            throw new ImproperActionException(_('The booking hours parameter could not be decoded as JSON.'));
-        }
-
-        $days = $decoded->days ?? null;
-        $isDay = static fn(mixed $day): bool => is_int($day) && Weekday::tryFrom($day) !== null;
-        if (!is_array($days) || !array_all($days, $isDay)) {
-            throw new ImproperActionException(_('Booking days must be integers from 1 (Monday) to 7 (Sunday).'));
-        }
-        if ($days === array()) {
-            throw new ImproperActionException(_('Select at least one day on which the resource can be booked.'));
-        }
-
-        $start = $decoded->start ?? null;
-        $end = $decoded->end ?? null;
         $isTime = static fn(mixed $time): bool => is_string($time) && preg_match('/^([01]\d|2[0-3]):[0-5]\d\z/', $time) === 1;
-        if (!$isTime($start) || !$isTime($end)) {
-            throw new ImproperActionException(_('Enter a valid start and end time (HH:MM).'));
+        $normalized = array();
+        foreach ($slots as $slot) {
+            $day = is_array($slot) && is_int($slot['day'] ?? null) ? Weekday::tryFrom($slot['day']) : null;
+            if ($day === null) {
+                throw new ImproperActionException(_('Booking days must be integers from 1 (Monday) to 7 (Sunday).'));
+            }
+            if (!$isTime($slot['start'] ?? null) || !$isTime($slot['end'] ?? null)) {
+                throw new ImproperActionException(_('Enter a valid start and end time (HH:MM).'));
+            }
+            // zero-padded HH:MM strings compare like the times they represent
+            if ($slot['start'] >= $slot['end']) {
+                throw new ImproperActionException(_('The start time must be before the end time.'));
+            }
+            $normalized[] = array('day' => $day->value, 'start' => $slot['start'], 'end' => $slot['end']);
         }
-        // zero-padded HH:MM strings compare like the times they represent
-        if ($start >= $end) {
-            throw new ImproperActionException(_('The start time must be before the end time.'));
+        usort($normalized, static fn(array $a, array $b): int => array($a['day'], $a['start']) <=> array($b['day'], $b['start']));
+        // once sorted, a slot overlaps another one of the same day if it starts before the previous one ends
+        foreach ($normalized as $index => $slot) {
+            $previous = $normalized[$index - 1] ?? null;
+            if ($previous !== null && $previous['day'] === $slot['day'] && $slot['start'] < $previous['end']) {
+                throw new ImproperActionException(sprintf(_('The time slots of %s overlap.'), Weekday::from($slot['day'])->toHuman()));
+            }
         }
-
-        $days = array_unique($days);
-        sort($days);
-        return json_encode(array('days' => $days, 'start' => $start, 'end' => $end), JSON_THROW_ON_ERROR);
+        return $normalized;
     }
 
     public static function accessKey(string $ak): string

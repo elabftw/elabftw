@@ -350,17 +350,15 @@ if (calendarEl) {
   // Grey the hours when none of the resources selected on the page can be booked, see Check::bookingHours()
   function getBusinessHours(): BusinessHoursInput {
     const itemSelect = document.getElementById('itemSelect') as HTMLSelectElement & { tomselect?: TomSelect };
-    const bookingHours = (itemSelect.tomselect?.items ?? [])
-      .map(id => itemSelect.querySelector<HTMLOptionElement>(`option[value="${id}"]`)?.dataset.bookingHours);
-    // a resource without booking hours can be booked at any time
-    if (bookingHours.length === 0 || bookingHours.some(hours => !hours)) {
+    const slotsPerItem = (itemSelect.tomselect?.items ?? []).map(id => JSON.parse(
+      itemSelect.querySelector<HTMLOptionElement>(`option[value="${id}"]`)?.dataset.bookingHours || '[]',
+    ) as { day: number; start: string; end: string }[]);
+    // a resource without time slots can be booked at any time
+    if (slotsPerItem.length === 0 || slotsPerItem.some(slots => slots.length === 0)) {
       return false;
     }
-    return bookingHours.map(hours => {
-      const { days, start, end } = JSON.parse(hours) as { days: number[]; start: string; end: string };
-      // FullCalendar counts the days from 0 (Sunday), booking hours from 1 (Monday) to 7 (Sunday)
-      return { daysOfWeek: days.map(day => day % 7), startTime: start, endTime: end };
-    });
+    // FullCalendar counts the days from 0 (Sunday), booking hours from 1 (Monday) to 7 (Sunday)
+    return slotsPerItem.flat().map(slot => ({ daysOfWeek: [slot.day % 7], startTime: slot.start, endTime: slot.end }));
   }
 
   // refresh calendar when the event source is updated

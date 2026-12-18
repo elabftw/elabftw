@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "Zpracováno záznamů: {{num, number}}",
     "error": "Chyba",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "Chybí název souboru.",
     "error-fetch-request": "Při načítání požadovaných dat došlo k chybě: {{error}}",

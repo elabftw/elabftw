@@ -3,134 +3,155 @@
 <div class='modal fade' id='editUserModal' data-userid='' tabindex='-1' role='dialog' aria-labelledby='editUserModalTitle'>
   <div class='modal-dialog modal-lg' role='document'>
     <div class='modal-content'>
-      <div class='modal-header'>
-        <h5 class='modal-title' id='editUserModalTitle'><i class='fas fa-fw fa-pencil'></i> {{ 'Edit user'|trans }}</h5>
-        {# the clear-form action is repeated on the x icon or it would only work when clicking just next to the x, on the button element #}
-        <button type='button' class='close' data-dismiss='modal' data-action='clear-form' data-target='editUserInputs' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true' data-action='clear-form' data-target='editUserInputs'>&times;</span>
+      <div class='modal-header align-items-center border-0 pb-2'>
+        <div class='modal-header-icon mr-2' aria-hidden='true'><i class='fas fa-fw fa-user-pen'></i></div>
+        <div class='modal-header-text'>
+          <h5 class='modal-title' id='editUserModalTitle'>{{ 'Edit user'|trans }}</h5>
+          {# filled when the modal opens, see users-table.jsx: it stays visible on every tab #}
+          <div class='smallgray text-truncate' id='editUserModalSubtitle'></div>
+        </div>
+        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+          <span aria-hidden='true'>&times;</span>
         </button>
       </div>
+      {# same tabs as the booking settings modal, see tabbed-sections.ts. The form spans the first three panes so a single Save sends the changes of all of them #}
+      <ul class='entity-body-tabs entity-body-tabs-sm mb-0 px-3' role='tablist' aria-label='{{ 'Edit user'|trans }}' id='editUserTabs'>
+        <li role='presentation'><button type='button' class='btn btn-transparent selected' role='tab' id='editUserProfileTab' aria-controls='editUserProfilePane' aria-selected='true' data-action='switch-tab-pane' data-tab='edituser-profile'>{{ 'Profile'|trans }}</button></li>
+        <li role='presentation'><button type='button' class='btn btn-transparent' role='tab' id='editUserPermissionsTab' aria-controls='editUserPermissionsPane' aria-selected='false' tabindex='-1' data-action='switch-tab-pane' data-tab='edituser-permissions'>{{ 'Permissions'|trans }}</button></li>
+        <li role='presentation'><button type='button' class='btn btn-transparent' role='tab' id='editUserTeamsTab' aria-controls='editUserTeamsPane' aria-selected='false' tabindex='-1' data-action='switch-tab-pane' data-tab='edituser-teams'>{{ 'Teams'|trans }}</button></li>
+        <li role='presentation'><button type='button' class='btn btn-transparent' role='tab' id='editUserAccountTab' aria-controls='editUserAccountPane' aria-selected='false' tabindex='-1' data-action='switch-tab-pane' data-tab='edituser-account'>{{ 'Account'|trans }}</button></li>
+      </ul>
       <div class='modal-body'>
-        <div class='mb-2' id='editUserInputs'>
+        <form id='editUserInputs'>
           {% set disabledForAdmin = App.Users.userData.is_sysadmin == 0 ? 'readonly disabled' : '' %}
-          <label for='userInput-userid'>{{ 'User ID'|trans }}</label>
-          <input name='userid' class='form-control' id='userInput-userid' readonly disabled />
-          <label for='userInput-firstname'>{{ 'Firstname'|trans }}</label>
-          <input name='firstname' class='form-control' id='userInput-firstname' {{ disabledForAdmin }} />
-          <label for='userInput-lastname'>{{ 'Lastname'|trans }}</label>
-          <input name='lastname' class='form-control' id='userInput-lastname' {{ disabledForAdmin }} />
-          <label for='userInput-email'>{{ 'Email'|trans }}</label>
-          <input name='email' type='email' class='form-control' id='userInput-email' {{ disabledForAdmin }} />
-          <label for='userInput-valid_until'>{{ 'Valid until'|trans }}{{ App.Config.configArr.users_validity_is_externally_managed == '1' ? ' (' ~ 'externally managed'|trans ~ ')' }}</label>
-          <input name='valid_until' type='date' class='form-control' id='userInput-valid_until' {{ App.Config.configArr.users_validity_is_externally_managed == '1' ? 'disabled' }} />
-          <label for='userInput-orgid'>{{ 'Internal ID'|trans }}</label>
-          <input name='orgid' class='form-control' data-allow-empty='1' id='userInput-orgid' {{ disabledForAdmin }} />
-          {# Toggle is_sysadmin slider #}
-          <div class='d-flex justify-content-between'>
-            <label for='userInput-is_sysadmin' class='col-form-label'>{{ 'Is Sysadmin'|trans }}</label>
-            <label class='switch ucp-align {{- App.Users.userData.is_sysadmin == 0 ? ' disabled' }}' title='{{- App.Users.userData.is_sysadmin == 0 ? 'Only a Sysadmin can modify this.'|trans }}' aria-label='{{ 'Is Sysadmin'|trans }}'>
-              <input type='checkbox' id='userInput-is_sysadmin' autocomplete='off' {{ App.Users.userData.is_sysadmin == 0 ? "disabled='disabled'" }} name='is_sysadmin'>
-              <span class='slider'></span>
-            </label>
-          </div>
-          <p class='smallgray'>{{ 'Enabling Sysadmin rights authorizes unrestricted system changes. Exercise due diligence.'|trans }}</p>
-          {# Toggle can_manage_users2teams slider #}
-          <div class='d-flex justify-content-between'>
-            <label for='userInput-can_manage_users2teams' class='col-form-label'>{{ 'Can manage users/teams association'|trans }}</label>
-            <label class='switch ucp-align {{- App.Users.userData.is_sysadmin == 0 ? ' disabled' }}' title='{{- App.Users.userData.is_sysadmin == 0 ? 'Only a Sysadmin can modify this.'|trans }}' aria-label='{{ 'Can manage users/teams association'|trans }}'>
-              <input type='checkbox' id='userInput-can_manage_users2teams' autocomplete='off' {{ App.Users.userData.is_sysadmin == 0 ? "disabled='disabled'" }} name='can_manage_users2teams'>
-              <span class='slider'></span>
-            </label>
-          </div>
-          <p class='smallgray'>{{ 'Enable this to allow user to manage association between users and teams. Note: user must be Admin in at least one team.'|trans }}</p>
 
-          {# Toggle can_manage_compounds slider #}
-          <div class='d-flex justify-content-between'>
-            <label for='userInput-can_manage_compounds' class='col-form-label'>{{ 'Can manage compounds'|trans }}</label>
-            <label class='switch ucp-align {{- App.Users.userData.is_sysadmin == 0 ? ' disabled' }}' title='{{- App.Users.userData.is_sysadmin == 0 ? 'Only a Sysadmin can modify this.'|trans }}' aria-label='{{ 'Can manage compounds'|trans }}'>
-              <input type='checkbox' id='userInput-can_manage_compounds' autocomplete='off' {{ App.Users.userData.is_sysadmin == 0 ? "disabled='disabled'" }} name='can_manage_compounds'>
-              <span class='slider'></span>
-            </label>
+          {# PROFILE #}
+          <div id='editUserProfilePane' role='tabpanel' aria-labelledby='editUserProfileTab'>
+            <label for='userInput-userid'>{{ 'User ID'|trans }}</label>
+            <input name='userid' class='form-control' id='userInput-userid' readonly disabled />
+            <label for='userInput-firstname'>{{ 'Firstname'|trans }}</label>
+            <input name='firstname' class='form-control' data-allow-empty='1' id='userInput-firstname' {{ disabledForAdmin }} />
+            <label for='userInput-lastname'>{{ 'Lastname'|trans }}</label>
+            <input name='lastname' class='form-control' data-allow-empty='1' id='userInput-lastname' {{ disabledForAdmin }} />
+            <label for='userInput-email'>{{ 'Email'|trans }}</label>
+            <input name='email' type='email' class='form-control' required id='userInput-email' {{ disabledForAdmin }} />
+            <label for='userInput-valid_until'>{{ 'Valid until'|trans }}{{ App.Config.configArr.users_validity_is_externally_managed == '1' ? ' (' ~ 'externally managed'|trans ~ ')' }}</label>
+            <input name='valid_until' type='date' class='form-control' data-allow-empty='1' id='userInput-valid_until' {{ App.Config.configArr.users_validity_is_externally_managed == '1' ? 'disabled' }} />
+            <label for='userInput-orgid'>{{ 'Internal ID'|trans }}</label>
+            <input name='orgid' class='form-control' data-allow-empty='1' id='userInput-orgid' {{ disabledForAdmin }} />
           </div>
-          <p class='smallgray'>{{ 'Enable this to allow user to manage compounds. This has no effect if compounds edition is not restricted globally.'|trans }}</p>
 
-          {# Toggle can_manage_inventory-locations slider #}
-          <div class='d-flex justify-content-between'>
-            <label for='userInput-can_manage_inventory_locations' class='col-form-label'>{{ 'Can manage inventory locations'|trans }}</label>
-            <label class='switch ucp-align {{- App.Users.userData.is_sysadmin == 0 ? ' disabled' }}' title='{{- App.Users.userData.is_sysadmin == 0 ? 'Only a Sysadmin can modify this.'|trans }}' aria-label='{{ 'Can manage inventory locations'|trans }}'>
-              <input type='checkbox' id='userInput-can_manage_inventory_locations' autocomplete='off' {{ App.Users.userData.is_sysadmin == 0 ? "disabled='disabled'" }} name='can_manage_inventory_locations'>
-              <span class='slider'></span>
-            </label>
+          {# PERMISSIONS #}
+          <div id='editUserPermissionsPane' class='entity-body-pane-inactive' role='tabpanel' aria-labelledby='editUserPermissionsTab'>
+            {# Toggle is_sysadmin slider #}
+            <div class='d-flex justify-content-between'>
+              <label for='userInput-is_sysadmin' class='col-form-label'>{{ 'Is Sysadmin'|trans }}</label>
+              <label class='switch ucp-align {{- App.Users.userData.is_sysadmin == 0 ? ' disabled' }}' title='{{- App.Users.userData.is_sysadmin == 0 ? 'Only a Sysadmin can modify this.'|trans }}' aria-label='{{ 'Is Sysadmin'|trans }}'>
+                <input type='checkbox' id='userInput-is_sysadmin' autocomplete='off' data-can-edit='{{ App.Users.userData.is_sysadmin }}' {{ App.Users.userData.is_sysadmin == 0 ? "disabled='disabled'" }} name='is_sysadmin'>
+                <span class='slider'></span>
+              </label>
+            </div>
+            <p class='smallgray'>{{ 'Enabling Sysadmin rights authorizes unrestricted system changes. Exercise due diligence.'|trans }}</p>
+            {# Toggle can_manage_users2teams slider #}
+            <div class='d-flex justify-content-between'>
+              <label for='userInput-can_manage_users2teams' class='col-form-label'>{{ 'Can manage users/teams association'|trans }}</label>
+              <label class='switch ucp-align {{- App.Users.userData.is_sysadmin == 0 ? ' disabled' }}' title='{{- App.Users.userData.is_sysadmin == 0 ? 'Only a Sysadmin can modify this.'|trans }}' aria-label='{{ 'Can manage users/teams association'|trans }}'>
+                <input type='checkbox' id='userInput-can_manage_users2teams' autocomplete='off' {{ App.Users.userData.is_sysadmin == 0 ? "disabled='disabled'" }} name='can_manage_users2teams'>
+                <span class='slider'></span>
+              </label>
+            </div>
+            <p class='smallgray'>{{ 'Enable this to allow user to manage association between users and teams. Note: user must be Admin in at least one team.'|trans }}</p>
+
+            {# Toggle can_manage_compounds slider #}
+            <div class='d-flex justify-content-between'>
+              <label for='userInput-can_manage_compounds' class='col-form-label'>{{ 'Can manage compounds'|trans }}</label>
+              <label class='switch ucp-align {{- App.Users.userData.is_sysadmin == 0 ? ' disabled' }}' title='{{- App.Users.userData.is_sysadmin == 0 ? 'Only a Sysadmin can modify this.'|trans }}' aria-label='{{ 'Can manage compounds'|trans }}'>
+                <input type='checkbox' id='userInput-can_manage_compounds' autocomplete='off' {{ App.Users.userData.is_sysadmin == 0 ? "disabled='disabled'" }} name='can_manage_compounds'>
+                <span class='slider'></span>
+              </label>
+            </div>
+            <p class='smallgray'>{{ 'Enable this to allow user to manage compounds. This has no effect if compounds edition is not restricted globally.'|trans }}</p>
+
+            {# Toggle can_manage_inventory-locations slider #}
+            <div class='d-flex justify-content-between'>
+              <label for='userInput-can_manage_inventory_locations' class='col-form-label'>{{ 'Can manage inventory locations'|trans }}</label>
+              <label class='switch ucp-align {{- App.Users.userData.is_sysadmin == 0 ? ' disabled' }}' title='{{- App.Users.userData.is_sysadmin == 0 ? 'Only a Sysadmin can modify this.'|trans }}' aria-label='{{ 'Can manage inventory locations'|trans }}'>
+                <input type='checkbox' id='userInput-can_manage_inventory_locations' autocomplete='off' {{ App.Users.userData.is_sysadmin == 0 ? "disabled='disabled'" }} name='can_manage_inventory_locations'>
+                <span class='slider'></span>
+              </label>
+            </div>
+            <p class='smallgray'>{{ 'Enable this to allow user to manage inventory locations. This has no effect if inventory locations edition is not restricted globally.'|trans }}</p>
           </div>
-          <p class='smallgray'>{{ 'Enable this to allow user to manage inventory locations. This has no effect if inventory locations edition is not restricted globally.'|trans }}</p>
+
+          {# TEAMS #}
+          <div id='editUserTeamsPane' class='entity-body-pane-inactive' role='tabpanel' aria-labelledby='editUserTeamsTab'>
+            <h6 class='font-weight-bold'>{{ 'Manage teams for user'|trans }}</h6>
+            <div class='d-flex flex-row flex-wrap' id='manageTeamsDiv'></div>
+
+            {% if App.Users.userData.is_sysadmin == 1 or App.Users.userData.can_manage_users2teams %}
+              <div id='addTeamDiv'>
+                <span class='px-2 py-1 rounded mr-2 mt-2 btn btn-primary' data-action='toggle-next' data-opened-icon='fa-minus-circle' data-closed-icon='fa-plus-circle'><i class='text-light fas fa-plus-circle'></i> {{ 'Add team'|trans }}</span>
+                <span class='form-group form-inline mt-2' hidden>
+                  {# options will be populated by js #}
+                  <select class='form-control' id='addTeamSelect' aria-label='{{ 'Add team'|trans }}'></select>
+                  <button type='button' data-action='create-user2team' class='btn btn-primary'>{{ 'Go'|trans }}</button>
+                </span>
+              </div>
+            {% endif %}
+          </div>
+        </form>
+
+        {# outside of the form: these sections save on their own and must not be picked up by the Save button #}
+        {# ROR associations belong with the profile, so they follow the Profile tab #}
+        <div data-shown-with-tab='edituser-profile'>
+          <hr>
+          <h6 class='font-weight-bold'>{{ 'Manage ROR associations'|trans }}</h6>
+          <div class='mb-2' id='rorsDiv'></div>
         </div>
 
-          <hr>
-          <details id='manageUsers2Teams'>
-            <summary>{{ 'Manage teams for user'|trans }}</summary>
-            <div class='pl-3 mt-2'>
-              <div class='d-flex flex-row flex-wrap' id='manageTeamsDiv'></div>
-
-              {% if App.Users.userData.is_sysadmin == 1 or App.Users.userData.can_manage_users2teams %}
-                <div id='addTeamDiv'>
-                  <span class='px-2 py-1 rounded mr-2 mt-2 btn btn-primary' data-action='toggle-next' data-opened-icon='fa-minus-circle' data-closed-icon='fa-plus-circle'><i class='text-light fas fa-plus-circle'></i> {{ 'Add team'|trans }}</span>
-                  <span class='form-group form-inline mt-2' hidden>
-                    {# options will be populated by js #}
-                    <select class='form-control' id='addTeamSelect' aria-label='{{ 'Add team'|trans }}'></select>
-                    <button type='button' data-action='create-user2team' class='btn btn-primary'>{{ 'Go'|trans }}</button>
-                  </span>
-                </div>
-              {% endif %}
+        {# ACCOUNT #}
+        <div id='editUserAccountPane' class='entity-body-pane-inactive' role='tabpanel' aria-labelledby='editUserAccountTab'>
+          <h6 class='font-weight-bold'>{{ 'Set user password'|trans }}</h6>
+          <div class='input-group my-2' id='resetUserPasswordForm'>
+            <input class='form-control' minlength='{{ App.Config.configArr.min_password_length }}' required name='resetPassword' title='{{ 'Minimum password length: %d.'|trans|format(App.Config.configArr.min_password_length) }}' placeholder='{{ 'Set new password'|trans }}' type='password' id='resetUserPasswordInput_{{ userid }}' autocomplete='new-password' pattern='{{ passwordInputPattern|e('html_attr') }}' />
+            <div class='input-group-append'>
+              <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
+              <span class='btn btn-primary' tabindex='-1' title='{{ 'Save'|trans }}' data-action='reset-user-password'><i class='fas fa-floppy-disk' aria-hidden='true'></i></span>
             </div>
-          </details>
+          </div>
+          <h6>{{ 'Minimum password length'|trans }}</h6>
+          <p class='smallgray'>{{ App.Config.configArr.min_password_length }}</p>
+          <h6>{{ 'Password complexity requirement'|trans }}</h6>
+          <p class='smallgray'>{{ passwordComplexityArr[App.Config.configArr.password_complexity_requirement] }}</p>
 
           <hr>
-          <details><summary>{{ 'Manage ROR associations'|trans }}</summary>
-            <div class='mb-2' id='rorsDiv'></div>
-          </details>
-
-          <hr>
-          <details>
-            <summary>{{ 'Set user password'|trans }}</summary>
-            <div class='pl-3'>
-              <div class='input-group my-2' id='resetUserPasswordForm'>
-                <input class='form-control' minlength='{{ App.Config.configArr.min_password_length }}' required name='resetPassword' title='{{ 'Minimum password length: %d.'|trans|format(App.Config.configArr.min_password_length) }}' placeholder='{{ 'Set new password'|trans }}' type='password' id='resetUserPasswordInput_{{ userid }}' autocomplete='new-password' pattern='{{ passwordInputPattern|e('html_attr') }}' />
-                <div class='input-group-append'>
-                  <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
-                  <span class='btn btn-primary' tabindex='-1' title='{{ 'Save'|trans }}' data-action='reset-user-password'><i class='fas fa-floppy-disk' aria-hidden='true'></i></span>
-                </div>
-              </div>
-              <h6>{{ 'Minimum password length'|trans }}</h6>
-              <p class='smallgray'>{{ App.Config.configArr.min_password_length }}</p>
-              <h6>{{ 'Password complexity requirement'|trans }}</h6>
-              <p class='smallgray'>{{ passwordComplexityArr[App.Config.configArr.password_complexity_requirement] }}</p>
-            </div>
-          </details>
-
-        <hr>
-        <button type='button' class='btn btn-ghost' id='validateUserBtn' data-action='validate-user' data-userid='{{ user.userid }}'>
-          <i class='fas fa-fw fa-check mr-1'></i>{{ 'Validate user'|trans }}
-        </button>
-        {# IMPERSONATE: always possible for Sysadmin, opt-in at instance level for Admins. Permissions are checked server side. #}
-        {% if App.Users.impersonatorId is null and (App.Users.userData.is_sysadmin or (App.Users.isAdmin and App.Config.configArr.admins_impersonate_users == '1')) %}
-          <button type='button' class='btn btn-ghost' id='impersonateUserBtn' data-action='impersonate-user' data-confirm='{{ 'You will see the app as this user sees it, in read-only mode: nothing can be modified while impersonating. This action is recorded in the audit logs. Continue?'|trans }}'>
-            <i class='fas fa-fw fa-user-secret mr-1'></i>{{ 'Impersonate'|trans }}
+          <h6 class='font-weight-bold'>{{ 'Actions'|trans }}</h6>
+          <button type='button' class='btn btn-ghost' id='validateUserBtn' data-action='validate-user' data-userid='{{ user.userid }}'>
+            <i class='fas fa-fw fa-check mr-1'></i>{{ 'Validate user'|trans }}
           </button>
-        {% endif %}
-        {% if App.Users.userData.is_sysadmin %}
-          {# DISABLE 2FA: only for sysadmin if user has 2fa enabled #}
-          <button id='disable2faBtn' type='button' class='btn btn-ghost' data-action='remove-user-2fa'>
-            <i class='fas fa-fw fa-user-shield mr-1'></i>{{ 'Disable 2FA'|trans }}
-          </button>
-          <button type='button' class='btn btn-ghost hover-danger' id='deleteUserBtn' data-action='destroy-user' data-userid='{{ user.userid }}'>
-            <i class='fas fa-fw fa-trash-alt mr-1'></i>{{ 'Delete user'|trans }}
-          </button>
-        {% endif %}
+          {# IMPERSONATE: always possible for Sysadmin, opt-in at instance level for Admins. Permissions are checked server side. #}
+          {% if App.Users.impersonatorId is null and (App.Users.userData.is_sysadmin or (App.Users.isAdmin and App.Config.configArr.admins_impersonate_users == '1')) %}
+            <button type='button' class='btn btn-ghost' id='impersonateUserBtn' data-action='impersonate-user' data-confirm='{{ 'You will see the app as this user sees it, in read-only mode: nothing can be modified while impersonating. This action is recorded in the audit logs. Continue?'|trans }}'>
+              <i class='fas fa-fw fa-user-secret mr-1'></i>{{ 'Impersonate'|trans }}
+            </button>
+          {% endif %}
+          {% if App.Users.userData.is_sysadmin %}
+            {# DISABLE 2FA: only for sysadmin if user has 2fa enabled #}
+            <button id='disable2faBtn' type='button' class='btn btn-ghost' data-action='remove-user-2fa'>
+              <i class='fas fa-fw fa-user-shield mr-1'></i>{{ 'Disable 2FA'|trans }}
+            </button>
+            <button type='button' class='btn btn-ghost hover-danger' id='deleteUserBtn' data-action='destroy-user' data-userid='{{ user.userid }}'>
+              <i class='fas fa-fw fa-trash-alt mr-1'></i>{{ 'Delete user'|trans }}
+            </button>
+          {% endif %}
+        </div>
       </div>
 
       <div class='modal-footer'>
+        {# a div: the msg filter renders a div, which a span cannot contain #}
+        <div hidden id='editUserUnsavedChanges' role='status'>{{ 'You have unsaved changes'|trans|msg('warning', false) }}</div>
         <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' class='btn btn-primary' id='editUserModalSaveBtn' data-action='save-user'>{{ 'Save'|trans }}</button>
+        <button type='submit' form='editUserInputs' class='btn btn-primary' id='editUserModalSaveBtn'>{{ 'Save'|trans }}</button>
       </div>
     </div>
   </div>

@@ -6,7 +6,7 @@
  * @package elabftw
  */
 import 'jquery-ui/ui/widgets/sortable';
-import { Action, EntityType, Model, Target, FileType } from './interfaces';
+import { EntityType, Model, Target, FileType } from './interfaces';
 import type { CheckableItem, Entity } from './interfaces';
 import { DateTime } from 'luxon';
 import type { MathJaxObject } from '@mathjax/src/js/components/startup.js';
@@ -142,8 +142,6 @@ async function triggerHandler(event: Event, el: HTMLInputElement): Promise<void>
   // for a checkbox element, look at the checked attribute, not the value
   let value: string | number = isCheckbox ? (el.checked ? '1' : '0') : el.value;
 
-  const userid = document.getElementById('editUserModal')?.dataset.userid ?? el.dataset.userid;
-
   // CUSTOM ACTIONS not doing API calls
   // Idea: maybe have a data-dispatch with the custom event name in data-target
   if (el.dataset.customAction === 'show-all-users') {
@@ -161,18 +159,6 @@ async function triggerHandler(event: Event, el: HTMLInputElement): Promise<void>
 
   // use a run function to be able to have a single error handler
   const run = async () => {
-    if (el.dataset.customAction === 'patch-user2team-is') {
-      await ApiC.patch(`${Model.User}/${userid}`, {
-        action: Action.PatchUser2Team,
-        team: el.dataset.team,
-        target: el.dataset.target,
-        content: value,
-      });
-      // success side-effect for this path
-      document.dispatchEvent(new CustomEvent('dataReload'));
-      return;
-    }
-
     const params: Record<string, unknown> = {};
     params[el.dataset.target as string] = value;
 
@@ -1453,7 +1439,7 @@ export function delayConfirmation(button: HTMLButtonElement, delay = 2000): void
   }, delay));
 }
 
-export async function populateUserModal(user: Record<string, string|number>) {
+export async function populateUserModal(user: Record<string, string|number>, preserveTeamEdits = false) {
   const manageTeamsDiv = document.getElementById('manageTeamsDiv');
   if (!manageTeamsDiv) {
     return;
@@ -1462,8 +1448,20 @@ export async function populateUserModal(user: Record<string, string|number>) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const userTeams = user.teams as any;
   const canRemoveFromTeam = Boolean(requester.is_sysadmin) || Boolean(requester.can_manage_users2teams);
+  // Sysadmins can drop their own team Admin role because their management access is independent.
+  const isSelf = user.userid === requester.userid;
+  const selfDemotionMessage = isSelf && !requester.is_sysadmin
+    ? i18next.t('cannot-demote-yourself')
+    : undefined;
   // set a dataset.userid on the modal, that's where all js code will fetch current user, instead of having to set it on every elementel.dataset.
   document.getElementById('editUserModal').dataset.userid = String(user.userid);
+  const pending = new Map<string, boolean>();
+  if (preserveTeamEdits) {
+    // Preserve other teams' staged switches when an explicit membership action refreshes the list.
+    manageTeamsDiv.querySelectorAll<HTMLInputElement>('input[data-team]').forEach(input => {
+      if (input.checked !== input.defaultChecked) pending.set(input.id, input.checked);
+    });
+  }
   // manage teams block
   // remove previous content
   manageTeamsDiv.innerHTML = '';
@@ -1490,31 +1488,41 @@ export async function populateUserModal(user: Record<string, string|number>) {
       teamBadge.appendChild(removeTeamBtn);
     }
 
-    teamBadge.appendChild(generateIsSomethingElement('owner', team, Boolean(requester.is_sysadmin)));
-    teamBadge.appendChild(generateIsSomethingElement('admin', team));
-    teamBadge.appendChild(generateIsSomethingElement('archived', team));
+    // Only Sysadmins can change the Owner switch.
+    teamBadge.appendChild(generateIsSomethingElement('owner', team, requester.is_sysadmin ? undefined : i18next.t('only-a-sysadmin')));
+    const adminSwitch = generateIsSomethingElement('admin', team, team.is_admin === 1 ? selfDemotionMessage : undefined);
+    // Carry the lock reason if self-promotion succeeds but another change fails to save.
+    adminSwitch.querySelector('input').dataset.selfDemotionMessage = selfDemotionMessage ?? '';
+    teamBadge.appendChild(adminSwitch);
+    const currentTeam = isSelf && team.id === requester.team;
+    const archiveReason = currentTeam ? i18next.t('cannot-archive-current-team') : undefined;
+    teamBadge.appendChild(generateIsSomethingElement('archived', team, archiveReason));
     teamBadge.appendChild(generateIsSomethingElement('restricted', team));
 
     manageTeamsDiv.appendChild(teamBadge);
   });
-  listenTrigger(manageTeamsDiv.id);
-  // add team section
-  // we need to generate the teams that are addable for this user
-  const teams = await ApiC.getJson('teams');
-  const userTeamIds = new Set(userTeams.map(t => t.id));
-  const addTeamSelect = document.getElementById('addTeamSelect');
-  addTeamSelect.innerHTML = '';
-  const available = teams.filter((team: Record<string, string|number>) => !userTeamIds.has(team.id));
-  available
-    .forEach(({ id, name }) => {
-      const opt = document.createElement('option');
-      opt.value = id;
-      opt.textContent = name;
-      addTeamSelect.appendChild(opt);
-    });
-  // don't show it if empty
+  manageTeamsDiv.querySelectorAll<HTMLInputElement>('input[data-team]').forEach(input => {
+    if (!input.disabled) input.checked = pending.get(input.id) ?? input.defaultChecked;
+  });
+  // add team section: only rendered for Sysadmins and users who can manage users/teams associations
   const addTeamDiv = document.getElementById('addTeamDiv');
-  addTeamDiv.hidden = available.length === 0;
+  if (addTeamDiv) {
+    // we need to generate the teams that are addable for this user
+    const teams = await ApiC.getJson('teams');
+    const userTeamIds = new Set(userTeams.map(t => t.id));
+    const addTeamSelect = document.getElementById('addTeamSelect');
+    addTeamSelect.innerHTML = '';
+    const available = teams.filter((team: Record<string, string|number>) => !userTeamIds.has(team.id));
+    available
+      .forEach(({ id, name }) => {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = name;
+        addTeamSelect.appendChild(opt);
+      });
+    // don't show it if empty
+    addTeamDiv.hidden = available.length === 0;
+  }
 
   // actions
   const disable2faBtn = document.getElementById('disable2faBtn');
@@ -1548,7 +1556,7 @@ export async function populateUserModal(user: Record<string, string|number>) {
 }
 
 // generate the slider element to toggle isAdmin, isOwner, isArchived or isRestricted for a given user in a given team
-function generateIsSomethingElement(what: string, team: Record<string, string|number>, isSysadmin: boolean = false) {
+function generateIsSomethingElement(what: string, team: Record<string, string|number>, disabledReason?: string) {
   const isSomething = document.createElement('div');
   isSomething.classList.add('d-flex', 'justify-content-between');
   const isSomethingLabel = document.createElement('label');
@@ -1561,18 +1569,16 @@ function generateIsSomethingElement(what: string, team: Record<string, string|nu
   const isSomethingInput = document.createElement('input');
   isSomethingInput.type = 'checkbox';
   isSomethingInput.autocomplete = 'off';
-  // the is_owner checkbox is disabled if we are not sysadmin
-  if (what === 'owner' && !isSysadmin) {
+  if (disabledReason) {
     isSomethingInput.disabled = true;
     isSomethingSwitch.classList.add('disabled');
-    isSomethingSwitch.title = i18next.t('only-a-sysadmin');
+    isSomethingSwitch.title = disabledReason;
   }
-  isSomethingInput.dataset.trigger = 'change';
-  isSomethingInput.dataset.customAction = 'patch-user2team-is';
   isSomethingInput.dataset.target= `is_${what}`;
   isSomethingInput.dataset.team = String(team.id);
-  isSomethingInput.checked = team[`is_${what}`] === 1;
+  isSomethingInput.defaultChecked = team[`is_${what}`] === 1;
   isSomethingInput.id = `is${what}Team_${team.id}`;
+  isSomethingInput.name = isSomethingInput.id;
   const slider = document.createElement('span');
   slider.classList.add('slider');
   isSomethingSwitch.appendChild(isSomethingInput);

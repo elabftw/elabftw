@@ -64,6 +64,7 @@ use function _;
 use function array_column;
 use function array_diff;
 use function array_filter;
+use function array_key_exists;
 use function array_map;
 use function array_values;
 use function implode;
@@ -672,6 +673,11 @@ class Users extends AbstractRest
                     // only a sysadmin can edit anything about another sysadmin
                     if (!$this->requester->isSysadmin() && $this->getUserid() !== $this->requester->getUserid() && $this->isSysadmin()) {
                         throw new ForbiddenException('A sysadmin level account is required to edit another sysadmin account.');
+                    }
+                    if ($this->isSelf() && $this->isSysadmin() && array_key_exists('is_sysadmin', $params)
+                        && Filter::toBinary((string) $params['is_sysadmin']) === 0
+                    ) {
+                        throw new ForbiddenException(_('You cannot demote yourself.'));
                     }
                     $Config = Config::getConfig();
                     foreach ($params as $target => $content) {

@@ -1,0 +1,49 @@
+<section id='extraFieldsSection'>
+  {% if Entity.entityData.metadata %}
+    {% set metadata = Entity.entityData.metadata|metadataView %}
+    {% if metadata.groups or metadata.other|length %}
+      <h3 title='{{ 'Toggle visibility'|trans }}' data-action='toggle-next' data-scroll-btn='fa-rectangle-list' data-scroll-btn-label='{{ 'Custom fields'|trans }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='extraFieldsDiv'><i class='fas fa-caret-down fa-fw mr-2' aria-hidden='true'></i>{{ 'Custom fields'|trans }}</h3>
+      <div id='extraFieldsDiv' data-save-hidden='extraFieldsDiv' class='metadata-panel mt-2'>
+        {% for group in metadata.groups %}
+          <details class='metadata-group metadata-view-group mb-2' open>
+            <summary class='metadata-group-header metadata-view-header'>
+              <i class='fas fa-caret-right fa-fw metadata-view-chevron' aria-hidden='true'></i>
+              <strong class='breakable'>{{ group.name }}</strong>
+              <span class='small text-muted ml-2'>{{ (group.fields|length == 1 ? '%d field' : '%d fields')|trans|format(group.fields|length) }}</span>
+            </summary>
+            <dl class='mb-0'>
+              {% for field in group.fields %}
+                <div class='metadata-view-row'>
+                  <dt class='metadata-field-label'>
+                    {{ field.name }}
+                    {% if field.description != '' %}
+                      <span class='d-block small font-weight-normal text-muted'>{{ field.description }}</span>
+                    {% endif %}
+                  </dt>
+                  <dd class='metadata-field-value mb-0'>
+                    {% for entry in field.entries %}
+                      <div class='metadata-view-entry{{ entry.label != '' ? ' metadata-view-entry-labelled' }}'>
+                        {% if entry.label != '' %}
+                          <span class='d-block small font-weight-bold'>{{ entry.label }}</span>
+                        {% endif %}
+                        <span class='metadata-view-value'>
+                          {% if entry.value is null %}
+                            <span class='text-muted font-italic'>{{ 'Not set'|trans }}</span>
+                          {% else %}
+                            {{ entry.value }}{% if field.unit != '' %} {{ field.unit }}{% endif %}
+                          {% endif %}
+                        </span>
+                      </div>
+                    {% endfor %}
+                  </dd>
+                </div>
+              {% endfor %}
+            </dl>
+          </details>
+        {% endfor %}
+        {{ metadata.other }}
+      </div>
+      <hr>
+    {% endif %}
+  {% endif %}
+</section>

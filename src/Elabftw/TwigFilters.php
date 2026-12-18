@@ -21,6 +21,7 @@ use Elabftw\Enums\Scope;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Models\Users\Users;
 use Exception;
+use Twig\Markup;
 
 use function is_array;
 use function implode;
@@ -169,6 +170,60 @@ final class TwigFilters
         return $final . $Metadata->getAnyContent();
     }
 
+    /**
+     * Prepare grouped fields for the read-only web view.
+     * @psalm-suppress PossiblyUnusedMethod this method is used in twig templates
+     */
+    public static function metadataView(string $json): array
+    {
+        try {
+            $metadata = new Metadata($json);
+            $grouped = $metadata->getGroupedExtraFields();
+        } catch (Exception $e) {
+            return array(
+                'groups' => array(),
+                'other' => new Markup(self::displayMessage(Tools::eLabHtmlspecialchars($e->getMessage()), 'ko', false), 'UTF-8'),
+            );
+        }
+
+        $groups = array();
+        foreach ($grouped as $group) {
+            if (empty($group['extra_fields'])) {
+                continue;
+            }
+
+            $fields = array();
+            foreach ($group['extra_fields'] as $field) {
+                $type = $field[MetadataEnum::Type->value] ?? 'text';
+                $rawValue = $field[MetadataEnum::Value->value] ?? '';
+                $values = is_array($rawValue) ? array_values($rawValue) : array($rawValue);
+                $valueLabels = $field['value_labels'] ?? array();
+                $newTab = ($field['open_in_current_tab'] ?? false) === true ? '' : ' target="_blank" rel="noopener"';
+                $entries = array();
+
+                foreach ($values ?: array(null) as $index => $value) {
+                    $label = $values === array() ? '' : ($valueLabels[$index] ?? '');
+                    $formattedValue = $value !== null && ($type === 'checkbox' || trim((string) $value) !== '')
+                        ? new Markup(self::formatMetadataValue($type, $value, $newTab), 'UTF-8')
+                        : null;
+                    $entries[] = array(
+                        'label' => is_string($label) ? $label : '',
+                        'value' => $formattedValue,
+                    );
+                }
+                $fields[] = array(
+                    'name' => $field['name'],
+                    'description' => $field[MetadataEnum::Description->value] ?? '',
+                    'unit' => $field['unit'] ?? '',
+                    'entries' => $entries,
+                );
+            }
+            $groups[] = array('name' => $group['name'], 'fields' => $fields);
+        }
+
+        return array('groups' => $groups, 'other' => new Markup($metadata->getAnyContent(), 'UTF-8'));
+    }
+
     public static function jsonDecode(string $json): array
     {
         return json_decode($json, true, 3, JSON_THROW_ON_ERROR);
@@ -256,7 +311,7 @@ final class TwigFilters
                     $displayName = (string) ($linkedUser->userData['email'] ?? $linkedUser->userData['userid'] ?? $value);
                 }
 
-                return $displayName;
+                return Tools::eLabHtmlspecialchars($displayName);
             } catch (ResourceNotFoundException) {
                 return _('User could not be found.');
             }

@@ -14,28 +14,29 @@ Use the Scheduler to book resources and manage reservations.
 
 ## Booking a resource
 
-Open the Scheduler and select a resource by typing its name in the search bar. From a bookable resource's page, you can also click the `Open in scheduler` calendar button in the toolbar to open the Scheduler with that resource selected. See [Making a Resource bookable](./resources.md#making-a-resource-bookable) to enable bookings for a resource.
+Start from the calendar or select a resource first.
 
+- **Start with a time slot.** Drag across the calendar to open the booking modal with the start and end times filled in. Then select the resources you want to book.
 <figure>
   <img src="/img/scheduler-bookitem.gif" alt="Edit an event" />
   <figcaption>Different actions on an event.</figcaption>
 </figure>
 
+- **Start with a resource.** Type its name in the Scheduler search bar and select it. Then drag across the calendar. The resource is already selected when the booking modal opens.
+<figure>
+  <img src="/img/scheduler-select-item.webp" width="750" alt="Resource search in the Scheduler" />
+  <figcaption>Select a resource from the search bar.</figcaption>
+</figure>
+
+- **From a resource page.** Click `Open in scheduler` in the toolbar to open the Scheduler with that resource selected. Then choose a time slot. See [Making a Resource bookable](./resources.md#making-a-resource-bookable) to enable bookings for a resource.
 <figure>
   <img src="/img/book-item-button.webp" width="450" alt="Open in scheduler calendar button in the resource toolbar" />
   <figcaption>Open the Scheduler from the resource toolbar.</figcaption>
 </figure>
 
-<figure>
-  <img src="/img/scheduler-select-item.webp" width="750" alt="Resource search in the Scheduler" />
-  <figcaption>Select a resource from the Scheduler.</figcaption>
-</figure>
+In the booking modal, use the search field and optional category filter to add more resources. Each resource appears immediately under **Selected resources**.
 
-Drag across the calendar to choose a time slot. The booking modal opens with the selected start and end times. Resources selected on the Scheduler page are already selected in the booking modal. Use the search field and optional category filter to add more resources. Each choice appears immediately under **Selected resources** and is included when you submit the booking. Then add an optional comment and click the `Create event(s)` button, or `Request booking` when every selected resource requires approval. If a resource cannot be booked, it stays in the modal while the others are booked.
-<figure>
-  <img src="/img/scheduler-create-events.webp" width='500' alt="scheduler create events modal" />
-  <figcaption>Modal to confirm creation of events.</figcaption>
-</figure>
+Add an optional comment, then click `Create event(s)`. If all selected resources require approval, click `Request booking` instead. If a resource cannot be booked, it stays in the modal so you can adjust the booking and try again.
 
 Once created, you will be able to see a list of your scheduled bookings in the main page (dashboard).
 <figure>

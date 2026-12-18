@@ -809,10 +809,10 @@ tr:first-child td {
 }
 
 .metadata-view-entry-labelled {
-  align-items: baseline;
-  display: grid;
-  gap: 0.5rem;
-  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+  background-color: color-mix(in srgb, var(--primary) 5%, transparent);
+  border-inline-start: 2px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: 0.25rem;
+  padding: 0.25rem 0.5rem;
 }
 
 @media (max-width: 575px) {

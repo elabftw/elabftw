@@ -24,7 +24,7 @@
                     {% for entry in field.entries %}
                       <div class='metadata-view-entry{{ entry.label != '' ? ' metadata-view-entry-labelled' }}'>
                         {% if entry.label != '' %}
-                          <span class='metadata-view-value-label small text-muted'>{{ entry.label }}</span>
+                          <span class='d-block small font-weight-bold'>{{ entry.label }}</span>
                         {% endif %}
                         <span class='metadata-view-value'>
                           {% if entry.value is null %}

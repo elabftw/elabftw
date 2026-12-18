@@ -308,6 +308,8 @@ final class Dspace extends AbstractRest
             new Teams2Rors($this->requester->getTeam(), false),
             new Users2Rors($this->requester->getUserid(), false),
             CompoundsFactory::getCompounds($this->requester),
+            // the history of the entry must not be published to an external repository
+            includeChangelog: false,
         );
         $maker->writeToFile($absolutePath);
         $headers = $this->getAuthHeaders();

@@ -48,12 +48,14 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Params\ContentParams;
 use Elabftw\Params\EntityParams;
 use Elabftw\Params\TagParam;
+use Elabftw\Services\BodyRevisionsStore;
 use Elabftw\Services\Filter;
 use JsonException;
 use League\Flysystem\FilesystemOperator;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Override;
+use PDO;
 use ZipArchive;
 
 use function array_column;
@@ -77,6 +79,7 @@ use function array_key_exists;
 use function count;
 use function ctype_digit;
 use function date;
+use function date_create_immutable;
 use function explode;
 use function filter_var;
 use function in_array;
@@ -151,6 +154,9 @@ class Eln extends AbstractZip
 
     /** @var list<array{changelog: Changelog, changes: array}> */
     private array $changelogsToRestore = array();
+
+    /** @var list<array{entity_type: EntityType, id: int, revisions: list<array{created_at: string, content_type: int, body: string, userid: ?int}>}> */
+    private array $revisionsToRestore = array();
 
     public function __construct(
         protected Users $requester,
@@ -309,7 +315,10 @@ class Eln extends AbstractZip
         return $this->targetUser;
     }
 
-    protected function getChangelogAuthor(array $action): Users
+    /**
+     * The history (changelog, revisions) is attributed to the requester: a crafted .eln must not speak for another user
+     */
+    protected function getHistoryAuthor(mixed $person): ?Users
     {
         return $this->requester;
     }
@@ -414,6 +423,10 @@ class Eln extends AbstractZip
                 }
             }
             $pending['changelog']->replaceAll($changes);
+        }
+        // Like the changelog, the original revisions replace the ones recorded while importing the new entity
+        foreach ($this->revisionsToRestore as $pending) {
+            $this->replaceRevisions($pending['entity_type'], $pending['id'], $pending['revisions'], $linkReplacements);
         }
         // NOW CREATE THE LINKS
         // TODO avoid having 2 foreach loops...
@@ -1029,6 +1042,69 @@ class Eln extends AbstractZip
                 'changes' => $this->updateActionsToChangelog($dataset['subjectOf']),
             );
         }
+        // without revisions in the .eln, the ones recorded by the import are kept
+        $revisions = $this->revisionsFromJsonLd($dataset[MakeEln::REVISIONS_PROPERTY] ?? array());
+        if ($revisions !== array()) {
+            $this->revisionsToRestore[] = array(
+                'entity_type' => $this->Entity->entityType,
+                'id' => (int) $this->Entity->id,
+                'revisions' => $revisions,
+            );
+        }
+    }
+
+    /**
+     * A revision that cannot be read is skipped: it must not stop the import of the others
+     *
+     * @return list<array{created_at: string, content_type: int, body: string, userid: ?int}> oldest first
+     */
+    private function revisionsFromJsonLd(mixed $references): array
+    {
+        $revisions = array();
+        foreach (is_array($references) ? $references : array() as $reference) {
+            $node = is_array($reference) && is_string($reference['@id'] ?? null) ? $this->getNodeFromId($reference['@id']) : array();
+            $date = is_string($node['dateCreated'] ?? null) ? date_create_immutable($node['dateCreated']) : false;
+            if (!is_string($node['text'] ?? null) || $date === false) {
+                $this->logger->warning(sprintf('Skipping invalid revision %s.', $node['@id'] ?? '(not found)'));
+                continue;
+            }
+            $isMarkdown = ($node['encodingFormat'] ?? 'text/html') === 'text/markdown';
+            $revisions[] = array(
+                'date' => $date,
+                'content_type' => $isMarkdown ? BodyContentType::Markdown->value : BodyContentType::Html->value,
+                // like the body of the entity: the revisions page displays it
+                'body' => $isMarkdown ? Filter::bodyMarkdown($node['text']) : Filter::body($node['text']),
+                'userid' => $this->getHistoryAuthor($node['author'] ?? null)?->getUserid(),
+            );
+        }
+        // usort is stable: revisions with the same date keep their order
+        usort($revisions, fn(array $a, array $b): int => $a['date'] <=> $b['date']);
+        return array_map(fn(array $revision): array => array(
+            'created_at' => $revision['date']->format('Y-m-d H:i:s'),
+            'content_type' => $revision['content_type'],
+            'body' => $revision['body'],
+            'userid' => $revision['userid'],
+        ), $revisions);
+    }
+
+    /**
+     * Only for an entity created by this import: its revisions are the bodies set while importing it
+     * The links of the bodies are rewritten like the ones of the current body, so the latest revision is the current body.
+     */
+    private function replaceRevisions(EntityType $entityType, int $entityId, array $revisions, array $linkReplacements): void
+    {
+        $req = $this->Db->prepare(sprintf('DELETE FROM %s_body_revisions WHERE entity_id = :entity_id', $entityType->value));
+        $req->bindValue(':entity_id', $entityId, PDO::PARAM_INT);
+        $this->Db->execute($req);
+
+        $Store = new BodyRevisionsStore($entityType);
+        $parent = null;
+        $parentBody = '';
+        foreach ($revisions as $revision) {
+            $body = strtr($revision['body'], $linkReplacements);
+            $parent = $Store->insert($entityId, $body, $revision['content_type'], $parent, $parentBody, $revision['userid'], $revision['created_at']);
+            $parentBody = $body;
+        }
     }
 
     /**
@@ -1212,7 +1288,7 @@ class Eln extends AbstractZip
             }
             $target = is_string($action['object'] ?? null) ? $action['object'] : 'import';
             $content = is_string($action['result'] ?? null) ? $action['result'] : '';
-            $Author = $this->getChangelogAuthor($action);
+            $Author = $this->getHistoryAuthor($action['agent'] ?? null);
 
             // These targets are rendered as raw HTML in changelog-table.html. Imported
             // history is untrusted and must pass through the same filter as entity bodies.
@@ -1223,7 +1299,8 @@ class Eln extends AbstractZip
                 'created_at' => new DateTimeImmutable($action['startTime'])->format('Y-m-d H:i:s'),
                 'target' => $target,
                 'content' => $content,
-                'userid' => $Author->getUserid(),
+                // without author, Changelog::replaceAll() uses the one of the entity
+                'userid' => $Author?->getUserid(),
             );
         }
         return $changelog;

@@ -51,7 +51,8 @@ describe('Scheduler', () => {
           .and('have.attr', 'href', `database.php?mode=view&id=${preselectedId}`);
         cy.get('#bookSlotPicker .ts-control input').click();
         cy.get(`#bookSlotPicker .ts-dropdown [data-value="${secondId}"]`).click();
-        cy.get('#bookSlotPicker .ts-dropdown').should('be.visible');
+        cy.get('#bookSlotPicker .ts-dropdown').should('not.be.visible');
+        cy.get('#bookSlotPicker .ts-control input').click();
         cy.get(`#bookSlotPicker .ts-dropdown [data-value="${thirdId}"]`).click();
         cy.get('#bookSlotChips a').should('have.length', 3);
         cy.get('#bookSlotComment').focus().type(comment);

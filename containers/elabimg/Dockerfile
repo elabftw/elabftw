@@ -5,8 +5,8 @@
 ###############################
 # GO BUILDER: CHRONOS/INVOKER #
 ###############################
-# https://hub.docker.com/layers/library/golang/1.27.3-alpine3.24/images/sha256-7eadb9cbb0aab2649418025b8472a770195e9a94921309519896514de85bba7f
-FROM golang@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb AS go-builder
+# https://hub.docker.com/layers/library/golang/1.27.5-alpine3.25/images/sha256-0ceecdbdaae44af837f745349957ff096887f7e49e34bebe1a3716d33fe72586
+FROM golang@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS go-builder
 
 # using an explicit default argument for TARGETPLATFORM will override the buildx implicit value
 ARG TARGETPLATFORM
@@ -33,8 +33,8 @@ RUN case "$TARGETPLATFORM" in \
 # NGINX BUILDER #
 #################
 # build nginx with only the bare minimum of features or modules
-# https://hub.docker.com/layers/library/alpine/3.24.3/images/sha256-6708ca119efec5c3fdcad5dc95d8a28a529aad8debc95872b7e12b3941882f55
-FROM alpine@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS nginx-builder
+# https://hub.docker.com/layers/library/alpine/3.25.1/images/sha256-1a661359594e5cb6acc2e7a4197f10dd9aeb44766faca66f25a5a7432b4711b2
+FROM alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS nginx-builder
 
 ENV NGINX_VERSION=1.30.9
 # The build verifies the release signature, then this pinned checksum: update it together with NGINX_VERSION.
@@ -168,8 +168,8 @@ RUN make install
 #####################
 # OPENBABEL BUILDER #
 #####################
-# https://hub.docker.com/layers/library/alpine/3.24.3/images/sha256-6708ca119efec5c3fdcad5dc95d8a28a529aad8debc95872b7e12b3941882f55
-FROM alpine@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS openbabel-builder
+# https://hub.docker.com/layers/library/alpine/3.25.1/images/sha256-1a661359594e5cb6acc2e7a4197f10dd9aeb44766faca66f25a5a7432b4711b2
+FROM alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS openbabel-builder
 
 # Version 3.2.1
 # https://github.com/openbabel/openbabel/releases/tag/openbabel-3-2-1
@@ -217,7 +217,8 @@ RUN cmake -S . -B build \
 # IMAGEMAGICK BUILDER #
 #######################
 # Keep the builder and runtime on the same Alpine release and architecture.
-FROM alpine@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS imagemagick-builder
+# https://hub.docker.com/layers/library/alpine/3.25.1/images/sha256-1a661359594e5cb6acc2e7a4197f10dd9aeb44766faca66f25a5a7432b4711b2
+FROM alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS imagemagick-builder
 
 # Update each version together with its archive checksum.
 # https://github.com/ImageMagick/ImageMagick/releases/tag/7.1.2-34
@@ -352,8 +353,8 @@ COPY ./containers/elabimg/imagemagick/policy.xml /imagemagick-root/etc/ImageMagi
 ##############
 # S6 BUILDER #
 ##############
-# https://hub.docker.com/layers/library/alpine/3.24.3/images/sha256-6708ca119efec5c3fdcad5dc95d8a28a529aad8debc95872b7e12b3941882f55
-FROM alpine@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS s6-builder
+# https://hub.docker.com/layers/library/alpine/3.25.1/images/sha256-1a661359594e5cb6acc2e7a4197f10dd9aeb44766faca66f25a5a7432b4711b2
+FROM alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS s6-builder
 
 ARG S6_OVERLAY_VERSION=3.2.1.0
 # Pin the published archive checksums; update them together with S6_OVERLAY_VERSION.
@@ -389,8 +390,8 @@ RUN mkdir -p /s6-root \
 ################
 # RUNTIME BASE #
 ################
-# https://hub.docker.com/layers/library/alpine/3.24.3/images/sha256-6708ca119efec5c3fdcad5dc95d8a28a529aad8debc95872b7e12b3941882f55
-FROM alpine@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a AS runtime-base
+# https://hub.docker.com/layers/library/alpine/3.25.1/images/sha256-1a661359594e5cb6acc2e7a4197f10dd9aeb44766faca66f25a5a7432b4711b2
+FROM alpine@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS runtime-base
 
 # set build version with --build-arg ELABFTW_VERSION=X.Y.Z
 ARG ELABFTW_VERSION=dev
@@ -514,8 +515,8 @@ RUN apk add --no-cache \
 RUN mkdir /elabftw
 WORKDIR /elabftw
 ENV COMPOSER_HOME=/var/cache/elabftw/composer
-# https://github.com/composer/composer/releases/tag/2.11.0
-COPY --from=composer@sha256:278dfc7bd35169965d03f87194816f43bf4e6b6ea61707c2114e52ad12fe24ce /usr/bin/composer /usr/local/bin/composer
+# https://hub.docker.com/layers/library/composer/2.11.4/images/sha256-9442eb6b7996e29b3df0c27466aef9e5dbb576778964c8aa79319cb299bc81e4
+COPY --from=composer@sha256:d301f89c4b4af25be5c735b80cac42e3caaa06c638006b10fa81ab39c4d92646 /usr/bin/composer /usr/local/bin/composer
 # copy PHP dependency manifests first so application source changes don't invalidate this layer
 COPY ./composer.json /elabftw
 COPY ./composer.lock /elabftw

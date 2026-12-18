@@ -357,6 +357,38 @@
     <hr>
   </div>
 
+  <h2 class='mb-3 p-2 pl-3 section-title' id='ontologyProvidersTitle'>{{ 'Ontology providers'|trans }}</h2>
+  <div class='pl-3 mb-5'>
+    <p class='smallgray'>{{ 'Ontology Lookup Service (OLS4) instances used to annotate custom fields with ontology terms. Team Admins select which one their team uses. All requests go through this server, and the results are cached.'|trans }}</p>
+    <ul class='list-group' id='ontologyProvidersDiv' aria-labelledby='ontologyProvidersTitle'>
+      <li class='list-group-item'>
+        <div class='input-group'>
+          <div class='input-group-prepend'>
+            <span class='input-group-text'>+</span>
+          </div>
+          <input id='newOntologyProviderName' aria-label='{{ 'Name'|trans }}' class='form-control' type='text' autocomplete='off' placeholder='{{ 'Name'|trans }}' />
+          <input id='newOntologyProviderUrl' aria-label='URL' class='form-control' type='url' autocomplete='off' placeholder='https://www.ebi.ac.uk/ols4' />
+          <div class='input-group-append'>
+            <button class='btn btn-primary' data-action='create-ontology-provider' type='button'>{{ 'Save'|trans }}</button>
+          </div>
+        </div>
+      </li>
+      {% for provider in ontologyProviders %}
+      <li class='list-group-item'>
+        <div class='input-group'>
+          <input class='form-control' type='text' autocomplete='off' aria-label='{{ 'Name'|trans }}' value='{{ provider.name|e('html_attr') }}' data-trigger='blur' data-model='ontology_providers/{{ provider.id }}' data-target='name' />
+          <input class='form-control' type='url' autocomplete='off' aria-label='URL' value='{{ provider.base_url|e('html_attr') }}' data-trigger='blur' data-model='ontology_providers/{{ provider.id }}' data-target='base_url' />
+          <div class='input-group-append'>
+            <button type='button' class='btn btn-secondary' data-action='test-ontology-provider' data-id='{{ provider.id }}'>{{ 'Test'|trans }}</button>
+            <button type='button' class='btn btn-secondary' data-action='clear-ontology-provider-cache' data-id='{{ provider.id }}'>{{ 'Clear cache'|trans }}</button>
+            <button type='button' class='btn btn-danger' data-action='destroy-ontology-provider' data-id='{{ provider.id }}'>{{ 'Delete'|trans }}</button>
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
   <h2 class='mb-3 p-2 pl-3 section-title'>{{ 'Information'|trans }}</h2>
   <div class='pl-3'>
     <ul class='list-group'>

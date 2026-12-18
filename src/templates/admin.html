@@ -141,6 +141,20 @@
 
   </div>
 
+  <h2 class='p-2 pl-3 section-title'>{{ 'Ontologies'|trans }}</h2>
+  <div class='pl-3 mb-3'>
+    <p class='smallgray'>{{ 'Custom fields can be annotated with terms from an ontology. Select the ontology provider used by this team. The list of providers is managed by the Sysadmin.'|trans }}</p>
+    <div class='d-flex justify-content-between'>
+      <label for='ontology_provider' class='col-form-label'>{{ 'Ontology provider'|trans }}</label>
+      <select class='form-control col-md-4' data-trigger='change' data-model='teams/current' data-target='ontology_provider' id='ontology_provider' autocomplete='off'>
+        <option value='0'>{{ 'None'|trans }}</option>
+        {% for provider in ontologyProviders %}
+          <option value='{{ provider.id }}' {{ provider.id == App.Teams.teamArr.ontology_provider ? 'selected' }}>{{ provider.name }} ({{ provider.base_url }})</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
   <h2 class='p-2 pl-3 section-title' id='existingRors'>{{ 'Research Organization Registry (ROR)'|trans }}</h2>
 
   <div class='mb-2' data-svelte-component='rors' data-endpoint='teams/current/rors'></div>

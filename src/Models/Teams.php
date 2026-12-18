@@ -254,6 +254,10 @@ final class Teams extends AbstractRest
             Action::Update => (
                 function () use ($params) {
                     foreach ($params as $key => $value) {
+                        // make sure the selected ontology provider exists, a 0 or empty value removes it
+                        if ($key === 'ontology_provider' && (int) $value > 0) {
+                            new OntologyProviders($this->Users, (int) $value)->readOne();
+                        }
                         $this->update(new TeamParam($key, (string) $value));
                     }
                 }

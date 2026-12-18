@@ -244,6 +244,21 @@ Set to `true` for the value to be blanked when the entity is duplicated.
 ### group_id
 A number corresponding to the `id` of a group defined in the `elabftw.extra_fields_groups` object. Groups are defined as an array of objects with `id` and `name` properties.
 
+### ontology_term
+An object describing the meaning of the field with a term from an ontology: `{"ontology": "so", "iri": "http://purl.obolibrary.org/obo/SO_0000296", "label": "origin_of_replication"}`. The `iri` is the durable identifier of the term: it does not change if the name of the field changes, so fields with different names in different templates or teams can share the same meaning. It can be used with any field type.
+
+### value_ontology (for type = text)
+An object making the field accept only terms of an ontology: `{"ontology": "go", "root_iri": "http://purl.obolibrary.org/obo/GO_0005575", "root_label": "cellular_component"}`. `root_iri` and `root_label` are optional: with them, only descendants of that term are suggested. Typing in the field suggests matching terms, and only a selected term is saved. The term label is stored in `value` and its IRI in `value_iri`.
+
+### option_iris (for type = select and radio)
+An array of term IRIs, in the same order as `options`. Use an empty string for an option that is not an ontology term. When an option is selected, its IRI is stored in `value_iri`.
+
+### value_iri
+The IRI of the ontology term selected as value. For a field with `allow_multi_values`, it is an array with one IRI per value, in the same order as `value`. It is set by eLabFTW and returned by the API with the rest of the metadata.
+
+### Ontology providers
+Terms are searched with an [OLS4](https://www.ebi.ac.uk/ols4/) compatible service. The Sysadmin defines the available services in the Sysconfig panel (Server tab), the public EMBL-EBI service is available by default, and on-premise instances can be added. A team Admin selects the service used by the team in the Admin panel. Requests go through the eLabFTW server, which caches the results. The service is only needed to search terms: stored labels and IRIs are displayed without it.
+
 ## elabftw object
 
 Another object, with key `elabftw` is used to define some parameters.

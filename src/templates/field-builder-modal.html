@@ -78,10 +78,44 @@
           <label for='newFieldDescriptionInput'>{{ 'Description'|trans }}</label>
           <input type='text' autocomplete='off' placeholder='{{ 'Enter a description for this field'|trans }}' id='newFieldDescriptionInput' class='form-control'>
 
+          {# ONTOLOGY TERM DESCRIBING THE FIELD ITSELF, for any type #}
+          <div class='d-flex justify-content-between align-items-center mt-2'>
+            <label for='newFieldOntologySwitch' class='mb-0'>{{ 'Annotate this field with an ontology term'|trans }}</label>
+            <label title='{{ 'Annotate this field with an ontology term'|trans }}' class='switch mb-0'><span class='sr-only'>{{ 'Annotate this field with an ontology term'|trans }}</span>
+              <input type='checkbox' autocomplete='off' id='newFieldOntologySwitch' data-toggle-ontology='newFieldOntologyDiv'>
+              <span class='slider'></span>
+            </label>
+          </div>
+          <div id='newFieldOntologyDiv' class='ontology-form pl-3 border-left' hidden>
+            <p class='smallgray mb-1'>{{ 'The term IRI identifies the meaning of the field. It is kept if the name of the field changes.'|trans }}</p>
+            <label for='newFieldOntologyInput'>{{ 'Ontology'|trans }}</label>
+            <input type='text' autocomplete='off' id='newFieldOntologyInput' class='form-control' placeholder='{{ 'Search an ontology, e.g. go, so, efo'|trans }}'>
+            <label for='newFieldOntologyTermInput'>{{ 'Term'|trans }}</label>
+            <input type='text' autocomplete='off' id='newFieldOntologyTermInput' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
+            <div id='newFieldOntologyTermIri' class='mt-1'></div>
+          </div>
+
           {# TEXTAREA #}
           <div id='newFieldContentDiv_text'>
-            <label for='newFieldValueTextArea'>{{ 'Default value'|trans }}</label>
-            <textarea id='newFieldValueTextArea' class='form-control form-textarea'></textarea>
+            {# VALUES FROM AN ONTOLOGY (text only) #}
+            <div class='d-flex justify-content-between align-items-center mt-2'>
+              <label for='newFieldValueOntologySwitch' class='mb-0'>{{ 'Values must be terms of an ontology'|trans }}</label>
+              <label title='{{ 'Values must be terms of an ontology'|trans }}' class='switch mb-0'><span class='sr-only'>{{ 'Values must be terms of an ontology'|trans }}</span>
+                <input type='checkbox' autocomplete='off' id='newFieldValueOntologySwitch' data-toggle-ontology='newFieldValueOntologyDiv'>
+                <span class='slider'></span>
+              </label>
+            </div>
+            <div id='newFieldValueOntologyDiv' class='ontology-form pl-3 border-left' hidden>
+              <label for='newFieldValueOntologyInput'>{{ 'Ontology'|trans }}</label>
+              <input type='text' autocomplete='off' id='newFieldValueOntologyInput' class='form-control' placeholder='{{ 'Search an ontology, e.g. go, so, efo'|trans }}'>
+              <label for='newFieldValueOntologyRootInput'>{{ 'Restrict to descendants of this term (optional)'|trans }}</label>
+              <input type='text' autocomplete='off' id='newFieldValueOntologyRootInput' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
+              <div id='newFieldValueOntologyRootIri' class='mt-1'></div>
+            </div>
+            <div id='newFieldDefaultTextValueDiv'>
+              <label for='newFieldValueTextArea'>{{ 'Default value'|trans }}</label>
+              <textarea id='newFieldValueTextArea' class='form-control form-textarea'></textarea>
+            </div>
           </div>
 
           {# URL, NUMBER, DATE #}
@@ -99,6 +133,14 @@
               <input aria-labelledby='choicesInputLabel' type='text' class='form-control mb-1' autocomplete='off'>
             </div>
             <button type='button' class='btn btn-secondary btn-sm' data-action='new-field-add-option'>{{ 'Add another choice'|trans }}</button>
+            {# choices from an ontology #}
+            <div class='ontology-form mt-2'>
+              <label id='optionsOntologyLabel'>{{ 'Add choices from an ontology'|trans }}</label>
+              <div class='input-group'>
+                <input type='text' autocomplete='off' id='newFieldOptionsOntologyInput' class='form-control' aria-labelledby='optionsOntologyLabel' placeholder='{{ 'Ontology'|trans }}'>
+                <input type='text' autocomplete='off' id='newFieldOptionsTermInput' class='form-control' aria-labelledby='optionsOntologyLabel' placeholder='{{ 'Start typing to search terms'|trans }}'>
+              </div>
+            </div>
           </div>
 
           {# UNITS for NUMBER #}

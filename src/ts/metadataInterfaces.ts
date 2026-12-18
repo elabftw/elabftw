@@ -47,6 +47,26 @@ export interface ExtraFieldProperties {
   units?: string[];
   readonly?: boolean;
   element?: HTMLElement;
+  // semantic meaning of the field itself, independent from its name
+  ontology_term?: OntologyTermRef;
+  // values must be selected from this ontology, optionally restricted to a branch
+  value_ontology?: ValueOntology;
+  // IRI of the selected value(s): a string, or a list index-aligned with value
+  value_iri?: string|string[];
+  // for dropdown and radio: IRI of each option, index-aligned with options ('' for a plain option)
+  option_iris?: string[];
+}
+
+export interface OntologyTermRef {
+  ontology: string;
+  iri: string;
+  label: string;
+}
+
+export interface ValueOntology {
+  ontology: string;
+  root_iri?: string;
+  root_label?: string;
 }
 
 export interface MetadataElabftw {

@@ -8,7 +8,7 @@
 import { normalizeFieldName } from './misc';
 import { autoResize, Metadata } from './Metadata.class';
 import { ExtraFieldInputType } from './metadataInterfaces';
-import type { ValidMetadata } from './metadataInterfaces';
+import type { ExtraFieldProperties, ValidMetadata } from './metadataInterfaces';
 import JsonEditorHelper from './JsonEditorHelper.class';
 import { JsonEditorActions } from './JsonEditorActions.class';
 import { ApiC } from './api';
@@ -17,6 +17,14 @@ import { merge } from 'lodash-es';
 import $ from 'jquery';
 import { notify } from './notify';
 import { entity } from './getEntity';
+import {
+  applyOntologyFieldBuilder,
+  buildChoiceRow,
+  collectOptionIris,
+  fillOntologyFieldBuilder,
+  initOntologyFieldBuilder,
+  resetOntologyFieldBuilder,
+} from './ontology-field-builder';
 
 function createButton(action: string, btnType: string, content?: string): HTMLButtonElement {
   const btn: HTMLButtonElement = document.createElement('button');
@@ -32,6 +40,18 @@ function clearForm() {
   const form = (document.getElementById('newFieldForm') as HTMLFormElement);
   form.querySelectorAll('.is-extra-input').forEach(i => i.parentElement.remove());
   form.reset();
+  resetOntologyFieldBuilder();
+}
+
+// ontology annotations are validated before saving, an incomplete one stops the save
+function applyOntologyOrNotify(field: Record<string, unknown>, prevField?: ExtraFieldProperties): boolean {
+  try {
+    applyOntologyFieldBuilder(field, prevField);
+    return true;
+  } catch (err) {
+    notify.error(err instanceof Error ? err.message : String(err));
+    return false;
+  }
 }
 
 function toggleContentDiv(key: string) {
@@ -120,7 +140,12 @@ if (document.getElementById('metadataDiv') && entity.id) {
 
           // populate the corresponding container
           if (sourceArray) {
-            sourceArray.forEach(item => {
+            sourceArray.forEach((item, index) => {
+              // dropdown and radio choices can be ontology terms
+              if (containerId === 'choicesInputDiv') {
+                fieldValueInputDiv.append(buildChoiceRow(item, fieldData.option_iris?.[index] ?? ''));
+                return;
+              }
               // Create group
               const newGroup = document.createElement('div');
               newGroup.classList.add('input-group', 'mb-1');
@@ -156,6 +181,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
         fieldTypeSelect.value = fieldType;
         fieldNameInput.value = fieldName;
         fieldDescriptionInput.value = fieldData.description ?? null;
+        fillOntologyFieldBuilder(fieldData);
       });
     }
     // DELETE EXTRA FIELD
@@ -173,6 +199,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
 
   // FIELD BUILDER CODE
   if (document.getElementById('fieldBuilderModal')) {
+    initOntologyFieldBuilder();
 
     $('#fieldBuilderModal').on('hidden.bs.modal', () => {
       // reset to default state on close
@@ -293,6 +320,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
           } else if (['select', 'radio'].includes(field['type'])) {
             field['options'] = [];
             document.getElementById('choicesInputDiv').querySelectorAll('input').forEach(opt => field['options'].push(opt.value));
+            field['option_iris'] = collectOptionIris(document.getElementById('choicesInputDiv'), false);
             // take the first one as selected value, unless user wants to start empty
             const startEmpty = (document.getElementById('newFieldEmptyValueCheckbox') as HTMLInputElement).checked;
             fieldValue = startEmpty ? '' : field['options'][0];
@@ -333,6 +361,9 @@ if (document.getElementById('metadataDiv') && entity.id) {
           }
           if (grpSel.value !== '-1') {
             field['group_id'] = parseInt(grpSel.value);
+          }
+          if (!applyOntologyOrNotify(field)) {
+            return;
           }
 
           json['extra_fields'][fieldKey] = field;
@@ -406,6 +437,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
               const val = (opt as HTMLInputElement).value.trim();
               if (val) field['options'].push(val);
             });
+            field['option_iris'] = collectOptionIris(document.getElementById('choicesInputDiv'), true);
             // keep old value if no new option is provided
             field['value'] = startEmpty ? '' : (field['options'].includes(prevVal) ? prevVal : (field['options'][0] || ''));
           } else if (field['type'] === ExtraFieldInputType.Number) {
@@ -461,6 +493,10 @@ if (document.getElementById('metadataDiv') && entity.id) {
           if (prevField?.readonly === true) field['readonly'] = true;
           if (typeof prevField?.position === 'number') field['position'] = prevField.position;
           if (Array.isArray(prevField?.value_labels)) field['value_labels'] = prevField.value_labels;
+          // the ontology term of the field is kept when its name changes: it is prefilled in the modal
+          if (!applyOntologyOrNotify(field, prevField)) {
+            return;
+          }
           // ensure the old extra field is replaced
           if (!json['extra_fields']) json['extra_fields'] = {};
           if (originalFieldKey && originalFieldKey !== newFieldKey) {

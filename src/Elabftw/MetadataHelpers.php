@@ -106,6 +106,7 @@ final class MetadataHelpers
                         $incomingField,
                         $incomingField['value'],
                     );
+                    $incomingField = OntologyMetadata::syncValueIri($name, $incomingField, $incomingField[OntologyMetadata::VALUE_IRI] ?? null);
                 }
 
                 $sourceFields[$name] = $incomingField;
@@ -119,11 +120,19 @@ final class MetadataHelpers
             }
 
             $value = $incomingField['value'];
+            $previousValue = $sourceFields[$name]['value'] ?? null;
 
             $sourceFields[$name]['value'] = self::validateAndNormalizeMetadataValue(
                 $name,
                 $sourceFields[$name],
                 $value,
+            );
+            $sourceFields[$name] = OntologyMetadata::syncValueIri(
+                $name,
+                $sourceFields[$name],
+                $incomingField[OntologyMetadata::VALUE_IRI] ?? null,
+                $previousValue,
+                $sourceFields[$name][OntologyMetadata::VALUE_IRI] ?? null,
             );
         }
 
@@ -148,12 +157,21 @@ final class MetadataHelpers
                 $baseField = &$base['extra_fields'][$name];
                 self::guardMetadataSchemaCompatibility($name, $baseField, $incomingField);
                 // Preserve the existing field schema and only update its value
+                $previousValue = $baseField['value'] ?? null;
                 $baseField['value'] = self::validateAndNormalizeMetadataValue($name, $baseField, $value);
+                $baseField = OntologyMetadata::syncValueIri(
+                    $name,
+                    $baseField,
+                    $incomingField[OntologyMetadata::VALUE_IRI] ?? null,
+                    $previousValue,
+                    $baseField[OntologyMetadata::VALUE_IRI] ?? null,
+                );
                 unset($baseField);
                 continue;
             }
             // new fields: keep incoming schema, but validate and normalize its value.
             $incomingField['value'] = self::validateAndNormalizeMetadataValue($name, $incomingField, $value);
+            $incomingField = OntologyMetadata::syncValueIri($name, $incomingField, $incomingField[OntologyMetadata::VALUE_IRI] ?? null);
             $base['extra_fields'][$name] = $incomingField;
         }
 

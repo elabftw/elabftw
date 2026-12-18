@@ -42,6 +42,7 @@ final class TeamParam extends ContentParams
             'newcomer_banner_active',
             'onboarding_email_active' => $this->getBinary(),
             'newcomer_threshold' => $this->asInt(),
+            'ontology_provider' => $this->getPositiveIntOrNull(),
             default => throw new ImproperActionException('Incorrect parameter for team.' . $this->target),
         };
     }

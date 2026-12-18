@@ -532,6 +532,7 @@ COPY ./package.json /elabftw
 COPY ./yarn.lock /elabftw
 COPY ./.yarnrc.yml /elabftw
 COPY ./src/tools/yarn-plugin-tinymce.js /elabftw/src/tools/yarn-plugin-tinymce.js
+COPY ./src/tools/yarn-plugin-itk.js /elabftw/src/tools/yarn-plugin-itk.js
 COPY ./src/scss/_tinymce.scss /elabftw/src/scss/_tinymce.scss
 RUN mkdir -p /elabftw/web/assets
 COPY ./src/patches /elabftw/src/patches

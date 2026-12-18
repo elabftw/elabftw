@@ -2062,3 +2062,33 @@ div > .sticky-navbar {
   // both are icon only, so this width doesn't depend on the language
   padding-left: 136px;
 }
+
+.tiff-viewer {
+  width: 94vw;
+
+  &::backdrop {
+    background: rgb(0 0 0 / 65%);
+  }
+
+  [data-bands] {
+    max-height: 6rem;
+    overflow: auto;
+  }
+
+  input[type='number'] {
+    width: 9em;
+  }
+
+  .tiff-stage {
+    display: flex;
+    height: 65vh;
+    overflow: auto;
+  }
+
+  .tiff-stage canvas {
+    cursor: crosshair;
+    flex: none;
+    image-rendering: pixelated;
+    max-width: none;
+  }
+}

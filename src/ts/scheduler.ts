@@ -417,7 +417,7 @@ if (calendarEl) {
   const bookSlotItems = new TomSelect(bookSlotSelect, {
     maxItems: null,
     hideSelected: true,
-    closeAfterSelect: false,
+    closeAfterSelect: true,
     placeholder: i18next.t('select-resource'),
     plugins: ['no_active_items', 'no_backspace_delete'],
     render: {

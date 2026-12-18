@@ -13,27 +13,25 @@
 
     {# IMAGES #}
     {% if ext matches '/(bmp|jpg|jpeg|png|gif|tif|tiff|pdf|eps|svg|heic|webp)$/i' %}
-      {# don't make the thumbnail clickable if it's a tif #}
-      {% if ext matches '/(bmp|jpg|jpeg|png|gif|pdf|eps|svg|heic|webp)$/i' %}
-        <div class='text-center'>
+      {% set isTiff = ext|lower in ['tif', 'tiff'] %}
+      {% set thumb_name = upload.long_name ~ '_th.jpg' %}
+      <div class='text-center'>
+        {% if isTiff %}
+          <button type='button' class='btn btn-ghost' data-action='view-tiff' aria-label='{{ 'Preview'|trans }} {{ upload.real_name }}'>
+        {% else %}
           <a class='text-break' target='_blank' href='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}'
             {% if upload.real_name matches '/(bmp|jpg|jpeg|png|gif|webp)$/i' %}data-fancybox='group' data-caption='{{ upload.real_name|e('html_attr') }}'{% endif %}
             {% if upload.comment %}title='{{ upload.comment|e('html_attr') }}' data-caption='{{ upload.comment|e('html_attr') }}'{% endif %}
           >
-      {% endif %}
-      {% set thumb_name = upload.long_name ~ '_th.jpg' %}
-      {# old timestamp pdf don't have a thumbnail, so don't try to display one for them #}
-      {% if ext matches '/(bmp|jpg|jpeg|png|gif|tif|tiff|pdf|eps|svg|heic|webp)$/i' %}
-        <div class='text-center'>
-          <img class='thumb img-thumbnail rounded' class='text-break' src='app/download.php?f={{ thumb_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' alt='thumbnail' />
-        </div>
-      {% else %}
-        <i class='fas {{ ext2icon(ext) }} thumb rounded mx-auto d-block text-center'></i>
-      {% endif %}
-      {% if upload.real_name matches '/.(bmp|jpg|jpeg|png|gif|pdf|eps|svg|heic|webp)$/i' %}
+        {% endif %}
+          <img class='thumb img-thumbnail rounded' src='app/download.php?f={{ thumb_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' alt='thumbnail' />
+        {% if isTiff %}
+            <span class='d-block'><i class='fas fa-eye'></i> {{ 'Preview'|trans }}</span>
+          </button>
+        {% else %}
           </a>
-        </div>
-      {% endif %}
+        {% endif %}
+      </div>
 
     {# CHEM EDITOR: edit compatible files directly, like spreadsheets. #}
     {% elseif mode == 'edit' and ext in constant('Elabftw\\Elabftw\\Extensions::CHEM_EDITOR') %}
@@ -146,7 +144,7 @@
     <div class='caption'>
       <i class='fas fa-fw fa-download mr-1'></i>
       <p class='d-inline'>
-        <a id='upload-filename_{{ upload.id }}' class='text-break' href='app/download.php?f={{ upload.long_name|e('url') }}&amp;name={{ upload.real_name|e('url') }}&amp;storage={{ upload.storage }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' target='_blank' rel='noopener'>{{ upload.real_name }}</a>
+        <a data-upload-download id='upload-filename_{{ upload.id }}' class='text-break' href='app/download.php?f={{ upload.long_name|e('url') }}&amp;name={{ upload.real_name|e('url') }}&amp;storage={{ upload.storage }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' target='_blank' rel='noopener'>{{ upload.real_name }}</a>
         <span class='smallgray' style='display:inline'>
           {% if upload.filesize %}
             {{ upload.filesize|formatBytes }} -

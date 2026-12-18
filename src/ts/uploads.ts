@@ -94,6 +94,12 @@ async function blob2table(blob: Blob, container: HTMLDivElement, sheetName: stri
   container.replaceChildren(table);
 }
 
+on('view-tiff', async (el: HTMLElement) => {
+  const link = el.closest('.countable').querySelector<HTMLAnchorElement>('[data-upload-download]');
+  const { viewTiff } = await import('./tiff-viewer');
+  viewTiff(link.href);
+});
+
 on('rename-upload', (el: HTMLElement) => {
   // find the corresponding filename element
   // we replace the parent span to also remove the link for download

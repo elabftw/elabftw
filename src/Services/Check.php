@@ -15,6 +15,7 @@ namespace Elabftw\Services;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\Units;
 use Elabftw\Enums\Usergroup;
+use Elabftw\Enums\Weekday;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnprocessableContentException;
 use Elabftw\Models\Config;
@@ -194,7 +195,7 @@ final class Check
         }
 
         $days = $decoded->days ?? null;
-        $isDay = static fn(mixed $day): bool => is_int($day) && $day >= 1 && $day <= 7;
+        $isDay = static fn(mixed $day): bool => is_int($day) && Weekday::tryFrom($day) !== null;
         if (!is_array($days) || !array_all($days, $isDay)) {
             throw new ImproperActionException(_('Booking days must be integers from 1 (Monday) to 7 (Sunday).'));
         }

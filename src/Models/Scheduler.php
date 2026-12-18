@@ -20,6 +20,7 @@ use Elabftw\Elabftw\Tools;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BookingApprovalStatus;
 use Elabftw\Enums\Scope;
+use Elabftw\Enums\Weekday;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnprocessableContentException;
@@ -961,8 +962,7 @@ final class Scheduler extends AbstractRest
             && $startDate >= $startDate->modify($hours['start'])
             && $this->formatDate($end) <= $startDate->modify($hours['end']);
         if (!$isAllowed) {
-            $dayNames = array(1 => _('Mon'), 2 => _('Tue'), 3 => _('Wed'), 4 => _('Thu'), 5 => _('Fri'), 6 => _('Sat'), 7 => _('Sun'));
-            $allowedDays = array_map(static fn(int $day): string => $dayNames[$day], $hours['days']);
+            $allowedDays = array_map(static fn(int $day): string => Weekday::from($day)->toHuman(), $hours['days']);
             throw new ImproperActionException(sprintf(
                 _('Booking is limited to %s, from %s to %s.'),
                 implode(', ', $allowedDays),

@@ -51,8 +51,9 @@ describe('Scheduler', () => {
           .and('have.attr', 'href', `database.php?mode=view&id=${preselectedId}`);
         cy.get('#bookSlotPicker .ts-control input').click();
         cy.get(`#bookSlotPicker .ts-dropdown [data-value="${secondId}"]`).click();
+        // the dropdown closes after a selection, and a click on the still focused input does not always open it again: a search does
         cy.get('#bookSlotPicker .ts-dropdown').should('not.be.visible');
-        cy.get('#bookSlotPicker .ts-control input').click();
+        cy.get('#bookSlotPicker .ts-control input').type('Cypress booked resource');
         cy.get(`#bookSlotPicker .ts-dropdown [data-value="${thirdId}"]`).click();
         cy.get('#bookSlotChips a').should('have.length', 3);
         cy.get('#bookSlotComment').focus().type(comment);

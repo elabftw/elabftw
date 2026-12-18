@@ -41,7 +41,7 @@ use function ksort;
 use function _;
 use function array_filter;
 use function array_key_exists;
-use function array_key_last;
+use function array_pop;
 use function array_map;
 use function array_unique;
 use function count;
@@ -960,17 +960,18 @@ final class Scheduler extends AbstractRest
         $endDate = $this->formatDate($end);
         $weekday = Weekday::from((int) $startDate->format('N'));
         // touching slots merge, so 08:00-12:00 and 12:00-14:00 accept a booking from 11:00 to 13:00
+        /** @var list<array{start: string, end: string}> $ranges */
         $ranges = array();
         foreach ($slots as $slot) {
             if ($slot['day'] !== $weekday->value) {
                 continue;
             }
-            $last = array_key_last($ranges);
-            if ($last !== null && $ranges[$last]['end'] === $slot['start']) {
-                $ranges[$last]['end'] = $slot['end'];
-                continue;
+            $previous = array_pop($ranges);
+            if ($previous !== null && $previous['end'] !== $slot['start']) {
+                $ranges[] = $previous;
+                $previous = null;
             }
-            $ranges[] = $slot;
+            $ranges[] = array('start' => $previous['start'] ?? $slot['start'], 'end' => $slot['end']);
         }
         if ($ranges === array()) {
             throw new ImproperActionException(sprintf(_('This resource cannot be booked on %s.'), $weekday->toHuman()));

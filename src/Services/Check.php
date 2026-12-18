@@ -203,11 +203,12 @@ final class Check
         }
         usort($normalized, static fn(array $a, array $b): int => array($a['day'], $a['start']) <=> array($b['day'], $b['start']));
         // once sorted, a slot overlaps another one of the same day if it starts before the previous one ends
-        foreach ($normalized as $index => $slot) {
-            $previous = $normalized[$index - 1] ?? null;
+        $previous = null;
+        foreach ($normalized as $slot) {
             if ($previous !== null && $previous['day'] === $slot['day'] && $slot['start'] < $previous['end']) {
                 throw new ImproperActionException(sprintf(_('The time slots of %s overlap.'), Weekday::from($slot['day'])->toHuman()));
             }
+            $previous = $slot;
         }
         return $normalized;
     }

@@ -19,7 +19,6 @@ import {
   makeSortableGreatAgain,
   relativeMoment,
   reloadElements,
-  serverTimezone,
   serverToLocal,
   SQL_DATETIME_FORMAT,
 } from './misc';
@@ -28,6 +27,7 @@ import { ApiC } from './api';
 import { entity } from './getEntity';
 import { on } from './handlers';
 import { createGroupedSortables } from './grouped-sortables';
+import { hideModal, onModalEvent, onModalEventOnce, showModal } from './common';
 
 const StepC = new Step(entity);
 
@@ -38,19 +38,6 @@ document.addEventListener('change', (event: Event) => {
     StepC.finishFromCheckbox(input);
   }
 });
-
-// deadlines are stored without timezone and compared against the server clock to trigger notifications
-// so they must be stored in the server timezone, while users see and type them in their own timezone
-function serverNow(): DateTime {
-  return DateTime.now().setZone(serverTimezone());
-}
-
-function formatStepDatetime(value: string|null): string {
-  if (!value) {
-    return '';
-  }
-  return serverToLocal(value).toLocaleString(DateTime.DATETIME_MED);
-}
 
 const stepGroupsEndpoint = `${entity.type}/${entity.id}/step_groups`;
 
@@ -91,59 +78,113 @@ on('destroy-step-group', (el: HTMLElement) => {
   }
 });
 
-// show the datetime input only when the custom deadline option is selected
-document.addEventListener('change', event => {
-  const el = event.target as HTMLElement;
-  if (!(el instanceof HTMLSelectElement) || !el.classList.contains('step-deadline-select')) {
-    return;
-  }
-  const input = document.getElementById(`stepCustomDeadline_${el.dataset.stepid}`) as HTMLInputElement;
-  const isCustom = el.value === 'custom';
-  input.hidden = !isCustom;
-  if (isCustom) {
-    if (!input.value) {
-      input.value = DateTime.now().plus({ days: 1 }).toFormat(DATETIME_LOCAL_FORMAT);
-    }
-    input.focus();
-  }
-});
+const stepEditor = document.querySelector<HTMLFormElement>('#stepEditorForm');
+if (stepEditor) {
+  const modal = '#stepEditorModal';
+  const title = stepEditor.querySelector<HTMLElement>('#stepEditorTitle');
+  const bodyField = stepEditor.querySelector<HTMLElement>('#stepEditorBody');
+  const body = stepEditor.querySelector<HTMLInputElement>('#stepEditorInput');
+  const dateField = stepEditor.querySelector<HTMLElement>('#stepEditorDate');
+  const date = stepEditor.querySelector<HTMLInputElement>('#stepEditorDatetime');
+  const context = stepEditor.querySelector<HTMLElement>('#stepEditorContext');
+  const deadlineOptions = stepEditor.querySelector<HTMLElement>('#stepEditorDeadlineOptions');
+  const reminder = stepEditor.querySelector<HTMLInputElement>('#stepEditorReminder');
+  const clearButton = stepEditor.querySelector<HTMLButtonElement>('#stepEditorClear');
+  let stepId: number;
+  let target: Target;
+  let storedDate: string;
+  let saving = false;
 
-on('step-update-deadline', (el: HTMLElement) => {
-  const stepid = parseInt(el.dataset.stepid, 10);
-  const value = (document.getElementById(`stepSelectDeadline_${stepid}`) as HTMLSelectElement).value;
-  let deadline: string;
-  if (value === 'custom') {
-    const input = document.getElementById(`stepCustomDeadline_${stepid}`) as HTMLInputElement;
-    // the user types a wall-clock time in their own timezone
-    const custom = localInputToServer(input.value);
-    if (!input.value || !custom.isValid) {
-      input.classList.add('is-invalid');
-      input.focus();
+  onModalEvent(modal, 'hide', event => {
+    if (saving) event.preventDefault();
+  });
+
+  on('open-step-editor', (el: HTMLElement) => {
+    if (saving) return;
+    const row = el.closest<HTMLElement>('.step-row');
+    const stepTitle = row.querySelector<HTMLElement>('.step-title').textContent;
+    stepId = Number(row.dataset.stepid);
+    target = el.dataset.target as Target;
+    const isBody = target === Target.Body;
+    const isDeadline = target === Target.Deadline;
+    const fromBell = el.dataset.focusReminder === 'true';
+    storedDate = (isDeadline ? row.dataset.deadline : row.dataset.finishedTime) || '';
+    title.textContent = el.dataset.label;
+    bodyField.hidden = !isBody;
+    body.disabled = !isBody;
+    body.value = stepTitle;
+    dateField.hidden = isBody;
+    date.disabled = isBody;
+    date.required = isDeadline;
+    date.defaultValue = !isBody && storedDate ? serverToLocal(storedDate).toFormat(DATETIME_LOCAL_FORMAT) : '';
+    date.value = date.defaultValue;
+    context.textContent = stepTitle;
+    deadlineOptions.hidden = !isDeadline;
+    reminder.checked = row.dataset.deadlineNotif === '1';
+    clearButton.hidden = !isDeadline || !storedDate;
+    const focus = isBody ? body : (fromBell ? reminder : date);
+    onModalEventOnce(modal, 'shown', () => focus.focus());
+    onModalEventOnce(modal, 'hidden', () => {
+      const controls = document.getElementById(row.id)?.querySelectorAll<HTMLElement>('[data-action="open-step-editor"]');
+      const matchingControls = Array.from(controls ?? []).filter(button => button.dataset.target === el.dataset.target);
+      const trigger = matchingControls.find(button => button.dataset.focusReminder === el.dataset.focusReminder);
+      // When the deadline is cleared from the bell's dialog, only the calendar remains.
+      (trigger ?? matchingControls[0])?.focus();
+    });
+    showModal(modal);
+  });
+
+  on('step-deadline-shortcut', (el: HTMLElement) => {
+    date.value = DateTime.now().plus(Duration.fromISO(el.dataset.duration)).toFormat(DATETIME_LOCAL_FORMAT);
+  });
+
+  async function saveStep(clearDeadline = false): Promise<void> {
+    if (saving) return;
+    saving = true;
+    const buttons = stepEditor.querySelectorAll<HTMLButtonElement>('button');
+    buttons.forEach(button => button.disabled = true);
+    const dateValue = date.value;
+    const wantsReminder = reminder.checked;
+    const content = dateValue === date.defaultValue ? storedDate : localInputToServer(dateValue).toFormat(SQL_DATETIME_FORMAT);
+    try {
+      if (target === Target.Body) {
+        await StepC.update(stepId, body.value.trim());
+      } else if (clearDeadline) {
+        await StepC.update(stepId, null, Target.Deadline);
+      } else {
+        // The browser displays local time. Keep the stored seconds if only the reminder changes.
+        const response = await StepC.update(stepId, dateValue ? content : null, target);
+        if (target === Target.Deadline) {
+          const saved = await response.json();
+          const hasReminder = Number(saved.deadline_notif) === 1;
+          if (wantsReminder && !hasReminder) {
+            await StepC.notif(stepId);
+          } else if (!wantsReminder && hasReminder) {
+            await StepC.notifDestroy(stepId);
+          }
+        }
+      }
+      await reloadElements(['stepsDiv']);
+    } finally {
+      saving = false;
+      buttons.forEach(button => button.disabled = false);
+    }
+    hideModal(modal);
+  }
+
+  stepEditor.addEventListener('submit', event => {
+    event.preventDefault();
+    if (target === Target.Body && !body.value.trim()) {
+      body.value = '';
+      body.reportValidity();
       return;
     }
-    input.classList.remove('is-invalid');
-    deadline = custom.toFormat(SQL_DATETIME_FORMAT);
-  } else {
-    // computed at save time so a page left open does not produce a stale deadline
-    deadline = serverNow().plus(Duration.fromISO(value)).toFormat(SQL_DATETIME_FORMAT);
-  }
-  StepC.update(stepid, deadline, Target.Deadline)
-    .then(resp => resp.json())
-    .then(json => {
-      // Action.Notif is a toggle: only call it if there is no notification yet, otherwise we would remove it
-      if (Number(json.deadline_notif) === 1) {
-        return;
-      }
-      return StepC.notif(stepid);
-    })
-    .then(() => reloadElements(['stepsDiv']));
-});
+    // The API client reports errors. Keep the form open for retry.
+    void saveStep().catch(() => undefined);
+  });
 
-on('step-destroy-deadline', (el: HTMLElement) => {
-  // the backend also removes the associated notification
-  StepC.update(parseInt(el.dataset.stepid, 10), null, Target.Deadline)
-    .then(() => reloadElements(['stepsDiv']));
-});
+  on('step-clear-deadline', () => saveStep(true).catch(() => undefined));
+}
 
 on('destroy-step', (el: HTMLElement) => {
   if (confirm(i18next.t('step-delete-warning'))) {
@@ -183,36 +224,6 @@ on('destroy-related-link', (el: HTMLElement) => {
   }
 });
 
-// UPDATE MALLEABLE STEP BODY, FINISH TIME OR DEADLINE (data-target attribute)
-const malleableStep = new Malle({
-  cancel : i18next.t('cancel'),
-  cancelClasses: ['button', 'btn', 'btn-danger', 'mt-2'],
-  inputClasses: ['form-control'],
-  formClasses: ['w-100'],
-  fun: async (value, original) => {
-    const target = original.dataset.target as Target;
-    if (target === Target.Body) {
-      return StepC.update(parseInt(original.dataset.stepid, 10), value, target)
-        .then(resp => resp.json())
-        .then(json => json.body);
-    }
-    // datetime targets: the input holds a browser local time, the server stores its own timezone
-    // an empty value clears the datetime, an unparsable one is sent as is for the backend to reject
-    const dt = localInputToServer(value);
-    const content = value && dt.isValid ? dt.toFormat(SQL_DATETIME_FORMAT) : value;
-    const json = await StepC.update(parseInt(original.dataset.stepid, 10), content, target).then(resp => resp.json());
-    // reload so the displayed value, relative time and input value are all refreshed
-    // await it so a failed reload surfaces here instead of as an unhandled rejection
-    await reloadElements(['stepsDiv']);
-    return formatStepDatetime(json[target]);
-  },
-  listenOn: '.step.editable',
-  returnedValueIsTrustedHtml: false,
-  submit : i18next.t('save'),
-  submitClasses: ['button', 'btn', 'btn-primary', 'mt-2'],
-  tooltip: i18next.t('click-to-edit'),
-}).listen();
-
 const malleableStepGroupTitle = new Malle({
   cancel : i18next.t('cancel'),
   cancelClasses: ['button', 'btn', 'btn-danger', 'mt-2'],
@@ -244,7 +255,6 @@ initStepGroupSortables();
 
 // add an observer so new steps will get an event handler too
 new MutationObserver(() => {
-  malleableStep.listen();
   malleableStepGroupTitle.listen();
   adjustHiddenState();
   makeSortableGreatAgain();

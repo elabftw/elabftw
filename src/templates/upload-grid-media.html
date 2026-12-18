@@ -1,0 +1,58 @@
+{% if isMolecule %}
+  {# build control dropdown to change the representation style #}
+  <div style='padding-bottom: 5px' class='btn-group'>
+    <button type='button'
+      class='btn btn-secondary btn-xs dropdown-toggle'
+      data-toggle='dropdown'
+      aria-haspopup='true'
+      aria-expanded='false'>{{ 'Style'|trans }} <span class='caret'></span>
+    </button>
+
+    <ul class='dropdown-menu clickable'>
+      {% set moldivId = '3Dmol_' ~ upload.id %}
+      <li class='dropdown-item'>
+        <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='cartoon'>{{ 'Cartoon (proteins only)'|trans }}</span>
+      </li>
+      <li class='dropdown-item'>
+        <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='cross'>{{ 'Cross'|trans }}</span>
+      </li>
+      <li class='dropdown-item'>
+        <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='line'>{{ 'Line'|trans }}</span>
+      </li>
+      <li class='dropdown-item'>
+        <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='sphere'>{{ 'Sphere'|trans }}</span>
+      </li>
+      <li class='dropdown-item'>
+        <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='stick'>{{ 'Stick'|trans }}</span>
+      </li>
+    </ul>
+  </div>
+
+  {# IMPORTANT: here the data-href has the storage first and the filename last or 3Dmol will get confused with the format #}
+  <div class='viewer_3Dmoljs'
+    data-href='app/download.php?storage={{ upload.storage }}&amp;f={{ upload.long_name|e('url') }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}'
+    data-style="{{ ext == 'pdb' ? 'cartoon:color=spectrum' : 'stick' }}"
+    data-backgroundcolor='0xffffff'
+    id='3Dmol_{{ upload.id }}'>
+  </div>
+
+{% elseif ext in constant('Elabftw\\Elabftw\\Extensions::DNA') %}
+  <div class='viewer-ove'
+    data-href='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}'
+    data-real-name='{{ upload.real_name|e('html_attr') }}'
+    id='OVE_{{ upload.id }}'>
+  </div>
+{% elseif ext matches '/(mp4|webm)$/i' %}
+  <div class='text-center'>
+    <video controls class='mw-100' preload='metadata'>
+      <source src='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' type='video/{{ ext }}'>
+    </video>
+  </div>
+
+{% elseif ext in constant('Elabftw\\Elabftw\\Extensions::AUDIO') %}
+  <div class='text-center'>
+    <audio controls class='mw-100'>
+      <source src='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' type='audio/{{ ext }}'>
+    </video>
+  </div>
+{% endif %}

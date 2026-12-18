@@ -199,6 +199,9 @@ class UploadsTest extends \PHPUnit\Framework\TestCase
         // test patch Archive on already archived -> unarchives
         $this->Entity->Uploads->patch(Action::Archive, array());
         $this->assertEquals(State::Normal->value, $this->Entity->Uploads->uploadData['state']);
+        $this->Entity->Uploads->patch(Action::Archive, array('state' => State::Archived->value));
+        $archived = $this->Entity->Uploads->patch(Action::Archive, array('state' => State::Archived->value));
+        $this->assertSame(State::Archived->value, $archived['state']);
         $newOwner = new Users(2, 1);
         $updated = $this->Entity->Uploads->patch(Action::Update, array(
             'real_name' => 'new real name',
@@ -207,6 +210,8 @@ class UploadsTest extends \PHPUnit\Framework\TestCase
             'userid' => $newOwner->userid,
         ));
         $this->assertEquals($newOwner->userid, $updated['userid']);
+        $this->expectException(ImproperActionException::class);
+        $this->Entity->Uploads->patch(Action::Archive, array('state' => State::Normal->value));
     }
 
     public function testGetApiPath(): void

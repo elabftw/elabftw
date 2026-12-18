@@ -105,29 +105,28 @@
 
   <hr>
 
-  {# SHOW EVENTS #}
-  {% if Entity.entityData.type == 'items' and Entity.entityData.is_bookable == 1 and Entity.entityData.events_start %}
+  {# SHOW EVENTS: next bookings of the resource, see Items::readUpcomingBookings(). view.ts adds the occurrences of the recurring ones #}
+  {% if upcomingBookingsArr %}
     {% set bookingLimit = 5 %}
-    {% set bookingStarts = Entity.entityData.events_start|split('|') %}
-    {% set bookingItems = Entity.entityData.events_start_itemid|split('|') %}
     <div id='scheduledBookings'>
       <div class='d-flex align-items-start'>
         <i class='far fa-fw fa-calendar-alt mt-2 mr-1' aria-hidden='true'></i>
         <div>
-          <div id='resourceBookingLinks' class='d-flex flex-wrap' data-booking-limit='{{ bookingLimit }}'
-            data-booking-items='{{ Entity.entityData.events_start_itemid }}'>
-            {# Keep the server-rendered dates for anonymous pages and while the Scheduler API loads. #}
-            {% for start in bookingStarts %}
-              <a href='scheduler.php?items[]={{ bookingItems[loop.index0]|default(Entity.id) }}&amp;start={{ start|url_encode }}'
-                class='m-1 btn btn-neutral relative-moment{% if loop.index > bookingLimit %} scheduled-booking-extra d-none{% endif %}'
-                title='{{ start }}' aria-label='{{ start }}'></a>
+          <div id='resourceBookingLinks' class='d-flex flex-wrap'>
+            {% for booking in upcomingBookingsArr %}
+              <a href='scheduler.php?items[]={{ booking.item }}&amp;start={{ booking.start|url_encode }}'
+                class='m-1 btn btn-neutral{% if loop.index > bookingLimit %} scheduled-booking-extra d-none{% endif %}'
+                {% if booking.recurrence_frequency %}data-occurrences='{{ booking.occurrences }}' data-recurrence-frequency='{{ booking.recurrence_frequency }}' data-recurrence-interval='{{ booking.recurrence_interval }}'{% endif %}>
+                <span class='relative-moment' title='{{ booking.start }}'></span>
+              </a>
             {% endfor %}
           </div>
-          <button type='button' class='btn btn-ghost btn-sm ml-1' data-action='toggle-scheduled-bookings' aria-expanded='false'
-            aria-controls='resourceBookingLinks' {{ bookingStarts|length <= bookingLimit ? 'hidden' }}>
-            <span data-role='show-more'>{{ 'Show more'|trans }} <i class='fas fa-chevron-down fa-fw' aria-hidden='true'></i></span>
-            <span data-role='show-less' class='d-none'>{{ 'Show less'|trans }} <i class='fas fa-chevron-up fa-fw' aria-hidden='true'></i></span>
-          </button>
+          {% if upcomingBookingsArr|length > bookingLimit %}
+            <button type='button' class='btn btn-ghost btn-sm ml-1' data-action='toggle-scheduled-bookings' aria-expanded='false' aria-controls='resourceBookingLinks'>
+              <span data-role='show-more'>{{ 'Show more'|trans }} <i class='fas fa-chevron-down fa-fw' aria-hidden='true'></i></span>
+              <span data-role='show-less' class='d-none'>{{ 'Show less'|trans }} <i class='fas fa-chevron-up fa-fw' aria-hidden='true'></i></span>
+            </button>
+          {% endif %}
         </div>
       </div>
       <hr>

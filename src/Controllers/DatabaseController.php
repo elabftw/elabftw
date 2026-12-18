@@ -52,4 +52,13 @@ final class DatabaseController extends AbstractEntityController
         }
         return new ProcurementRequests($this->App->Teams)->readActiveForEntity($this->Entity->id ?? 0);
     }
+
+    #[Override]
+    protected function getUpcomingBookingsArr(): array
+    {
+        if (!$this->Entity instanceof Items || !$this->Entity->entityData['is_bookable']) {
+            return array();
+        }
+        return $this->Entity->readUpcomingBookings();
+    }
 }

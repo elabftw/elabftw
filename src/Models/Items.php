@@ -18,6 +18,7 @@ use Elabftw\Elabftw\Tools;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\BinaryValue;
+use Elabftw\Enums\BookingApprovalStatus;
 use Elabftw\Enums\BodyContentType;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\FilterableColumn;
@@ -207,6 +208,27 @@ final class Items extends AbstractConcreteEntity
             return $this->readShow($DisplayParams, true, 'canbook');
         }
         return $this->readShow($DisplayParams, true);
+    }
+
+    /**
+     * The next bookings shown on the page of the resource, with the ones of other resources bound to it
+     * A recurring booking is one row: its next occurrence and the number of occurrences left
+     */
+    public function readUpcomingBookings(int $limit = 50): array
+    {
+        $sql = 'SELECT MIN(start) AS start, item, recurrence_frequency, recurrence_interval, COUNT(id) AS occurrences
+            FROM team_events
+            WHERE (item = :id OR item_link = :link_id) AND start > NOW() AND approval_status != :rejected
+            GROUP BY COALESCE(recurrence_id, id), item, recurrence_frequency, recurrence_interval
+            ORDER BY MIN(start)
+            LIMIT :limit';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':id', $this->id, PDO::PARAM_INT);
+        $req->bindParam(':link_id', $this->id, PDO::PARAM_INT);
+        $req->bindValue(':rejected', BookingApprovalStatus::Rejected->value, PDO::PARAM_INT);
+        $req->bindParam(':limit', $limit, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        return $req->fetchAll();
     }
 
     public function canBook(): bool

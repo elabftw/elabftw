@@ -66,6 +66,8 @@ In the `Booking` tab, turn on `Restrict booking days and hours`, then select the
 
 A booking must start and end on the same allowed day within the configured hours. It may end exactly at closing time. These rules apply to all users, including team admins and approvers, and to every occurrence of a recurring booking. Changes to these settings leave existing bookings unchanged.
 
+On the Scheduler page, when every resource selected in the search bar has booking days and hours, the times when none of them can be booked are greyed out. The hours are those of the server's time zone.
+
 <figure>
   <img src="/img/booking-settings-hours.webp" width="750" alt="Booking tab with allowed weekdays and a time range" />
   <figcaption>Set the days and hours when the resource can be booked.</figcaption>

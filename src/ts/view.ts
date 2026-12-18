@@ -6,59 +6,28 @@
  * @package elabftw
  */
 import { InputType, Malle } from '@deltablot/malle';
-import { DateTime } from 'luxon';
 import { ApiC } from './api';
 import { core } from './core';
 import { entity } from './getEntity';
 import { on } from './handlers';
 import i18next from './i18n';
 import { Action, Model } from './interfaces';
-import { getBookingRecurrenceSummary, groupBookingsByRecurrence, reloadElements, serverTimezone, SQL_DATETIME_FORMAT, toRelative } from './misc';
-import type { BookingOccurrence } from './misc';
+import { getBookingRecurrenceSummary, reloadElements } from './misc';
+import type { RecurrenceFrequency } from './misc';
 import { setSectionCollapsed, showTab } from './tabbed-sections';
 import { initReactionsList } from './reaction-summary';
 
 initReactionsList();
 
-type ResourceBooking = BookingOccurrence & { items_id: number; item_link: number | null };
-
-const bookingLinks = document.getElementById('resourceBookingLinks');
-if (core.isAuth && !core.isAnon && bookingLinks) {
-  const now = DateTime.now().setZone(serverTimezone()).toFormat(SQL_DATETIME_FORMAT);
-  const query = new URLSearchParams({ start: now, end: '9999-12-31 23:59:59' });
-  const itemIds = new Set([String(entity.id), ...bookingLinks.dataset.bookingItems.split('|')]);
-  itemIds.forEach(id => query.append('items[]', id));
-
-  ApiC.getJson<ResourceBooking[]>(`events?${query}`, { notifOnError: 0 }).then(events => {
-    const bookings = groupBookingsByRecurrence(events.filter(event =>
-      event.start > now && (Number(event.items_id) === entity.id || Number(event.item_link) === entity.id),
-    )).sort((a, b) => a.start.localeCompare(b.start));
-    const container = bookingLinks.closest<HTMLElement>('#scheduledBookings');
-    const toggle = container.querySelector<HTMLButtonElement>('[data-action="toggle-scheduled-bookings"]');
-    const expanded = toggle.getAttribute('aria-expanded') === 'true';
-    const limit = Number(bookingLinks.dataset.bookingLimit);
-    const locale = i18next.language.replace('_', '-');
-    const bookingLink = bookingLinks.querySelector('a');
-
-    bookingLinks.replaceChildren(...bookings.map((booking, index) => {
-      const link = bookingLink.cloneNode(false) as HTMLAnchorElement;
-      link.search = new URLSearchParams({ 'items[]': String(booking.items_id), start: booking.start }).toString();
-      link.title = booking.start;
-      link.removeAttribute('aria-label');
-      link.textContent = toRelative(booking.start, locale);
-      if (booking.recurrence_id) {
-        link.textContent += ` · ${getBookingRecurrenceSummary(booking, locale)}`;
-      }
-      link.classList.toggle('scheduled-booking-extra', index >= limit);
-      link.classList.toggle('d-none', index >= limit && !expanded);
-      return link;
-    }));
-    toggle.hidden = bookings.length <= limit;
-    container.hidden = bookings.length === 0;
-  }).catch(() => {
-    // The server-rendered links also work when the Scheduler API is unavailable.
-  });
-}
+// the occurrences and the cadence of the recurring bookings of a resource, see view.html
+document.querySelectorAll<HTMLElement>('#scheduledBookings [data-occurrences]').forEach(link => {
+  link.append(` · ${getBookingRecurrenceSummary(
+    Number(link.dataset.occurrences),
+    link.dataset.recurrenceFrequency as RecurrenceFrequency,
+    Number(link.dataset.recurrenceInterval),
+    i18next.language.replace('_', '-'),
+  )}`);
+});
 
 // UPDATE MALLEABLE COMMENT
 const malleableComments = new Malle({

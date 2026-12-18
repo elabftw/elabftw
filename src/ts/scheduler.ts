@@ -7,7 +7,7 @@
  */
 import bootstrapPlugin from '@fullcalendar/bootstrap';
 import { Calendar } from '@fullcalendar/core';
-import type { DateSelectArg } from '@fullcalendar/core';
+import type { BusinessHoursInput, DateSelectArg } from '@fullcalendar/core';
 import caLocale from '@fullcalendar/core/locales/ca';
 import csLocale from '@fullcalendar/core/locales/cs';
 import deLocale from '@fullcalendar/core/locales/de';
@@ -42,8 +42,8 @@ import { DateTime } from 'luxon';
 import { ApiC } from './api';
 import i18next from './i18n';
 import { Action, BookingApprovalStatus } from './interfaces';
-import { collectForm, getBookingRecurrenceSummary, getRecurrenceCadence, groupBookingsByRecurrence, rebuildTomSelectOptions, toRelative, TomSelect } from './misc';
-import type { BookingOccurrence, GroupedBooking, RecurrenceFrequency } from './misc';
+import { collectForm, getBookingRecurrenceSummary, getRecurrenceCadence, rebuildTomSelectOptions, toRelative, TomSelect } from './misc';
+import type { RecurrenceFrequency } from './misc';
 import { notify } from './notify';
 import { on } from './handlers';
 import { hideModal, showModal, showModalAndFocusFirstInput } from './common';
@@ -69,18 +69,24 @@ type Recurrence = {
   until?: string;
   weekdays?: number[];
 };
-type BookingRequest = BookingOccurrence & {
+type BookingRequest = {
+  id: number;
   item_title: string;
   title_only: string;
   fullname: string;
+  start: string;
   end: string;
+  modified_at: string;
   approval_status: BookingApprovalStatus;
   approval_comment: string | null;
   canapprove: number;
+  recurrence_id: string | null;
+  recurrence_frequency: RecurrenceFrequency | null;
+  recurrence_interval: number | null;
   recurrence_rule: Recurrence | null;
 };
 
-type BookingRequestRow = GroupedBooking<BookingRequest>;
+type BookingRequestRow = BookingRequest & { occurrences: number; lastStart: string };
 type Range = 'day' | 'week' | 'month';
 type SavedView = Range | 'listWeek';
 const GRID_VIEWS: Record<Range, string> = {
@@ -341,8 +347,25 @@ if (calendarEl) {
     }
     return `api/v2/events?${params.toString()}`;
   }
+  // Grey the hours when none of the resources selected on the page can be booked, see Check::bookingHours()
+  function getBusinessHours(): BusinessHoursInput {
+    const itemSelect = document.getElementById('itemSelect') as HTMLSelectElement & { tomselect?: TomSelect };
+    const bookingHours = (itemSelect.tomselect?.items ?? [])
+      .map(id => itemSelect.querySelector<HTMLOptionElement>(`option[value="${id}"]`)?.dataset.bookingHours);
+    // a resource without booking hours can be booked at any time
+    if (bookingHours.length === 0 || bookingHours.some(hours => !hours)) {
+      return false;
+    }
+    return bookingHours.map(hours => {
+      const { days, start, end } = JSON.parse(hours) as { days: number[]; start: string; end: string };
+      // FullCalendar counts the days from 0 (Sunday), booking hours from 1 (Monday) to 7 (Sunday)
+      return { daysOfWeek: days.map(day => day % 7), startTime: start, endTime: end };
+    });
+  }
+
   // refresh calendar when the event source is updated
   function reloadCalendarEvents(): void {
+    calendar.setOption('businessHours', getBusinessHours());
     const newQuery = buildEventSourcesUrl();
     calendar.removeAllEventSources();
     calendar.addEventSource({ url: newQuery });
@@ -983,7 +1006,7 @@ function renderBookingSchedule(booking: BookingRequestRow): HTMLElement {
     element('span', 'smallgray', `(${formatBookingDuration(start, end)})`));
   container.append(slot, element('div', 'smallgray', toRelative(booking.start, bookingLocale)));
   if (booking.recurrence_id) {
-    const summary = getBookingRecurrenceSummary(booking, bookingLocale);
+    const summary = getBookingRecurrenceSummary(booking.occurrences, booking.recurrence_frequency, booking.recurrence_interval, bookingLocale);
     container.appendChild(element('div', 'smallgray', `${i18next.t('booking-recurring')} · ${summary}`));
     if (booking.recurrence_rule?.weekdays?.length) {
       const monday = DateTime.fromISO('2026-09-14').setLocale(bookingLocale);
@@ -1026,7 +1049,22 @@ async function loadBookingRequests(kind: 'my' | 'pending'): Promise<void> {
       ? `events?approval_status=${[BookingApprovalStatus.Pending, BookingApprovalStatus.Approved, BookingApprovalStatus.Rejected].join(',')}&userid=${currentUserId}`
       : `events?approval_status=${BookingApprovalStatus.Pending}&approver=${currentUserId}`;
     const bookings = await ApiC.getJson<BookingRequest[]>(query);
-    const rows = groupBookingsByRecurrence(bookings).sort((a, b) => b.modified_at.localeCompare(a.modified_at));
+    const groups = new Map<string, BookingRequestRow>();
+    for (const booking of bookings) {
+      const key = booking.recurrence_id ?? `event:${booking.id}`;
+      const row = groups.get(key);
+      if (!row) {
+        groups.set(key, { ...booking, occurrences: 1, lastStart: booking.start });
+      } else {
+        row.occurrences++;
+        if (booking.start > row.lastStart) row.lastStart = booking.start;
+        // by default, display by the last updated event
+        const modifiedAt = row.modified_at > booking.modified_at ? row.modified_at : booking.modified_at;
+        if (booking.start < row.start) Object.assign(row, booking, { occurrences: row.occurrences, lastStart: row.lastStart });
+        row.modified_at = modifiedAt;
+      }
+    }
+    const rows = Array.from(groups.values()).sort((a, b) => b.modified_at.localeCompare(a.modified_at));
     if (bookingGrids[kind]) {
       bookingGrids[kind]!.setGridOption('rowData', rows);
       return;

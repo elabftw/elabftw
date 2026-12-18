@@ -2162,19 +2162,16 @@ on('delete-compounds', (el: HTMLElement) => {
   document.dispatchEvent(new CustomEvent('dataReload'));
 });
 
+// Show more / Show less of the scheduled bookings of the dashboard and of a resource
 on('toggle-scheduled-bookings', (el: HTMLElement) => {
   const scheduledBookings = el.closest('#scheduledBookings');
-  if (!scheduledBookings) {
-    return;
-  }
-  const expanded = el.dataset.expanded === 'true';
+  const expanded = el.getAttribute('aria-expanded') === 'true';
   scheduledBookings.querySelectorAll<HTMLElement>('.scheduled-booking-extra')
     .forEach(booking => booking.classList.toggle('d-none', expanded));
   scheduledBookings.querySelector<HTMLElement>('.scheduled-booking-limit')
     ?.classList.toggle('rounded-bottom', expanded);
   el.querySelector('[data-role="show-more"]')?.classList.toggle('d-none', !expanded);
   el.querySelector('[data-role="show-less"]')?.classList.toggle('d-none', expanded);
-  el.dataset.expanded = String(!expanded);
   el.setAttribute('aria-expanded', String(!expanded));
 });
 

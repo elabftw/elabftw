@@ -1,125 +1,199 @@
-{# Modal for booking parameters #}
-<div class='modal fade' id='bookingParamsModal' tabindex='-1' role='dialog' aria-labelledby='bookingParamsModalLabel'>
+{# Modal for booking parameters, opened from the Make bookable / Booking settings button next to the status #}
+{# parts that depend on a switch are shown and enabled by syncBookingSettingsState() in common.ts, each time it opens #}
+<div class='modal fade booking-modal' id='bookingParamsModal' tabindex='-1' role='dialog' aria-labelledby='bookingParamsModalLabel'>
   <div class='modal-dialog modal-lg' role='document'>
     <div class='modal-content'>
-      <div class='modal-header'>
-        <h5 class='modal-title' id='bookingParamsModalLabel'><i class='fas fa-fw fa-calendar-plus'></i> {{ 'Modify booking parameters'|trans }}</h5>
+      <div class='modal-header align-items-center border-0 pb-2'>
+        <div class='booking-modal-icon mr-2' aria-hidden='true'><i class='fas fa-fw fa-calendar'></i></div>
+        <h5 class='modal-title' id='bookingParamsModalLabel'>{{ 'Booking settings'|trans }}</h5>
         <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
-      <form id='editBookingParamsForm' aria-label='{{ 'Modify booking parameters'|trans }}' data-item-id='{{ Entity.id }}'>
+      {# same tabs as the main text and reactions of the edit page, see tabbed-sections.ts #}
+      <ul class='entity-body-tabs entity-body-tabs-sm mb-0 px-3' role='tablist' aria-label='{{ 'Booking settings'|trans }}'>
+        <li role='presentation'><button type='button' class='btn btn-transparent selected' role='tab' id='bookingMainTab' aria-controls='bookingMainPane' aria-selected='true' data-action='switch-tab-pane' data-tab='booking-main'>{{ 'Booking'|trans }}</button></li>
+        <li role='presentation'><button type='button' class='btn btn-transparent' role='tab' id='bookingLimitsTab' aria-controls='bookingLimitsPane' aria-selected='false' tabindex='-1' data-action='switch-tab-pane' data-tab='booking-limits'>{{ 'Limits & cancellation'|trans }}</button></li>
+        <li role='presentation'><button type='button' class='btn btn-transparent' role='tab' id='bookingCostsTab' aria-controls='bookingCostsPane' aria-selected='false' tabindex='-1' data-action='switch-tab-pane' data-tab='booking-costs'>{{ 'Costs'|trans }}</button></li>
+      </ul>
+      <form id='editBookingParamsForm' aria-label='{{ 'Booking settings'|trans }}' data-item-id='{{ Entity.id }}'>
         <div class='modal-body'>
-          <h4>{{ 'Booking permissions'|trans }}</h4>
-          <div class='smallgray mb-4'>{{ 'Control what users are allowed to do.'|trans }}</div>
-            {# Allow booking this resource #}
-            <div class='d-flex justify-content-between mb-2'>
-              <label class='d-inline mr-1' for='isBookableSwitch'>{{ 'Allow booking this resource'|trans }}</label>
-              <label class='switch' title='{{ 'Allow booking this resource'|trans }}'><span class='sr-only'>{{ 'Allow booking this resource'|trans }}</span>
-                <input type='checkbox' autocomplete='off' id='isBookableSwitch' name='is_bookable' data-action='toggle-dependent' data-target-toggle='bookingPermissionsDiv' {{ Entity.entityData.is_bookable == 1 ? 'checked="checked"' }}>
-                <span class='slider'></span>
-              </label>
-            </div>
-          <div id='bookingPermissionsDiv' style='{{ Entity.entityData.is_bookable == 0 ? "opacity:0.5;" : "" }}'>
-            {# Allow overlapping slots #}
-            <div class='d-flex justify-content-between mb-2'>
-              <label class='d-inline mr-1' for='canOverlapSwitch'>{{ 'Allow overlapping slots'|trans }}</label>
-              <label class='switch' title='{{ 'Allow overlapping slots'|trans }}'><span class='sr-only'>{{ 'Allow overlapping slots'|trans }}</span>
-                <input type='checkbox' autocomplete='off' id='canOverlapSwitch' name='book_can_overlap' {{ Entity.entityData.book_can_overlap == 1 ? 'checked="checked"' }} {{ Entity.entityData.is_bookable == 0 ? 'disabled' }}>
-                <span class='slider'></span>
-              </label>
-            </div>
-            {# Allow users booking in past #}
-            <div class='d-flex justify-content-between mb-2'>
-              <label class='d-inline mr-1' for='isBookableInPastSwitch'>{{ 'Allow users booking in past'|trans }}</label>
-              <label class='switch' title='{{ 'Allow users booking in past'|trans }}'><span class='sr-only'>{{ 'Allow users booking in past'|trans }}</span>
-                <input type='checkbox' autocomplete='off' id='isBookableInPastSwitch' name='book_users_can_in_past' {{ Entity.entityData.book_users_can_in_past == 1 ? 'checked="checked"' }} {{ Entity.entityData.is_bookable == 0 ? 'disabled' }}>
-                <span class='slider'></span>
-              </label>
-            </div>
-            <hr>
-            <h4>{{ 'Booking approval'|trans }}</h4>
-            <div class='d-flex justify-content-between'>
-              <label for='requiresApprovalSwitch'>{{ 'Require approval for bookings'|trans }}</label>
-              <label class='switch' title='{{ 'Require approval for bookings'|trans }}'>
-                <input type='checkbox' id='requiresApprovalSwitch' data-ignore='1' {{ Entity.entityData.requires_booking_approval == 1 ? 'checked="checked"' }}>
-                <span class='slider'></span>
-              </label>
-            </div>
-            <p class='smallgray'>{{ 'Pending requests block the time slot.'|trans }}</p>
-            {# APPROVERS: same users autocomplete as the permissions modal, any user of the instance can be an approver #}
-            <label for='bookingApprovers_select_users'>{{ 'Approvers (one or more users)'|trans }}</label>
-            <div class='ts-wrapper'>
-              {% if App.devMode -%}<!-- [html-validate-disable-block prefer-native-element] -->{%- endif %}
-              <select id='bookingApprovers_select_users' data-ignore='1' multiple class='form-control' autocomplete='off' aria-label='{{ 'Search for users'|trans }}' data-tom-select='1' {{ Entity.entityData.requires_booking_approval == 0 or Entity.entityData.is_bookable == 0 ? 'disabled' }}>
-                {% for user in App.Users.readNamesFromIds(Entity.entityData.approvers|default([])) %}
-                  <option value='user:{{ user.userid }}' selected>{{ user.fullname }} ({{ user.email }})</option>
-                {% endfor %}
-              </select>
-              <input type='text' class='form-control mb-2' id='bookingApprovers-users-select-input' data-ignore='1' placeholder='{{ 'Search for users'|trans }}' aria-label='{{ 'Search for users'|trans }}'>
-            </div>
-            <p class='smallgray'>{{ 'Approvers can book without approval.'|trans }}</p>
 
-            <hr>
-            <h4>{{ 'Cancellation rules'|trans }}</h4>
-            <div class='smallgray mb-4'>{{ 'Define how and when bookings can be cancelled.'|trans }}</div>
-            {# Allow cancelling a booking slot #}
-            <div class='d-flex justify-content-between'>
-              <label class='d-inline mr-1' for='isCancellableSwitch'>{{ 'Allow cancelling a booking slot'|trans }}</label>
-              <label class='switch' title='{{ 'Allow cancelling a booking slot'|trans }}'><span class='sr-only'>{{ 'Allow cancelling a booking slot'|trans }}</span>
-                <input data-action='toggle-dependent' data-target-toggle='bookCancelMinutesDiv' type='checkbox' autocomplete='off' id='isCancellableSwitch' name='book_is_cancellable' {{ Entity.entityData.book_is_cancellable == 1 ? 'checked="checked"' }} {{ Entity.entityData.is_bookable == 0 ? 'disabled' }}>
+          {# BOOKING #}
+          <div id='bookingMainPane' role='tabpanel' aria-labelledby='bookingMainTab'>
+            {# Allow booking this resource #}
+            <div class='box sm mt-0 d-flex justify-content-between align-items-center booking-master-switch'>
+              <label class='mb-0 font-weight-bold' for='isBookableSwitch'>{{ 'Allow booking this resource'|trans }}</label>
+              <label class='switch mb-0' title='{{ 'Allow booking this resource'|trans }}'><span class='sr-only'>{{ 'Allow booking this resource'|trans }}</span>
+                <input type='checkbox' autocomplete='off' id='isBookableSwitch' name='is_bookable' {{ Entity.entityData.is_bookable == 1 ? 'checked="checked"' }}>
                 <span class='slider'></span>
               </label>
             </div>
-            {# Minimum time before a slot can be cancelled #}
-            <div class='d-flex justify-content-between mb-2 ml-2' id='bookCancelMinutesDiv'>
-              <label for='book_cancel_minutes' class='col-form-label'>{{ 'Minimum time before a slot can be cancelled (in minutes)'|trans }}</label>
-              <input class='form-control col-md-4' name='book_cancel_minutes' type='number' value='{{ Entity.entityData.book_cancel_minutes }}' id='book_cancel_minutes' {{ (Entity.entityData.is_bookable == 0 or Entity.entityData.book_is_cancellable == 0) ? 'disabled' }} />
+
+            <div class='booking-cards' id='bookingOptionsDiv'>
+              {# WEEKLY SCHEDULE: no name attributes, getBookingHours() in common.ts saves the time slots of the available days as one list #}
+              {% set slots = Entity.entityData.booking_hours|default([]) %}
+              <div class='box sm booking-hours-card'>
+                <div class='d-flex justify-content-between align-items-center'>
+                  <label class='mb-0 font-weight-bold' for='restrictBookingHoursSwitch'>{{ 'Restrict booking days and hours'|trans }}</label>
+                  <label class='switch mb-0' title='{{ 'Restrict booking days and hours'|trans }}'><span class='sr-only'>{{ 'Restrict booking days and hours'|trans }}</span>
+                    <input type='checkbox' autocomplete='off' id='restrictBookingHoursSwitch' {{ slots is not empty ? 'checked="checked"' }}>
+                    <span class='slider'></span>
+                  </label>
+                </div>
+                <div id='bookingHoursDiv'>
+                  <p class='smallgray mt-2 mb-1'>{{ 'A booking must start and end within one of the time slots of its day.'|trans }}</p>
+                  {% for label in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+                    {% set day = loop.index %}
+                    {% set daySlots = slots|filter(slot => slot.day == day) %}
+                    {# without any restriction yet, suggest the working days #}
+                    {% set isOpen = daySlots is not empty or (slots is empty and day <= 5) %}
+                    {# a closed day keeps one slot, used when it is opened again #}
+                    {% set daySlots = daySlots is empty ? [{start: '09:00', end: '18:00'}] : daySlots %}
+                    <div class='booking-weekday' data-weekday='{{ day }}'>
+                      <label class='switch mb-0' title='{{ label|trans }}'><span class='sr-only'>{{ label|trans }}</span>
+                        <input type='checkbox' autocomplete='off' class='booking-weekday-switch' {{ isOpen ? 'checked="checked"' }}>
+                        <span class='slider'></span>
+                      </label>
+                      <span class='booking-weekday-name'>{{ label|trans }}</span>
+                      <div class='booking-weekday-slots' {{ isOpen ? '' : 'hidden' }}>
+                        {% for slot in daySlots %}
+                          <div class='booking-slot'>
+                            <input class='form-control form-control-sm' type='time' data-slot='start' value='{{ slot.start }}' aria-label='{{ 'Start time'|trans }}' />
+                            <span class='smallgray'>{{ 'to'|trans }}</span>
+                            <input class='form-control form-control-sm' type='time' data-slot='end' value='{{ slot.end }}' aria-label='{{ 'End time'|trans }}' />
+                            <button type='button' class='btn btn-sm btn-ghost' data-action='booking-hours-remove-slot' title='{{ 'Remove this time slot'|trans }}' aria-label='{{ 'Remove this time slot'|trans }}'><i class='fas fa-xmark' aria-hidden='true'></i></button>
+                          </div>
+                        {% endfor %}
+                      </div>
+                      <span class='booking-weekday-closed smallgray' {{ isOpen ? 'hidden' }}>{{ 'Unavailable all day'|trans }}</span>
+                      <div class='booking-weekday-actions' {{ isOpen ? '' : 'hidden' }}>
+                        <button type='button' class='btn btn-sm btn-ghost' data-action='booking-hours-add-slot' title='{{ 'Add a time slot'|trans }}' aria-label='{{ 'Add a time slot'|trans }}'><i class='fas fa-plus' aria-hidden='true'></i></button>
+                        <button type='button' class='btn btn-sm btn-ghost' data-action='booking-hours-copy' title='{{ 'Copy these time slots to the other available days'|trans }}' aria-label='{{ 'Copy these time slots to the other available days'|trans }}'><i class='fas fa-copy' aria-hidden='true'></i></button>
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class='box sm booking-approval-card'>
+                <div class='d-flex justify-content-between align-items-center'>
+                  <label class='mb-0 font-weight-bold' for='requiresApprovalSwitch'>{{ 'Require approval for bookings'|trans }}</label>
+                  <label class='switch mb-0' title='{{ 'Require approval for bookings'|trans }}'><span class='sr-only'>{{ 'Require approval for bookings'|trans }}</span>
+                    <input type='checkbox' id='requiresApprovalSwitch' data-ignore='1' {{ Entity.entityData.requires_booking_approval == 1 ? 'checked="checked"' }}>
+                    <span class='slider'></span>
+                  </label>
+                </div>
+                <div id='bookingApproversDiv'>
+                  {# APPROVERS: same users autocomplete as the permissions modal, any user of the instance can be an approver #}
+                  <label for='bookingApprovers_select_users' class='smallgray mt-3 mb-1'>{{ 'Approvers (one or more users)'|trans }}</label>
+                  <div class='ts-wrapper'>
+                    {% if App.devMode -%}<!-- [html-validate-disable-block prefer-native-element] -->{%- endif %}
+                    <select id='bookingApprovers_select_users' data-ignore='1' multiple class='form-control' autocomplete='off' aria-label='{{ 'Search for users'|trans }}' data-tom-select='1'>
+                      {% for user in App.Users.readNamesFromIds(Entity.entityData.approvers|default([])) %}
+                        <option value='user:{{ user.userid }}' selected>{{ user.fullname }} ({{ user.email }})</option>
+                      {% endfor %}
+                    </select>
+                    <input type='text' class='form-control mb-2' id='bookingApprovers-users-select-input' data-ignore='1' placeholder='{{ 'Search for users'|trans }}' aria-label='{{ 'Search for users'|trans }}'>
+                  </div>
+                  <p class='smallgray booking-note mb-0'>{{ 'Pending requests block the time slot.'|trans }} {{ 'Approvers can book without approval.'|trans }}</p>
+                </div>
+              </div>
             </div>
-            <hr>
-            <h4>{{ 'Booking limits'|trans }}</h4>
-            <div class='smallgray mb-4'>{{ 'Restrict duration and advance booking window.'|trans }}</div>
-            {# Maximum time per slot #}
-            <div class='d-flex justify-content-between mb-2'>
-              <label for='book_max_minutes' class='col-form-label'>{{ 'Maximum time per slot (in minutes)'|trans }}</label>
-              <input class='form-control col-md-4' name='book_max_minutes' type='number' value='{{ Entity.entityData.book_max_minutes }}' {{ Entity.entityData.is_bookable == 0 ? 'disabled' }} id='book_max_minutes' />
+          </div>
+
+          {# LIMITS AND CANCELLATION #}
+          <div id='bookingLimitsPane' class='entity-body-pane-inactive' role='tabpanel' aria-labelledby='bookingLimitsTab'>
+            <p class='smallgray mb-2' data-shown-when-not-bookable>{{ 'Allow booking this resource to change these settings.'|trans }}</p>
+            <div class='box sm mt-0'>
+              {# Allow overlapping slots #}
+              <div class='d-flex justify-content-between align-items-center'>
+                <label class='mb-0' for='canOverlapSwitch'>{{ 'Allow overlapping slots'|trans }}</label>
+                <label class='switch mb-0' title='{{ 'Allow overlapping slots'|trans }}'><span class='sr-only'>{{ 'Allow overlapping slots'|trans }}</span>
+                  <input type='checkbox' autocomplete='off' id='canOverlapSwitch' name='book_can_overlap' {{ Entity.entityData.book_can_overlap == 1 ? 'checked="checked"' }}>
+                  <span class='slider'></span>
+                </label>
+              </div>
+              {# see Scheduler::checkOverlap(): the setting is ignored while approval is required #}
+              <p class='smallgray mb-0 mt-1' id='canOverlapNote'>{{ 'Overlapping slots are not possible while approval is required.'|trans }}</p>
+              {# Allow users booking in past #}
+              <div class='d-flex justify-content-between align-items-center mt-2'>
+                <label class='mb-0' for='isBookableInPastSwitch'>{{ 'Allow users booking in past'|trans }}</label>
+                <label class='switch mb-0' title='{{ 'Allow users booking in past'|trans }}'><span class='sr-only'>{{ 'Allow users booking in past'|trans }}</span>
+                  <input type='checkbox' autocomplete='off' id='isBookableInPastSwitch' name='book_users_can_in_past' {{ Entity.entityData.book_users_can_in_past == 1 ? 'checked="checked"' }}>
+                  <span class='slider'></span>
+                </label>
+              </div>
             </div>
-            {# Maximum per-user future slots #}
-            <div class='d-flex justify-content-between mb-2'>
-              <label for='book_max_slots' class='col-form-label'>{{ 'Maximum future bookings per user'|trans }}</label>
-              <input class='form-control col-md-4' name='book_max_slots' type='number' value='{{ Entity.entityData.book_max_slots }}' {{ Entity.entityData.is_bookable == 0 ? 'disabled' }} id='book_max_slots' />
+
+            <div class='box sm'>
+              <h6 class='font-weight-bold'>{{ 'Booking limits'|trans }} <span class='smallgray font-weight-normal'>· {{ '0 means no limit'|trans }}</span></h6>
+              {# Maximum time per slot #}
+              <div class='d-flex justify-content-between align-items-center mb-2'>
+                <label for='book_max_minutes' class='mb-0 mr-2'>{{ 'Maximum time per slot (in minutes)'|trans }}</label>
+                <input class='form-control col-md-4' name='book_max_minutes' type='number' min='0' value='{{ Entity.entityData.book_max_minutes }}' id='book_max_minutes' />
+              </div>
+              {# Maximum per-user future slots #}
+              <div class='d-flex justify-content-between align-items-center mb-2'>
+                <label for='book_max_slots' class='mb-0 mr-2'>{{ 'Maximum future bookings per user'|trans }}</label>
+                <input class='form-control col-md-4' name='book_max_slots' type='number' min='0' value='{{ Entity.entityData.book_max_slots }}' id='book_max_slots' />
+              </div>
+              {# Limit how far in advance users can book : Maximum days in advance #}
+              <div class='d-flex justify-content-between align-items-center'>
+                <label for='booking_window_days' class='mb-0 mr-2'>{{ 'Allow bookings up to (days) in advance'|trans }}</label>
+                <input class='form-control col-md-4' name='booking_window_days' type='number' min='0' value='{{ Entity.entityData.booking_window_days }}' id='booking_window_days' />
+              </div>
             </div>
-            {# Limit how far in advance users can book : Maximum days in advance #}
-            <div class='d-flex justify-content-between mb-2'>
-              <label for='booking_window_days' class='col-form-label'>{{ 'Allow bookings up to (days) in advance'|trans }}</label>
-              <input class='form-control col-md-4' name='booking_window_days' type='number' value='{{ Entity.entityData.booking_window_days }}' {{ Entity.entityData.is_bookable == 0 ? 'disabled' }} id='booking_window_days' />
+
+            <div class='box sm'>
+              <h6 class='font-weight-bold'>{{ 'Cancellation rules'|trans }}</h6>
+              {# Allow cancelling a booking slot #}
+              <div class='d-flex justify-content-between align-items-center'>
+                <label class='mb-0' for='isCancellableSwitch'>{{ 'Allow cancelling a booking slot'|trans }}</label>
+                <label class='switch mb-0' title='{{ 'Allow cancelling a booking slot'|trans }}'><span class='sr-only'>{{ 'Allow cancelling a booking slot'|trans }}</span>
+                  <input type='checkbox' autocomplete='off' id='isCancellableSwitch' name='book_is_cancellable' {{ Entity.entityData.book_is_cancellable == 1 ? 'checked="checked"' }}>
+                  <span class='slider'></span>
+                </label>
+              </div>
+              {# Minimum time before a slot can be cancelled. The hidden attribute is on a wrapper: d-flex would override it #}
+              <div id='bookCancelMinutesDiv'>
+                <div class='d-flex justify-content-between align-items-center mt-2'>
+                  <label for='book_cancel_minutes' class='mb-0 mr-2'>{{ 'Minimum time before a slot can be cancelled (in minutes)'|trans }}</label>
+                  <input class='form-control col-md-4' name='book_cancel_minutes' type='number' min='0' value='{{ Entity.entityData.book_cancel_minutes }}' id='book_cancel_minutes' />
+                </div>
+              </div>
             </div>
-            <hr>
-            <h4>{{ 'Booking costs'|trans }}</h4>
-            <div class='smallgray mb-4'>{{ 'Calculate the %shourly%s cost of booked resources based on scheduling data, and export the results as a CSV file from the Scheduler page.'|trans|format('<strong>', '</strong>')|raw }}</div>
-            {# Hourly rate of booked resource, without taxes #}
-            <div class='d-flex justify-content-between mb-2'>
-              <label for='booking_hourly_rate_notax' class='col-form-label'>{{ 'Price without taxes'|trans }}</label>
-              <input id='booking_hourly_rate_notax' name='booking_hourly_rate_notax' class='form-control col-md-4' data-target='booking_hourly_rate_notax' type='number' min='0' value='{{ Entity.entityData.booking_hourly_rate_notax }}' step='0.01' {{ Entity.entityData.is_bookable == 0 ? 'disabled' }} />
-            </div>
-            {# Hourly rate of booked resource, with taxes #}
-            <div class='d-flex justify-content-between mb-2'>
-              <label for='booking_hourly_rate_tax' class='col-form-label'>{{ 'Price with taxes'|trans }}</label>
-              <input id='booking_hourly_rate_tax' name='booking_hourly_rate_tax' class='form-control col-md-4' data-target='booking_hourly_rate_tax' type='number' min='0' value='{{ Entity.entityData.booking_hourly_rate_tax }}' step='0.01' {{ Entity.entityData.is_bookable == 0 ? 'disabled' }} />
-            </div>
-            {# Hourly rate's currency #}
-            <div class='d-flex justify-content-between mb-2'>
-              <label for='booking_hourly_rate_currency' class='col-form-label'>{{ 'Currency'|trans }}</label>
-              <select id='booking_hourly_rate_currency' name='booking_hourly_rate_currency' class='form-control col-md-4' data-target='booking_hourly_rate_currency' {{ Entity.entityData.is_bookable == 0 ? 'disabled' }} >
-                {% for value, text in currencyArr %}
-                  <option value='{{ value }}' {{ value == Entity.entityData.booking_hourly_rate_currency ? 'selected' }}>{{ text }}</option>
-                {% endfor %}
-              </select>
+          </div>
+
+          {# COSTS #}
+          <div id='bookingCostsPane' class='entity-body-pane-inactive' role='tabpanel' aria-labelledby='bookingCostsTab'>
+            <p class='smallgray mb-2' data-shown-when-not-bookable>{{ 'Allow booking this resource to change these settings.'|trans }}</p>
+            <div class='box sm mt-0'>
+              <p class='smallgray'>{{ 'Calculate the %shourly%s cost of booked resources based on scheduling data, and export the results as a CSV file from the Scheduler page.'|trans|format('<strong>', '</strong>')|raw }}</p>
+              {# Hourly rate of booked resource, without taxes #}
+              <div class='d-flex justify-content-between align-items-center mb-2'>
+                <label for='booking_hourly_rate_notax' class='mb-0 mr-2'>{{ 'Price without taxes'|trans }}</label>
+                <input id='booking_hourly_rate_notax' name='booking_hourly_rate_notax' class='form-control col-md-4' data-target='booking_hourly_rate_notax' type='number' min='0' value='{{ Entity.entityData.booking_hourly_rate_notax }}' step='0.01' />
+              </div>
+              {# Hourly rate of booked resource, with taxes #}
+              <div class='d-flex justify-content-between align-items-center mb-2'>
+                <label for='booking_hourly_rate_tax' class='mb-0 mr-2'>{{ 'Price with taxes'|trans }}</label>
+                <input id='booking_hourly_rate_tax' name='booking_hourly_rate_tax' class='form-control col-md-4' data-target='booking_hourly_rate_tax' type='number' min='0' value='{{ Entity.entityData.booking_hourly_rate_tax }}' step='0.01' />
+              </div>
+              {# Hourly rate's currency #}
+              <div class='d-flex justify-content-between align-items-center'>
+                <label for='booking_hourly_rate_currency' class='mb-0 mr-2'>{{ 'Currency'|trans }}</label>
+                <select id='booking_hourly_rate_currency' name='booking_hourly_rate_currency' class='form-control col-md-4' data-target='booking_hourly_rate_currency'>
+                  {% for value, text in currencyArr %}
+                    <option value='{{ value }}' {{ value == Entity.entityData.booking_hourly_rate_currency ? 'selected' }}>{{ text }}</option>
+                  {% endfor %}
+                </select>
+              </div>
             </div>
           </div>
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+          <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
           <button type='submit' class='btn btn-primary' id='editBookingParamsSaveBtn' data-action='save-booking-settings'>
             {{ 'Save'|trans }}
           </button>

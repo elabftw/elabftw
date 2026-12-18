@@ -5,7 +5,9 @@
 {% include('ownership-transfer-modal.html') %}
 
 {# BOOKING PARAMS #}
-{% include('booking-params-modal.html') %}
+{% if Entity.entityType.value == 'items' %}
+  {% include('booking-params-modal.html') %}
+{% endif %}
 {# IMPORT FROM PUBCHEM #}
 {% include('import-pubchem-modal.html') %}
 {# permissions of the compounds: opened from the import, create and edit compound modals #}

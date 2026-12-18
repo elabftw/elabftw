@@ -323,6 +323,27 @@ h5 {
   }
 }
 
+/* smaller tabs, for modals: the unselected tabs get no underline as they are not on the page background */
+.entity-body-tabs-sm {
+  border-bottom-color: var(--secondary-muted);
+  font-size: 0.85rem;
+  line-height: 170%;
+
+  li {
+    button {
+      border-color: transparent;
+      border-width: 0 0 3px;
+      text-transform: none;
+    }
+
+    .selected {
+      border-bottom-color: var(--primary);
+      border-bottom-width: 3px;
+      color: var(--primary);
+    }
+  }
+}
+
 /* inactive pane or collapsed section of .entity-body-tabs, see tabbed-sections.ts for why it is not display: none */
 .entity-body-pane-inactive {
   height: 0;
@@ -2061,4 +2082,211 @@ div > .sticky-navbar {
   // reserve room for the gear (~56px with its caret) and the custom fields button with its badge:
   // both are icon only, so this width doesn't depend on the language
   padding-left: 136px;
+}
+
+/* BOOKING MODALS: booking settings of a resource and booking a slot of the scheduler, see booking-params-modal.html and scheduler-pick-items-modal.html */
+.booking-modal {
+  .booking-modal-icon {
+    align-items: center;
+    background-color: color-mix(in srgb, var(--primary) 10%, var(--white));
+    border-radius: 7px;
+    color: var(--primary);
+    display: flex;
+    flex: none;
+    height: 38px;
+    justify-content: center;
+    width: 38px;
+  }
+
+  .booking-master-switch {
+    background-color: color-mix(in srgb, var(--primary) 5%, var(--white));
+  }
+
+  .booking-cards {
+    align-items: start;
+    display: grid;
+    gap: 0 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    @media (max-width: 768px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .booking-approval-card {
+    overflow: visible;
+  }
+
+  /* the weekly schedule needs the whole width of the modal */
+  .booking-hours-card {
+    grid-column: 1 / -1;
+  }
+
+  /* one row per day: switch, name, time slots or "Unavailable all day", actions */
+  .booking-weekday {
+    align-items: start;
+    border-top: 1px solid var(--secondlevel);
+    display: grid;
+    gap: 6px 12px;
+    grid-template-columns: auto 3rem minmax(0, 1fr) auto;
+    padding: 6px 0;
+
+    /* align with the first time slot, which is as high as a small input */
+    > .switch {
+      margin-top: 5px;
+    }
+
+    @media (max-width: 576px) {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+
+      .booking-weekday-slots,
+      .booking-weekday-closed {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  .booking-weekday-name,
+  .booking-weekday-closed {
+    align-items: center;
+    display: flex;
+    font-weight: bold;
+    min-height: 31px;
+  }
+
+  .booking-weekday-closed {
+    font-weight: normal;
+  }
+
+  .booking-weekday-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .booking-slot {
+    align-items: center;
+    display: flex;
+    gap: 6px;
+
+    input {
+      width: 7.5rem;
+    }
+  }
+
+  .booking-days {
+    display: grid;
+    gap: 4px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .booking-note {
+    border-left: 2px solid color-mix(in srgb, var(--primary) 50%, var(--white));
+    margin-top: 10px;
+    padding-left: 8px;
+  }
+
+  .booking-chip {
+    align-items: center;
+    background-color: var(--white);
+    border: 1px solid var(--firstlevel);
+    border-radius: 5px;
+    display: inline-flex;
+    margin: 0 6px 6px 0;
+    padding: 3px 6px 3px 8px;
+  }
+
+  .booking-interval,
+  .booking-count {
+    width: 6rem;
+  }
+
+  .booking-frequency,
+  .booking-end-mode,
+  .booking-until {
+    width: auto;
+  }
+}
+
+/* the checkbox covers its day: the day is the visible part, and clicking it toggles the checkbox */
+.booking-day {
+  position: relative;
+
+  input {
+    cursor: pointer;
+    height: 100%;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    position: absolute;
+    width: 100%;
+  }
+
+  span {
+    align-items: center;
+    border: 1px solid var(--secondlevel);
+    border-radius: 5px;
+    display: flex;
+    font-size: 0.75rem;
+    font-weight: bold;
+    height: 31px;
+    justify-content: center;
+  }
+
+  input:checked + span {
+    background-color: color-mix(in srgb, var(--primary) 10%, var(--white));
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  input:disabled + span {
+    opacity: 0.5;
+  }
+
+  /* the day of the slot being booked: always part of the series */
+  &.booking-day-anchor input + span {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-fg);
+    opacity: 1;
+  }
+}
+
+/* resource search and category filter in one bar */
+.booking-picker-bar {
+  align-items: stretch;
+  border: 1px solid var(--secondlevel);
+  border-radius: 0.25rem;
+  display: flex;
+
+  &:focus-within {
+    border-color: var(--primary);
+  }
+
+  .ts-wrapper {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ts-control {
+    border: 0;
+  }
+
+  /* the selected resources are shown as chips above the bar */
+  .ts-control > .item {
+    display: none;
+  }
+
+  > .form-control {
+    border: 0;
+    border-left: 1px solid var(--secondlevel);
+    border-radius: 0;
+    flex: none;
+    width: 35%;
+  }
 }

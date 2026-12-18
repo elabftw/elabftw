@@ -15,6 +15,7 @@ namespace Elabftw\Services;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\Units;
 use Elabftw\Enums\Usergroup;
+use Elabftw\Enums\Weekday;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnprocessableContentException;
 use Elabftw\Models\Config;
@@ -34,8 +35,10 @@ use function _;
 use function implode;
 use function is_array;
 use function is_int;
+use function is_string;
 use function json_decode;
 use function preg_match;
+use function usort;
 use function str_starts_with;
 use function strtolower;
 
@@ -167,6 +170,47 @@ final class Check
             }
         }
         return $visibility;
+    }
+
+    /**
+     * Time slots during which a resource can be booked, e.g.
+     * [{"day": 1, "start": "08:00", "end": "12:00"}, {"day": 1, "start": "14:00", "end": "18:00"}]
+     * Day 1 is Monday, 7 is Sunday. An empty list removes the restriction.
+     * Returns the slots sorted by day and start time, as stored in items_booking_hours
+     *
+     * @return list<array{day: int, start: string, end: string}>
+     */
+    public static function bookingHours(mixed $slots): array
+    {
+        if (!is_array($slots) || !array_is_list($slots)) {
+            throw new ImproperActionException(_('Booking hours must be a list of time slots.'));
+        }
+        $isTime = static fn(mixed $time): bool => is_string($time) && preg_match('/^([01]\d|2[0-3]):[0-5]\d\z/', $time) === 1;
+        $normalized = array();
+        foreach ($slots as $slot) {
+            $day = is_array($slot) && is_int($slot['day'] ?? null) ? Weekday::tryFrom($slot['day']) : null;
+            if ($day === null) {
+                throw new ImproperActionException(_('Booking days must be integers from 1 (Monday) to 7 (Sunday).'));
+            }
+            if (!$isTime($slot['start'] ?? null) || !$isTime($slot['end'] ?? null)) {
+                throw new ImproperActionException(_('Enter a valid start and end time (HH:MM).'));
+            }
+            // zero-padded HH:MM strings compare like the times they represent
+            if ($slot['start'] >= $slot['end']) {
+                throw new ImproperActionException(_('The start time must be before the end time.'));
+            }
+            $normalized[] = array('day' => $day->value, 'start' => $slot['start'], 'end' => $slot['end']);
+        }
+        usort($normalized, static fn(array $a, array $b): int => array($a['day'], $a['start']) <=> array($b['day'], $b['start']));
+        // once sorted, a slot overlaps another one of the same day if it starts before the previous one ends
+        $previous = null;
+        foreach ($normalized as $slot) {
+            if ($previous !== null && $previous['day'] === $slot['day'] && $slot['start'] < $previous['end']) {
+                throw new ImproperActionException(sprintf(_('The time slots of %s overlap.'), Weekday::from($slot['day'])->toHuman()));
+            }
+            $previous = $slot;
+        }
+        return $normalized;
     }
 
     public static function accessKey(string $ak): string

@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "{{num, number}} merkintää käsitelty",
     "error": "Virhe",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "Tiedoston nimi puuttuu.",
     "error-fetch-request": "Pyydettyjen tietojen hakemisessa tapahtui virhe: {{error}}",

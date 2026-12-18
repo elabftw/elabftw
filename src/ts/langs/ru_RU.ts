@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "Обработано {{num, number}} записей",
     "error": "Ошибка",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "Отсутствует имя файла.",
     "error-fetch-request": "Произошла ошибка при получении запрошенных данных: {{error}}",

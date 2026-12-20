@@ -77,6 +77,29 @@ enum BookingApprovalStatus {
   Rejected = 3,
 }
 
+// mirrors the WebhookEvent php enum
+enum WebhookEvent {
+  ExperimentCreated = 'experiment.created',
+  ExperimentUpdated = 'experiment.updated',
+  ExperimentStatusChanged = 'experiment.status_changed',
+  ItemCreated = 'item.created',
+  ItemUpdated = 'item.updated',
+  ItemStatusChanged = 'item.status_changed',
+}
+
+interface Webhook {
+  id: number;
+  name: string;
+  url: string;
+  events: string[];
+  enabled: 0 | 1;
+  consecutive_failures: number;
+  last_error: string | null;
+  disabled_at: string | null;
+  // only there when reading a single webhook
+  secret?: string;
+}
+
 enum ProcurementState {
   Pending = 10,
   Validated = 20,
@@ -240,6 +263,7 @@ export {
   ProcurementState,
   LinkSubModel,
   Target,
+  WebhookEvent,
 };
 
 // query params of the reaction search in show mode, read by ReactionSearch on the server
@@ -272,4 +296,5 @@ export type {
   Todoitem,
   UnfinishedEntities,
   Upload,
+  Webhook,
 };

@@ -132,6 +132,7 @@ final class i18n4Js
             'entries-processed' => _('{{num, number}} entries processed'),
             'error' => _('Error'),
             'error-approver-required' => _('Select at least one approver.'),
+            'error-booking-day-required' => _('Select at least one day on which the resource can be booked.'),
             'error-booking-requests-load' => _('Could not load booking requests.'),
             'error-no-filename' => _('File name is missing.'),
             'error-fetch-request' => _('There was an error while fetching the requested data: {{error}}'),

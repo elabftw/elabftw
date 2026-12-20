@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "{{num, number}} ta yozuv qayta ishlandi",
     "error": "Xato",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "Fayl nomi yo‘q.",
     "error-fetch-request": "So‘ralgan ma’lumotlarni olishda xato yuz berdi: {{error}}",

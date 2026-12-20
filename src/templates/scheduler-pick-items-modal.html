@@ -1,29 +1,61 @@
-<div class='modal fade' id='itemPickerSelectModal' tabindex='-1' aria-labelledby='itemPickerSelectLabel'>
-  <div class='modal-dialog modal-lg modal-dialog-centered'>
-    <div class='modal-content'>
-      <div class='modal-header'>
-        <h5 class='modal-title' id='itemPickerSelectLabel'>{{ 'Book item'|trans }}</h5>
+{# Booking the slot selected on the calendar, see the select callback and book-slot in scheduler.ts #}
+<div class='modal fade booking-modal' id='itemPickerSelectModal' tabindex='-1' role='dialog' aria-labelledby='itemPickerSelectLabel'
+  data-approval-label='{{ 'Approval required'|trans }}'
+  data-book-label='{{ 'Create event(s)'|trans }}'
+  data-request-label='{{ 'Request booking'|trans }}'>
+  <div class='modal-dialog modal-lg modal-dialog-centered' role='document'>
+    <form class='modal-content' id='bookSlotForm' aria-labelledby='itemPickerSelectLabel'>
+      <div class='modal-header align-items-center'>
+        <div class='booking-modal-icon mr-2' aria-hidden='true'><i class='fas fa-fw fa-calendar'></i></div>
+        <div>
+          <h5 class='modal-title' id='itemPickerSelectLabel'>{{ 'Book item'|trans }}</h5>
+          {# date and time of the slot, formatted in scheduler.ts #}
+          <div class='smallgray' id='bookSlotTime'></div>
+        </div>
         <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
-      <div class='modal-body mr-2'>
-        {% include 'scheduler-filter-items.html' with {'categorySelectId': 'categorySelectModal', 'itemSelectId': 'itemSelectModal', 'itemSelectWrapperId': 'itemSelectWrapperModal', 'itemSelectInputId': 'itemSelectInputModal'} %}
-        <div id='selectedItemsContainerModal' class='mt-2 d-none'>
-          <strong class='d-block mb-1'>{{ 'Selected resources:'|trans }}</strong>
-          <div id='selectedItemsDisplayModal' class='d-flex flex-wrap gap-2'></div>
+      <div class='modal-body'>
+        {# SELECTED RESOURCES #}
+        <div class='box sm mt-0 mb-2 booking-master-switch' id='bookSlotSelected' hidden>
+          <div class='font-weight-bold mb-1' id='bookSlotSelectedLabel'>{{ 'Selected resources:'|trans }}</div>
+          <div class='d-flex flex-wrap' id='bookSlotChips' role='group' aria-labelledby='bookSlotSelectedLabel'></div>
         </div>
-        <hr>
-        <div class='form-group mt-2'>
-          <label for='eventTitleInputModal'>{{ 'Comment'|trans }}</label>
-          <input class='form-control' type='text' id='eventTitleInputModal' placeholder='{{ 'Add details (optional)…'|trans }}' />
+
+        {# RESOURCE PICKER: search on the left, category filter on the right #}
+        <div id='bookSlotPicker'>
+          <label for='bookSlotItems' class='font-weight-bold'>{{ 'Select a resource'|trans }}</label>
+          <div class='booking-picker-bar'>
+            {% if App.devMode -%}
+              <!-- [html-validate-disable-block input-missing-label, prefer-native-element, no-unused-disable: suppress errors from tom-select] -->
+            {%- endif %}
+            <select id='bookSlotItems' multiple autocomplete='off'>
+              {% for item in itemsArr %}
+                <option value='{{ item.id }}' data-category='{{ item.category }}' data-category-title='{{ item.category_title }}' data-color='{{ item.category_color }}' data-approval='{{ item.requires_booking_approval }}'>{{ item.title }}</option>
+              {% endfor %}
+            </select>
+            <select id='bookSlotCategory' class='form-control' aria-label='{{ 'Filter by category'|trans }}'>
+              <option value=''>{{ 'Filter by category'|trans }}</option>
+              {% for category in bookableCategories %}
+                <option value='{{ category.id }}'>{{ category.team_name }} - {{ category.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
         </div>
-        {% include 'scheduler-recurrence-fields.html' %}
+
+        {# BOOKING DETAILS #}
+        <div id='bookSlotDetails' hidden>
+          <label for='bookSlotComment' class='font-weight-bold mt-3'>{{ 'Comment'|trans }}</label>
+          <input class='form-control' type='text' id='bookSlotComment' placeholder='{{ 'Add details (optional)…'|trans }}' />
+          {% include 'scheduler-recurrence-fields.html' %}
+          <p class='smallgray booking-note mb-0' id='bookSlotApprovalNote' hidden>{{ 'Bookings that require approval are sent to the approvers, and hold the slot until their decision.'|trans }}</p>
+        </div>
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' class='btn btn-primary' id='confirmItemSelect'>{{ 'Create event(s)'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='submit' class='btn btn-primary' id='bookSlotSubmit' data-action='book-slot' hidden>{{ 'Create event(s)'|trans }}</button>
       </div>
-    </div>
+    </form>
   </div>
 </div>

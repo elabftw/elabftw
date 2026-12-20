@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "已处理 {{num, number}} 条记录",
     "error": "错误",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "文件名缺失。",
     "error-fetch-request": "在获取请求的数据时发生错误：{{error}}",

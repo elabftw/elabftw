@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "Obrađeno zapisa: {{num, number}}",
     "error": "Pogreška",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "Nedostaje naziv datoteke.",
     "error-fetch-request": "Došlo je do pogreške pri dohvaćanju traženih podataka: {{error}}",

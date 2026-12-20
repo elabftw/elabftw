@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Traits;
 
+use DateTimeImmutable;
 use Elabftw\Elabftw\Db;
 use Elabftw\Elabftw\NullLocalPassword;
 use Elabftw\Enums\Action;
@@ -252,7 +253,7 @@ trait TestsUtilsTrait
         return $Entity;
     }
 
-    protected function getFreshBookableItem(int $team): Items
+    protected function getFreshBookableItem(int $team, array $bookingParams = array()): Items
     {
         $Item = $this->getFreshItem($team);
         $ResourcesCategories = new ResourcesCategories(new Teams($Item->Users, $team));
@@ -261,8 +262,15 @@ trait TestsUtilsTrait
             'is_bookable' => '1',
             'booking_hourly_rate_notax' => 10.00,
             'category' => $category,
+            ...$bookingParams,
         ));
         return $Item;
+    }
+
+    // a date on a fixed weekday, to test booking hours: next monday, or another day of that week with e.g. 'saturday 10:00'
+    protected function nextMondayAt(string $modifier): string
+    {
+        return new DateTimeImmutable('next monday')->modify($modifier)->format('c');
     }
 
     protected function getFreshTemplate(): Templates

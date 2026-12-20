@@ -89,6 +89,23 @@ export function toRelative(title: string, locale: string, timezone = document.ge
   );
 }
 
+export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly';
+
+export function getRecurrenceCadence(frequency: RecurrenceFrequency, interval: number, locale: string): string {
+  const unit = { daily: 'day', weekly: 'week', monthly: 'month' }[frequency];
+  if (interval === 1) {
+    return i18next.t(`booking-every-${unit}`);
+  }
+  const duration = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(interval);
+  return i18next.t('booking-repeats-every', { interval: duration });
+}
+
+// like "Occurrences: 3 · Every week", for a recurring booking
+export function getBookingRecurrenceSummary(occurrences: number, frequency: RecurrenceFrequency | null, interval: number | null, locale: string): string {
+  const count = i18next.t('booking-occurrences', { num: occurrences });
+  return frequency ? `${count} · ${getRecurrenceCadence(frequency, interval || 1, locale)}` : count;
+}
+
 export const SQL_DATETIME_FORMAT = 'yyyy-MM-dd HH:mm:ss';
 /* eslint-disable-next-line quotes */
 export const DATETIME_LOCAL_FORMAT = "yyyy-MM-dd'T'HH:mm";

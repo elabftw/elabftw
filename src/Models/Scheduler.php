@@ -20,6 +20,7 @@ use Elabftw\Elabftw\Tools;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BookingApprovalStatus;
 use Elabftw\Enums\Scope;
+use Elabftw\Enums\Weekday;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnprocessableContentException;
@@ -40,6 +41,7 @@ use function ksort;
 use function _;
 use function array_filter;
 use function array_key_exists;
+use function array_pop;
 use function array_map;
 use function array_unique;
 use function count;
@@ -523,6 +525,7 @@ final class Scheduler extends AbstractRest
         $this->checkSlotTime($start, $end);
         $this->checkEndAfterStart($start, $end);
         $this->checkBookingWindow($start);
+        $this->checkBookingHours($start, $end);
     }
 
     public function formatDate(string $input): DateTimeImmutable
@@ -943,6 +946,49 @@ final class Scheduler extends AbstractRest
         if ($startDate > $maxAllowed) {
             throw new ImproperActionException(sprintf(_('Booking is limited to %d day(s) in advance.'), $maxDays));
         }
+    }
+
+    // A resource can be restricted to time slots, see Check::bookingHours()
+    private function checkBookingHours(string $start, string $end): void
+    {
+        /** @var list<array{day: int, start: string, end: string}> $slots sorted by day and start, see Items::decodeBookingSettings() */
+        $slots = $this->Items->entityData['booking_hours'] ?? array();
+        if ($slots === array()) {
+            return;
+        }
+        $startDate = $this->formatDate($start);
+        $endDate = $this->formatDate($end);
+        $weekday = Weekday::from((int) $startDate->format('N'));
+        // touching slots merge, so 08:00-12:00 and 12:00-14:00 accept a booking from 11:00 to 13:00
+        /** @var list<array{start: string, end: string}> $ranges */
+        $ranges = array();
+        foreach ($slots as $slot) {
+            if ($slot['day'] !== $weekday->value) {
+                continue;
+            }
+            $previous = array_pop($ranges);
+            if ($previous !== null && $previous['end'] !== $slot['start']) {
+                $ranges[] = $previous;
+                $previous = null;
+            }
+            $ranges[] = array('start' => $previous['start'] ?? $slot['start'], 'end' => $slot['end']);
+        }
+        if ($ranges === array()) {
+            throw new ImproperActionException(sprintf(_('This resource cannot be booked on %s.'), $weekday->toHuman()));
+        }
+        // a slot cannot span two days: a booking that ends on another day fits in none
+        $from = $startDate->format('H:i:s');
+        $to = $endDate->format('Y-m-d') === $startDate->format('Y-m-d') ? $endDate->format('H:i:s') : '24:00:00';
+        foreach ($ranges as $range) {
+            if ($from >= $range['start'] . ':00' && $to <= $range['end'] . ':00') {
+                return;
+            }
+        }
+        throw new ImproperActionException(sprintf(
+            _('On %1$s, bookings must fit within: %2$s.'),
+            $weekday->toHuman(),
+            implode(', ', array_map(static fn(array $range): string => $range['start'] . '–' . $range['end'], $ranges)),
+        ));
     }
 
     /**

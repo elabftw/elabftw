@@ -88,6 +88,7 @@ const t = {
     "entries-processed": "{{num, number}} kirjet töödeldud",
     "error": "Viga",
     "error-approver-required": "Select at least one approver.",
+    "error-booking-day-required": "Select at least one day on which the resource can be booked.",
     "error-booking-requests-load": "Could not load booking requests.",
     "error-no-filename": "Failinimi puudub.",
     "error-fetch-request": "Taotletud andmete toomisel ilmnes viga: {{error}}",

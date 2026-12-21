@@ -114,6 +114,11 @@ final class Ols4Client
         );
     }
 
+    public static function searchLimit(int $limit): int
+    {
+        return $limit > 0 ? min($limit, self::MAX_LIMIT) : self::DEFAULT_LIMIT;
+    }
+
     /**
      * Search terms by label or synonym (autocomplete)
      * @param string[] $ontologies restrict to these ontologies, empty for all of them
@@ -126,10 +131,9 @@ final class Ols4Client
             return array();
         }
         $ontologies = array_map(OntologyIdentifiers::ontologyId(...), $ontologies);
-        $limit = $limit > 0 ? min($limit, self::MAX_LIMIT) : self::DEFAULT_LIMIT;
         $params = array(
             'q' => $query,
-            'rows' => $limit,
+            'rows' => self::searchLimit($limit),
             'start' => 0,
             'fieldList' => self::TERM_FIELDS,
             'type' => 'class',

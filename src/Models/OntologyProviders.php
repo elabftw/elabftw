@@ -29,6 +29,8 @@ use PDO;
 
 use function _;
 use function array_key_exists;
+use function array_map;
+use function array_values;
 use function count;
 use function sprintf;
 use function trim;
@@ -141,8 +143,62 @@ final class OntologyProviders extends AbstractRest
         return self::clientFromRow($this->readOne());
     }
 
+    /**
+     * Only configured providers may be queried. Without a result key, return the first successful single-record lookup.
+     * @param callable(Ols4Client): array $fetch
+     */
+    public function lookup(callable $fetch, ?string $key = null, int $limit = 0): array
+    {
+        $sources = $this->id === null ? $this->readAll() : array($this->readOne());
+        $lists = array();
+        $error = null;
+        foreach ($sources as $source) {
+            $id = (int) $source['id'];
+            try {
+                $rows = $fetch(self::clientFromRow($source));
+            } catch (ImproperActionException $e) {
+                $error = $e;
+                continue;
+            }
+            $origin = array('provider_id' => $id, 'provider_name' => $source['name']);
+            if ($key === null) {
+                return $rows + $origin;
+            }
+            $lists[] = array_map(static fn(array $row): array => $row + $origin, $rows);
+        }
+        if ($lists === array() && $error !== null) {
+            throw $error;
+        }
+        if ($key === null) {
+            throw new ResourceNotFoundException();
+        }
+        return self::mergeResults($lists, $key, $limit);
+    }
+
+    /**
+     * Interleave providers by rank so a single provider cannot fill the whole result page.
+     */
+    public static function mergeResults(array $lists, string $key, int $limit): array
+    {
+        $results = array();
+        for ($rank = 0; $lists !== array(); ++$rank) {
+            foreach ($lists as $index => $list) {
+                if (!isset($list[$rank])) {
+                    unset($lists[$index]);
+                    continue;
+                }
+                $row = $list[$rank];
+                $results[$row[$key]] ??= $row;
+                if ($limit > 0 && count($results) >= $limit) {
+                    break 2;
+                }
+            }
+        }
+        return array_values($results);
+    }
+
     /** @param array $provider A database row from readOne() or readAll(). */
-    public static function clientFromRow(array $provider): Ols4Client
+    private static function clientFromRow(array $provider): Ols4Client
     {
         if (!array_key_exists('base_url', $provider)) {
             throw new ResourceNotFoundException();

@@ -1,3 +1,29 @@
+{% macro providerFilter(id) %}
+  <label for='{{ id }}'>{{ 'Filter by provider (optional)'|trans }}</label>
+  <select id='{{ id }}' class='form-control' autocomplete='off' data-ontology-provider>
+    <option value=''>{{ 'All providers'|trans }}</option>
+  </select>
+{% endmacro %}
+
+{% macro ontologyPicker(prefix, term, provider, title, description) %}
+  <div class='d-flex justify-content-between align-items-center mt-2'>
+    <label for='{{ prefix }}Switch' class='mb-0'>{{ title }}</label>
+    <label title='{{ title }}' class='switch mb-0'><span class='sr-only'>{{ title }}</span>
+      <input type='checkbox' autocomplete='off' id='{{ prefix }}Switch' data-toggle-ontology='{{ prefix }}Div'>
+      <span class='slider'></span>
+    </label>
+  </div>
+  <div id='{{ prefix }}Div' class='ontology-form pl-3 border-left' hidden>
+    <p class='smallgray mb-1'>{{ description }}</p>
+    <label for='{{ term }}Input'>{{ 'Term'|trans }}</label>
+    <input type='text' autocomplete='off' id='{{ term }}Input' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
+    <div id='{{ term }}Iri' class='mt-1'></div>
+    {{ _self.providerFilter(provider) }}
+    <label for='{{ prefix }}Input'>{{ 'Filter by ontology (optional)'|trans }}</label>
+    <input type='text' autocomplete='off' id='{{ prefix }}Input' class='form-control' placeholder='{{ 'All ontologies'|trans }}'>
+  </div>
+{% endmacro %}
+
 {# Modal for field builder #}
 <div class='modal fade' id='fieldBuilderModal' tabindex='-1' role='dialog' aria-labelledby='fieldBuilderLabel'>
   <div class='modal-dialog modal-lg' role='document'>
@@ -80,48 +106,20 @@
 
           <span id='noOntologyProviders' class='sr-only sr-only-focusable' tabindex='0' hidden>{{ 'No ontology providers are configured on this instance.'|trans }}</span>
           {# ONTOLOGY TERM DESCRIBING THE FIELD ITSELF, for any type #}
-          <div class='d-flex justify-content-between align-items-center mt-2'>
-            <label for='newFieldOntologySwitch' class='mb-0'>{{ 'Annotate this field with an ontology term'|trans }}</label>
-            <label title='{{ 'Annotate this field with an ontology term'|trans }}' class='switch mb-0'><span class='sr-only'>{{ 'Annotate this field with an ontology term'|trans }}</span>
-              <input type='checkbox' autocomplete='off' id='newFieldOntologySwitch' data-toggle-ontology='newFieldOntologyDiv'>
-              <span class='slider'></span>
-            </label>
-          </div>
-          <div id='newFieldOntologyDiv' class='ontology-form pl-3 border-left' hidden>
-            <p class='smallgray mb-1'>{{ 'The term IRI identifies the meaning of the field. It is kept if the name of the field changes.'|trans }}</p>
-            <label for='newFieldOntologyTermInput'>{{ 'Term'|trans }}</label>
-            <input type='text' autocomplete='off' id='newFieldOntologyTermInput' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
-            <div id='newFieldOntologyTermIri' class='mt-1'></div>
-            <label for='newFieldProvider'>{{ 'Filter by provider (optional)'|trans }}</label>
-            <select id='newFieldProvider' class='form-control' autocomplete='off' data-ontology-provider>
-              <option value=''>{{ 'All providers'|trans }}</option>
-            </select>
-            <label for='newFieldOntologyInput'>{{ 'Filter by ontology (optional)'|trans }}</label>
-            <input type='text' autocomplete='off' id='newFieldOntologyInput' class='form-control' placeholder='{{ 'All ontologies'|trans }}'>
-          </div>
+          {{ _self.ontologyPicker(
+            'newFieldOntology', 'newFieldOntologyTerm', 'newFieldProvider',
+            'Annotate this field with an ontology term'|trans,
+            'The term IRI identifies the meaning of the field. It is kept if the name of the field changes.'|trans
+          ) }}
 
           {# TEXTAREA #}
           <div id='newFieldContentDiv_text'>
             {# VALUES FROM AN ONTOLOGY (text only) #}
-            <div class='d-flex justify-content-between align-items-center mt-2'>
-              <label for='newFieldValueOntologySwitch' class='mb-0'>{{ 'Values must be terms of an ontology'|trans }}</label>
-              <label title='{{ 'Values must be terms of an ontology'|trans }}' class='switch mb-0'><span class='sr-only'>{{ 'Values must be terms of an ontology'|trans }}</span>
-                <input type='checkbox' autocomplete='off' id='newFieldValueOntologySwitch' data-toggle-ontology='newFieldValueOntologyDiv'>
-                <span class='slider'></span>
-              </label>
-            </div>
-            <div id='newFieldValueOntologyDiv' class='ontology-form pl-3 border-left' hidden>
-              <p class='smallgray mb-1'>{{ 'Select a term to allow only its descendants as values, or select an ontology to allow all its terms.'|trans }}</p>
-              <label for='newFieldValueOntologyRootInput'>{{ 'Term'|trans }}</label>
-              <input type='text' autocomplete='off' id='newFieldValueOntologyRootInput' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
-              <div id='newFieldValueOntologyRootIri' class='mt-1'></div>
-              <label for='newValueProvider'>{{ 'Filter by provider (optional)'|trans }}</label>
-              <select id='newValueProvider' class='form-control' autocomplete='off' data-ontology-provider>
-                <option value=''>{{ 'All providers'|trans }}</option>
-              </select>
-              <label for='newFieldValueOntologyInput'>{{ 'Filter by ontology (optional)'|trans }}</label>
-              <input type='text' autocomplete='off' id='newFieldValueOntologyInput' class='form-control' placeholder='{{ 'All ontologies'|trans }}'>
-            </div>
+            {{ _self.ontologyPicker(
+              'newFieldValueOntology', 'newFieldValueOntologyRoot', 'newValueProvider',
+              'Values must be terms of an ontology'|trans,
+              'Select a term to allow only its descendants as values, or select an ontology to allow all its terms.'|trans
+            ) }}
             <div id='newFieldDefaultTextValueDiv'>
               <label for='newFieldValueTextArea'>{{ 'Default value'|trans }}</label>
               <textarea id='newFieldValueTextArea' class='form-control form-textarea'></textarea>
@@ -145,10 +143,7 @@
             <button type='button' class='btn btn-secondary btn-sm' data-action='new-field-add-option'>{{ 'Add another choice'|trans }}</button>
             {# choices from an ontology #}
             <div class='ontology-form mt-2'>
-              <label for='newOptionsProvider'>{{ 'Filter by provider (optional)'|trans }}</label>
-              <select id='newOptionsProvider' class='form-control' autocomplete='off' data-ontology-provider>
-                <option value=''>{{ 'All providers'|trans }}</option>
-              </select>
+              {{ _self.providerFilter('newOptionsProvider') }}
               <label id='optionsOntologyLabel'>{{ 'Add choices from an ontology'|trans }}</label>
               <div class='input-group'>
                 <input type='text' autocomplete='off' id='newFieldOptionsTermInput' class='form-control' aria-labelledby='optionsOntologyLabel' placeholder='{{ 'Start typing to search terms'|trans }}'>

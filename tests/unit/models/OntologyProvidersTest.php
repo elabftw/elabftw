@@ -75,14 +75,28 @@ class OntologyProvidersTest extends \PHPUnit\Framework\TestCase
         $Providers->postAction(Action::Create, array('name' => 'Mine', 'base_url' => 'https://ols.example.org'));
     }
 
+    public function testLookupAddsProviderToSingleAndListResults(): void
+    {
+        $id = $this->Providers->postAction(Action::Create, array('name' => 'Lookup test', 'base_url' => 'https://ols.example.org'));
+        $Provider = new OntologyProviders($this->sysadmin, $id);
+        try {
+            $term = array('iri' => 'https://example.org/term');
+            $expected = $term + array('provider_id' => $id, 'provider_name' => 'Lookup test');
+            $this->assertSame($expected, $Provider->lookup(static fn(Ols4Client $client): array => $term));
+            $this->assertSame(array($expected), $Provider->lookup(static fn(Ols4Client $client): array => array($term), key: 'iri'));
+        } finally {
+            $Provider->destroy();
+        }
+    }
+
     public function testMergeResults(): void
     {
         $a = array('iri' => 'a', 'provider_id' => 1);
         $b = array('iri' => 'b', 'provider_id' => 2);
         $c = array('iri' => 'c', 'provider_id' => 1);
         $lists = array(array($a, $c), array(), array($b, array('iri' => 'a', 'provider_id' => 2)));
-        $this->assertSame(array($a, $b), Ontologies::mergeResults($lists, 'iri', 2));
-        $this->assertSame(array($a, $b, $c), Ontologies::mergeResults($lists, 'iri', 0));
-        $this->assertSame(array(), Ontologies::mergeResults(array(), 'id', 20));
+        $this->assertSame(array($a, $b), OntologyProviders::mergeResults($lists, 'iri', 2));
+        $this->assertSame(array($a, $b, $c), OntologyProviders::mergeResults($lists, 'iri', 0));
+        $this->assertSame(array(), OntologyProviders::mergeResults(array(), 'id', 20));
     }
 }

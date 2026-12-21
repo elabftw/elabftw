@@ -20,7 +20,7 @@ import { entity } from './getEntity';
 import {
   applyOntologyFieldBuilder,
   buildChoiceRow,
-  collectOptionIris,
+  collectChoices,
   fillOntologyFieldBuilder,
   initOntologyFieldBuilder,
   resetOntologyFieldBuilder,
@@ -318,9 +318,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
           } else if (['date', 'datetime-local', 'email', 'time', 'url', 'experiments', 'items', 'users', 'compounds'].includes(field['type'])) {
             fieldValue = (document.getElementById('newFieldValueInput') as HTMLInputElement).value.trim();
           } else if (['select', 'radio'].includes(field['type'])) {
-            field['options'] = [];
-            document.getElementById('choicesInputDiv').querySelectorAll('input').forEach(opt => field['options'].push(opt.value));
-            field['option_iris'] = collectOptionIris(document.getElementById('choicesInputDiv'), false);
+            Object.assign(field, collectChoices(document.getElementById('choicesInputDiv'), false));
             // take the first one as selected value, unless user wants to start empty
             const startEmpty = (document.getElementById('newFieldEmptyValueCheckbox') as HTMLInputElement).checked;
             fieldValue = startEmpty ? '' : field['options'][0];
@@ -432,12 +430,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
             field['value'] = val || prevField?.value || '';
           } else if ([ExtraFieldInputType.Select, ExtraFieldInputType.Radio].includes(field['type'])) {
             const prevVal = Array.isArray(prevField?.value) ? prevField.value[0] ?? '' : (prevField?.value || '');
-            field['options'] = [];
-            document.getElementById('choicesInputDiv').querySelectorAll('input').forEach(opt => {
-              const val = (opt as HTMLInputElement).value.trim();
-              if (val) field['options'].push(val);
-            });
-            field['option_iris'] = collectOptionIris(document.getElementById('choicesInputDiv'), true);
+            Object.assign(field, collectChoices(document.getElementById('choicesInputDiv'), true));
             // keep old value if no new option is provided
             field['value'] = startEmpty ? '' : (field['options'].includes(prevVal) ? prevVal : (field['options'][0] || ''));
           } else if (field['type'] === ExtraFieldInputType.Number) {

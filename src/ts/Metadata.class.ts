@@ -15,7 +15,6 @@ import type { ExtraFieldProperties, ExtraFieldsGroup, ValidMetadata } from './me
 import { adjustHiddenState, makeSortableGreatAgain, reloadElements, replaceWithTitle } from './misc';
 import { notify } from './notify';
 import { attachTermAutocomplete, buildIriLink } from './ontology';
-import type { OntologyTerm } from './ontology';
 
 export function ResourceNotFoundException(message: string): void {
   this.message = message;
@@ -848,16 +847,18 @@ export class Metadata {
       input.addEventListener('focus', () => {
         attachTermAutocomplete(
           input,
-          () => properties.value_ontology.ontology,
-          (term: OntologyTerm) => {
+          () => ({
+            ontology: properties.value_ontology.ontology,
+            root: properties.value_ontology.root_iri,
+            provider: String(properties.value_ontology.provider_id ?? ''),
+          }),
+          term => {
             input.dataset.iri = term.iri;
             input.dataset.label = term.label;
             input.value = term.label;
             refreshLink();
             save();
           },
-          () => properties.value_ontology.root_iri ?? '',
-          () => String(properties.value_ontology.provider_id ?? ''),
         );
       }, { once: true });
       input.addEventListener('blur', () => {

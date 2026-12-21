@@ -8,7 +8,7 @@
 import { attachOntologyAutocomplete, attachTermAutocomplete, buildIriLink } from './ontology';
 import type { OntologyTerm } from './ontology';
 import { ExtraFieldInputType } from './metadataInterfaces';
-import type { ExtraFieldProperties, ValueOntology } from './metadataInterfaces';
+import type { ExtraFieldProperties, OntologyTermRef, ValueOntology } from './metadataInterfaces';
 import { ApiC } from './api';
 import { Model } from './interfaces';
 import i18next from './i18n';
@@ -23,20 +23,37 @@ import i18next from './i18n';
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 // a term input stores the selected term in its dataset, so typing something else invalidates it
-function setSelectedTerm(input: HTMLInputElement, display: HTMLElement|null, term: {iri: string, label: string, ontology?: string}|null): void {
+function setSelectedTerm(input: HTMLInputElement, display: HTMLElement, term: OntologyTermRef|null): void {
   input.dataset.ontology = term?.ontology ?? '';
   input.dataset.iri = term?.iri ?? '';
   input.dataset.label = term?.label ?? '';
   input.value = term?.label ?? '';
-  display?.replaceChildren(...(term?.iri ? [buildIriLink(term.iri)] : []));
+  display.replaceChildren(...(term?.iri ? [buildIriLink(term.iri)] : []));
 }
 
-function watchTermInput(input: HTMLInputElement, display: HTMLElement|null): void {
+function attachTermPicker(
+  input: HTMLInputElement,
+  display: HTMLElement,
+  ontology: HTMLInputElement,
+  provider: HTMLSelectElement,
+): void {
+  attachOntologyAutocomplete(ontology, provider, () => input.focus());
+  const search = attachTermAutocomplete(
+    input,
+    () => ({ ontology: ontology.value.trim(), provider: provider.value }),
+    term => setSelectedTerm(input, display, term),
+    [ontology, provider],
+  );
+  input.addEventListener('focus', () => {
+    if (!input.dataset.iri) {
+      void search.search();
+    }
+  });
   input.addEventListener('input', () => {
     if (input.value !== input.dataset.label) {
       input.dataset.iri = '';
       input.dataset.ontology = '';
-      display?.replaceChildren();
+      display.replaceChildren();
     }
   });
 }
@@ -115,6 +132,24 @@ function disableOntologyControls(modal: HTMLElement): void {
   });
 }
 
+function loadProviders(modal: HTMLElement): void {
+  // Keep the all-provider search usable even if loading the filter choices fails.
+  ApiC.getJson<{id: number, name: string}[]>(Model.OntologyProviders).then(providers => {
+    if (providers.length === 0) {
+      disableOntologyControls(modal);
+      return;
+    }
+    modal.querySelectorAll<HTMLSelectElement>('[data-ontology-provider]').forEach(select => {
+      const current = select.value;
+      select.length = 1;
+      for (const provider of providers) {
+        select.add(new Option(provider.name, String(provider.id)));
+      }
+      restoreProvider(select, current);
+    });
+  }).catch(() => undefined);
+}
+
 export function initOntologyFieldBuilder(): void {
   const modal = byId('fieldBuilderModal');
   if (!modal) {
@@ -127,44 +162,18 @@ export function initOntologyFieldBuilder(): void {
   const fieldProvider = byId<HTMLSelectElement>('newFieldProvider');
   const valueProvider = byId<HTMLSelectElement>('newValueProvider');
   const optionsProvider = byId<HTMLSelectElement>('newOptionsProvider');
-  // Keep the all-provider search usable even if loading the filter choices fails.
-  ApiC.getJson(Model.OntologyProviders, {}).then((providers: {id: number, name: string}[]) => {
-    if (providers.length === 0) {
-      disableOntologyControls(modal);
-      return;
-    }
-    for (const select of [fieldProvider, valueProvider, optionsProvider]) {
-      const current = select.value;
-      select.length = 1;
-      for (const provider of providers) {
-        select.add(new Option(provider.name, String(provider.id)));
-      }
-      restoreProvider(select, current);
-    }
-  }).catch(() => undefined);
+  loadProviders(modal);
 
   // FIELD TERM
   const fieldOntologyInput = byId<HTMLInputElement>('newFieldOntologyInput');
   const fieldTermInput = byId<HTMLInputElement>('newFieldOntologyTermInput');
   const fieldTermDisplay = byId('newFieldOntologyTermIri');
-  // The filter only scopes searches. The selected result supplies the stored ontology.
-  const getFieldProvider = (): string => fieldProvider.value;
-  attachOntologyAutocomplete(fieldOntologyInput, () => fieldTermInput.focus(), getFieldProvider);
-  const fieldSearch = attachTermAutocomplete(fieldTermInput, () => fieldOntologyInput.value.trim(), (term: OntologyTerm) => {
-    setSelectedTerm(fieldTermInput, fieldTermDisplay, term);
-  }, undefined, getFieldProvider);
-  fieldTermInput.addEventListener('focus', () => {
-    if (!fieldTermInput.dataset.iri) {
-      void fieldSearch.search();
-    }
-  });
-  watchTermInput(fieldTermInput, fieldTermDisplay);
+  attachTermPicker(fieldTermInput, fieldTermDisplay, fieldOntologyInput, fieldProvider);
 
   // VALUES ONTOLOGY
   const valueOntologyInput = byId<HTMLInputElement>('newFieldValueOntologyInput');
   const rootInput = byId<HTMLInputElement>('newFieldValueOntologyRootInput');
   const rootDisplay = byId('newFieldValueOntologyRootIri');
-  const getValueProvider = (): string => valueProvider.value;
   // Preserve a pending query when narrowing the search, but invalidate a selected branch.
   const clearSelectedRoot = (): void => {
     if (rootInput.dataset.iri) {
@@ -173,38 +182,38 @@ export function initOntologyFieldBuilder(): void {
   };
   valueProvider.addEventListener('change', clearSelectedRoot);
   valueOntologyInput.addEventListener('input', clearSelectedRoot);
-  attachOntologyAutocomplete(valueOntologyInput, () => rootInput.focus(), getValueProvider);
-  const rootSearch = attachTermAutocomplete(rootInput, () => valueOntologyInput.value.trim(), (term: OntologyTerm) => {
-    setSelectedTerm(rootInput, rootDisplay, term);
-  }, undefined, getValueProvider);
-  rootInput.addEventListener('focus', () => {
-    if (!rootInput.dataset.iri) {
-      void rootSearch.search();
-    }
-  });
-  watchTermInput(rootInput, rootDisplay);
+  attachTermPicker(rootInput, rootDisplay, valueOntologyInput, valueProvider);
 
   // CHOICES FROM ONTOLOGY
   const optionsOntologyInput = byId<HTMLInputElement>('newFieldOptionsOntologyInput');
   const optionsTermInput = byId<HTMLInputElement>('newFieldOptionsTermInput');
-  const getOptionsProvider = (): string => optionsProvider.value;
-  attachOntologyAutocomplete(optionsOntologyInput, () => undefined, getOptionsProvider);
-  attachTermAutocomplete(optionsTermInput, () => optionsOntologyInput.value.trim(), (term: OntologyTerm) => {
-    const container = byId('choicesInputDiv');
-    const alreadyThere = Array.from(container.querySelectorAll('input'))
-      .some(input => input.dataset.iri === term.iri || input.value.trim() === term.label);
-    if (!alreadyThere) {
-      // replace an empty plain choice first, so the two default inputs are not left blank
-      const emptyInput = Array.from(container.querySelectorAll('input')).find(input => !input.value.trim() && !input.dataset.iri);
-      const row = buildChoiceRow(term.label, term.iri);
-      if (emptyInput) {
-        (emptyInput.closest('.input-group') ?? emptyInput).replaceWith(row);
-      } else {
-        container.append(row);
-      }
+  attachOntologyAutocomplete(optionsOntologyInput, optionsProvider);
+  attachTermAutocomplete(
+    optionsTermInput,
+    () => ({ ontology: optionsOntologyInput.value.trim(), provider: optionsProvider.value }),
+    term => {
+      addOntologyChoice(term);
+      optionsTermInput.value = '';
+    },
+    [optionsOntologyInput, optionsProvider],
+  );
+}
+
+function addOntologyChoice(term: OntologyTerm): void {
+  const container = byId('choicesInputDiv');
+  const inputs = Array.from(container.querySelectorAll('input'));
+  const alreadyThere = inputs
+    .some(input => input.dataset.iri === term.iri || input.value.trim() === term.label);
+  if (!alreadyThere) {
+    // replace an empty plain choice first, so the two default inputs are not left blank
+    const emptyInput = inputs.find(input => !input.value.trim() && !input.dataset.iri);
+    const row = buildChoiceRow(term.label, term.iri);
+    if (emptyInput) {
+      (emptyInput.closest('.input-group') ?? emptyInput).replaceWith(row);
+    } else {
+      container.append(row);
     }
-    optionsTermInput.value = '';
-  }, undefined, getOptionsProvider);
+  }
 }
 
 export function resetOntologyFieldBuilder(): void {
@@ -259,13 +268,18 @@ export function fillOntologyFieldBuilder(field: ExtraFieldProperties): void {
   }
 }
 
-/**
- * IRIs of the dropdown/radio choices, index-aligned with the non-empty choices
- */
-export function collectOptionIris(container: HTMLElement, skipEmpty: boolean): string[] {
-  return Array.from(container.querySelectorAll('input'))
-    .filter(input => !skipEmpty || input.value.trim() !== '')
-    .map(input => input.dataset.iri ?? '');
+// Keep each option aligned with its IRI, including plain choices without an IRI.
+export function collectChoices(container: HTMLElement, skipEmpty: boolean): {options: string[], option_iris: string[]} {
+  const options: string[] = [];
+  const iris: string[] = [];
+  container.querySelectorAll('input').forEach(input => {
+    const value = skipEmpty ? input.value.trim() : input.value;
+    if (!skipEmpty || value) {
+      options.push(value);
+      iris.push(input.dataset.iri ?? '');
+    }
+  });
+  return {options, option_iris: iris};
 }
 
 function sameValueOntology(a?: ValueOntology, b?: ValueOntology): boolean {

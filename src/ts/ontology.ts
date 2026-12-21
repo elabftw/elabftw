@@ -9,14 +9,12 @@ import Autocomplete from './Autocomplete.class';
 import type { AutocompleteItem } from './Autocomplete.class';
 import { ApiC } from './api';
 import { Model } from './interfaces';
+import type { OntologyTermRef } from './metadataInterfaces';
 import i18next from './i18n';
 
 // normalized term, as returned by api/v2/ontology_terms
-export interface OntologyTerm {
+export interface OntologyTerm extends OntologyTermRef {
   provider_name?: string;
-  iri: string;
-  label: string;
-  ontology: string;
   ontology_prefix?: string;
   obo_id?: string;
   short_form?: string;
@@ -32,31 +30,22 @@ export interface Ontology {
   description?: string;
 }
 
-type TermItem = AutocompleteItem & { term?: OntologyTerm };
-type OntologyItem = AutocompleteItem & { ontology?: Ontology };
-
-const MIN_LENGTH = 2;
-
-export function searchOntologies(query: string, limit = 20, provider = ''): Promise<Ontology[]> {
-  const params: Record<string, string> = { q: query, limit: String(limit) };
-  if (provider) {
-    params.provider = provider;
-  }
-  return ApiC.getJson(Model.Ontologies, params);
+interface TermFilters {
+  ontology?: string;
+  root?: string;
+  provider?: string;
 }
 
-export function searchTerms(query: string, ontology: string, root = '', limit = 20, provider = ''): Promise<OntologyTerm[]> {
-  const params: Record<string, string> = { q: query, limit: String(limit) };
-  if (provider) {
-    params.provider = provider;
+const SEARCH_LIMIT = 20;
+
+function searchParams(query: string, filters: TermFilters): Record<string, string> {
+  const params: Record<string, string> = { q: query.trim(), limit: String(SEARCH_LIMIT) };
+  for (const [key, value] of Object.entries(filters)) {
+    if (value) {
+      params[key] = value;
+    }
   }
-  if (ontology) {
-    params.ontology = ontology;
-  }
-  if (root) {
-    params.root = root;
-  }
-  return ApiC.getJson(Model.OntologyTerms, params);
+  return params;
 }
 
 export function formatTerm(term: OntologyTerm): string {
@@ -66,30 +55,26 @@ export function formatTerm(term: OntologyTerm): string {
   return `${term.label}${source ? ` [${source}]` : ''} (${identifier})`;
 }
 
-/**
- * Autocomplete on ontology terms. The input receives the label, onSelect receives the full term with its IRI.
- * getOntology and getRoot are read for every search, so they can follow other inputs of a form.
- */
+// Read filters at search time. A change to a dependent control cancels pending suggestions.
 export function attachTermAutocomplete(
   input: HTMLInputElement,
-  getOntology: () => string,
-  onSelect: (term: OntologyTerm, input: HTMLInputElement) => void,
-  getRoot: () => string = () => '',
-  getProvider: () => string = () => '',
+  getFilters: () => TermFilters,
+  onSelect: (term: OntologyTerm) => void,
+  dependencies: HTMLElement[] = [],
 ): Autocomplete {
   return Autocomplete.attach(input, {
-    minLength: MIN_LENGTH,
-    source: async (query: string): Promise<TermItem[]> => {
-      const terms = await searchTerms(query.trim(), getOntology(), getRoot(), 20, getProvider());
+    minLength: 2,
+    dependencies,
+    source: async (query: string) => {
+      const terms = await ApiC.getJson<OntologyTerm[]>(Model.OntologyTerms, searchParams(query, getFilters()));
       if (!terms.length) {
         return [{ label: i18next.t('not-found'), disabled: true }];
       }
       return terms.map(term => ({ label: formatTerm(term), value: term.label, term }));
     },
-    onSelect: (item: AutocompleteItem, el: HTMLInputElement) => {
-      const term = (item as TermItem).term;
-      if (term) {
-        onSelect(term, el);
+    onSelect: (item: AutocompleteItem & { term?: OntologyTerm }) => {
+      if (item.term) {
+        onSelect(item.term);
       }
     },
   });
@@ -97,28 +82,24 @@ export function attachTermAutocomplete(
 
 export function attachOntologyAutocomplete(
   input: HTMLInputElement,
-  onSelect: (ontology: Ontology, input: HTMLInputElement) => void,
-  getProvider: () => string = () => '',
-): Autocomplete {
-  return Autocomplete.attach(input, {
+  provider: HTMLSelectElement,
+  onSelect?: () => void,
+): void {
+  Autocomplete.attach(input, {
     minLength: 1,
-    source: async (query: string): Promise<OntologyItem[]> => {
-      const ontologies = await searchOntologies(query.trim(), 20, getProvider());
+    dependencies: [provider],
+    source: async (query: string) => {
+      const params = searchParams(query, { provider: provider.value });
+      const ontologies = await ApiC.getJson<Ontology[]>(Model.Ontologies, params);
       if (!ontologies.length) {
         return [{ label: i18next.t('not-found'), disabled: true }];
       }
       return ontologies.map(ontology => ({
         label: `${ontology.prefix} - ${ontology.title}`,
         value: ontology.id,
-        ontology,
       }));
     },
-    onSelect: (item: AutocompleteItem, el: HTMLInputElement) => {
-      const ontology = (item as OntologyItem).ontology;
-      if (ontology) {
-        onSelect(ontology, el);
-      }
-    },
+    onSelect,
   });
 }
 

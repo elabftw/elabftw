@@ -29,6 +29,7 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\InvalidApiSubModelException;
 use Elabftw\Factories\LinksFactory;
 use Elabftw\Import\Handler as ImportHandler;
+use Elabftw\Interfaces\OntologyLookupInterface;
 use Elabftw\Interfaces\RestInterface;
 use Elabftw\Make\ReportsHandler;
 use Elabftw\Make\Exports;
@@ -306,6 +307,10 @@ final class Apiv2Controller extends AbstractApiController
 
     private function getArray(): array
     {
+        // queried on the ontology providers, which can fail independently
+        if ($this->Model instanceof OntologyLookupInterface) {
+            return new OntologyLookupController($this->requester, $this->Request, $this->Model)->getResults();
+        }
         if (($this->id !== null && !$this->hasSubmodel) || ($this->subId !== null && $this->hasSubmodel)) {
             return $this->Model->readOne();
         }

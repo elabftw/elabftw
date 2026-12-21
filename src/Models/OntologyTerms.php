@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
-use Elabftw\Interfaces\QueryParamsInterface;
+use Elabftw\Interfaces\OntologyLookupInterface;
 use Elabftw\Models\Users\Users;
 use Elabftw\Services\Ols4Client;
 use Override;
@@ -22,7 +22,7 @@ use Override;
  * GET api/v2/ontology_terms?q=nucleus&ontology=go&root=<IRI> for autocompletion, restricted to a branch with root
  * GET api/v2/ontology_terms?iri=<IRI>&ontology=go for the normalized information of a term
  */
-final class OntologyTerms extends AbstractRest
+final class OntologyTerms extends AbstractRest implements OntologyLookupInterface
 {
     /**
      * @param string[] $ontologies
@@ -46,17 +46,34 @@ final class OntologyTerms extends AbstractRest
     }
 
     #[Override]
-    public function readAll(?QueryParamsInterface $queryParams = null): array
+    public function getProviders(): OntologyProviders
     {
-        $Providers = new OntologyProviders($this->requester, $this->providerId);
-        $iri = $this->iri;
-        if ($iri !== null && $iri !== '') {
-            return $Providers->lookup(fn(Ols4Client $client): array => $client->getTerm($iri, $this->ontologies[0] ?? null));
+        return new OntologyProviders($this->requester, $this->providerId);
+    }
+
+    #[Override]
+    public function fetch(Ols4Client $client): array
+    {
+        if ($this->isSingle()) {
+            return $client->getTerm((string) $this->iri, $this->ontologies[0] ?? null);
         }
-        return $Providers->lookup(
-            fn(Ols4Client $client): array => $client->searchTerms($this->query, $this->ontologies, $this->root, $this->limit),
-            key: 'iri',
-            limit: Ols4Client::searchLimit($this->limit),
-        );
+        return $client->searchTerms($this->query, $this->ontologies, $this->root, $this->limit);
+    }
+
+    #[Override]
+    public function getResultKey(): ?string
+    {
+        return $this->isSingle() ? null : 'iri';
+    }
+
+    #[Override]
+    public function getResultLimit(): int
+    {
+        return Ols4Client::searchLimit($this->limit);
+    }
+
+    private function isSingle(): bool
+    {
+        return $this->iri !== null && $this->iri !== '';
     }
 }

@@ -149,6 +149,7 @@ const t = {
     "no-custom-field-found": "No custom field found.",
     "no-self-links": "不允许链接到资源自身。请选择不同的目标。",
     "not-found": "没有找到匹配的结果。",
+    "ontology-ambiguous-choice": "Two choices have the same label but different ontology terms: {{name}}",
     "ontology-search-in": "Search terms in {{name}}",
     "ontology-select-ontology": "Select an ontology.",
     "ontology-select-term": "Select a term from the suggestions.",

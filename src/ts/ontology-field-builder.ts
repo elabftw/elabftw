@@ -12,6 +12,7 @@ import type { ExtraFieldProperties, OntologyTermRef, ValueOntology } from './met
 import { ApiC } from './api';
 import { Model } from './interfaces';
 import i18next from './i18n';
+import { notify } from './notify';
 
 /**
  * Ontology part of the custom field builder modal:
@@ -21,6 +22,9 @@ import i18next from './i18n';
  */
 
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+// choices are matched to the value ignoring case and surrounding spaces, here and in OntologyMetadata::deriveFromOptions
+const normalizeChoice = (choice: unknown): string => String(choice ?? '').trim().toLowerCase();
 
 // a term input stores the selected term in its dataset, so typing something else invalidates it
 function setSelectedTerm(input: HTMLInputElement, display: HTMLElement, term: OntologyTermRef|null): void {
@@ -207,17 +211,24 @@ export function initOntologyFieldBuilder(): void {
 function addOntologyChoice(term: OntologyTerm): void {
   const container = byId('choicesInputDiv');
   const inputs = Array.from(container.querySelectorAll('input'));
-  const alreadyThere = inputs
-    .some(input => input.dataset.iri === term.iri || input.value.trim() === term.label);
-  if (!alreadyThere) {
-    // replace an empty plain choice first, so the two default inputs are not left blank
-    const emptyInput = inputs.find(input => !input.value.trim() && !input.dataset.iri);
-    const row = buildChoiceRow(term.label, term.iri);
-    if (emptyInput) {
-      (emptyInput.closest('.input-group') ?? emptyInput).replaceWith(row);
-    } else {
-      container.append(row);
-    }
+  if (inputs.some(input => input.dataset.iri === term.iri)) {
+    return;
+  }
+  const label = normalizeChoice(term.label);
+  const sameLabel = inputs.find(input => normalizeChoice(input.value) === label);
+  if (sameLabel?.dataset.iri) {
+    // another term with the same label: a value could not tell them apart
+    notify.error('ontology-ambiguous-choice', { name: term.label });
+    return;
+  }
+  // bind a plain choice with the same label to the term, or fill an empty plain choice first,
+  // so the two default inputs are not left blank
+  const target = sameLabel ?? inputs.find(input => !input.value.trim() && !input.dataset.iri);
+  const row = buildChoiceRow(term.label, term.iri);
+  if (target) {
+    (target.closest('.input-group') ?? target).replaceWith(row);
+  } else {
+    container.append(row);
   }
 }
 
@@ -266,6 +277,22 @@ export function fillOntologyFieldBuilder(field: ExtraFieldProperties): void {
   }
 }
 
+/**
+ * Choices with the same normalized label must have the same IRI: the stored value is the label,
+ * so the IRI of the value would otherwise depend on the order of the choices
+ */
+function checkChoiceLabels(options: string[], iris: string[]): void {
+  const seen = new Map<string, string>();
+  options.forEach((option, index) => {
+    const label = normalizeChoice(option);
+    const iri = iris[index] ?? '';
+    if (seen.has(label) && seen.get(label) !== iri) {
+      throw new Error(i18next.t('ontology-ambiguous-choice', { name: option }));
+    }
+    seen.set(label, iri);
+  });
+}
+
 // Keep each option aligned with its IRI, including plain choices without an IRI.
 export function collectChoices(container: HTMLElement, skipEmpty: boolean): {options: string[], option_iris: string[]} {
   const options: string[] = [];
@@ -285,9 +312,9 @@ function sameValueOntology(a?: ValueOntology, b?: ValueOntology): boolean {
 }
 
 function deriveValueIri(field: Record<string, unknown>): string|string[]|null {
-  const options = (field.options as string[]).map(option => String(option).trim().toLowerCase());
+  const options = (field.options as string[]).map(normalizeChoice);
   const iris = field.option_iris as string[];
-  const find = (value: unknown): string => iris[options.indexOf(String(value ?? '').trim().toLowerCase())] ?? '';
+  const find = (value: unknown): string => iris[options.indexOf(normalizeChoice(value))] ?? '';
   if (Array.isArray(field.value)) {
     const result = field.value.map(find);
     return result.some(iri => iri !== '') ? result : null;
@@ -301,6 +328,11 @@ function deriveValueIri(field: Record<string, unknown>): string|string[]|null {
  * Throws if an annotation is enabled but incomplete.
  */
 export function applyOntologyFieldBuilder(field: Record<string, unknown>, prevField?: ExtraFieldProperties): void {
+  const type = field.type as ExtraFieldInputType;
+  const isChoice = [ExtraFieldInputType.Select, ExtraFieldInputType.Radio].includes(type);
+  if (isChoice && Array.isArray(field.options) && Array.isArray(field.option_iris)) {
+    checkChoiceLabels(field.options as string[], field.option_iris as string[]);
+  }
   if (!byId('newFieldOntologySwitch')) {
     // no ontology form: keep what the field had
     for (const key of ['ontology_term', 'value_ontology', 'option_iris', 'value_iri']) {
@@ -323,8 +355,6 @@ export function applyOntologyFieldBuilder(field: Record<string, unknown>, prevFi
     }
     field.ontology_term = { ontology, iri: termInput.dataset.iri, label: termInput.dataset.label };
   }
-
-  const type = field.type as ExtraFieldInputType;
 
   // VALUES OF A TEXT FIELD
   if (type === ExtraFieldInputType.Text && byId<HTMLInputElement>('newFieldValueOntologySwitch').checked) {
@@ -357,7 +387,7 @@ export function applyOntologyFieldBuilder(field: Record<string, unknown>, prevFi
   }
 
   // CHOICES OF A DROPDOWN OR RADIO
-  if ([ExtraFieldInputType.Select, ExtraFieldInputType.Radio].includes(type)) {
+  if (isChoice) {
     const iris = Array.isArray(field.option_iris) ? field.option_iris as string[] : [];
     if (iris.some(iri => iri !== '')) {
       const valueIri = deriveValueIri(field);

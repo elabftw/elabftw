@@ -38,6 +38,7 @@ use function openssl_sign;
 use function pack;
 use function random_bytes;
 use function rtrim;
+use function str_pad;
 use function str_repeat;
 use function strlen;
 use function strtr;
@@ -132,8 +133,8 @@ trait WebAuthnTestsTrait
             1 => 2,
             3 => -7,
             -1 => 1,
-            -2 => array('bytes' => $details['ec']['x']),
-            -3 => array('bytes' => $details['ec']['y']),
+            -2 => array('bytes' => self::coordinate($details['ec']['x'])),
+            -3 => array('bytes' => self::coordinate($details['ec']['y'])),
         ));
         $credentialId = $softwareKey['credentialId'];
         // flags: user present (0x01) and attested credential data included (0x40)
@@ -171,6 +172,15 @@ trait WebAuthnTestsTrait
             'signature' => self::b64u($signature),
             'userHandle' => $userHandle === null ? null : self::b64u($userHandle),
         ));
+    }
+
+    /**
+     * OpenSSL gives a P-256 coordinate as an integer without its leading zero bytes, about once in 128 keys,
+     * but a COSE key needs exactly 32 bytes: without padding the registration randomly fails
+     */
+    private static function coordinate(string $bytes): string
+    {
+        return str_pad($bytes, 32, "\0", STR_PAD_LEFT);
     }
 
     /**

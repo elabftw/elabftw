@@ -149,6 +149,7 @@ const t = {
     "no-custom-field-found": "Aucun champ personnalisé trouvé.",
     "no-self-links": "Il n'est pas permis de lier un élément à lui-même. Veuillez sélectionner une autre cible.",
     "not-found": "Aucun résultat correspondant n'a été trouvé.",
+    "ontology-ambiguous-choice": "Two choices have the same label but different ontology terms: {{name}}",
     "ontology-search-in": "Search terms in {{name}}",
     "ontology-select-ontology": "Select an ontology.",
     "ontology-select-term": "Select a term from the suggestions.",

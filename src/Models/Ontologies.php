@@ -12,7 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
-use Elabftw\Interfaces\QueryParamsInterface;
+use Elabftw\Interfaces\OntologyLookupInterface;
 use Elabftw\Models\Users\Users;
 use Elabftw\Services\Ols4Client;
 use Override;
@@ -23,7 +23,7 @@ use function sprintf;
  * Read-only access to the ontologies of all configured providers
  * GET api/v2/ontologies?q=gene lists them, GET api/v2/ontologies/go gets one
  */
-final class Ontologies extends AbstractRest
+final class Ontologies extends AbstractRest implements OntologyLookupInterface
 {
     public function __construct(
         private Users $requester,
@@ -42,17 +42,34 @@ final class Ontologies extends AbstractRest
     }
 
     #[Override]
-    public function readAll(?QueryParamsInterface $queryParams = null): array
+    public function getProviders(): OntologyProviders
     {
-        $Providers = new OntologyProviders($this->requester, $this->providerId);
-        $ontology = $this->ontology;
-        if ($ontology !== null && $ontology !== '') {
-            return $Providers->lookup(fn(Ols4Client $client): array => $client->getOntology($ontology));
+        return new OntologyProviders($this->requester, $this->providerId);
+    }
+
+    #[Override]
+    public function fetch(Ols4Client $client): array
+    {
+        if ($this->isSingle()) {
+            return $client->getOntology((string) $this->ontology);
         }
-        return $Providers->lookup(
-            fn(Ols4Client $client): array => $client->listOntologies($this->query, $this->limit),
-            key: 'id',
-            limit: $this->limit,
-        );
+        return $client->listOntologies($this->query, $this->limit);
+    }
+
+    #[Override]
+    public function getResultKey(): ?string
+    {
+        return $this->isSingle() ? null : 'id';
+    }
+
+    #[Override]
+    public function getResultLimit(): int
+    {
+        return $this->limit;
+    }
+
+    private function isSingle(): bool
+    {
+        return $this->ontology !== null && $this->ontology !== '';
     }
 }

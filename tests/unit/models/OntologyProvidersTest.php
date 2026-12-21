@@ -75,15 +75,13 @@ class OntologyProvidersTest extends \PHPUnit\Framework\TestCase
         $Providers->postAction(Action::Create, array('name' => 'Mine', 'base_url' => 'https://ols.example.org'));
     }
 
-    public function testLookupAddsProviderToSingleAndListResults(): void
+    public function testGetSources(): void
     {
-        $id = $this->Providers->postAction(Action::Create, array('name' => 'Lookup test', 'base_url' => 'https://ols.example.org'));
+        $id = $this->Providers->postAction(Action::Create, array('name' => 'Sources test', 'base_url' => 'https://ols.example.org'));
         $Provider = new OntologyProviders($this->sysadmin, $id);
         try {
-            $term = array('iri' => 'https://example.org/term');
-            $expected = $term + array('provider_id' => $id, 'provider_name' => 'Lookup test');
-            $this->assertSame($expected, $Provider->lookup(static fn(Ols4Client $client): array => $term));
-            $this->assertSame(array($expected), $Provider->lookup(static fn(Ols4Client $client): array => array($term), key: 'iri'));
+            $this->assertSame(array($id), array_column($Provider->getSources(), 'id'));
+            $this->assertContains($id, array_column($this->Providers->getSources(), 'id'));
         } finally {
             $Provider->destroy();
         }

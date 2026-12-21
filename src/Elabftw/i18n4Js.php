@@ -195,6 +195,7 @@ final class i18n4Js
             'no-custom-field-found' => _('No custom field found.'),
             'no-self-links' => _('Linking an item to itself is not allowed. Please select a different target.'),
             'not-found' => _('No matching result found.'),
+            'ontology-ambiguous-choice' => _('Two choices have the same label but different ontology terms: {{name}}'),
             'ontology-search-in' => _('Search terms in {{name}}'),
             'ontology-select-ontology' => _('Select an ontology.'),
             'ontology-select-term' => _('Select a term from the suggestions.'),

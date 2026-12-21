@@ -135,39 +135,15 @@ final class OntologyProviders extends AbstractRest
      */
     public function getClient(): Ols4Client
     {
-        return self::clientFromRow($this->readOne());
+        return self::getClientFor($this->readOne());
     }
 
     /**
-     * Only configured providers may be queried. Without a result key, return the first successful single-record lookup.
-     * @param callable(Ols4Client): array $fetch
+     * Only configured providers may be queried: all of them, or this one if an id is set
      */
-    public function lookup(callable $fetch, ?string $key = null, int $limit = 0): array
+    public function getSources(): array
     {
-        $sources = $this->id === null ? $this->readAll() : array($this->readOne());
-        $lists = array();
-        $error = null;
-        foreach ($sources as $source) {
-            $id = (int) $source['id'];
-            try {
-                $rows = $fetch(self::clientFromRow($source));
-            } catch (ImproperActionException $e) {
-                $error = $e;
-                continue;
-            }
-            $origin = array('provider_id' => $id, 'provider_name' => $source['name']);
-            if ($key === null) {
-                return $rows + $origin;
-            }
-            $lists[] = array_map(static fn(array $row): array => $row + $origin, $rows);
-        }
-        if ($lists === array() && $error !== null) {
-            throw $error;
-        }
-        if ($key === null) {
-            throw new ResourceNotFoundException();
-        }
-        return self::mergeResults($lists, $key, $limit);
+        return $this->id === null ? $this->readAll() : array($this->readOne());
     }
 
     /**
@@ -193,7 +169,7 @@ final class OntologyProviders extends AbstractRest
     }
 
     /** @param array $provider A database row from readOne() or readAll(). */
-    private static function clientFromRow(array $provider): Ols4Client
+    public static function getClientFor(array $provider): Ols4Client
     {
         if (!array_key_exists('base_url', $provider)) {
             throw new ResourceNotFoundException();
@@ -216,7 +192,7 @@ final class OntologyProviders extends AbstractRest
     private function test(array $provider): void
     {
         new OntologyCache()->clearProvider((int) $provider['id']);
-        if (count(self::clientFromRow($provider)->listOntologies()) === 0) {
+        if (count(self::getClientFor($provider)->listOntologies()) === 0) {
             throw new ImproperActionException(_('The ontology service answered but provided no ontology.'));
         }
     }

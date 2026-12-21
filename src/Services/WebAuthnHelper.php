@@ -54,6 +54,8 @@ final class WebAuthnHelper
     // the settings page of a logged in user
     public const string CONTEXT_SETTINGS = 'settings';
 
+    public const string CONTEXT_CONFIRM = 'confirm-key-change';
+
     public const string SESSION_KEY = 'webauthn_ceremony';
 
     // in seconds, for the browser and the server
@@ -97,11 +99,11 @@ final class WebAuthnHelper
     }
 
     /**
-     * Options for navigator.credentials.get(), always during login
+     * Options for navigator.credentials.get() for login or confirmation in account settings
      *
      * @param array<string> $credentialIds binary ids of the keys of the user
      */
-    public function getGetArgs(int $userid, array $credentialIds): stdClass
+    public function getGetArgs(int $userid, array $credentialIds, string $context = self::CONTEXT_LOGIN): stdClass
     {
         $webAuthn = $this->newWebAuthn();
         $args = $webAuthn->getGetArgs(
@@ -109,7 +111,7 @@ final class WebAuthnHelper
             self::TIMEOUT,
             requireUserVerification: self::USER_VERIFICATION,
         );
-        $this->storeChallenge($webAuthn, self::CEREMONY_GET, $userid, self::CONTEXT_LOGIN);
+        $this->storeChallenge($webAuthn, self::CEREMONY_GET, $userid, $context);
 
         return $args;
     }
@@ -163,9 +165,9 @@ final class WebAuthnHelper
     /**
      * Verify the response of navigator.credentials.get() against the keys of the user
      */
-    public function authenticate(int $userid, WebAuthnCredentials $credentials, string $response): void
+    public function authenticate(int $userid, WebAuthnCredentials $credentials, string $response, string $context = self::CONTEXT_LOGIN): void
     {
-        $challenge = $this->consumeChallenge(self::CEREMONY_GET, $userid, self::CONTEXT_LOGIN);
+        $challenge = $this->consumeChallenge(self::CEREMONY_GET, $userid, $context);
         $data = $this->decodeResponse($response, array('id', 'clientDataJSON', 'authenticatorData', 'signature'));
         $webAuthn = $this->newWebAuthn();
         $this->checkClientData($data['clientDataJSON']);

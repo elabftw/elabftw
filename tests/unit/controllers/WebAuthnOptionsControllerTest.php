@@ -11,6 +11,8 @@ declare(strict_types=1);
 
 namespace Elabftw\Controllers;
 
+use Elabftw\Auth\CookieToken;
+use Elabftw\Auth\KeyChangeProof;
 use Elabftw\Auth\MfaEnrollment;
 use Elabftw\Enums\Action;
 use Elabftw\Exceptions\DemoModeException;
@@ -117,11 +119,23 @@ class WebAuthnOptionsControllerTest extends TestCase
         $admin = $this->getFreshSysadminInTeam(1, array($this->userid));
         new MfaEnrollment($this->userid)->enrollTotpAtLogin(new MfaHelper()->secret);
         $this->credentials->create($this->newSoftwareKey()['credentialId'], 'pem', null, 'key');
+        $token = CookieToken::fromScratch();
+        $token->saveToken($this->userid);
+        $readToken = $this->Db->prepare('SELECT token_hash, token_created_at FROM users WHERE userid = :userid');
+        $readToken->bindValue(':userid', $this->userid);
         $this->Db->execute($this->Db->prepare('SAVEPOINT before_reset'));
         new Users($this->userid, 1, $admin)->patch(Action::Disable2fa, array());
         self::assertNull(new Users($this->userid)->userData['mfa_secret']);
         self::assertFalse($this->credentials->hasAny());
+        $this->Db->execute($readToken);
+        $row = $this->Db->fetch($readToken);
+        self::assertNull($row['token_hash']);
+        self::assertNull($row['token_created_at']);
         $this->Db->execute($this->Db->prepare('ROLLBACK TO SAVEPOINT before_reset'));
+        $this->Db->execute($readToken);
+        $row = $this->Db->fetch($readToken);
+        self::assertSame($token->getTokenHash(), $row['token_hash']);
+        self::assertNotNull($row['token_created_at']);
         self::assertNotNull(new Users($this->userid)->userData['mfa_secret']);
         self::assertTrue($this->credentials->hasAny());
     }
@@ -140,6 +154,12 @@ class WebAuthnOptionsControllerTest extends TestCase
     {
         $this->setLoggedIn();
 
+        $totp = new MfaHelper();
+        new MfaEnrollment($this->userid)->enrollTotpAtLogin($totp->secret);
+        $proof = new KeyChangeProof($this->Session);
+        $proof->confirm(new Users($this->userid), $this->helper, $totp->getCode());
+        $softwareKey = $this->newSoftwareKey();
+
         // a first attempt is abandoned (e.g. the key was not touched in time), the next click gets fresh options
         $this->assertSame(WebAuthnHelper::CEREMONY_CREATE, $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS)->ceremony);
         $fresh = $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS);
@@ -147,16 +167,84 @@ class WebAuthnOptionsControllerTest extends TestCase
 
         $key = $this->helper->verifyRegistration(
             $this->userid,
-            $this->makeRegistrationResponse($fresh->options, $this->newSoftwareKey(), self::ORIGIN),
+            $this->makeRegistrationResponse($fresh->options, $softwareKey, self::ORIGIN),
             WebAuthnHelper::CONTEXT_SETTINGS,
         );
-        new MfaEnrollment($this->userid)->addKey($key, 'key');
+        new MfaEnrollment($this->userid)->addKey($key, 'key', $proof);
         $this->assertTrue($this->credentials->hasAny());
 
-        // The same session can manage keys immediately after registration.
+        self::assertFalse($this->Session->has(KeyChangeProof::SESSION_KEY));
+        $options = $this->getOptions(WebAuthnHelper::CONTEXT_CONFIRM);
+        self::assertSame(WebAuthnHelper::CEREMONY_GET, $options->ceremony);
+        $response = $this->makeAssertionResponse($options->options, $softwareKey, self::ORIGIN, 1);
+        $proof->confirm(new Users($this->userid), $this->helper, $response);
         $this->assertCount(1, $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS)->options->publicKey->excludeCredentials);
-        new MfaEnrollment($this->userid)->removeKey((int) $this->credentials->readAll()[0]['id']);
+        new MfaEnrollment($this->userid)->removeKey((int) $this->credentials->readAll()[0]['id'], $proof);
         self::assertFalse($this->credentials->hasAny());
+    }
+
+    public function testSettingsCannotReuseLoginProof(): void
+    {
+        $this->setLoggedIn();
+        new MfaEnrollment($this->userid)->enrollTotpAtLogin(new MfaHelper()->secret);
+        $this->proof->grant($this->userid);
+        $this->expectException(ImproperActionException::class);
+        $this->getOptions(WebAuthnHelper::CONTEXT_SETTINGS);
+    }
+
+    public function testConfirmationExpiresAndCanOnlyBeUsedOnce(): void
+    {
+        $this->setLoggedIn();
+        $totp = new MfaHelper();
+        new MfaEnrollment($this->userid)->enrollTotpAtLogin($totp->secret);
+        $user = new Users($this->userid);
+        $proof = new KeyChangeProof($this->Session, $this->clock);
+        $proof->confirm($user, $this->helper, $totp->getCode());
+        self::assertTrue($proof->allows($user));
+        $proof->consume($this->userid, $totp->secret, $user->userData['auth_service'], array());
+        self::assertFalse($proof->allows($user));
+        $proof->confirm($user, $this->helper, $totp->getCode());
+        $this->clock->sleep(300);
+        self::assertFalse($proof->allows($user));
+    }
+
+    public function testNewKeyInvalidatesPendingTotpConfirmationAtWriteTime(): void
+    {
+        $this->setLoggedIn();
+        $totp = new MfaHelper();
+        $enrollment = new MfaEnrollment($this->userid);
+        $enrollment->enrollTotpAtLogin($totp->secret);
+        $proof = new KeyChangeProof($this->Session);
+        $proof->confirm(new Users($this->userid), $this->helper, $totp->getCode());
+        $id = $this->credentials->create($this->newSoftwareKey()['credentialId'], 'pem', null, 'other session');
+        $this->expectException(ImproperActionException::class);
+        $enrollment->removeKey($id, $proof);
+    }
+
+    public function testLoginAssertionCannotConfirmKeyChange(): void
+    {
+        $this->setLoggedIn();
+        $softwareKey = $this->newSoftwareKey();
+        $key = $this->helper->verifyRegistration(
+            $this->userid,
+            $this->makeRegistrationResponse($this->registrationOptions(), $softwareKey, self::ORIGIN),
+            WebAuthnHelper::CONTEXT_SETTINGS,
+        );
+        $this->credentials->create($key['credentialId'], $key['publicKey'], $key['signCount'], 'key');
+        $options = $this->helper->getGetArgs($this->userid, $this->credentials->getCredentialIds());
+        $response = $this->makeAssertionResponse($options, $softwareKey, self::ORIGIN, 1);
+        $proof = new KeyChangeProof($this->Session);
+        $user = new Users($this->userid);
+        $this->assertRefused(fn() => $proof->confirm($user, $this->helper, $response));
+        self::assertFalse($proof->allows($user));
+    }
+
+    public function testDirectDeletionRequiresConfirmation(): void
+    {
+        $this->setLoggedIn();
+        $id = $this->credentials->create($this->newSoftwareKey()['credentialId'], 'pem', null, 'key');
+        $this->expectException(ImproperActionException::class);
+        new MfaEnrollment($this->userid)->removeKey($id, new KeyChangeProof($this->Session));
     }
 
     private function getOptions(string $context, array $extra = array(), bool $demoMode = false): stdClass

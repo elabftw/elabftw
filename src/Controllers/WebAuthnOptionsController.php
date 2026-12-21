@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Controllers;
 
+use Elabftw\Auth\KeyChangeProof;
 use Elabftw\Auth\TotpEnrollmentProof;
 use Elabftw\Exceptions\DemoModeException;
 use Elabftw\Exceptions\ImproperActionException;
@@ -48,6 +49,7 @@ final readonly class WebAuthnOptionsController implements ControllerInterface
         return match ($this->Request->request->getString('context')) {
             WebAuthnHelper::CONTEXT_LOGIN => $this->getLoginOptions(),
             WebAuthnHelper::CONTEXT_SETTINGS => $this->getSettingsOptions(),
+            WebAuthnHelper::CONTEXT_CONFIRM => $this->getSettingsOptions(true),
             default => throw new ImproperActionException('Invalid context.'),
         };
     }
@@ -72,7 +74,7 @@ final readonly class WebAuthnOptionsController implements ControllerInterface
         return $this->createOptions($user, array(), WebAuthnHelper::CONTEXT_LOGIN);
     }
 
-    private function getSettingsOptions(): JsonResponse
+    private function getSettingsOptions(bool $confirm = false): JsonResponse
     {
         $userid = $this->Session->get('userid');
         if (!$this->Session->has('is_auth') || $this->Session->has('is_anon') || !is_int($userid)) {
@@ -81,8 +83,18 @@ final readonly class WebAuthnOptionsController implements ControllerInterface
         if ($this->demoMode) {
             throw new DemoModeException();
         }
+        $ids = new WebAuthnCredentials($userid)->getCredentialIds();
+        if ($confirm) {
+            if ($ids === array()) {
+                throw new ImproperActionException(_('No security key is registered.'));
+            }
+            return self::respond(WebAuthnHelper::CEREMONY_GET, $this->helper->getGetArgs($userid, $ids, WebAuthnHelper::CONTEXT_CONFIRM));
+        }
         $user = new Users($userid);
-        return $this->createOptions($user, new WebAuthnCredentials($userid)->getCredentialIds(), WebAuthnHelper::CONTEXT_SETTINGS);
+        if (!new KeyChangeProof($this->Session)->allows($user)) {
+            throw new ImproperActionException(_('Confirm your identity before changing security keys.'));
+        }
+        return $this->createOptions($user, $ids, WebAuthnHelper::CONTEXT_SETTINGS);
     }
 
     /**

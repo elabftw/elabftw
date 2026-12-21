@@ -73,24 +73,25 @@ final class MfaEnrollment
     /**
      * @param VerifiedKey $key
      */
-    public function addKey(array $key, string $name): void
+    public function addKey(array $key, string $name, KeyChangeProof $proof): void
     {
         $this->withLockedFactors(function () use ($key, $name): void {
             $this->saveKey($key, $name);
-        });
+        }, $proof);
     }
 
-    public function removeKey(int $id): void
+    public function removeKey(int $id, KeyChangeProof $proof): void
     {
         $this->withLockedFactors(function () use ($id): void {
             new WebAuthnCredentials($this->userid)->destroy($id);
             $this->keyChanged(false, $this->userid);
-        });
+        }, $proof);
     }
 
     public function resetAll(int $actor): void
     {
         $this->withLockedFactors(function (bool $hasTotp, bool $hasKey) use ($actor): void {
+            new Users($this->userid)->invalidateToken();
             if ($hasTotp) {
                 $req = $this->Db->prepare('UPDATE users SET mfa_secret = NULL WHERE userid = :userid');
                 $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
@@ -127,25 +128,27 @@ final class MfaEnrollment
     /**
      * @return array{bool, bool} whether the user has TOTP, and a security key
      */
-    private function lockFactors(): array
+    private function lockFactors(?KeyChangeProof $proof): array
     {
         // The user row comes first so that every enrollment runs one after the other
-        $req = $this->Db->prepare('SELECT mfa_secret FROM users WHERE userid = :userid FOR UPDATE');
+        $req = $this->Db->prepare('SELECT mfa_secret, auth_service FROM users WHERE userid = :userid FOR UPDATE');
         $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
         $this->Db->execute($req);
-        $hasTotp = !empty($req->fetchColumn());
+        $user = $this->Db->fetch($req);
         // a locking read sees the latest committed keys, a plain read could use an older snapshot
-        $req = $this->Db->prepare('SELECT COUNT(id) FROM webauthn_credentials WHERE users_id = :userid FOR UPDATE');
+        $req = $this->Db->prepare('SELECT id FROM webauthn_credentials WHERE users_id = :userid FOR UPDATE');
         $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
         $this->Db->execute($req);
-        return array($hasTotp, (int) $req->fetchColumn() > 0);
+        $ids = $req->fetchAll(PDO::FETCH_COLUMN);
+        $proof?->consume($this->userid, $user['mfa_secret'], $user['auth_service'], $ids);
+        return array(!empty($user['mfa_secret']), $ids !== array());
     }
 
     /**
      * @param callable(bool, bool): mixed $fn receives whether the user has TOTP and a security key
      */
-    private function withLockedFactors(callable $fn): void
+    private function withLockedFactors(callable $fn, ?KeyChangeProof $proof = null): void
     {
-        $this->Db->transaction(fn() => $fn(...$this->lockFactors()));
+        $this->Db->transaction(fn() => $fn(...$this->lockFactors($proof)));
     }
 }

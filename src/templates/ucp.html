@@ -387,6 +387,26 @@
   <h2 class='p-2 pl-3 section-title'>{{ 'Security keys and passkeys'|trans }}</h2>
   <div class='pl-3 mt-2 mb-5' id='ucp-webauthn'>
     <p class='text-muted'>{{ 'Security keys (FIDO2/WebAuthn) and passkeys can be used as second factor, in addition to or instead of an authenticator application.'|trans }}</p>
+    {% if not canChangeKeys %}
+      <form method='post' action='app/controllers/UcpController.php' class='mb-3'>
+        {{ App.Session.get('csrf')|csrf }}
+        <input type='hidden' name='confirm_key_change' value='1'>
+        <p>{{ 'Confirm your identity to add or remove one security key within five minutes.'|trans }}</p>
+        {% if webAuthnCredentialsArr %}
+          <input type='hidden' name='webauthn_response' value=''>
+          <button type='submit' class='btn btn-primary' data-action='webauthn-start' data-webauthn-context='confirm-key-change'>{{ 'Use security key'|trans }}</button>
+        {% else %}
+          {% if App.Users.userData.mfa_secret %}
+            <label for='key-confirm'>{{ 'Enter a code from your authenticator application.'|trans }}</label>
+            <input id='key-confirm' class='form-control mb-2' type='text' name='mfa_code' inputmode='numeric' autocomplete='one-time-code' pattern='[0-9]{6}' required>
+          {% else %}
+            <label for='key-confirm'>{{ 'Current password'|trans }}</label>
+            <input id='key-confirm' class='form-control mb-2' type='password' name='current_password' autocomplete='current-password' required>
+          {% endif %}
+          <button type='submit' class='btn btn-primary'>{{ 'Confirm'|trans }}</button>
+        {% endif %}
+      </form>
+    {% endif %}
     {% if webAuthnCredentialsArr %}
       <table class='table'>
         <thead>
@@ -404,24 +424,28 @@
               <td>{{ credential.created_at }}</td>
               <td>{{ credential.last_used_at|default('-') }}</td>
               <td class='text-right'>
-                <form method='post' action='app/controllers/UcpController.php'>
-                  {{ App.Session.get('csrf')|csrf }}
-                  <input type='hidden' name='webauthn_delete' value='{{ credential.id }}'>
-                  <button type='submit' class='btn btn-secondary btn-sm' aria-label='{{ 'Delete'|trans }} {{ credential.name|e('html_attr') }}'>{{ 'Delete'|trans }}</button>
-                </form>
+                {% if canChangeKeys %}
+                  <form method='post' action='app/controllers/UcpController.php'>
+                    {{ App.Session.get('csrf')|csrf }}
+                    <input type='hidden' name='webauthn_delete' value='{{ credential.id }}'>
+                    <button type='submit' class='btn btn-secondary btn-sm' aria-label='{{ 'Delete'|trans }} {{ credential.name|e('html_attr') }}'>{{ 'Delete'|trans }}</button>
+                  </form>
+                {% endif %}
               </td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
     {% endif %}
-    <form class='form-inline' method='post' action='app/controllers/UcpController.php'>
-      {{ App.Session.get('csrf')|csrf }}
-      <input type='hidden' name='webauthn_response' value=''>
-      <label for='webauthn_name' class='sr-only'>{{ 'Name'|trans }}</label>
-      <input class='form-control mr-2' type='text' id='webauthn_name' name='webauthn_name' maxlength='255' placeholder='{{ 'Name of the key'|trans }}' />
-      <button type='submit' class='btn btn-primary' data-action='webauthn-start' data-webauthn-context='settings'><i class='fas fa-key mr-1'></i>{{ 'Register a security key'|trans }}</button>
-    </form>
+    {% if canChangeKeys %}
+      <form class='form-inline' method='post' action='app/controllers/UcpController.php'>
+        {{ App.Session.get('csrf')|csrf }}
+        <input type='hidden' name='webauthn_response' value=''>
+        <label for='webauthn_name' class='sr-only'>{{ 'Name'|trans }}</label>
+        <input class='form-control mr-2' type='text' id='webauthn_name' name='webauthn_name' maxlength='255' placeholder='{{ 'Name of the key'|trans }}' />
+        <button type='submit' class='btn btn-primary' data-action='webauthn-start' data-webauthn-context='settings'><i class='fas fa-key mr-1'></i>{{ 'Register a security key'|trans }}</button>
+      </form>
+    {% endif %}
   </div>
 
   <hr>

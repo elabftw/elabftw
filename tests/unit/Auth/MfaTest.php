@@ -49,7 +49,7 @@ class MfaTest extends \PHPUnit\Framework\TestCase
         // A different session registers a key before the pending code arrives.
         $response = $this->makeRegistrationResponse($this->registrationOptions(), $this->newSoftwareKey(), self::ORIGIN);
         $key = $this->helper->verifyRegistration($this->userid, $response, WebAuthnHelper::CONTEXT_SETTINGS);
-        new MfaEnrollment($this->userid)->addKey($key, 'key');
+        new MfaEnrollment($this->userid)->enrollKeyAtLogin($key, false);
 
         try {
             new MfaVerifier($pending)->verify($this->userid, $totp->getCode());

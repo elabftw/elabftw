@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
+use Elabftw\Auth\KeyChangeProof;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Enums\Classification;
 use Elabftw\Enums\PasswordComplexity;
@@ -124,6 +125,7 @@ try {
         'metadataGroups' => $metadataGroups,
         'mfaQRCodeImageDataUri' => $mfaQRCodeImageDataUri,
         'mfaNewSecret' => $mfaNewSecret,
+        'canChangeKeys' => new KeyChangeProof($App->Session)->allows($App->Users),
         'webAuthnCredentialsArr' => $WebAuthnCredentials->readAll(),
         'notificationsSettings' => $notificationsSettings,
         'pageTitle' => _('Settings'),

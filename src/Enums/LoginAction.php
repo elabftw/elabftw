@@ -16,6 +16,7 @@ enum LoginAction: string
 {
     case Anonymous = 'anon';
     case Mfa = 'mfa';
+    case WebAuthn = 'webauthn';
     case SelectTeam = 'team';
     case JoinTeam = 'teamselection';
     case InitTeam = 'teaminit';

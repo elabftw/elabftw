@@ -87,7 +87,6 @@ use PDOStatement;
 use Override;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
-use Throwable;
 use ZipArchive;
 
 use function array_column;
@@ -991,8 +990,7 @@ abstract class AbstractEntity extends AbstractRest
     public function destroy(bool $recursive = false): bool
     {
         $this->canOrExplode(AccessType::Write);
-        $this->Db->beginTransaction();
-        try {
+        return $this->Db->transaction(function () use ($recursive): bool {
             // remove the custom_id upon deletion
             $this->update(new EntityParams('custom_id', ''));
             // delete from pinned too
@@ -1001,13 +999,8 @@ abstract class AbstractEntity extends AbstractRest
             if ($recursive) {
                 LinksFactory::getContainersLinks($this)->destroyAll();
             }
-            $result = $this->update(new EntityParams('state', State::Deleted->value));
-            $this->Db->commit();
-            return $result;
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+            return $this->update(new EntityParams('state', State::Deleted->value));
+        });
     }
 
     public function restore(): bool

@@ -34,7 +34,6 @@ use PDO;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 use Override;
-use Throwable;
 
 use function _;
 use function json_decode;
@@ -101,17 +100,12 @@ final class Items extends AbstractConcreteEntity
             unset($params['requires_booking_approval'], $params['approvers'], $params['action']);
 
             // Save booking settings and approvers together or roll back both.
-            $this->Db->beginTransaction();
-            try {
+            $this->Db->transaction(function () use ($requiresApproval, $approvers, $action, $params): void {
                 new BookingApproval($this->Users)->updateSettings($this, $requiresApproval->toBoolean(), $approvers);
                 if ($params) {
                     parent::patch($action, $params);
                 }
-                $this->Db->commit();
-            } catch (Throwable $e) {
-                $this->Db->rollBack();
-                throw $e;
-            }
+            });
             return $this->readOne();
         }
         return parent::patch($action, $params);

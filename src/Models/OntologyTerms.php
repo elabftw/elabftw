@@ -17,8 +17,10 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Services\Ols4Client;
 use Override;
 
+use function min;
+
 /**
- * Search terms in the ontology provider of the team, or get one term from its IRI
+ * Search terms in configured providers, or get one term from its IRI
  * GET api/v2/ontology_terms?q=nucleus&ontology=go&root=<IRI> for autocompletion, restricted to a branch with root
  * GET api/v2/ontology_terms?iri=<IRI>&ontology=go for the normalized information of a term
  */
@@ -48,10 +50,16 @@ final class OntologyTerms extends AbstractRest
     #[Override]
     public function readAll(?QueryParamsInterface $queryParams = null): array
     {
-        $Client = Ontologies::getClientFor($this->requester, $this->providerId);
-        if ($this->iri !== null && $this->iri !== '') {
-            return $Client->getTerm($this->iri, $this->ontologies[0] ?? null);
-        }
-        return $Client->searchTerms($this->query, $this->ontologies, $this->root, $this->limit);
+        $single = $this->iri !== null && $this->iri !== '';
+        return Ontologies::lookup(
+            $this->requester,
+            $this->providerId,
+            fn(Ols4Client $client): array => $single
+                ? $client->getTerm((string) $this->iri, $this->ontologies[0] ?? null)
+                : $client->searchTerms($this->query, $this->ontologies, $this->root, $this->limit),
+            $single,
+            'iri',
+            $this->limit > 0 ? min($this->limit, Ols4Client::MAX_LIMIT) : Ols4Client::DEFAULT_LIMIT,
+        );
     }
 }

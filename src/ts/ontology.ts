@@ -13,6 +13,7 @@ import i18next from './i18n';
 
 // normalized term, as returned by api/v2/ontology_terms
 export interface OntologyTerm {
+  provider_name?: string;
   iri: string;
   label: string;
   ontology: string;
@@ -36,12 +37,19 @@ type OntologyItem = AutocompleteItem & { ontology?: Ontology };
 
 const MIN_LENGTH = 2;
 
-export function searchOntologies(query: string, limit = 20): Promise<Ontology[]> {
-  return ApiC.getJson(Model.Ontologies, { q: query, limit: String(limit) });
+export function searchOntologies(query: string, limit = 20, provider = ''): Promise<Ontology[]> {
+  const params: Record<string, string> = { q: query, limit: String(limit) };
+  if (provider) {
+    params.provider = provider;
+  }
+  return ApiC.getJson(Model.Ontologies, params);
 }
 
-export function searchTerms(query: string, ontology: string, root = '', limit = 20): Promise<OntologyTerm[]> {
+export function searchTerms(query: string, ontology: string, root = '', limit = 20, provider = ''): Promise<OntologyTerm[]> {
   const params: Record<string, string> = { q: query, limit: String(limit) };
+  if (provider) {
+    params.provider = provider;
+  }
   if (ontology) {
     params.ontology = ontology;
   }
@@ -54,7 +62,8 @@ export function searchTerms(query: string, ontology: string, root = '', limit = 
 export function formatTerm(term: OntologyTerm): string {
   const identifier = term.obo_id || term.short_form || term.iri;
   const ontology = term.ontology_prefix || term.ontology;
-  return `${term.label}${ontology ? ` [${ontology}]` : ''} (${identifier})`;
+  const source = [ontology, term.provider_name].filter(Boolean).join(' · ');
+  return `${term.label}${source ? ` [${source}]` : ''} (${identifier})`;
 }
 
 /**
@@ -66,11 +75,12 @@ export function attachTermAutocomplete(
   getOntology: () => string,
   onSelect: (term: OntologyTerm, input: HTMLInputElement) => void,
   getRoot: () => string = () => '',
+  getProvider: () => string = () => '',
 ): Autocomplete {
   return Autocomplete.attach(input, {
     minLength: MIN_LENGTH,
     source: async (query: string): Promise<TermItem[]> => {
-      const terms = await searchTerms(query.trim(), getOntology(), getRoot());
+      const terms = await searchTerms(query.trim(), getOntology(), getRoot(), 20, getProvider());
       if (!terms.length) {
         return [{ label: i18next.t('not-found'), disabled: true }];
       }
@@ -88,11 +98,12 @@ export function attachTermAutocomplete(
 export function attachOntologyAutocomplete(
   input: HTMLInputElement,
   onSelect: (ontology: Ontology, input: HTMLInputElement) => void,
+  getProvider: () => string = () => '',
 ): Autocomplete {
   return Autocomplete.attach(input, {
     minLength: 1,
     source: async (query: string): Promise<OntologyItem[]> => {
-      const ontologies = await searchOntologies(query.trim());
+      const ontologies = await searchOntologies(query.trim(), 20, getProvider());
       if (!ontologies.length) {
         return [{ label: i18next.t('not-found'), disabled: true }];
       }

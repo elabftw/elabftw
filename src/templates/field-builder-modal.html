@@ -91,6 +91,10 @@
             <label for='newFieldOntologyTermInput'>{{ 'Term'|trans }}</label>
             <input type='text' autocomplete='off' id='newFieldOntologyTermInput' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
             <div id='newFieldOntologyTermIri' class='mt-1'></div>
+            <label for='newFieldProvider'>{{ 'Filter by provider (optional)'|trans }}</label>
+            <select id='newFieldProvider' class='form-control' autocomplete='off' data-ontology-provider>
+              <option value=''>{{ 'All providers'|trans }}</option>
+            </select>
             <label for='newFieldOntologyInput'>{{ 'Filter by ontology (optional)'|trans }}</label>
             <input type='text' autocomplete='off' id='newFieldOntologyInput' class='form-control' placeholder='{{ 'All ontologies'|trans }}'>
           </div>
@@ -106,6 +110,10 @@
               </label>
             </div>
             <div id='newFieldValueOntologyDiv' class='ontology-form pl-3 border-left' hidden>
+              <label for='newValueProvider'>{{ 'Filter by provider (optional)'|trans }}</label>
+              <select id='newValueProvider' class='form-control' autocomplete='off' data-ontology-provider>
+                <option value=''>{{ 'All providers'|trans }}</option>
+              </select>
               <label for='newFieldValueOntologyInput'>{{ 'Ontology'|trans }}</label>
               <input type='text' autocomplete='off' id='newFieldValueOntologyInput' class='form-control' placeholder='{{ 'Search an ontology, e.g. go, so, efo'|trans }}'>
               <label for='newFieldValueOntologyRootInput'>{{ 'Restrict to descendants of this term (optional)'|trans }}</label>
@@ -135,6 +143,10 @@
             <button type='button' class='btn btn-secondary btn-sm' data-action='new-field-add-option'>{{ 'Add another choice'|trans }}</button>
             {# choices from an ontology #}
             <div class='ontology-form mt-2'>
+              <label for='newOptionsProvider'>{{ 'Filter by provider (optional)'|trans }}</label>
+              <select id='newOptionsProvider' class='form-control' autocomplete='off' data-ontology-provider>
+                <option value=''>{{ 'All providers'|trans }}</option>
+              </select>
               <label id='optionsOntologyLabel'>{{ 'Add choices from an ontology'|trans }}</label>
               <div class='input-group'>
                 <input type='text' autocomplete='off' id='newFieldOptionsTermInput' class='form-control' aria-labelledby='optionsOntologyLabel' placeholder='{{ 'Start typing to search terms'|trans }}'>

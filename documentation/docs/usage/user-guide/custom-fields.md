@@ -246,7 +246,7 @@ A number corresponding to the `id` of a group defined in the `elabftw.extra_fiel
 
 ### ontology_term
 
-In the field builder, type a term to search all ontologies available from your team's provider. Each suggestion shows the ontology in brackets and the term identifier in parentheses. To narrow the results, select an ontology in the optional filter. Clear the filter to search all ontologies again. The field stores the ontology of the selected term.
+In the field builder, type a term to search all configured providers. Each suggestion shows the ontology and provider in brackets and the term identifier in parentheses. To narrow the results, filter by provider, ontology or both. Clear both filters to search all ontologies again. The field stores the ontology of the selected term.
 An object describing the meaning of the field with a term from an ontology: `{"ontology": "so", "iri": "http://purl.obolibrary.org/obo/SO_0000296", "label": "origin_of_replication"}`. The `iri` is the durable identifier of the term: it does not change if the name of the field changes, so fields with different names in different templates or teams can share the same meaning. It can be used with any field type.
 
 ### value_ontology (for type = text)
@@ -259,7 +259,7 @@ An array of term IRIs, in the same order as `options`. Use an empty string for a
 The IRI of the ontology term selected as value. For a field with `allow_multi_values`, it is an array with one IRI per value, in the same order as `value`. It is set by eLabFTW and returned by the API with the rest of the metadata.
 
 ### Ontology providers
-Terms are searched with an [OLS4](https://www.ebi.ac.uk/ols4/) compatible service. The Sysadmin defines the available services in the Sysconfig panel (Server tab), the public EMBL-EBI service is available by default, and on-premise instances can be added. A team Admin selects the service used by the team in the Admin panel. Requests go through the eLabFTW server, which caches the results. The service is only needed to search terms: stored labels and IRIs are displayed without it.
+Terms are searched with an [OLS4](https://www.ebi.ac.uk/ols4/) compatible service. The Sysadmin defines the available services in the Sysconfig panel (Server tab), the public EMBL-EBI service is available by default, and on-premise instances can be added. Every team can use all configured providers. Unfiltered searches send the query to each service, including public services. Remove external providers if search terms must stay internal. For text fields, an optional `value_ontology.provider_id` restricts future value searches to that provider on this instance. Requests go through the eLabFTW server, which caches the results. The service is only needed to search terms: stored labels and IRIs are displayed without it.
 
 ## elabftw object
 

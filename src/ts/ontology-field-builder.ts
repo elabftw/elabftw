@@ -9,6 +9,8 @@ import { attachOntologyAutocomplete, attachTermAutocomplete, buildIriLink } from
 import type { OntologyTerm } from './ontology';
 import { ExtraFieldInputType } from './metadataInterfaces';
 import type { ExtraFieldProperties, ValueOntology } from './metadataInterfaces';
+import { ApiC } from './api';
+import { Model } from './interfaces';
 import i18next from './i18n';
 
 /**
@@ -84,6 +86,17 @@ export function buildChoiceRow(value: string, iri = ''): HTMLDivElement {
   return group;
 }
 
+// Preserve a saved restriction while the provider list loads or if the provider was removed.
+function restoreProvider(select: HTMLSelectElement, id: string): void {
+  select.value = id;
+  if (id && !select.value) {
+    const option = new Option('#' + id, id);
+    option.disabled = true;
+    select.add(option);
+    select.value = id;
+  }
+}
+
 export function initOntologyFieldBuilder(): void {
   const modal = byId('fieldBuilderModal');
   if (!modal) {
@@ -93,15 +106,31 @@ export function initOntologyFieldBuilder(): void {
     switchEl.addEventListener('change', () => toggleSection(switchEl));
   });
 
+  const fieldProvider = byId<HTMLSelectElement>('newFieldProvider');
+  const valueProvider = byId<HTMLSelectElement>('newValueProvider');
+  const optionsProvider = byId<HTMLSelectElement>('newOptionsProvider');
+  // Keep the all-provider search usable even if loading the filter choices fails.
+  ApiC.getJson(Model.OntologyProviders, {}).then((providers: {id: number, name: string}[]) => {
+    for (const select of [fieldProvider, valueProvider, optionsProvider]) {
+      const current = select.value;
+      select.length = 1;
+      for (const provider of providers) {
+        select.add(new Option(provider.name, String(provider.id)));
+      }
+      restoreProvider(select, current);
+    }
+  }).catch(() => undefined);
+
   // FIELD TERM
   const fieldOntologyInput = byId<HTMLInputElement>('newFieldOntologyInput');
   const fieldTermInput = byId<HTMLInputElement>('newFieldOntologyTermInput');
   const fieldTermDisplay = byId('newFieldOntologyTermIri');
   // The filter only scopes searches. The selected result supplies the stored ontology.
-  attachOntologyAutocomplete(fieldOntologyInput, () => fieldTermInput.focus());
+  const getFieldProvider = (): string => fieldProvider.value;
+  attachOntologyAutocomplete(fieldOntologyInput, () => fieldTermInput.focus(), getFieldProvider);
   const fieldSearch = attachTermAutocomplete(fieldTermInput, () => fieldOntologyInput.value.trim(), (term: OntologyTerm) => {
     setSelectedTerm(fieldTermInput, fieldTermDisplay, term);
-  });
+  }, undefined, getFieldProvider);
   fieldTermInput.addEventListener('focus', () => {
     if (!fieldTermInput.dataset.iri) {
       void fieldSearch.search();
@@ -113,16 +142,21 @@ export function initOntologyFieldBuilder(): void {
   const valueOntologyInput = byId<HTMLInputElement>('newFieldValueOntologyInput');
   const rootInput = byId<HTMLInputElement>('newFieldValueOntologyRootInput');
   const rootDisplay = byId('newFieldValueOntologyRootIri');
-  attachOntologyAutocomplete(valueOntologyInput, () => setSelectedTerm(rootInput, rootDisplay, null));
+  const getValueProvider = (): string => valueProvider.value;
+  const clearRoot = (): void => setSelectedTerm(rootInput, rootDisplay, null);
+  valueProvider.addEventListener('change', clearRoot);
+  valueOntologyInput.addEventListener('input', clearRoot);
+  attachOntologyAutocomplete(valueOntologyInput, clearRoot, getValueProvider);
   attachTermAutocomplete(rootInput, () => valueOntologyInput.value.trim(), (term: OntologyTerm) => {
     setSelectedTerm(rootInput, rootDisplay, term);
-  });
+  }, undefined, getValueProvider);
   watchTermInput(rootInput, rootDisplay);
 
   // CHOICES FROM ONTOLOGY
   const optionsOntologyInput = byId<HTMLInputElement>('newFieldOptionsOntologyInput');
   const optionsTermInput = byId<HTMLInputElement>('newFieldOptionsTermInput');
-  attachOntologyAutocomplete(optionsOntologyInput, () => undefined);
+  const getOptionsProvider = (): string => optionsProvider.value;
+  attachOntologyAutocomplete(optionsOntologyInput, () => undefined, getOptionsProvider);
   attachTermAutocomplete(optionsTermInput, () => optionsOntologyInput.value.trim(), (term: OntologyTerm) => {
     const container = byId('choicesInputDiv');
     const alreadyThere = Array.from(container.querySelectorAll('input'))
@@ -138,7 +172,7 @@ export function initOntologyFieldBuilder(): void {
       }
     }
     optionsTermInput.value = '';
-  });
+  }, undefined, getOptionsProvider);
 }
 
 export function resetOntologyFieldBuilder(): void {
@@ -153,6 +187,10 @@ export function resetOntologyFieldBuilder(): void {
   for (const id of ['newFieldOntologyInput', 'newFieldValueOntologyInput', 'newFieldOptionsOntologyInput', 'newFieldOptionsTermInput']) {
     byId<HTMLInputElement>(id).value = '';
   }
+  byId('fieldBuilderModal').querySelectorAll<HTMLSelectElement>('[data-ontology-provider]').forEach(select => {
+    select.value = '';
+    select.querySelectorAll('option:disabled').forEach(option => option.remove());
+  });
   setSelectedTerm(byId('newFieldOntologyTermInput'), byId('newFieldOntologyTermIri'), null);
   setSelectedTerm(byId('newFieldValueOntologyRootInput'), byId('newFieldValueOntologyRootIri'), null);
 }
@@ -176,6 +214,7 @@ export function fillOntologyFieldBuilder(field: ExtraFieldProperties): void {
     switchEl.checked = true;
     toggleSection(switchEl);
     byId<HTMLInputElement>('newFieldValueOntologyInput').value = field.value_ontology.ontology;
+    restoreProvider(byId<HTMLSelectElement>('newValueProvider'), String(field.value_ontology.provider_id ?? ''));
     if (field.value_ontology.root_iri) {
       setSelectedTerm(byId('newFieldValueOntologyRootInput'), byId('newFieldValueOntologyRootIri'), {
         iri: field.value_ontology.root_iri,
@@ -195,7 +234,7 @@ export function collectOptionIris(container: HTMLElement, skipEmpty: boolean): s
 }
 
 function sameValueOntology(a?: ValueOntology, b?: ValueOntology): boolean {
-  return (a?.ontology ?? '') === (b?.ontology ?? '') && (a?.root_iri ?? '') === (b?.root_iri ?? '');
+  return a?.provider_id === b?.provider_id && (a?.ontology ?? '') === (b?.ontology ?? '') && (a?.root_iri ?? '') === (b?.root_iri ?? '');
 }
 
 function deriveValueIri(field: Record<string, unknown>): string|string[]|null {
@@ -247,6 +286,10 @@ export function applyOntologyFieldBuilder(field: Record<string, unknown>, prevFi
       throw new Error(i18next.t('ontology-select-ontology'));
     }
     const valueOntology: ValueOntology = { ontology };
+    const provider = byId<HTMLSelectElement>('newValueProvider').value;
+    if (provider) {
+      valueOntology.provider_id = Number(provider);
+    }
     const rootInput = byId<HTMLInputElement>('newFieldValueOntologyRootInput');
     if (rootInput.value.trim()) {
       if (!rootInput.dataset.iri) {

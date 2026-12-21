@@ -34,7 +34,7 @@ use function sprintf;
 use function trim;
 
 /**
- * OLS4-compatible ontology services: defined by Sysadmin, then a Team Admin selects the one used by their team
+ * OLS4-compatible ontology services: configured by the Sysadmin for all teams
  */
 final class OntologyProviders extends AbstractRest
 {
@@ -55,19 +55,13 @@ final class OntologyProviders extends AbstractRest
     }
 
     /**
-     * Name and URL of the providers are not secret: every user can see them, and which one their team uses
+     * Name and URL of the providers are not secret: every user can see them
      */
     #[Override]
     public function readAll(?QueryParamsInterface $queryParams = null): array
     {
-        $sql = 'SELECT ontology_providers.id, ontology_providers.name, ontology_providers.base_url,
-            ontology_providers.created_at, ontology_providers.modified_at,
-            (ontology_providers.id = teams.ontology_provider) AS is_team_provider
-            FROM ontology_providers
-            LEFT JOIN teams ON (teams.id = :team)
-            ORDER BY ontology_providers.name ASC';
+        $sql = 'SELECT id, name, base_url, created_at, modified_at FROM ontology_providers ORDER BY name, id';
         $req = $this->Db->prepare($sql);
-        $req->bindValue(':team', $this->requester->getTeam(), PDO::PARAM_INT);
         $this->Db->execute($req);
         return $req->fetchAll();
     }
@@ -124,7 +118,6 @@ final class OntologyProviders extends AbstractRest
     public function destroy(bool $recursive = false): bool
     {
         $this->requester->isSysadminOrExplode();
-        // teams using it go back to no provider (ON DELETE SET NULL) and its cache is removed (ON DELETE CASCADE)
         $req = $this->Db->prepare('DELETE FROM ontology_providers WHERE id = :id');
         $req->bindValue(':id', $this->id, PDO::PARAM_INT);
         return $this->Db->execute($req);
@@ -141,28 +134,16 @@ final class OntologyProviders extends AbstractRest
     }
 
     /**
-     * The provider selected by the team, or an exception if the team has none
-     */
-    public static function forTeam(Users $requester): self
-    {
-        $Providers = new self($requester);
-        $req = $Providers->Db->prepare('SELECT ontology_provider FROM teams WHERE id = :team');
-        $req->bindValue(':team', $requester->getTeam(), PDO::PARAM_INT);
-        $Providers->Db->execute($req);
-        $providerId = $req->fetchColumn();
-        if ($providerId === false || $providerId === null) {
-            throw new ImproperActionException(_('No ontology provider is configured for your team. Ask a team Admin to select one in the Admin panel.'));
-        }
-        $Providers->setId((int) $providerId);
-        return $Providers;
-    }
-
-    /**
      * A client to query this provider, through the instance proxy and cache
      */
     public function getClient(): Ols4Client
     {
-        $provider = $this->readOne();
+        return self::clientFromRow($this->readOne());
+    }
+
+    /** @param array $provider A database row from readOne() or readAll(). */
+    public static function clientFromRow(array $provider): Ols4Client
+    {
         if (!array_key_exists('base_url', $provider)) {
             throw new ResourceNotFoundException();
         }

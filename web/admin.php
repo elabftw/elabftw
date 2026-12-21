@@ -18,7 +18,6 @@ use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Factories\LinksFactory;
 use Elabftw\Models\FavTags;
 use Elabftw\Models\ItemsTypes;
-use Elabftw\Models\OntologyProviders;
 use Elabftw\Models\TeamGroups;
 use Elabftw\Models\TeamTags;
 use Elabftw\Services\DummyRemoteDirectory;
@@ -106,7 +105,6 @@ try {
         'allTeamUsersArr' => $allTeamUsersArr,
         'tagsArr' => $TeamTags->readAll(),
         'metadataGroups' => $metadataGroups,
-        'ontologyProviders' => new OntologyProviders($App->Users)->readAll(),
         'allTeamgroupsArr' => $TeamGroups->readAllEverything(),
         'statusArr' => $App->experimentsStatusArr,
         'itemsStatusArr' => $App->itemsStatusArr,

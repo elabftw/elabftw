@@ -64,6 +64,7 @@ export interface OntologyTermRef {
 }
 
 export interface ValueOntology {
+  provider_id?: number;
   ontology: string;
   root_iri?: string;
   root_label?: string;

@@ -857,6 +857,7 @@ export class Metadata {
             save();
           },
           () => properties.value_ontology.root_iri ?? '',
+          () => String(properties.value_ontology.provider_id ?? ''),
         );
       }, { once: true });
       input.addEventListener('blur', () => {

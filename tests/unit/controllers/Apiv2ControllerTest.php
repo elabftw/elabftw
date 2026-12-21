@@ -498,7 +498,7 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
 
     public function testOntologyTermsInvalidOntology(): void
     {
-        // an invalid identifier, or a team without provider, is a bad request: no remote request is made
+        // an invalid identifier is a bad request: no remote request is made
         $Controller = new Apiv2Controller($this->getRandomUserInTeam(1), Request::create('/api/v2/ontology_terms?q=nucleus&ontology=../go'));
         $res = $Controller->getResponse();
         self::assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());

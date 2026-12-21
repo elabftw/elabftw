@@ -75,25 +75,14 @@ class OntologyProvidersTest extends \PHPUnit\Framework\TestCase
         $Providers->postAction(Action::Create, array('name' => 'Mine', 'base_url' => 'https://ols.example.org'));
     }
 
-    public function testTeamProvider(): void
+    public function testMergeResults(): void
     {
-        $id = $this->Providers->postAction(Action::Create, array('name' => 'Team provider', 'base_url' => 'https://ols.example.org'));
-        $Teams = new Teams($this->sysadmin, 1);
-        $Teams->patch(Action::Update, array('ontology_provider' => (string) $id));
-        $this->assertSame($id, OntologyProviders::forTeam($this->sysadmin)->id);
-        $selected = array_column($this->Providers->readAll(), 'is_team_provider', 'id');
-        $this->assertSame(1, (int) $selected[$id]);
-
-        // deleting the provider leaves the team without one
-        new OntologyProviders($this->sysadmin, $id)->destroy();
-        $this->expectException(ImproperActionException::class);
-        OntologyProviders::forTeam($this->sysadmin);
-    }
-
-    public function testTeamProviderMustExist(): void
-    {
-        $Teams = new Teams($this->sysadmin, 1);
-        $this->expectException(ResourceNotFoundException::class);
-        $Teams->patch(Action::Update, array('ontology_provider' => '999999'));
+        $a = array('iri' => 'a', 'provider_id' => 1);
+        $b = array('iri' => 'b', 'provider_id' => 2);
+        $c = array('iri' => 'c', 'provider_id' => 1);
+        $lists = array(array($a, $c), array(), array($b, array('iri' => 'a', 'provider_id' => 2)));
+        $this->assertSame(array($a, $b), Ontologies::mergeResults($lists, 'iri', 2));
+        $this->assertSame(array($a, $b, $c), Ontologies::mergeResults($lists, 'iri', 0));
+        $this->assertSame(array(), Ontologies::mergeResults(array(), 'id', 20));
     }
 }

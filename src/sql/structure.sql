@@ -1205,7 +1205,6 @@ CREATE TABLE `teams` (
   `newcomer_banner` TEXT NULL DEFAULT NULL,
   `newcomer_banner_active` TINYINT UNSIGNED NOT NULL DEFAULT 0,
   `capture_container_deletion_reason` TINYINT UNSIGNED NOT NULL DEFAULT 0,
-  `ontology_provider` INT UNSIGNED NULL DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
@@ -3320,7 +3319,7 @@ CREATE TABLE `items_types_body_revisions` (
 
 --
 -- Table structure for table `ontology_providers`
--- OLS4-compatible ontology services, configured by Sysadmin and selected per team
+-- OLS4-compatible ontology services, configured by Sysadmin
 --
 
 CREATE TABLE `ontology_providers` (
@@ -3333,9 +3332,6 @@ CREATE TABLE `ontology_providers` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
 INSERT INTO `ontology_providers` (`name`, `base_url`) VALUES ('EMBL-EBI OLS4', 'https://www.ebi.ac.uk/ols4');
-
-ALTER TABLE `teams`
-  ADD CONSTRAINT `fk_teams_ontology_provider` FOREIGN KEY (`ontology_provider`) REFERENCES `ontology_providers` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
 -- Table structure for table `ontology_cache`

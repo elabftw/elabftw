@@ -1,5 +1,5 @@
 -- migration 01a25502-aad8-7b59-a52d-648b12a5fd23
--- OLS4-compatible ontology providers, configured by Sysadmin and selected per team
+-- OLS4-compatible ontology providers, configured by Sysadmin
 CREATE TABLE IF NOT EXISTS `ontology_providers` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name` VARCHAR(255) NOT NULL,
@@ -20,10 +20,6 @@ CREATE TABLE IF NOT EXISTS `ontology_cache` (
   KEY `idx_ontology_cache_expires_at` (`expires_at`),
   CONSTRAINT `fk_ontology_cache_provider_id` FOREIGN KEY (`provider_id`) REFERENCES `ontology_providers` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-ALTER TABLE `teams`
-  ADD COLUMN `ontology_provider` INT UNSIGNED NULL DEFAULT NULL,
-  ADD CONSTRAINT `fk_teams_ontology_provider` FOREIGN KEY (`ontology_provider`) REFERENCES `ontology_providers` (`id`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- the public EMBL-EBI service is available out of the box, a Sysadmin can remove it or add on-premise instances
 INSERT INTO `ontology_providers` (`name`, `base_url`)

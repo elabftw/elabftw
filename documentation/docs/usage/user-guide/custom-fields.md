@@ -261,6 +261,8 @@ The IRI of the ontology term selected as value. For a field with `allow_multi_va
 ### Ontology providers
 Terms are searched with an [OLS4](https://www.ebi.ac.uk/ols4/) compatible service. The Sysadmin defines the available services in the Sysconfig panel (Server tab), the public EMBL-EBI service is available by default, and on-premise instances can be added. Every team can use all configured providers. Unfiltered searches send the query to each service, including public services. Remove external providers if search terms must stay internal. For text fields, an optional `value_ontology.provider_id` restricts future value searches to that provider on this instance. Requests go through the eLabFTW server, which caches the results. The service is only needed to search terms: stored labels and IRIs are displayed without it.
 
+The development of this feature was funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation) under Germanys Excellence Strategy – EXC 2051 – Project-ID 390713860 and Thüringer Ministeriums für Bildung, Wissenschaft und Kultur (Thuringian Ministry for Education, Science and Culture) via Thüringer Kompetenznetzwerks Forschungsdatenmanagement (TKFDM, Thuringian Competence Network for Research Data Management).
+
 ## elabftw object
 
 Another object, with key `elabftw` is used to define some parameters.

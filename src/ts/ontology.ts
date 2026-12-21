@@ -54,7 +54,7 @@ export function searchTerms(query: string, ontology: string, root = '', limit = 
 export function formatTerm(term: OntologyTerm): string {
   const identifier = term.obo_id || term.short_form || term.iri;
   const ontology = term.ontology_prefix || term.ontology;
-  return `${term.label} (${identifier}${ontology && !identifier.startsWith(`${ontology}:`) ? ` - ${ontology}` : ''})`;
+  return `${term.label}${ontology ? ` [${ontology}]` : ''} (${identifier})`;
 }
 
 /**

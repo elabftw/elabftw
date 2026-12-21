@@ -245,6 +245,8 @@ Set to `true` for the value to be blanked when the entity is duplicated.
 A number corresponding to the `id` of a group defined in the `elabftw.extra_fields_groups` object. Groups are defined as an array of objects with `id` and `name` properties.
 
 ### ontology_term
+
+In the field builder, type a term to search all ontologies available from your team's provider. Each suggestion shows the ontology in brackets and the term identifier in parentheses. To narrow the results, select an ontology in the optional filter. Clear the filter to search all ontologies again. The field stores the ontology of the selected term.
 An object describing the meaning of the field with a term from an ontology: `{"ontology": "so", "iri": "http://purl.obolibrary.org/obo/SO_0000296", "label": "origin_of_replication"}`. The `iri` is the durable identifier of the term: it does not change if the name of the field changes, so fields with different names in different templates or teams can share the same meaning. It can be used with any field type.
 
 ### value_ontology (for type = text)

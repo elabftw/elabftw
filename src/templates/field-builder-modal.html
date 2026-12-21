@@ -88,11 +88,11 @@
           </div>
           <div id='newFieldOntologyDiv' class='ontology-form pl-3 border-left' hidden>
             <p class='smallgray mb-1'>{{ 'The term IRI identifies the meaning of the field. It is kept if the name of the field changes.'|trans }}</p>
-            <label for='newFieldOntologyInput'>{{ 'Ontology'|trans }}</label>
-            <input type='text' autocomplete='off' id='newFieldOntologyInput' class='form-control' placeholder='{{ 'Search an ontology, e.g. go, so, efo'|trans }}'>
             <label for='newFieldOntologyTermInput'>{{ 'Term'|trans }}</label>
             <input type='text' autocomplete='off' id='newFieldOntologyTermInput' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
             <div id='newFieldOntologyTermIri' class='mt-1'></div>
+            <label for='newFieldOntologyInput'>{{ 'Filter by ontology (optional)'|trans }}</label>
+            <input type='text' autocomplete='off' id='newFieldOntologyInput' class='form-control' placeholder='{{ 'All ontologies'|trans }}'>
           </div>
 
           {# TEXTAREA #}
@@ -137,8 +137,8 @@
             <div class='ontology-form mt-2'>
               <label id='optionsOntologyLabel'>{{ 'Add choices from an ontology'|trans }}</label>
               <div class='input-group'>
-                <input type='text' autocomplete='off' id='newFieldOptionsOntologyInput' class='form-control' aria-labelledby='optionsOntologyLabel' placeholder='{{ 'Ontology'|trans }}'>
                 <input type='text' autocomplete='off' id='newFieldOptionsTermInput' class='form-control' aria-labelledby='optionsOntologyLabel' placeholder='{{ 'Start typing to search terms'|trans }}'>
+                <input type='text' autocomplete='off' id='newFieldOptionsOntologyInput' class='form-control' aria-label='{{ 'Filter by ontology (optional)'|trans }}' placeholder='{{ 'All ontologies'|trans }}'>
               </div>
             </div>
           </div>

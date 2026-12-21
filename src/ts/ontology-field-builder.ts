@@ -21,7 +21,8 @@ import i18next from './i18n';
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 // a term input stores the selected term in its dataset, so typing something else invalidates it
-function setSelectedTerm(input: HTMLInputElement, display: HTMLElement|null, term: {iri: string, label: string}|null): void {
+function setSelectedTerm(input: HTMLInputElement, display: HTMLElement|null, term: {iri: string, label: string, ontology?: string}|null): void {
+  input.dataset.ontology = term?.ontology ?? '';
   input.dataset.iri = term?.iri ?? '';
   input.dataset.label = term?.label ?? '';
   input.value = term?.label ?? '';
@@ -32,6 +33,7 @@ function watchTermInput(input: HTMLInputElement, display: HTMLElement|null): voi
   input.addEventListener('input', () => {
     if (input.value !== input.dataset.label) {
       input.dataset.iri = '';
+      input.dataset.ontology = '';
       display?.replaceChildren();
     }
   });
@@ -95,13 +97,15 @@ export function initOntologyFieldBuilder(): void {
   const fieldOntologyInput = byId<HTMLInputElement>('newFieldOntologyInput');
   const fieldTermInput = byId<HTMLInputElement>('newFieldOntologyTermInput');
   const fieldTermDisplay = byId('newFieldOntologyTermIri');
-  attachOntologyAutocomplete(fieldOntologyInput, () => setSelectedTerm(fieldTermInput, fieldTermDisplay, null));
-  attachTermAutocomplete(fieldTermInput, () => fieldOntologyInput.value.trim(), (term: OntologyTerm) => {
-    // a term found without restriction to an ontology brings its ontology along
-    if (!fieldOntologyInput.value.trim()) {
-      fieldOntologyInput.value = term.ontology;
-    }
+  // The filter only scopes searches. The selected result supplies the stored ontology.
+  attachOntologyAutocomplete(fieldOntologyInput, () => fieldTermInput.focus());
+  const fieldSearch = attachTermAutocomplete(fieldTermInput, () => fieldOntologyInput.value.trim(), (term: OntologyTerm) => {
     setSelectedTerm(fieldTermInput, fieldTermDisplay, term);
+  });
+  fieldTermInput.addEventListener('focus', () => {
+    if (!fieldTermInput.dataset.iri) {
+      void fieldSearch.search();
+    }
   });
   watchTermInput(fieldTermInput, fieldTermDisplay);
 
@@ -165,7 +169,6 @@ export function fillOntologyFieldBuilder(field: ExtraFieldProperties): void {
     const switchEl = byId<HTMLInputElement>('newFieldOntologySwitch');
     switchEl.checked = true;
     toggleSection(switchEl);
-    byId<HTMLInputElement>('newFieldOntologyInput').value = field.ontology_term.ontology ?? '';
     setSelectedTerm(byId('newFieldOntologyTermInput'), byId('newFieldOntologyTermIri'), field.ontology_term);
   }
   if (field.value_ontology?.ontology) {
@@ -228,7 +231,7 @@ export function applyOntologyFieldBuilder(field: Record<string, unknown>, prevFi
   // TERM OF THE FIELD
   if (byId<HTMLInputElement>('newFieldOntologySwitch').checked) {
     const termInput = byId<HTMLInputElement>('newFieldOntologyTermInput');
-    const ontology = byId<HTMLInputElement>('newFieldOntologyInput').value.trim();
+    const ontology = termInput.dataset.ontology;
     if (!termInput.dataset.iri || !ontology) {
       throw new Error(i18next.t('ontology-select-term'));
     }

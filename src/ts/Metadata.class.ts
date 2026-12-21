@@ -7,577 +7,375 @@
  */
 import i18next from './i18n';
 import { ApiC } from './api';
-import { Action, EntityType } from './interfaces';
+import { Action } from './interfaces';
 import type { Entity } from './interfaces';
 import JsonEditorHelper from './JsonEditorHelper.class';
 import { ExtraFieldInputType } from './metadataInterfaces';
 import type { ExtraFieldProperties, ExtraFieldsGroup, ValidMetadata } from './metadataInterfaces';
-import { adjustHiddenState, makeSortableGreatAgain, reloadElements, replaceWithTitle } from './misc';
+import { adjustHiddenState, reloadElements, replaceWithTitle } from './misc';
 import { notify } from './notify';
 
-export function ResourceNotFoundException(message: string): void {
-  this.message = message;
-  this.name = 'ResourceNotFoundException';
+type FieldValue = string | number | Array<string | number>;
+type ValueControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+// Field types whose value is the id of another object.
+const LINK_TYPES: string[] = [
+  ExtraFieldInputType.Experiments,
+  ExtraFieldInputType.Items,
+  ExtraFieldInputType.Users,
+  ExtraFieldInputType.Compounds,
+];
+// Saving one of these values also links the object to the entity.
+const AUTO_LINK_TYPES: string[] = [
+  ExtraFieldInputType.Experiments,
+  ExtraFieldInputType.Items,
+  ExtraFieldInputType.Compounds,
+];
+const DATE_TYPES = ['date', 'time', 'datetime-local'];
+
+export function metadataGroupId(metadata: ValidMetadata, field: ExtraFieldProperties): number {
+  const id = Number(field.group_id);
+  return metadata.elabftw?.extra_fields_groups?.some(group => group.id === id) ? id : -1;
 }
 
-// Auto-resize the textarea to prevent hidden lines on page load
-export function autoResize(element: HTMLTextAreaElement): void {
+export function metadataGroupFields(metadata: ValidMetadata, groupId: number): string[] {
+  const fields = metadata.extra_fields ?? {};
+  const position = (name: string): number => {
+    const value = Number(fields[name].position);
+    return Number.isFinite(value) ? value : Infinity;
+  };
+  return Object.keys(fields)
+    .filter(name => metadataGroupId(metadata, fields[name]) === groupId)
+    .sort((a, b) => position(a) - position(b));
+}
+
+// Remove the containers left empty by a deletion, so the stored JSON stays minimal.
+export function cleanupMetadata(metadata: ValidMetadata): void {
+  if (metadata.extra_fields && Object.keys(metadata.extra_fields).length === 0) {
+    delete metadata.extra_fields;
+  }
+  if (metadata.elabftw?.extra_fields_groups?.length === 0) {
+    delete metadata.elabftw.extra_fields_groups;
+  }
+  if (metadata.elabftw && Object.keys(metadata.elabftw).length === 0) {
+    delete metadata.elabftw;
+  }
+}
+
+function randomId(): string {
+  return Math.random().toString(36).substring(2, 12);
+}
+
+// Grow the textarea with its content so no line is hidden.
+function autoResize(element: HTMLTextAreaElement): void {
   element.style.height = 'auto';
   element.style.height = `${element.scrollHeight}px`;
+}
+
+function inputGroup(...children: Node[]): HTMLDivElement {
+  const group = document.createElement('div');
+  group.classList.add('input-group');
+  group.append(...children);
+  return group;
+}
+
+function addon(position: 'prepend' | 'append', content: Node): HTMLDivElement {
+  const div = document.createElement('div');
+  div.classList.add(`input-group-${position}`);
+  div.append(content);
+  return div;
+}
+
+function textAddon(content: string | Node): HTMLDivElement {
+  const span = document.createElement('span');
+  span.classList.add('input-group-text');
+  span.append(content);
+  return addon('prepend', span);
+}
+
+function icon(...classes: string[]): HTMLElement {
+  const element = document.createElement('i');
+  element.classList.add('fas', ...classes);
+  return element;
+}
+
+function iconButton(iconClass: string, label: string, ...classes: string[]): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.classList.add('btn', 'btn-secondary', ...classes);
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.append(icon(iconClass));
+  return button;
+}
+
+/**
+ * Value to store for a control. Linked fields store the bare id, even when
+ * autocomplete shows "id - title"; null means the input is not a valid id.
+ */
+function readValue(control: ValueControl): string | number | null {
+  const value = control instanceof HTMLInputElement && control.type === 'checkbox'
+    ? (control.checked ? 'on' : 'off')
+    : control.value;
+  if (!LINK_TYPES.includes(control.dataset.target ?? '')) {
+    return value;
+  }
+  const raw = value.trim();
+  if (raw === '') {
+    return '';
+  }
+  const id = Number(raw.match(/^(\d+)(?:\s+-\s+.*)?$/)?.[1]);
+  return Number.isSafeInteger(id) ? id : null;
+}
+
+function buildSelect(properties: ExtraFieldProperties): HTMLSelectElement {
+  const select = document.createElement('select');
+  const multiple = properties.allow_multi_values === true;
+  select.multiple = multiple;
+  const selected = Array.isArray(properties.value) ? properties.value : [properties.value];
+  for (const option of properties.options ?? []) {
+    const isSelected = multiple && selected.includes(option);
+    select.add(new Option(option, option, isSelected, isSelected));
+  }
+  return select;
+}
+
+function buildTextArea(): HTMLTextAreaElement {
+  const textarea = document.createElement('textarea');
+  textarea.classList.add('form-textarea');
+  textarea.rows = 1;
+  textarea.addEventListener('input', () => autoResize(textarea));
+  // the value is set after creation, so wait for it before measuring
+  requestAnimationFrame(() => autoResize(textarea));
+  return textarea;
+}
+
+function viewValue(properties: ExtraFieldProperties, value: string | number): HTMLElement {
+  if (properties.type === ExtraFieldInputType.Checkbox) {
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.classList.add('d-block');
+    checkbox.disabled = true;
+    checkbox.checked = value === 'on';
+    return checkbox;
+  }
+
+  const element = document.createElement('div');
+  const text = String(value ?? '');
+  element.innerText = text && properties.unit ? `${text} ${properties.unit}` : text || '—';
+  if (!text) {
+    return element;
+  }
+  // links are built later from this flag, so the value never goes through innerHTML
+  if (properties.type === ExtraFieldInputType.Url) {
+    element.dataset.genLink = 'true';
+  }
+  if (LINK_TYPES.includes(properties.type)) {
+    element.dataset.replaceWithTitle = 'true';
+    element.dataset.endpoint = properties.type;
+    element.dataset.id = String(value);
+  }
+  return element;
+}
+
+function viewRow(name: string, properties: ExtraFieldProperties): HTMLTableRowElement {
+  const row = document.createElement('tr');
+  const nameCell = row.insertCell();
+  nameCell.classList.add('align-top');
+  const nameEl = document.createElement('strong');
+  nameEl.innerText = name;
+  const description = document.createElement('div');
+  if (properties.description) {
+    const text = document.createElement('p');
+    text.classList.add('smallgray');
+    text.innerText = properties.description;
+    description.append(text);
+  }
+  nameCell.append(nameEl, description);
+
+  const valueCell = row.insertCell();
+  valueCell.classList.add('align-top');
+  const values = Array.isArray(properties.value) ? properties.value : [properties.value];
+  if (values.length === 0) {
+    valueCell.append(viewValue(properties, ''));
+  }
+  values.forEach((value, index) => {
+    // keep the label above its value, as in the editable rows
+    const entry = document.createElement('div');
+    entry.classList.add('mb-2');
+    const label = properties.value_labels?.[index];
+    if (label) {
+      const badge = document.createElement('span');
+      badge.classList.add('badge', 'badge-pill', 'badge-light', 'mb-1');
+      badge.dataset.purpose = 'value-label';
+      badge.textContent = label;
+      entry.append(badge);
+    }
+    entry.append(viewValue(properties, value));
+    valueCell.append(entry);
+  });
+  return row;
 }
 
 export class Metadata {
   entity: Entity;
   editor: JsonEditorHelper;
-  model: EntityType;
+  // where fields are rendered: callers can point it to another element for the view mode
   metadataDiv: Element;
+  private pendingUpdate: Promise<unknown> = Promise.resolve();
 
   constructor(entity: Entity, jsonEditor: JsonEditorHelper) {
     this.entity = entity;
     this.editor = jsonEditor;
-    this.model = entity.type;
-    // this is the div that will hold all the generated fields from metadata json
     this.metadataDiv = document.getElementById('metadataDiv');
   }
 
+  private get url(): string {
+    return `${this.entity.type}/${this.entity.id}`;
+  }
+
   /**
-   * Get the json from the metadata column
+   * Get the metadata of the entity, or an empty object if there is none
    */
-  read(): Promise<Record<string, unknown>|ValidMetadata> {
-    return ApiC.getJson(`${this.entity.type}/${this.entity.id}`).then(json => {
-      // if there are no metadata.json file available, return an empty object
-      if (typeof json.metadata === 'undefined' || !json.metadata) {
-        return {};
-      }
-      return JSON.parse(json.metadata);
-    });
-  }
-
-  toggleReadonly(fieldName: string, readonly: boolean): Promise<void> {
-    return this.read().then(metadata => {
-      if (!metadata.extra_fields || !metadata.extra_fields[fieldName]) return;
-      metadata.extra_fields[fieldName].readonly = readonly;
-      return this.save(metadata as ValidMetadata).then(() => this.display('edit'));
-    });
+  read(): Promise<Record<string, unknown> | ValidMetadata> {
+    return ApiC.getJson(this.url).then(json => json.metadata ? JSON.parse(json.metadata) : {});
   }
 
   /**
-   * Save a field value after a change.
-   * Multi-value fields are collected from all their rendered input rows.
+   * Run updates one after the other: a structural change reads the whole JSON,
+   * so it must wait for a pending value change (an input blurred before a group action).
    */
-  handleEvent(event: Event): Promise<Response> | boolean {
-    const el = event.target as HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement;
-    if (el.reportValidity() === false || el.hasAttribute('readonly')) {
-      return false;
-    }
-    if (el.dataset.units === '1') {
-      return this.updateUnit(event);
-    }
-
-    const fieldName = el.dataset.field;
-    if (!fieldName) {
-      return false;
-    }
-
-    // prevent self links
-    if (el.dataset.target === document.getElementById('info').dataset.type
-      && parseInt(el.value, 10) === parseInt(document.getElementById('info').dataset.id, 10)
-    ) {
-      notify.error('no-self-links');
-      return false;
-    }
-
-    let value: string|number|Array<string|number>;
-    if (el instanceof HTMLSelectElement && el.multiple) {
-      value = Array.from(el.selectedOptions, option => option.value);
-    } else {
-      const inputValue = this.getInputValue(el);
-      if (inputValue === null) {
-        return false;
-      }
-      value = inputValue;
-
-      // also create a link automatically for experiments, resources and compounds.
-      if (value !== '' && [ExtraFieldInputType.Experiments.valueOf(), ExtraFieldInputType.Items.valueOf(), ExtraFieldInputType.Compounds.valueOf()].includes(el.dataset.target)) {
-        const reloadTargets = el.dataset.target === ExtraFieldInputType.Compounds.valueOf()
-          ? ['compoundDiv']
-          : ['linksDiv', 'linksExpDiv'];
-        ApiC.post(`${this.entity.type}/${this.entity.id}/${el.dataset.target}_links/${value}`).then(() => reloadElements(reloadTargets));
-      }
-    }
-
-    const multiValueHolder = el.closest('[data-purpose="multi-value-holder"]') as HTMLElement | null;
-    if (multiValueHolder) {
-      // Structural edits (add/remove row) shift value indexes: value_labels
-      // must be rebuilt together with value, so persist both in one field update.
-      return this.saveMultiValueHolder(multiValueHolder);
-    }
-
-    return this.updateMetadataField(fieldName, value);
+  runUpdate<T>(operation: () => Promise<T>): Promise<T> {
+    const result = this.pendingUpdate.then(operation);
+    this.pendingUpdate = result.catch(() => undefined);
+    return result;
   }
 
-  getInputValue(element: HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement): string|number|null {
-    let value: string|number = element.value;
-    if (element instanceof HTMLInputElement && element.type === 'checkbox') {
-      value = element.checked ? 'on' : 'off';
-    }
-
-    if ([ExtraFieldInputType.Experiments.valueOf(), ExtraFieldInputType.Items.valueOf(), ExtraFieldInputType.Users.valueOf(), ExtraFieldInputType.Compounds.valueOf()].includes(element.dataset.target)) {
-      const rawValue = String(value).trim();
-      if (rawValue === '') {
-        return '';
-      }
-      const match = rawValue.match(/^(\d+)(?:\s+-\s+.*)?$/);
-      const id = match ? Number(match[1]) : NaN;
-      return Number.isSafeInteger(id) ? id : null;
-    }
-
-    return value;
+  save(metadata: ValidMetadata): Promise<Response> {
+    return ApiC.patch(this.url, {metadata: JSON.stringify(metadata)});
   }
 
-  getMultiValues(holder: HTMLElement): Array<string|number>|null {
-    const values: Array<string|number> = [];
-    for (const row of Array.from(holder.querySelectorAll<HTMLElement>('[data-purpose="multi-value-row"]'))) {
-      const radioHolder = row.querySelector('[data-purpose="radio-holder"]');
-      if (radioHolder) {
-        const checked = radioHolder.querySelector<HTMLInputElement>('input[type="radio"]:checked');
-        values.push(checked?.value ?? '');
-        continue;
-      }
-
-      const input = row.querySelector<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('[data-metadata-value="true"]');
-      if (!input) {
-        values.push('');
-        continue;
-      }
-      const value = this.getInputValue(input);
-      if (value === null) {
-        return null;
-      }
-      values.push(value);
-    }
-    return values;
-  }
-
-  updateMetadataField(fieldName: string, value: string|number|Array<string|number>): Promise<Response> {
-    const params: Record<string, unknown> = {action: Action.UpdateMetadataField};
-    params[fieldName] = value;
-    return ApiC.patch(`${this.entity.type}/${this.entity.id}`, params).then(response => {
-      this.editor.loadMetadata();
-      return response;
-    });
-  }
-
-  updateMultiValueMetadataField(fieldName: string, value: Array<string|number>, valueLabels: string[]|null): Promise<Response> {
-    const params: Record<string, unknown> = {action: Action.UpdateMetadataField};
-    params[fieldName] = {value, value_labels: valueLabels};
-    return ApiC.patch(`${this.entity.type}/${this.entity.id}`, params).then(response => {
-      this.editor.loadMetadata();
-      return response;
-    });
-  }
-
-  updateUnit(event: Event): Promise<Response> {
-    const select = (event.target as HTMLSelectElement);
-    const value = select.value;
-    const name = select.dataset.field;
-    if (!name) {
-      return Promise.reject(new Error('Missing metadata field name.'));
-    }
-    return this.read().then(metadata => {
-      metadata.extra_fields[name].unit = value;
-      return this.save(metadata as ValidMetadata);
-    });
-  }
   /**
-   * Save the whole json at once, coming from json editor save button
+   * Save the whole JSON and render it again
    */
   update(metadata: ValidMetadata): Promise<void> {
     return this.save(metadata).then(() => this.display('edit'));
   }
 
-  save(metadata: ValidMetadata): Promise<Response> {
-    return ApiC.patch(`${this.entity.type}/${this.entity.id}`, {'metadata': JSON.stringify(metadata)});
+  /**
+   * Display the metadata in 'view' or 'edit' mode
+   */
+  display(mode: string): Promise<void> {
+    return (mode === 'edit' ? this.edit() : this.view())
+      .catch(error => console.error(error))
+      .then(() => adjustHiddenState());
   }
 
   /**
-   * Cleanup extra fields and group of extra fields
+   * Called for the change events of the rendered inputs: save the new value
    */
-  cleanupMetadata(metadata: ValidMetadata): void {
-    // remove empty extra_fields
-    if (metadata.extra_fields && Object.keys(metadata.extra_fields).length === 0) {
-      delete metadata.extra_fields;
-    }
-    // clean extra_fields_groups
-    if (metadata.elabftw?.extra_fields_groups) {
-      // when there are no fields, all groups are unused
-      if (!metadata.extra_fields) {
-        delete metadata.elabftw.extra_fields_groups;
-      } else {
-        // otherwise, keep only groups still referenced
-        const usedGroupIds = new Set<number>(
-          Object.values(metadata.extra_fields)
-            .map(f => f.group_id)
-            .filter((id): id is number => typeof id === 'number'),
-        );
-        metadata.elabftw.extra_fields_groups =
-          metadata.elabftw.extra_fields_groups.filter(group =>
-            usedGroupIds.has(group.id),
-          );
-        if (metadata.elabftw.extra_fields_groups.length === 0) {
-          delete metadata.elabftw.extra_fields_groups;
-        }
-      }
-    }
-    // final cleanup: remove empty elabftw object
-    if (metadata.elabftw && Object.keys(metadata.elabftw).length === 0) {
-      delete metadata.elabftw;
-    }
-  }
-
-  /**
-   * Build text areas for extra fields (default type)
-   */
-  buildTextArea(name, properties: ExtraFieldProperties): HTMLTextAreaElement {
-    const element = document.createElement('textarea');
-
-    // style it to look like an input & reset height
-    element.classList.add('form-control', 'form-textarea');
-    element.rows = 1;
-
-    // dynamic height on input
-    element.addEventListener('input', () => autoResize(element));
-
-    // resize after rendering: ensures proper height on page load
-    requestAnimationFrame(() => autoResize(element));
-
-    if (properties.value) {
-      element.value = properties.value as string;
-    }
-    element.required = Object.prototype.hasOwnProperty.call(properties, 'required') && properties.required === true;
-    element.dataset.field = name;
-    element.addEventListener('change', this, false);
-    return element;
-  }
-
-  /**
-   * For radio we need a special build workflow
-   */
-  buildRadio(name: string, properties: ExtraFieldProperties): Element {
-    // a div to hold the different elements so we can return a single Element
-    const element = document.createElement('div');
-    element.dataset.purpose = 'radio-holder';
-
-    const radioInputs = [];
-    const radiosName = this.getRandomId();
-    for (const option of properties.options) {
-      const radioInput = document.createElement('input');
-      radioInput.classList.add('form-check-input');
-      radioInput.type = 'radio';
-      radioInput.checked = properties.value === option ? true : false;
-      radioInput.value = option;
-      // they all need to have the same name to work together
-      radioInput.name = radiosName;
-      radioInput.id = this.getRandomId();
-      // add a data-field attribute so we know what to update on change
-      radioInput.dataset.field = name;
-      radioInput.disabled = properties.readonly === true;
-      radioInput.required = Object.prototype.hasOwnProperty.call(properties, 'required') && properties.required === true;
-      radioInputs.push(radioInput);
-    }
-
-    for (const input of radioInputs) {
-      const wrapperDiv = document.createElement('div');
-      wrapperDiv.classList.add('form-check', 'form-check-inline');
-      element.appendChild(wrapperDiv);
-      wrapperDiv.appendChild(input);
-      const label = document.createElement('label');
-      label.htmlFor = input.id;
-      label.innerText = input.value;
-      label.classList.add('form-check-label');
-      wrapperDiv.appendChild(label);
-    }
-    element.addEventListener('change', this, false);
-    return element;
-  }
-
-  buildMultiValueInput(name: string, properties: ExtraFieldProperties): HTMLElement {
-    const holder = document.createElement('div');
-    holder.dataset.purpose = 'multi-value-holder';
-    holder.dataset.field = name;
-    holder.dataset.inputType = properties.type ?? ExtraFieldInputType.Text;
-    holder.id = this.getRandomId();
-
-    const values = Array.isArray(properties.value)
-      ? [...properties.value]
-      : [properties.value ?? ''];
-    if (values.length === 0) {
-      values.push('');
-    }
-
-    for (const [index, value] of values.entries()) {
-      holder.append(this.buildMultiValueRow(name, properties, value, holder, index));
-    }
-
-    if (properties.readonly !== true) {
-      const addButton = document.createElement('button');
-      addButton.type = 'button';
-      addButton.classList.add('btn', 'btn-secondary', 'btn-sm');
-      addButton.setAttribute('aria-label', i18next.t('add'));
-      addButton.setAttribute('title', i18next.t('add'));
-      const icon = document.createElement('i');
-      icon.classList.add('fas', 'fa-plus');
-      addButton.append(icon);
-      addButton.addEventListener('click', () => {
-        const row = this.buildMultiValueRow(name, properties, '', holder);
-        holder.insertBefore(row, addButton);
-        const input = row.querySelector<HTMLElement>('[data-metadata-value="true"], [data-purpose="radio-holder"] input');
-        input?.focus();
-      });
-      holder.append(addButton);
-    }
-
-    return holder;
-  }
-
-  buildInputGroupPrepend(text: string): HTMLElement {
-    const prepend = document.createElement('div');
-    prepend.classList.add('input-group-prepend');
-    const label = document.createElement('span');
-    label.classList.add('input-group-text');
-    label.textContent = text;
-    prepend.append(label);
-    return prepend;
-  }
-
-  buildMultiValueRow(
-    name: string,
-    properties: ExtraFieldProperties,
-    value: string|number,
-    holder: HTMLElement,
-    index?: number,
-  ): HTMLElement {
-    const row = document.createElement('div');
-    row.dataset.purpose = 'multi-value-row';
-    row.classList.add('d-flex', 'align-items-start', 'mb-3');
-
-    const inputWrapper = document.createElement('div');
-    inputWrapper.classList.add('flex-grow-1');
-    const labelGroup = document.createElement('div');
-    labelGroup.classList.add('input-group', 'mb-1');
-    const label = properties.value_labels?.[index ?? -1] ?? '';
-    if (properties.readonly !== true) {
-      const labelInput = document.createElement('input');
-      labelInput.type = 'text';
-      labelInput.classList.add('form-control');
-      labelInput.dataset.purpose = 'value-label';
-      labelInput.setAttribute('aria-label', `${name}: ${i18next.t('label')}`);
-      labelInput.value = label;
-      // A label is not a linked value: editing it must not create entity links.
-      labelInput.addEventListener('change', () => this.saveMultiValueHolder(holder));
-      labelGroup.append(this.buildInputGroupPrepend(i18next.t('label')), labelInput);
-      inputWrapper.append(labelGroup);
-    } else if (label !== '') {
-      const labelWrapper = document.createElement('div');
-      labelWrapper.classList.add('mb-1');
-      const labelBadge = document.createElement('span');
-      labelBadge.classList.add('badge', 'badge-pill', 'badge-light');
-      labelBadge.dataset.purpose = 'value-label';
-      labelBadge.textContent = label;
-      labelWrapper.append(labelBadge);
-      inputWrapper.append(labelWrapper);
-    }
-
-    const valueInput = this.generateSingleInput(name, {
-      ...properties,
-      value,
-      allow_multi_values: false,
-    });
-    // Reuse groups containing units, date/time buttons or autocomplete icons.
-    const valueWrapper = valueInput.classList.contains('input-group')
-      ? valueInput
-      : document.createElement('div');
-    if (valueWrapper !== valueInput) {
-      if (properties.readonly !== true && [ExtraFieldInputType.Checkbox, ExtraFieldInputType.Radio].includes(properties.type)) {
-        const valueControl = document.createElement('div');
-        valueControl.classList.add('form-control', 'h-auto');
-        if (properties.type === ExtraFieldInputType.Checkbox) {
-          valueControl.classList.add('d-flex', 'align-items-center');
-          valueInput.classList.add('position-static', 'm-0');
-        }
-        valueControl.append(valueInput);
-        valueWrapper.append(valueControl);
-      } else {
-        if (properties.type === ExtraFieldInputType.Checkbox) {
-          // Read-only checkbox inputs still need their row height reserved.
-          valueWrapper.classList.add('form-check', 'pb-4');
-        }
-        valueWrapper.append(valueInput);
-      }
-    }
-    if (properties.readonly !== true) {
-      valueWrapper.classList.add('input-group');
-      valueWrapper.prepend(this.buildInputGroupPrepend(i18next.t('value')));
-    }
-    inputWrapper.append(valueWrapper);
-    row.append(inputWrapper);
-
-    if (properties.readonly !== true) {
-      const removeButton = document.createElement('button');
-      removeButton.type = 'button';
-      removeButton.classList.add('btn', 'btn-secondary');
-      removeButton.setAttribute('aria-label', i18next.t('remove'));
-      removeButton.setAttribute('title', i18next.t('remove'));
-      const icon = document.createElement('i');
-      icon.classList.add('fas', 'fa-minus');
-      removeButton.append(icon);
-      removeButton.addEventListener('click', () => {
-        row.remove();
-        this.saveMultiValueHolder(holder);
-      });
-      const append = document.createElement('div');
-      append.classList.add('input-group-append');
-      append.append(removeButton);
-      labelGroup.append(append);
-    }
-
-    return row;
-  }
-
-  /**
-   * Collect the labels of the rendered multi-value rows, index-aligned with
-   * the values. Unnamed rows yield an empty string so the
-   * value <-> label association survives add/remove/reorder operations.
-   */
-  getMultiValueLabels(holder: HTMLElement): string[] {
-    const labels: Array<string> = [];
-    for (const row of Array.from(holder.querySelectorAll<HTMLElement>('[data-purpose="multi-value-row"]'))) {
-      const label = row.querySelector<HTMLElement>('[data-purpose="value-label"]');
-      labels.push(label instanceof HTMLInputElement ? label.value : label?.textContent ?? '');
-    }
-    return labels;
-  }
-
-  saveMultiValueHolder(holder: HTMLElement): Promise<Response>|boolean {
-    const fieldName = holder.dataset.field;
-    if (!fieldName) {
+  handleEvent(event: Event): Promise<unknown> | false {
+    const el = event.target as ValueControl;
+    if (!el.reportValidity() || el.hasAttribute('readonly')) {
       return false;
     }
-    const values = this.getMultiValues(holder);
-    if (values === null) {
+    if (el.dataset.units === '1') {
+      return this.updateUnit(el as HTMLSelectElement);
+    }
+    const name = el.dataset.field;
+    if (!name) {
       return false;
     }
-    // Persist value and value_labels in one metadata JSON update. A value-only
-    // PATCH leaves stale labels behind after rows are removed or added, while
-    // a full metadata read/replace can overwrite a concurrent field update.
-    const labels = this.getMultiValueLabels(holder);
-    const valueLabels = labels.some(label => label !== '') ? labels : null;
-    return this.updateMultiValueMetadataField(fieldName, values, valueLabels);
-  }
 
-  getRandomId(): string {
-    return Math.random().toString(36).substring(2, 12);
-  }
-
-  generateElement(mode: string, name: string, properties: ExtraFieldProperties): Element {
-    if (mode === 'view') {
-      return this.generateViewableElement(name, properties);
+    const info = document.getElementById('info');
+    if (info && el.dataset.target === info.dataset.type && parseInt(el.value, 10) === parseInt(info.dataset.id, 10)) {
+      notify.error('no-self-links');
+      return false;
     }
-    try {
-      return this.generateInput(name, properties);
-    } catch (err) {
-      notify.error('error-parsing-metadata');
-      console.error(err);
-    }
-  }
 
-  /**
-   * Generate a non editable view of the extra fields
-   */
-  generateViewableElement(name: string, properties: ExtraFieldProperties): Element {
-    const row = document.createElement('tr');
-    const nameCell = document.createElement('td');
-    nameCell.classList.add('align-top');
-
-    // name + description
-    const nameEl = document.createElement('strong');
-    nameEl.innerText = name;
-    nameCell.append(nameEl);
-    nameCell.append(this.getDescription(properties));
-
-    const valueCell = document.createElement('td');
-    valueCell.classList.add('align-top');
-    const values = Array.isArray(properties.value) ? properties.value : [properties.value];
-    if (values.length === 0) {
-      valueCell.append(this.generateViewableValue(properties, ''));
+    let value: FieldValue;
+    if (el instanceof HTMLSelectElement && el.multiple) {
+      value = Array.from(el.selectedOptions, option => option.value);
     } else {
-      for (const [index, value] of values.entries()) {
-        // Keep the label above its value, matching the editable rows.
-        const valueRow = document.createElement('div');
-        valueRow.classList.add('mb-2');
-        const label = properties.value_labels?.[index];
-        if (label) {
-          const labelBadge = document.createElement('span');
-          labelBadge.classList.add('badge', 'badge-pill', 'badge-light', 'mb-1');
-          labelBadge.dataset.purpose = 'value-label';
-          labelBadge.textContent = label;
-          valueRow.append(labelBadge);
-        }
-        valueRow.append(this.generateViewableValue(properties, value));
-        valueCell.append(valueRow);
+      value = readValue(el);
+      if (value === null) {
+        return false;
       }
+      this.createLink(el.dataset.target, value);
     }
 
-    row.append(nameCell, valueCell);
-    return row;
+    const holder = el.closest<HTMLElement>('[data-purpose="multi-value-holder"]');
+    return holder ? this.saveMultiValues(holder) : this.patchField(name, value);
   }
 
-  generateViewableValue(properties: ExtraFieldProperties, value: string|number): HTMLElement {
-    if (properties.type === ExtraFieldInputType.Checkbox) {
-      const valueEl = document.createElement('input');
-      valueEl.setAttribute('type', 'checkbox');
-      valueEl.classList.add('d-block');
-      valueEl.disabled = true;
-      valueEl.checked = value === 'on';
-      return valueEl;
-    }
+  // Patch a single field, so a concurrent change to another field is not overwritten.
+  private patchField(name: string, value: unknown): Promise<Response> {
+    return this.runUpdate(() => ApiC.patch(this.url, {action: Action.UpdateMetadataField, [name]: value}).then(response => {
+      this.editor.loadMetadata();
+      return response;
+    }));
+  }
 
-    const valueEl = document.createElement('div');
-    let displayValue = String(value ?? '');
-    if (displayValue && properties.unit) {
-      displayValue += ' ' + properties.unit;
+  private createLink(target: string | undefined, value: string | number): void {
+    if (value === '' || !AUTO_LINK_TYPES.includes(target ?? '')) {
+      return;
     }
-    valueEl.innerText = displayValue || '—';
-    // the link is generated with javascript so we can still use innerText and
-    // not innerHTML with manual "<a href...>" which implicates security considerations
-    if (properties.type === ExtraFieldInputType.Url && displayValue) {
-      valueEl.dataset.genLink = 'true';
+    const reload = target === ExtraFieldInputType.Compounds ? ['compoundDiv'] : ['linksDiv', 'linksExpDiv'];
+    ApiC.post(`${this.url}/${target}_links/${value}`).then(() => reloadElements(reload));
+  }
+
+  private updateUnit(select: HTMLSelectElement): Promise<unknown> {
+    const name = select.dataset.field;
+    if (!name) {
+      return Promise.reject(new Error('Missing metadata field name.'));
     }
-    if (displayValue && [ExtraFieldInputType.Experiments.valueOf(), ExtraFieldInputType.Items.valueOf(), ExtraFieldInputType.Users.valueOf(), ExtraFieldInputType.Compounds.valueOf()].includes(properties.type)) {
-      valueEl.dataset.replaceWithTitle = 'true';
-      valueEl.dataset.endpoint = properties.type;
-      valueEl.dataset.id = String(value);
-    }
-    return valueEl;
+    return this.runUpdate(async () => {
+      const metadata = await this.read() as ValidMetadata;
+      if (!metadata.extra_fields?.[name]) return;
+      metadata.extra_fields[name].unit = select.value;
+      return this.save(metadata);
+    });
   }
 
   /**
-   * Take the json description of the field and build an input element to be injected
+   * Save all rows of a multi-value field. Adding or removing a row shifts the indexes,
+   * so value and value_labels are saved together.
    */
-  generateInput(name: string, properties: ExtraFieldProperties): Element {
+  private saveMultiValues(holder: HTMLElement): Promise<Response> | false {
+    const rows = Array.from(holder.querySelectorAll<HTMLElement>('[data-purpose="multi-value-row"]'));
+    const values: Array<string | number> = [];
+    for (const row of rows) {
+      const radios = row.querySelector('[data-purpose="radio-holder"]');
+      const control = row.querySelector<ValueControl>('[data-metadata-value="true"]');
+      const value = radios
+        ? radios.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.value ?? ''
+        : (control ? readValue(control) : '');
+      if (value === null) {
+        return false;
+      }
+      values.push(value);
+    }
+    // index aligned with the values: an unnamed row gets an empty label
+    const labels = rows.map(row => {
+      const label = row.querySelector('[data-purpose="value-label"]');
+      return label instanceof HTMLInputElement ? label.value : label?.textContent ?? '';
+    });
+    return this.patchField(holder.dataset.field, {
+      value: values,
+      value_labels: labels.some(label => label !== '') ? labels : null,
+    });
+  }
+
+  private buildInput(name: string, properties: ExtraFieldProperties): Element {
+    // a select handles several values itself
     if (properties.allow_multi_values === true && properties.type !== ExtraFieldInputType.Select) {
       return this.buildMultiValueInput(name, properties);
     }
-    return this.generateSingleInput(name, properties);
+    return this.buildSingleInput(name, properties);
   }
 
-  generateSingleInput(name: string, properties: ExtraFieldProperties): Element {
-    // we don't know yet which kind of element it will be
-    let element: HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement;
-    // generate a unique id for the element so we can associate the label properly
-    const uniqid = this.getRandomId();
-
-    // read the type of element
+  private buildSingleInput(name: string, properties: ExtraFieldProperties): Element {
+    let element: ValueControl;
     switch (properties.type) {
     case ExtraFieldInputType.Checkbox:
     case ExtraFieldInputType.Date:
@@ -588,27 +386,13 @@ export class Metadata {
     case ExtraFieldInputType.Url:
       element = document.createElement('input');
       element.type = properties.type;
-      // without this, it is not possible to enter floating point values
+      // allow floating point values
       if (properties.type === ExtraFieldInputType.Number) {
-        element.setAttribute('step', 'any');
+        element.step = 'any';
       }
       break;
     case ExtraFieldInputType.Select:
-      element = document.createElement('select');
-      if (properties.allow_multi_values === true) {
-        element.toggleAttribute('multiple');
-      }
-      // add options to select element
-      for (const option of properties.options) {
-        const optionEl = document.createElement('option');
-        optionEl.text = option;
-        if (properties.allow_multi_values === true
-          && (Array.isArray(properties.value) ? properties.value : [properties.value]).includes(option)
-        ) {
-          optionEl.setAttribute('selected', '');
-        }
-        element.add(optionEl);
-      }
+      element = buildSelect(properties);
       break;
     case ExtraFieldInputType.Experiments:
     case ExtraFieldInputType.Items:
@@ -620,432 +404,324 @@ export class Metadata {
     case ExtraFieldInputType.Radio:
       return this.buildRadio(name, properties);
     default:
-      element = this.buildTextArea(name, properties);
+      element = buildTextArea();
     }
 
-    // add the unique id to the element
-    element.id = uniqid;
-
-    if (Object.prototype.hasOwnProperty.call(properties, 'value')) {
-      if (element.type === 'checkbox') {
-        (element as HTMLInputElement).checked = properties.value === 'on' ? true : false;
-      }
-      if (properties.allow_multi_values !== true) {
-        element.value = String(properties.value ?? '');
-      }
+    element.id = randomId();
+    const isCheckbox = element instanceof HTMLInputElement && element.type === 'checkbox';
+    element.classList.add(isCheckbox ? 'form-check-input' : 'form-control');
+    if (isCheckbox) {
+      (element as HTMLInputElement).checked = properties.value === 'on';
+    } else if (Object.hasOwn(properties, 'value') && properties.allow_multi_values !== true) {
+      element.value = String(properties.value ?? '');
     }
-
-    element.required = Object.prototype.hasOwnProperty.call(properties, 'required') && properties.required === true;
-    const mustDisable = element instanceof HTMLSelectElement ||
-      (element instanceof HTMLInputElement && ['checkbox', 'radio'].includes(element.type));
-    if (Object.prototype.hasOwnProperty.call(properties, 'readonly') && properties.readonly === true) {
-      if (mustDisable) {
+    element.required = properties.required === true;
+    if (properties.readonly === true) {
+      if (element instanceof HTMLSelectElement || isCheckbox) {
         element.disabled = true;
       } else {
-        (element as HTMLInputElement | HTMLTextAreaElement).readOnly = true;
+        element.readOnly = true;
       }
     }
-
-    // by default all inputs get this bootstrap class
-    let cssClass = 'form-control';
-    // but checkboxes/radios need a different one
-    if (properties.type === 'checkbox') {
-      cssClass = 'form-check-input';
-    }
-    element.classList.add(cssClass);
-
-    // add data attributes so we know what to update on change and can collect multi-value rows
     element.dataset.field = name;
     element.dataset.metadataValue = 'true';
-    // add an onChange listener to the element
-    // so the json can be updated without having to click save
-    // set the callback to the whole class so handleEvent is called and 'this' refers to the class
-    // not the event in the function called
-    element.addEventListener('change', this, false);
+    // the class is the listener: handleEvent() saves the value on change
+    element.addEventListener('change', this);
 
-    // add a prepend button for "Now" for date and time types
-    if (['time', 'date', 'datetime-local'].includes(element.type)) {
-      const inputGroupDiv = document.createElement('div');
-      inputGroupDiv.classList.add('input-group');
-      const prependDiv = document.createElement('div');
-      prependDiv.classList.add('input-group-prepend');
-      // NOW/TODAY button
-      const btn = document.createElement('button');
-      btn.innerText = ['time', 'datetime-local'].includes(element.type) ? i18next.t('now') : i18next.t('today');
-      btn.dataset.action = 'update-to-now';
-      btn.classList.add('btn', 'btn-secondary');
-      prependDiv.appendChild(btn);
-
-      inputGroupDiv.appendChild(prependDiv);
-      // now add the input
-      inputGroupDiv.appendChild(element);
-      // add the unique id to the input group for the label
-      inputGroupDiv.id = uniqid;
-      return inputGroupDiv;
+    if (DATE_TYPES.includes(element.type)) {
+      const now = document.createElement('button');
+      now.type = 'button';
+      now.textContent = element.type === 'date' ? i18next.t('today') : i18next.t('now');
+      now.dataset.action = 'update-to-now';
+      now.classList.add('btn', 'btn-secondary');
+      return inputGroup(addon('prepend', now), element);
     }
 
-    // UNITS
-    if (Object.prototype.hasOwnProperty.call(properties, 'units') && properties.units.length > 0) {
-      const inputGroupDiv = document.createElement('div');
-      inputGroupDiv.classList.add('input-group');
-      const appendDiv = document.createElement('div');
-      appendDiv.classList.add('input-group-append');
-      const unitsSel = document.createElement('select');
-      for (const unit of properties.units) {
-        const optionEl = document.createElement('option');
-        optionEl.text = unit;
-        unitsSel.add(optionEl);
-      }
-      // if no default unit is set, auto-select first option. See #5680
-      unitsSel.value = properties.unit || properties.units[0];
-      unitsSel.classList.add('form-control', 'brl-none');
-      // add this so we can differentiate the change event from the main input
-      unitsSel.dataset.units = '1';
-      unitsSel.dataset.field = name;
-      unitsSel.addEventListener('change', this, false);
-      appendDiv.appendChild(unitsSel);
-      unitsSel.disabled = properties.readonly === true;
-      // input first, then append div
-      inputGroupDiv.appendChild(element);
-      inputGroupDiv.appendChild(appendDiv);
-      // add the unique id to the input group for the label
-      inputGroupDiv.id = uniqid;
-      return inputGroupDiv;
+    if ((properties.units?.length ?? 0) > 0) {
+      return inputGroup(element, addon('append', this.buildUnitSelect(name, properties)));
     }
 
-    // USERS/EXPERIMENTS/ITEMS input have a prepend to the input with a magnifying glass
-    if ([ExtraFieldInputType.Users, ExtraFieldInputType.Experiments, ExtraFieldInputType.Items, ExtraFieldInputType.Compounds].includes(properties.type)) {
-      // set the target for autocomplete function
+    if (LINK_TYPES.includes(properties.type)) {
       element.dataset.target = properties.type;
       element.dataset.action = 'autocomplete';
-      const inputGroupDiv = document.createElement('div');
-      inputGroupDiv.classList.add('input-group');
-      const prependDiv = document.createElement('div');
-      prependDiv.classList.add('input-group-prepend');
-      const icon = document.createElement('i');
-      icon.classList.add('fas', 'fa-magnifying-glass');
-      const iconWrapper = document.createElement('span');
-      iconWrapper.classList.add('input-group-text');
-      iconWrapper.appendChild(icon);
-      prependDiv.appendChild(iconWrapper);
-      inputGroupDiv.appendChild(prependDiv);
-      inputGroupDiv.appendChild(element);
-      // add the unique id to the input group for the label
-      inputGroupDiv.id = uniqid;
-      // we want to replace the bare id value with "id - title" or "userid - fullname" for users
-      const targetId = parseInt(element.value.split(' ')[0]);
+      // show "id - title" (or "userid - fullname") instead of the bare id
+      const targetId = parseInt(element.value.split(' ')[0], 10);
       if (!isNaN(targetId)) {
         element.dataset.replaceWithTitle = 'true';
         element.dataset.id = String(targetId);
         element.dataset.endpoint = properties.type;
       }
-
-      return inputGroupDiv;
+      return inputGroup(textAddon(icon('fa-magnifying-glass')), element);
     }
 
     return element;
   }
 
-  /**
-   * Main public function to call to display the metadata in view or edit mode
-   */
-  display(mode: string): Promise<void> {
-    let displayFunction = this.view;
-    if (mode === 'edit') {
-      displayFunction = this.edit;
+  private buildUnitSelect(name: string, properties: ExtraFieldProperties): HTMLSelectElement {
+    const select = document.createElement('select');
+    select.classList.add('form-control', 'brl-none');
+    properties.units.forEach(unit => select.add(new Option(unit)));
+    // without a default unit, use the first one. See #5680
+    select.value = properties.unit || properties.units[0];
+    select.disabled = properties.readonly === true;
+    // tells handleEvent() that the unit changed, not the value
+    select.dataset.units = '1';
+    select.dataset.field = name;
+    select.addEventListener('change', this);
+    return select;
+  }
+
+  private buildRadio(name: string, properties: ExtraFieldProperties): HTMLElement {
+    const holder = document.createElement('div');
+    holder.dataset.purpose = 'radio-holder';
+    const groupName = randomId();
+    for (const option of properties.options ?? []) {
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.classList.add('form-check-input');
+      radio.name = groupName;
+      radio.id = randomId();
+      radio.value = option;
+      radio.checked = properties.value === option;
+      radio.disabled = properties.readonly === true;
+      radio.required = properties.required === true;
+      radio.dataset.field = name;
+      const label = document.createElement('label');
+      label.classList.add('form-check-label');
+      label.htmlFor = radio.id;
+      label.textContent = option;
+      const wrapper = document.createElement('div');
+      wrapper.classList.add('form-check', 'form-check-inline');
+      wrapper.append(radio, label);
+      holder.append(wrapper);
+    }
+    holder.addEventListener('change', this);
+    return holder;
+  }
+
+  private buildMultiValueInput(name: string, properties: ExtraFieldProperties): HTMLElement {
+    const holder = document.createElement('div');
+    holder.dataset.purpose = 'multi-value-holder';
+    holder.dataset.field = name;
+    holder.dataset.inputType = properties.type ?? ExtraFieldInputType.Text;
+    holder.id = randomId();
+
+    const values = Array.isArray(properties.value) ? properties.value : [properties.value ?? ''];
+    (values.length > 0 ? values : ['']).forEach((value, index) => {
+      holder.append(this.buildMultiValueRow(name, properties, value, properties.value_labels?.[index] ?? '', holder));
+    });
+
+    if (properties.readonly !== true) {
+      const addButton = iconButton('fa-plus', i18next.t('add'), 'btn-sm');
+      addButton.addEventListener('click', () => {
+        const row = this.buildMultiValueRow(name, properties, '', '', holder);
+        holder.insertBefore(row, addButton);
+        row.querySelector<HTMLElement>('[data-metadata-value="true"], [data-purpose="radio-holder"] input')?.focus();
+      });
+      holder.append(addButton);
+    }
+    return holder;
+  }
+
+  private buildMultiValueRow(
+    name: string,
+    properties: ExtraFieldProperties,
+    value: string | number,
+    label: string,
+    holder: HTMLElement,
+  ): HTMLElement {
+    const editable = properties.readonly !== true;
+    const isCheckbox = properties.type === ExtraFieldInputType.Checkbox;
+    const row = document.createElement('div');
+    row.dataset.purpose = 'multi-value-row';
+    row.classList.add('d-flex', 'align-items-start', 'mb-3');
+    const inputWrapper = document.createElement('div');
+    inputWrapper.classList.add('flex-grow-1');
+
+    const labelGroup = inputGroup();
+    labelGroup.classList.add('mb-1');
+    if (editable) {
+      const labelInput = document.createElement('input');
+      labelInput.type = 'text';
+      labelInput.classList.add('form-control');
+      labelInput.dataset.purpose = 'value-label';
+      labelInput.setAttribute('aria-label', `${name}: ${i18next.t('label')}`);
+      labelInput.value = label;
+      // a label is not a linked value: saving it directly avoids creating entity links
+      labelInput.addEventListener('change', () => this.saveMultiValues(holder));
+      const removeButton = iconButton('fa-minus', i18next.t('remove'));
+      removeButton.addEventListener('click', () => {
+        row.remove();
+        this.saveMultiValues(holder);
+      });
+      labelGroup.append(textAddon(i18next.t('label')), labelInput, addon('append', removeButton));
+      inputWrapper.append(labelGroup);
+    } else if (label !== '') {
+      const badge = document.createElement('span');
+      badge.classList.add('badge', 'badge-pill', 'badge-light');
+      badge.dataset.purpose = 'value-label';
+      badge.textContent = label;
+      const labelWrapper = document.createElement('div');
+      labelWrapper.classList.add('mb-1');
+      labelWrapper.append(badge);
+      inputWrapper.append(labelWrapper);
     }
 
-    // clear previous content
-    return displayFunction.call(this).catch(e => {
-      if (e instanceof ResourceNotFoundException) {
-        // no metadata is associated but it's okay, it's not an error
-        return;
+    const valueInput = this.buildSingleInput(name, {...properties, value, allow_multi_values: false});
+    // reuse the input group of units, date/time buttons or autocomplete icons
+    let valueWrapper = valueInput as HTMLElement;
+    if (!valueInput.classList.contains('input-group')) {
+      valueWrapper = document.createElement('div');
+      if (editable && (isCheckbox || properties.type === ExtraFieldInputType.Radio)) {
+        const control = document.createElement('div');
+        control.classList.add('form-control', 'h-auto');
+        if (isCheckbox) {
+          control.classList.add('d-flex', 'align-items-center');
+          valueInput.classList.add('position-static', 'm-0');
+        }
+        control.append(valueInput);
+        valueWrapper.append(control);
+      } else {
+        if (isCheckbox) {
+          // a read-only checkbox still needs the row height
+          valueWrapper.classList.add('form-check', 'pb-4');
+        }
+        valueWrapper.append(valueInput);
       }
-      // if there was an issue fetching metadata, log the error
-      console.error(e);
-    }).then(() => adjustHiddenState());
+    }
+    if (editable) {
+      valueWrapper.classList.add('input-group');
+      valueWrapper.prepend(textAddon(i18next.t('value')));
+    }
+    inputWrapper.append(valueWrapper);
+    row.append(inputWrapper);
+    return row;
   }
 
   /**
-   * In view mode, display the extra fields, currently only used with toggle body function
+   * Read-only rendering, used when the body of an entity is toggled in a listing
    */
   view(): Promise<void> {
     return this.read().then(json => {
-      // do nothing more if there is no extra_fields in our json
-      if (!Object.prototype.hasOwnProperty.call(json, 'extra_fields')) {
+      if (!Object.hasOwn(json, 'extra_fields')) {
         return;
       }
-      const [groups, groupedArr] = this.getGroups('view', json as ValidMetadata);
-      groups.forEach(group => {
-        const groupWrapperDiv =  document.createElement('div');
-        groupWrapperDiv.classList.add('mt-4');
-
-        let headerEl = 'h4';
-        // for the default group, don't show "default" but use hr instead
-        if (group.id === -1) {
-          headerEl = 'hr';
+      const metadata = json as ValidMetadata;
+      const groups = [...(metadata.elabftw?.extra_fields_groups ?? []), {id: -1, name: i18next.t('undefined-group')}]
+        .filter(group => metadataGroupFields(metadata, group.id).length > 0);
+      for (const group of groups) {
+        const wrapper = document.createElement('div');
+        wrapper.classList.add('mt-4');
+        // the default group has a separator instead of a title
+        const header = document.createElement(group.id === -1 ? 'hr' : 'h4');
+        header.classList.add('d-inline');
+        // a title is only useful when there are several groups
+        if (groups.length > 1 && group.id !== -1) {
+          header.textContent = group.name;
         }
-        const groupHeader = document.createElement(headerEl);
-        groupHeader.classList.add('d-inline');
-        // only add content to the header if there are more than one group
-        if (groups.length > 1 && groupHeader instanceof HTMLHeadingElement) {
-          groupHeader.textContent = group.name;
-        }
-
-        groupWrapperDiv.append(groupHeader);
-
-        const tableContainer = document.createElement('div');
-        tableContainer.classList.add('pl-3', 'table-container');
+        const tbody = document.createElement('tbody');
+        tbody.append(...metadataGroupFields(metadata, group.id).map(name => viewRow(name, metadata.extra_fields[name])));
         const table = document.createElement('table');
         table.classList.add('table', 'table-sm', 'table-borderless', 'mb-0');
-        const tbody = document.createElement('tbody');
-
-        // now display the names/values from extra_fields
-        for (const element of groupedArr[group.id].sort((a: ExtraFieldProperties, b: ExtraFieldProperties) => a.position - b.position)) {
-          tbody.append(element.element);
-        }
         table.append(tbody);
+        const tableContainer = document.createElement('div');
+        tableContainer.classList.add('pl-3', 'table-container');
         tableContainer.append(table);
-
-        groupWrapperDiv.append(tableContainer);
-        groupWrapperDiv.append(document.createElement('hr'));
-        this.metadataDiv.append(groupWrapperDiv);
-      });
-      // refresh the existing groups select on update (see 5611)
-      reloadElements(['newFieldGroupSelect', 'fieldsGroup']);
-    }).then (() => {
+        wrapper.append(header, tableContainer, document.createElement('hr'));
+        this.metadataDiv.append(wrapper);
+      }
       replaceWithTitle();
     });
-  }
-
-  // build a description element
-  getDescription(properties: ExtraFieldProperties): HTMLSpanElement {
-    const descriptionWrapper = document.createElement('div');
-    if (properties.description) {
-      const descriptionEl = document.createElement('p');
-      descriptionEl.classList.add('smallgray');
-      descriptionEl.innerText = properties.description;
-      descriptionWrapper.append(descriptionEl);
-    }
-    return descriptionWrapper;
-  }
-
-  getGroups(mode: string, json: ValidMetadata) {
-    // collect all extra fields, normalize position and group_id, add an element property
-    const elements = [];
-    for (const [name, properties] of Object.entries(json.extra_fields)) {
-      // 0 is a valid position, so don't do something with "|| 9999"
-      let position = parseInt(String(properties.position), 10);
-      if (typeof position !== 'number') {
-        position = 999;
-      }
-      elements.push({
-        name: name,
-        description: properties.description,
-        element: this.generateElement(mode, name, properties),
-        position: position,
-        group_id: properties.group_id || -1,
-        required: properties.required ? properties.required : false,
-      });
-    }
-
-    // collect extra fields groups if they are defined
-    let groups: Array<ExtraFieldsGroup> = [];
-    if (Object.prototype.hasOwnProperty.call(json, 'elabftw')) {
-      if (Object.prototype.hasOwnProperty.call(json.elabftw, 'extra_fields_groups')) {
-        groups = groups.concat(json.elabftw.extra_fields_groups);
-      }
-    }
-
-    // group the elements based on the group property
-    const groupedArr = elements.reduce((grouped, el) => {
-      // make sure the group_id is part of the defined elabftw.groups, or assign it to group -1
-      const group = groups.some(grp => grp.id === parseInt(el.group_id, 10)) ? el.group_id : -1;
-      grouped[group] = grouped[group] || [];
-      grouped[group].push(el);
-      return grouped;
-    }, {});
-
-    // add the undefined group at the end, but only if there are fields without groups
-    if (elements.some(entry => entry.group_id === -1)) {
-      groups = groups.concat([{id: -1, name: i18next.t('undefined-group')}]);
-    }
-
-    return [groups, groupedArr];
   }
 
   /**
-   * Get the metadata json and add input elements to DOM
+   * Editable rendering: one section per group, built from the templates of metadata-edit.html
    */
   edit(): Promise<void> {
     return this.read().then(json => {
-      this.editor.refresh(json as ValidMetadata);
-      // clean groups field if they're removed via json editor
-      if (!Object.prototype.hasOwnProperty.call(json, 'extra_fields')) {
-        this.metadataDiv.replaceChildren();
-        reloadElements(['newFieldGroupSelect', 'fieldsGroup']);
-        return;
-      }
-      const [groups, groupedArr] = this.getGroups('edit', json as ValidMetadata);
-      // the full content of extra fields
-      const wrapperDiv = document.createElement('div');
+      const metadata = json as ValidMetadata;
+      this.editor.refresh(metadata);
+      const container = this.metadataDiv?.querySelector<HTMLElement>('#metadataGroups');
+      if (!container) return;
+      const groups = [
+        {id: -1, name: container.dataset.defaultGroup},
+        ...(metadata.elabftw?.extra_fields_groups ?? []).filter(group => group.id !== -1),
+      ];
+      container.replaceChildren(...groups.map(group => this.renderGroup(metadata, group, groups.length)));
 
-      groups.forEach(group => {
-        // make sure there is an element in that group
-        if (Object.prototype.hasOwnProperty.call(groupedArr, group.id)) {
-          const groupWrapperDiv =  document.createElement('div');
-          groupWrapperDiv.classList.add('mt-4');
-          const groupHeader = document.createElement('h4');
-          groupHeader.dataset.action='toggle-next';
-          groupHeader.dataset.openedIcon='fa-caret-down';
-          groupHeader.dataset.closedIcon='fa-caret-right';
-          groupHeader.classList.add('d-inline', 'togglable-section-title');
-          const groupHeaderIcon = document.createElement('i');
-          groupHeaderIcon.classList.add('fas', 'fa-caret-down', 'fa-fw', 'mr-2');
-          // only add content to the header if there are more than one group
-          if (groups.length > 1 && groupHeader instanceof HTMLHeadingElement) {
-            groupHeader.textContent = group.name;
-            groupHeader.insertAdjacentElement('afterbegin', groupHeaderIcon);
-          }
-
-          const wrapperUl = document.createElement('ul');
-          wrapperUl.classList.add('list-group', 'mt-2', 'sortable');
-          wrapperUl.dataset.axis = 'y';
-          wrapperUl.dataset.table = 'extra_fields';
-          wrapperUl.dataset.saveHidden = `extra_fields_group_${this.entity.type}_${this.entity.id}_${group.id}`;
-
-          for (const element of groupedArr[group.id].sort((a: ExtraFieldProperties, b: ExtraFieldProperties) => a.position - b.position)) {
-            const listItem = document.createElement('li');
-            listItem.classList.add('list-group-item');
-            const labelDiv = document.createElement('div');
-            labelDiv.classList.add('d-flex', 'justify-content-between');
-
-            // LABEL
-            const label = document.createElement('label');
-            label.htmlFor = element.element.id;
-            label.innerText = element.name as string;
-            if (element.required) {
-              label.classList.add('required-label');
-            }
-            label.classList.add('py-2');
-
-            // div to hold the drag and delete buttons
-            const fieldActionsDiv = document.createElement('div');
-            fieldActionsDiv.classList.add('d-flex', 'align-items-center');
-
-            // add a badge indicating the field's type
-            const badgeContainer = document.createElement('div');
-            const badge = document.createElement('span');
-            badge.classList.add('badge', 'badge-pill', 'badge-light', 'mr-3');
-            // define input type for badge. This "type" is just indicative for the badge.
-            let inputType;
-            if (element.element.tagName === 'INPUT' || element.element.tagName === 'SELECT') {
-              inputType = element.element.type;
-            } else if (element.element.tagName === 'TEXTAREA') {
-              inputType = 'text';
-            } else if (element.element.dataset.purpose === 'multi-value-holder') {
-              inputType = element.element.dataset.inputType ?? 'unknown';
-            } else if (element.element.classList.contains('input-group')) {
-              // find the first input element within the input group
-              const input = element.element.querySelector('input');
-              inputType = input ? input.type : 'unknown';
-            } else {
-              // radio is only "special case" and too many conditions to identify it
-              inputType = 'radio';
-            }
-            badge.innerText = inputType;
-            badgeContainer.appendChild(badge);
-
-            // add a button to set the position of the field
-            const handle = document.createElement('div');
-            handle.dataset.action = 'metadata-reposition-field';
-            handle.classList.add('btn', 'mr-2');
-            const handleIconSpan = document.createElement('span');
-            handleIconSpan.classList.add('draggable', 'sortableHandle');
-            const handleIcon = document.createElement('i');
-            handleIcon.classList.add('fas', 'fa-grip-vertical');
-            handleIcon.setAttribute('aria-label', i18next.t('sort'));
-            handleIconSpan.appendChild(handleIcon);
-            handle.appendChild(handleIconSpan);
-
-            // button to edit the field
-            const editBtn = document.createElement('button');
-            editBtn.dataset.action = 'metadata-edit-field';
-            editBtn.dataset.target = 'fieldBuilderModal';
-            editBtn.classList.add('btn', 'btn-transparent', 'mr-2');
-            editBtn.type = 'button';
-            editBtn.setAttribute('aria-label', i18next.t('edit'));
-            editBtn.setAttribute('title', i18next.t('edit'));
-            const editIcon = document.createElement('i');
-            editIcon.classList.add('fas', 'fa-pencil-alt');
-            editBtn.appendChild(editIcon);
-
-            // add a button to toggle read-only
-            const readonlyBtn = document.createElement('button');
-            readonlyBtn.classList.add('btn', 'btn-transparent', 'mr-2');
-            readonlyBtn.type = 'button';
-            readonlyBtn.setAttribute('aria-label', i18next.t('readonly'));
-            readonlyBtn.setAttribute('title', i18next.t('readonly'));
-            const readonlyIcon = document.createElement('i');
-            readonlyIcon.classList.add('fas');
-            readonlyBtn.appendChild(readonlyIcon);
-            let isReadonly = (json as ValidMetadata)
-              .extra_fields[element.name]?.readonly === true;
-            readonlyIcon.classList.toggle('fa-lock', isReadonly);
-            readonlyIcon.classList.toggle('fa-lock-open', !isReadonly);
-            readonlyBtn.addEventListener('click', () => {
-              isReadonly = !isReadonly;
-              this.toggleReadonly(element.name, isReadonly).catch(() => {
-                notify.error('error-saving-metadata');
-              });
-            });
-
-            // add a button to delete the field
-            const deleteBtn = document.createElement('button');
-            deleteBtn.dataset.action = 'metadata-rm-field';
-            deleteBtn.classList.add('btn', 'btn-transparent');
-            deleteBtn.type = 'button';
-            deleteBtn.setAttribute('aria-label', i18next.t('remove'));
-            deleteBtn.setAttribute('title', i18next.t('remove'));
-            const deleteIcon = document.createElement('i');
-            deleteIcon.classList.add('fas', 'fa-trash-alt');
-            deleteBtn.appendChild(deleteIcon);
-
-            fieldActionsDiv.append(badgeContainer, handle, editBtn, readonlyBtn, deleteBtn);
-
-            labelDiv.append(label, fieldActionsDiv);
-
-            // for checkboxes the label comes second
-            if (element.element.type === 'checkbox') {
-              label.classList.add('form-check-label');
-              const wrapperDiv = document.createElement('div');
-              wrapperDiv.classList.add('form-check');
-              listItem.append(wrapperDiv);
-              wrapperDiv.append(element.element);
-              wrapperDiv.append(labelDiv);
-              wrapperDiv.append(this.getDescription(element));
-            } else {
-              listItem.append(labelDiv);
-              listItem.append(this.getDescription(element));
-              listItem.append(element.element);
-            }
-
-            // the data-name attribute is picked up by Sortable jquery-ui. Do not use the default id attribute as it's not a number.
-            listItem.dataset.name = label.innerText;
-
-            wrapperUl.append(listItem);
-          }
-          groupWrapperDiv.append(groupHeader);
-          groupWrapperDiv.append(wrapperUl);
-          wrapperDiv.append(groupWrapperDiv);
-        }
-      });
-
-      this.metadataDiv.replaceChildren(wrapperDiv);
-      reloadElements(['newFieldGroupSelect', 'fieldsGroup']);
-    }).then(() => {
-      makeSortableGreatAgain();
+      // keep the group chosen in the field builder if it still exists
+      const select = document.getElementById('newFieldGroupSelect') as HTMLSelectElement;
+      const selected = select.value;
+      select.replaceChildren(...groups.map(group => new Option(group.name, String(group.id))));
+      select.value = groups.some(group => String(group.id) === selected) ? selected : '-1';
       replaceWithTitle();
     });
+  }
+
+  private renderGroup(metadata: ValidMetadata, group: ExtraFieldsGroup, count: number): Element {
+    const template = document.getElementById('metadataGroupTemplate') as HTMLTemplateElement;
+    const section = template.content.firstElementChild.cloneNode(true) as HTMLElement;
+    const body = section.querySelector<HTMLElement>('[data-metadata-group-body]');
+    const toggle = section.querySelector<HTMLElement>('[data-action="toggle-next"]');
+    const bodyId = `extra_fields_group_${this.entity.type}_${this.entity.id}_${group.id}`;
+    section.dataset.metadataGroup = String(group.id);
+    body.id = bodyId;
+    body.dataset.saveHidden = bodyId;
+    toggle.id = `${bodyId}_toggle`;
+    toggle.dataset.toggleTarget = bodyId;
+    toggle.setAttribute('aria-controls', bodyId);
+    section.setAttribute('aria-labelledby', toggle.id);
+    section.querySelector('[data-metadata-group-name]').textContent = group.name;
+
+    const names = metadataGroupFields(metadata, group.id);
+    const counter = section.querySelector<HTMLElement>('[data-metadata-group-count]');
+    const label = names.length === 1 ? counter.dataset.singular : counter.dataset.plural;
+    counter.textContent = label.replace('%d', String(names.length));
+    section.querySelector<HTMLElement>('[data-metadata-empty]').hidden = names.length > 0;
+    section.querySelector('[data-metadata-fields]').append(
+      ...names.map(name => this.renderField(name, metadata.extra_fields[name], count > 1)),
+    );
+    if (group.id === -1) {
+      section.querySelector('[data-metadata-group-actions]').remove();
+    } else if (count < 3) {
+      // the default group cannot move, so a single named group has nowhere to go
+      section.querySelector<HTMLButtonElement>('.metadata-group-grip').disabled = true;
+    }
+    return section;
+  }
+
+  private renderField(name: string, properties: ExtraFieldProperties, canMove: boolean): Element {
+    const template = document.getElementById('metadataFieldTemplate') as HTMLTemplateElement;
+    const row = template.content.firstElementChild.cloneNode(true) as HTMLElement;
+    row.dataset.name = name;
+
+    let input: Element | undefined;
+    try {
+      input = this.buildInput(name, properties);
+    } catch (error) {
+      notify.error('error-parsing-metadata');
+      console.error(error);
+    }
+    const label = row.querySelector('label');
+    const labelledInput = input?.matches('input, select, textarea') ? input : input?.querySelector('input, select, textarea');
+    if (labelledInput) {
+      labelledInput.id ||= randomId();
+      label.htmlFor = labelledInput.id;
+    }
+    label.textContent = name;
+    label.classList.toggle('required-label', properties.required === true);
+
+    const description = row.querySelector<HTMLElement>('[data-metadata-description]');
+    if (properties.description) {
+      description.textContent = properties.description;
+      description.hidden = false;
+    }
+    if (input) row.querySelector('[data-metadata-value]').append(input);
+
+    row.querySelector<HTMLElement>('[data-metadata-lock]').hidden = !properties.readonly;
+    const readonly = row.querySelector<HTMLElement>('[data-action="metadata-toggle-readonly"]');
+    readonly.textContent = properties.readonly ? readonly.dataset.unlock : readonly.dataset.lock;
+    row.querySelector<HTMLButtonElement>('[data-action="metadata-move-field"]').disabled = !canMove;
+    return row;
   }
 }

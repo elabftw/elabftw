@@ -42,6 +42,7 @@ export interface ExtraFieldProperties {
   value_labels?: string[];
   description?: string;
   allow_multi_values?: boolean;
+  blank_value_on_duplicate?: boolean;
   required?: boolean;
   unit?: string;
   units?: string[];

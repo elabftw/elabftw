@@ -97,6 +97,24 @@ function restoreProvider(select: HTMLSelectElement, id: string): void {
   }
 }
 
+function disableOntologyControls(modal: HTMLElement): void {
+  const reason = byId('noOntologyProviders');
+  reason.hidden = false;
+  modal.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-toggle-ontology], .ontology-form input, .ontology-form select').forEach(control => {
+    control.disabled = true;
+    control.setAttribute('aria-describedby', reason.id);
+    // Disabled controls may not receive pointer events. Put the tooltip on their labels too.
+    control.title = reason.textContent;
+    control.labels?.forEach(label => {
+      label.title = reason.textContent;
+      if (label.classList.contains('switch')) {
+        label.classList.add('disabled');
+        label.parentElement.title = reason.textContent;
+      }
+    });
+  });
+}
+
 export function initOntologyFieldBuilder(): void {
   const modal = byId('fieldBuilderModal');
   if (!modal) {
@@ -111,6 +129,10 @@ export function initOntologyFieldBuilder(): void {
   const optionsProvider = byId<HTMLSelectElement>('newOptionsProvider');
   // Keep the all-provider search usable even if loading the filter choices fails.
   ApiC.getJson(Model.OntologyProviders, {}).then((providers: {id: number, name: string}[]) => {
+    if (providers.length === 0) {
+      disableOntologyControls(modal);
+      return;
+    }
     for (const select of [fieldProvider, valueProvider, optionsProvider]) {
       const current = select.value;
       select.length = 1;
@@ -143,13 +165,23 @@ export function initOntologyFieldBuilder(): void {
   const rootInput = byId<HTMLInputElement>('newFieldValueOntologyRootInput');
   const rootDisplay = byId('newFieldValueOntologyRootIri');
   const getValueProvider = (): string => valueProvider.value;
-  const clearRoot = (): void => setSelectedTerm(rootInput, rootDisplay, null);
-  valueProvider.addEventListener('change', clearRoot);
-  valueOntologyInput.addEventListener('input', clearRoot);
-  attachOntologyAutocomplete(valueOntologyInput, clearRoot, getValueProvider);
-  attachTermAutocomplete(rootInput, () => valueOntologyInput.value.trim(), (term: OntologyTerm) => {
+  // Preserve a pending query when narrowing the search, but invalidate a selected branch.
+  const clearSelectedRoot = (): void => {
+    if (rootInput.dataset.iri) {
+      setSelectedTerm(rootInput, rootDisplay, null);
+    }
+  };
+  valueProvider.addEventListener('change', clearSelectedRoot);
+  valueOntologyInput.addEventListener('input', clearSelectedRoot);
+  attachOntologyAutocomplete(valueOntologyInput, () => rootInput.focus(), getValueProvider);
+  const rootSearch = attachTermAutocomplete(rootInput, () => valueOntologyInput.value.trim(), (term: OntologyTerm) => {
     setSelectedTerm(rootInput, rootDisplay, term);
   }, undefined, getValueProvider);
+  rootInput.addEventListener('focus', () => {
+    if (!rootInput.dataset.iri) {
+      void rootSearch.search();
+    }
+  });
   watchTermInput(rootInput, rootDisplay);
 
   // CHOICES FROM ONTOLOGY
@@ -213,10 +245,13 @@ export function fillOntologyFieldBuilder(field: ExtraFieldProperties): void {
     const switchEl = byId<HTMLInputElement>('newFieldValueOntologySwitch');
     switchEl.checked = true;
     toggleSection(switchEl);
-    byId<HTMLInputElement>('newFieldValueOntologyInput').value = field.value_ontology.ontology;
+    if (!field.value_ontology.root_iri) {
+      byId<HTMLInputElement>('newFieldValueOntologyInput').value = field.value_ontology.ontology;
+    }
     restoreProvider(byId<HTMLSelectElement>('newValueProvider'), String(field.value_ontology.provider_id ?? ''));
     if (field.value_ontology.root_iri) {
       setSelectedTerm(byId('newFieldValueOntologyRootInput'), byId('newFieldValueOntologyRootIri'), {
+        ontology: field.value_ontology.ontology,
         iri: field.value_ontology.root_iri,
         label: field.value_ontology.root_label ?? field.value_ontology.root_iri,
       });
@@ -281,7 +316,11 @@ export function applyOntologyFieldBuilder(field: Record<string, unknown>, prevFi
 
   // VALUES OF A TEXT FIELD
   if (type === ExtraFieldInputType.Text && byId<HTMLInputElement>('newFieldValueOntologySwitch').checked) {
-    const ontology = byId<HTMLInputElement>('newFieldValueOntologyInput').value.trim();
+    const rootInput = byId<HTMLInputElement>('newFieldValueOntologyRootInput');
+    if (rootInput.value.trim() && !rootInput.dataset.iri) {
+      throw new Error(i18next.t('ontology-select-term'));
+    }
+    const ontology = rootInput.dataset.ontology || byId<HTMLInputElement>('newFieldValueOntologyInput').value.trim();
     if (!ontology) {
       throw new Error(i18next.t('ontology-select-ontology'));
     }
@@ -290,11 +329,7 @@ export function applyOntologyFieldBuilder(field: Record<string, unknown>, prevFi
     if (provider) {
       valueOntology.provider_id = Number(provider);
     }
-    const rootInput = byId<HTMLInputElement>('newFieldValueOntologyRootInput');
-    if (rootInput.value.trim()) {
-      if (!rootInput.dataset.iri) {
-        throw new Error(i18next.t('ontology-select-term'));
-      }
+    if (rootInput.dataset.iri) {
       valueOntology.root_iri = rootInput.dataset.iri;
       valueOntology.root_label = rootInput.dataset.label;
     }

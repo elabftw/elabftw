@@ -78,6 +78,7 @@
           <label for='newFieldDescriptionInput'>{{ 'Description'|trans }}</label>
           <input type='text' autocomplete='off' placeholder='{{ 'Enter a description for this field'|trans }}' id='newFieldDescriptionInput' class='form-control'>
 
+          <span id='noOntologyProviders' class='sr-only sr-only-focusable' tabindex='0' hidden>{{ 'No ontology providers are configured on this instance.'|trans }}</span>
           {# ONTOLOGY TERM DESCRIBING THE FIELD ITSELF, for any type #}
           <div class='d-flex justify-content-between align-items-center mt-2'>
             <label for='newFieldOntologySwitch' class='mb-0'>{{ 'Annotate this field with an ontology term'|trans }}</label>
@@ -110,15 +111,16 @@
               </label>
             </div>
             <div id='newFieldValueOntologyDiv' class='ontology-form pl-3 border-left' hidden>
+              <p class='smallgray mb-1'>{{ 'Select a term to allow only its descendants as values, or select an ontology to allow all its terms.'|trans }}</p>
+              <label for='newFieldValueOntologyRootInput'>{{ 'Term'|trans }}</label>
+              <input type='text' autocomplete='off' id='newFieldValueOntologyRootInput' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
+              <div id='newFieldValueOntologyRootIri' class='mt-1'></div>
               <label for='newValueProvider'>{{ 'Filter by provider (optional)'|trans }}</label>
               <select id='newValueProvider' class='form-control' autocomplete='off' data-ontology-provider>
                 <option value=''>{{ 'All providers'|trans }}</option>
               </select>
-              <label for='newFieldValueOntologyInput'>{{ 'Ontology'|trans }}</label>
-              <input type='text' autocomplete='off' id='newFieldValueOntologyInput' class='form-control' placeholder='{{ 'Search an ontology, e.g. go, so, efo'|trans }}'>
-              <label for='newFieldValueOntologyRootInput'>{{ 'Restrict to descendants of this term (optional)'|trans }}</label>
-              <input type='text' autocomplete='off' id='newFieldValueOntologyRootInput' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
-              <div id='newFieldValueOntologyRootIri' class='mt-1'></div>
+              <label for='newFieldValueOntologyInput'>{{ 'Filter by ontology (optional)'|trans }}</label>
+              <input type='text' autocomplete='off' id='newFieldValueOntologyInput' class='form-control' placeholder='{{ 'All ontologies'|trans }}'>
             </div>
             <div id='newFieldDefaultTextValueDiv'>
               <label for='newFieldValueTextArea'>{{ 'Default value'|trans }}</label>

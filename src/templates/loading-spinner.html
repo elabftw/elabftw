@@ -1,3 +1,19 @@
-<div class='d-flex justify-content-center' id='loading-spinner'>
-  <div class='lds-dual-ring'></div>
+<div class='d-flex justify-content-center' id='{{ spinnerId|default('loading-spinner') }}' role='status'>
+  <span class='sr-only'>{{ 'Loading'|trans }}</span>
+  <svg width='150' height='150' viewBox='0 0 100 100' fill='var(--primary)' aria-hidden='true'>
+    <path fill='none' stroke='currentColor' stroke-width='4' d='M42.5 32.5V8L11 26v45l39 22.5L89 71V26L57.5 8v24.5a18.7 18.7 0 1 1-15 0Z'/>
+    <clipPath id='flask-liquid'>
+      <path class='flask-wave' d='M34 43q8 -3 16 0t16 0t16 0t16 0v22H34Z'/>
+    </clipPath>
+    <g id='flask-bubbles'>
+      <circle cx='48.75' cy='59' r='2.2' transform='translate(0 -5)'/>
+      <circle cx='51.75' cy='59' r='1.8' transform='translate(0 -12)'/>
+      <circle cx='48.75' cy='59' r='2.4' transform='translate(0 -22)'/>
+      <circle cx='51' cy='59' r='1.6' transform='translate(0 -34)'/>
+    </g>
+    <g clip-path='url(#flask-liquid)'>
+      <circle cx='50' cy='49.5' r='14.4'/>
+      <use href='#flask-bubbles' fill='var(--primary-fg)'/>
+    </g>
+  </svg>
 </div>

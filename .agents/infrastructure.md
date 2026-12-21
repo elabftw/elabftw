@@ -8,7 +8,7 @@ under `containers/`, so a change to nginx, PHP settings or background jobs is a 
 | Folder | Image | Purpose |
 |---|---|---|
 | `elabimg/` | `elabftw/elabimg` | Production image: Alpine + nginx (custom build) + PHP-FPM + Go helpers, managed by s6-overlay |
-| `elabdev/` | `elabftw/elabdev` | Dev image: `elabimg` + Node/corepack (Yarn), Composer and PHP tooling. Repo bind-mounted at `/elabftw` |
+| `elabdev/` | `elabftw/elabdev` | Dev image: `elabimg` + Node/corepack (Yarn), Composer and PHP tooling. Repo bind-mounted at `/elabftw`. Not published: built locally by `init.sh`, on a local `elabimg` build, or on the published `elabftw/elabimg:edge` with `ELABIMG_BASE=elabftw/elabimg:edge` (quicker) |
 | `elabtmp/` | `elabftw/elabtmp` | Throwaway instance used by `tests/run.sh` |
 | `mysqltmp/` | – | MySQL for `elabtmp` |
 | `circleci/` | `elabftw/circleci` | Image used in CircleCI jobs |
@@ -77,8 +77,40 @@ The full, documented list for administrators is in `documentation/docs/` and the
 | `opencloning` | – | OpenCloning backend |
 
 Commented-out services: Redis, LDAP + phpLDAPadmin (for LDAP auth testing), Keeex.
-Helper scripts: `start.sh`, `stop.sh`, `init.sh`, `clean.sh`, `rebuild-and-watch.sh`. Data lives under
+Helper scripts (run from the repo root, as a user in the `docker` group; shared bits in `common.sh`):
+`init.sh` (first setup), `start.sh`, `stop.sh`, `rebuild-and-watch.sh`, `clean.sh`. Data lives under
 `~/.local/share/elabdev/` and `~/.cache/elabdev/` on the host.
+
+`init.sh` options, all from the environment: `ELABIMG_BASE=elabftw/elabimg:edge` to build the dev image on the
+published `elabimg` rather than building it from source; `HTTPS_PROXY` (and `NO_PROXY`) to download through a
+proxy; `~/proxy-ca.pem` (or `EXTRA_CA_CERT`) for the CA(s) of a TLS-inspecting one; `COMPOSER_AUTH` for a GitHub
+token. Without `mkcert`, the certificate for `elab.localhost` is self-signed.
+
+## Restricted networks
+
+Hosts the dev setup downloads from, for an allowlist (at the time of writing):
+
+| Step | Hosts |
+|---|---|
+| Images (`elabftw/elabimg:edge`, `mysql:8.4`, `composer`, `manulera/opencloning`, `phpmyadmin/phpmyadmin`, `swaggerapi/swagger-ui`) | `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` |
+| `elabdev` Dockerfile (apk, corepack) | `dl-cdn.alpinelinux.org`, `registry.npmjs.org` |
+| `composer install` | `repo.packagist.org`, `api.github.com`, `codeload.github.com`; or `github.com` (git) instead of the last two, see below |
+| `yarn install` | `registry.npmjs.org`, `registry.yarnpkg.com`, and `repo.yarnpkg.com` for corepack to get Yarn (not behind a proxy, see below) |
+| Building `elabimg` from source (without `ELABIMG_BASE`) | also `nginx.org`, `pecl.php.net`, `github.com`, `objects.githubusercontent.com`, `release-assets.githubusercontent.com` |
+
+Composer downloads packages as GitHub zipballs through `api.github.com`. Where that fails (anonymous calls refused:
+give a token in `COMPOSER_AUTH`; or a sandbox that only allows git reads of `github.com`), `init.sh` runs
+`composer-cache-from-git.sh`, which puts a zip of each locked commit, fetched with git, in Composer's cache, then
+installs again.
+
+Behind a proxy (`HTTPS_PROXY` set), containers usually can't reach it, as it listens on the host's loopback. So
+`init.sh` builds the dev image with `--network host`, and runs `yarn install` and `composer install` in a
+throwaway container on the host network, with the same mounts and caches (`elabdev_exec_net` in `common.sh`),
+rather than with `docker exec`. There, it sets `YARN_HTTPS_PROXY` and `NODE_USE_ENV_PROXY=1` (Yarn 4 and Node's
+`fetch`, used by corepack, ignore `HTTPS_PROXY`), and `COREPACK_NPM_REGISTRY=https://registry.npmjs.org` so corepack
+gets Yarn from the npm registry. Yarn has no `NO_PROXY`: all its requests go through the proxy. The proxy's CA is
+given to the image build as a build secret, trusted only during the downloading step and not kept in the image.
+Once `yarn install` has run, corepack's copy of Yarn is in the cache, so `docker exec elabftw yarn …` works offline.
 
 ## CI
 

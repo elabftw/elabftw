@@ -21,12 +21,17 @@ use Elabftw\Models\FavTags;
 use Elabftw\Models\Items;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\Scheduler;
+use Elabftw\Models\TagFolders;
 use Elabftw\Models\Templates;
 use Elabftw\Models\UserRequestActions;
 use Elabftw\Params\DisplayParams;
 use Override;
 
+use function array_column;
 use function array_merge;
+use function array_slice;
+use function count;
+use function max;
 use function _;
 
 /**
@@ -36,21 +41,41 @@ final class DashboardController extends AbstractHtmlController
 {
     private const int SHOWN_NUMBER = 6;
 
+    private const int FOLDER_PAGE_SIZE = 50;
+
     #[Override]
     protected function getTemplate(): string
     {
-        return 'dashboard.html';
+        return $this->app->Request->query->has('folder') ? 'folders.html' : 'dashboard.html';
     }
 
     #[Override]
     protected function getPageTitle(): string
     {
-        return _('Dashboard');
+        return $this->app->Request->query->has('folder') ? _('Folders') : _('Dashboard');
     }
 
     #[Override]
     protected function getData(): array
     {
+        $query = $this->app->Request->query;
+        if ($query->has('folder')) {
+            $folders = new TagFolders($this->app->Users);
+            $id = $query->getInt('folder');
+            $offset = max(0, $query->getInt('offset'));
+            $tree = $folders->tree($id);
+            $entries = $id === 0 ? array() : $folders->entries($id, self::FOLDER_PAGE_SIZE + 1, $offset);
+            return array_merge(parent::getData(), array(
+                'entityTypes' => array_column(EntityType::cases(), null, 'value'),
+                'folderId' => $id,
+                'folderTree' => $tree,
+                'entries' => array_slice($entries, 0, self::FOLDER_PAGE_SIZE),
+                'offset' => $offset,
+                'pageSize' => self::FOLDER_PAGE_SIZE,
+                'hasNext' => count($entries) > self::FOLDER_PAGE_SIZE,
+            ));
+        }
+
         $DisplayParamsExp = new DisplayParams(
             $this->app->Users,
             EntityType::Experiments,
@@ -82,6 +107,7 @@ final class DashboardController extends AbstractHtmlController
         return array_merge(
             parent::getData(),
             array(
+                'folderTree' => $this->app->isAnonymous() ? null : new TagFolders($this->app->Users)->tree(),
                 'bookingsArr' => $Scheduler->readAll(maskPending: false),
                 'itemsStatusArr' => $this->app->itemsStatusArr,
                 'experimentsArr' => $Experiments->readLatestForDashboard($DisplayParamsExp),

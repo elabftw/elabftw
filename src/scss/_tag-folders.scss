@@ -1,0 +1,57 @@
+.folder-tree {
+  max-height: 60vh;
+  overflow: auto;
+
+  @media (max-width: 767px) {
+    max-height: 35vh;
+  }
+}
+
+.folder-icon {
+  color: var(--orange);
+}
+
+.folder-children {
+  border-left: 1px solid var(--firstlevel);
+  margin-left: 1rem;
+  padding-left: .375rem;
+}
+
+.folder-indent,
+.folder-row [aria-expanded] {
+  flex: 0 0 2rem;
+}
+
+.folder-row {
+  &:has([aria-current]),
+  &:hover {
+    background-color: var(--highlighted);
+  }
+
+  [aria-current] {
+    font-weight: bold;
+  }
+
+  [aria-expanded='true'] i {
+    transform: rotate(90deg);
+  }
+
+  [draggable] {
+    color: inherit;
+    cursor: grab;
+    white-space: normal;
+  }
+}
+
+#tag-folders {
+  &:not(.editing-folders) .folder-move,
+  &.editing-folders .folder-browse {
+    display: none;
+  }
+
+  [aria-pressed='true'],
+  .folder-drop {
+    background-color: var(--primary);
+    color: var(--primary-fg);
+  }
+}

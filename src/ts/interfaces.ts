@@ -106,6 +106,7 @@ enum Action {
   ForceLock = 'forcelock',
   ForceUnlock = 'forceunlock',
   Lock = 'lock',
+  MoveTag = 'movetag',
   Notif = 'notif',
   NotifDestroy = 'notifdestroy',
   PatchUser2Team = 'patchuser2team',

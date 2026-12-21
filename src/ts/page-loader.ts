@@ -31,6 +31,13 @@ if (window.location.pathname === '/ucp.php') {
   );
 }
 
+if (document.getElementById('tag-folders')) {
+  void import(
+    /* webpackChunkName: 'tag-folders' */
+    './tag-folders'
+  );
+}
+
 if (window.location.pathname === '/scheduler.php') {
   void import(
     /* webpackChunkName: 'scheduler' */

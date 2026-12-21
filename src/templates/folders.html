@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block body %}
+  <div class='row'>
+    <div class='col-md-4 col-xl-3 mb-3'>
+      {% include 'tag-folders.html' %}
+    </div>
+    <div class='col-md-8 col-xl-9' id='folder-contents' data-cy='folder-contents'>
+      <nav aria-label='{{ 'Folder path'|trans }}'>
+        <ol class='breadcrumb'>
+          <li class='breadcrumb-item'><a href='dashboard.php'>{{ 'Dashboard'|trans }}</a></li>
+          <li class='breadcrumb-item'><a href='dashboard.php?folder=0'>{{ 'Folders'|trans }}</a></li>
+          {% for id, name in folderTree.path %}
+            <li class='breadcrumb-item breakable'>
+              {% if loop.last %}
+                <span aria-current='page'>{{ name }}</span>
+              {% else %}
+                <a href='dashboard.php?folder={{ id }}'>{{ name }}</a>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </nav>
+      <div class='list-group'>
+        {% if offset == 0 %}
+          {% for id, name in folderTree.children[folderId] %}
+            <a class='list-group-item list-group-item-action breakable' href='dashboard.php?folder={{ id }}' data-cy='subfolder'>
+              <i class='fas fa-folder fa-fw mr-2 folder-icon' aria-hidden='true'></i>{{ name }}
+            </a>
+          {% endfor %}
+        {% endif %}
+        {% set icons = {experiments: 'fa-flask', items: 'fa-cubes-stacked', experiments_templates: 'fa-copy', items_types: 'fa-copy'} %}
+        {% for entry in entries %}
+          {% set type = entityTypes[entry.type] %}
+          <a class='list-group-item list-group-item-action' href='{{ type.toPage() }}?mode=view&amp;id={{ entry.id }}' data-cy='folder-entry'>
+            <div class='row align-items-center'>
+              <div class='col-lg-7 breakable'><i class='fas {{ icons[entry.type] }} fa-fw mr-2' aria-hidden='true'></i>{{ entry.title }}</div>
+              <div class='col-lg-3 small text-muted'>{{ type.toHumanSingular() }}</div>
+              <div class='col-lg-2 smallgray relative-moment' title='{{ entry.modified_at }}'></div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+      {% if not entries and not folderTree.children[folderId] %}
+        <p class='p-3 text-muted'>{{ 'This folder is empty.'|trans }}</p>
+      {% endif %}
+      {% if offset or hasNext %}
+        <nav class='d-flex mt-3' aria-label='{{ 'Pagination'|trans }}'>
+          {% if offset %}
+            <a class='btn btn-ghost' href='dashboard.php?folder={{ folderId }}&amp;offset={{ max(0, offset - pageSize) }}'>{{ 'Previous'|trans }}</a>
+          {% endif %}
+          {% if hasNext %}
+            <a class='btn btn-ghost ml-auto' href='dashboard.php?folder={{ folderId }}&amp;offset={{ offset + pageSize }}'>{{ 'Next'|trans }}</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    </div>
+  </div>
+{% endblock body %}

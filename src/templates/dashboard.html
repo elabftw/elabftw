@@ -7,9 +7,15 @@
 
 {% include 'request-actions-show.html' %}
 <hr>
+{% set column = App.isAnonymous() ? 'col-md-4' : 'col-md-6 col-xl-3' %}
 <div class='row'>
-  <div class='col-md-4'>
-    <div class='d-flex justify-content-between'>
+  {% if not App.isAnonymous() %}
+    <div class='{{ column }} mb-3'>
+      {% include 'tag-folders.html' %}
+    </div>
+  {% endif %}
+  <div class='{{ column }}'>
+    <div class='d-flex justify-content-between flex-wrap'>
       <h3><a href='experiments.php'><i class='fas fa-flask mr-2'></i>{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}</a></h3>
       <div>
         {% include 'create-new.html' with {'entityType': 'experiments'} %}
@@ -58,8 +64,8 @@
       {% endfor %}
     </div>
   </div>
-  <div class='col-md-4 mt-2 mt-md-0'>
-    <div class='d-flex justify-content-between'>
+  <div class='{{ column }} mt-2 mt-xl-0'>
+    <div class='d-flex justify-content-between flex-wrap'>
       <h3><a href='database.php'><i class='fas fa-cubes-stacked mr-2'></i>{% trans %}Resource{% plural 2 %}Resources{% endtrans %}</a></h3>
       <div>
         {% include 'create-new.html' with {'entityType': 'items'} %}
@@ -106,8 +112,8 @@
       {% endfor %}
     </div>
   </div>
-  <div class='col-md-4 mt-2 mt-md-0'>
-    <div class='d-flex justify-content-between'>
+  <div class='{{ column }} mt-2 mt-xl-0'>
+    <div class='d-flex justify-content-between flex-wrap'>
       <h3><a href='scheduler.php'><i class='far fa-calendar-alt mr-2'></i>{{ 'Scheduled bookings'|trans }}</a></h3>
       <div>
         {% include 'scope-button.html' with {'btnId': 'scopeEvent', 'reload': 'scheduledBookings,scopeEvent', 'target': 'scope_events'} %}

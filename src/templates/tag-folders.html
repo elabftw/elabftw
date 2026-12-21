@@ -1,0 +1,58 @@
+{% macro branch(tree, parent, current) %}
+  {% for id, name in tree.children[parent] %}
+    {% set expanded = tree.path[id] is not null %}
+    <li>
+      <div class='folder-row d-flex align-items-center rounded' data-folder='{{ id }}' data-cy='folder-row'>
+        {% if tree.children[id] %}
+          <button type='button' class='btn btn-ghost btn-sm border-0' data-action='toggle-next' data-toggle-target='folder-{{ id }}' aria-controls='folder-{{ id }}' aria-expanded='{{ expanded ? 'true' : 'false' }}' aria-label='{{ 'Toggle subfolders of %s'|trans|format(name) }}'>
+            <i class='fas fa-chevron-right fa-fw' aria-hidden='true'></i>
+          </button>
+        {% else %}
+          <span class='folder-indent'></span>
+        {% endif %}
+        <a class='folder-browse flex-grow-1 py-1 breakable' href='dashboard.php?folder={{ id }}'{% if current == id %} aria-current='page'{% endif %}>
+          <i class='fas {{ current == id ? 'fa-folder-open' : 'fa-folder' }} fa-fw mr-1 folder-icon' aria-hidden='true'></i>{{ name }}
+        </a>
+        <button type='button' class='folder-move btn btn-sm border-0 text-left flex-grow-1 breakable' draggable='true' data-action='move-folder' aria-pressed='false' data-cy='move-folder'>
+          <i class='fas fa-grip-vertical fa-fw mr-1' aria-hidden='true'></i>{{ name }}
+        </button>
+      </div>
+      {% if tree.children[id] %}
+        <ul id='folder-{{ id }}' class='list-unstyled folder-children'{% if not expanded %} hidden{% endif %}>
+          {{ _self.branch(tree, id, current) }}
+        </ul>
+      {% endif %}
+    </li>
+  {% endfor %}
+{% endmacro %}
+
+<nav id='tag-folders' aria-label='{{ 'Folders'|trans }}' data-cy='tag-folders'>
+  <div class='d-flex align-items-center justify-content-between flex-wrap'>
+    <h3><a href='dashboard.php?folder=0'><i class='fas fa-folder-tree mr-2' aria-hidden='true'></i>{{ 'Folders'|trans }}</a></h3>
+    {% if folderTree.children and App.Users.impersonatorId is null %}
+      <button type='button' class='btn btn-ghost btn-sm' data-action='edit-folders' aria-controls='folder-tree' data-cy='edit-folders' disabled>
+        <span class='folder-browse'><i class='fas fa-pencil mr-1' aria-hidden='true'></i>{{ 'Edit'|trans }}</span>
+        <span class='folder-move'><i class='fas fa-check mr-1' aria-hidden='true'></i>{{ 'Browse'|trans }}</span>
+      </button>
+    {% endif %}
+  </div>
+  {% if folderTree.children %}
+    <input type='search' class='form-control my-2' placeholder='{{ 'Filter folders'|trans }}' aria-label='{{ 'Filter folders'|trans }}' data-cy='filter-folders'>
+    <p class='folder-move small mb-2'>{{ 'Drag a tag into a folder or select a tag and then its destination. Only your folder layout changes.'|trans }}</p>
+    <div class='folder-move mb-2'>
+      <p class='small mb-1 breakable' role='status' data-prompt='{{ 'Select a destination for %s.'|trans }}' hidden></p>
+      <button type='button' class='btn btn-sm btn-ghost btn-block text-left' data-folder='0' data-action='move-folder' data-cy='folder-root' disabled>
+        <i class='fas fa-arrow-up fa-fw mr-1' aria-hidden='true'></i>{{ 'Move to top level'|trans }}
+      </button>
+    </div>
+    <div id='folder-tree' class='folder-tree'>
+      <ul class='list-unstyled mb-0'>{{ _self.branch(folderTree, 0, folderId|default(0)) }}</ul>
+    </div>
+    <p class='text-muted small' data-empty-folders hidden>{{ 'No matching folders.'|trans }}</p>
+  {% else %}
+    <p class='text-muted'>{{ 'Add tags to your entries to see them here as folders.'|trans }}</p>
+  {% endif %}
+  {% if App.Users.isAdmin %}
+    <a class='d-inline-block mt-2 small' href='admin.php?tab=5'>{{ 'Tag manager'|trans }}</a>
+  {% endif %}
+</nav>

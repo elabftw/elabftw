@@ -18,6 +18,7 @@ use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Models\Users\Users;
+use Elabftw\Params\Guard;
 use Elabftw\Params\TagParam;
 use Elabftw\Traits\SetIdTrait;
 use Override;
@@ -172,6 +173,13 @@ final class TeamTags extends AbstractRest
     #[Override]
     public function patch(Action $action, array $params): array
     {
+        // Moving a folder changes only the requester's view of the team tags.
+        if ($action === Action::MoveTag) {
+            $id = $this->id ?? throw new ImproperActionException('Missing id for tag');
+            $parentId = Guard::getNonNegativeIntValueOfRequiredParam('parent_id', $params);
+            new TagFolders($this->Users)->move($id, $parentId);
+            return array('id' => $id, 'parent_id' => $parentId);
+        }
         if (!$this->Users->isAdmin) {
             throw new ForbiddenException('Only an admin can do this!');
         }

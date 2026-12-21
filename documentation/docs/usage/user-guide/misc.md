@@ -15,7 +15,7 @@ There are several options:
 4. Directly link Experiments together using the link system.
 
 
-First, try to go beyond the nested, tree-like structure of hierarchical folders.
+Tags let you organize one Experiment in several ways.
 
 Imagine you have an Experiment which is:
 
@@ -42,6 +42,14 @@ Tags are a way to label your Experiments (and database objects) with defined key
 </figure>
 
 Now with the Experiments correctly tagged, finding them through different search angles becomes easy! You can search for one Tag or many Tags directly from the main page.
+
+### Personal folders
+
+Open **Folders** on the Dashboard to browse your team's tags. Select a folder to see its subfolders and the active Experiments, Resources and templates you can read. Use the path above the list to go back up.
+
+Choose **Edit** and drag one tag onto another. You can also select the tag, then select its destination or **Move to top level**. The whole branch moves. Choose **Browse** to open folders again. Your layout is saved automatically and only affects your account.
+
+For example, place **Western blot** inside **Project MR73**. An Experiment tagged with both appears in **Western blot**. If you also tag it with **HEK cells** in a separate branch, it appears there too. All three tags remain searchable.
 
 ### Favorite Tags
 

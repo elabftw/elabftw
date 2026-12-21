@@ -58,6 +58,7 @@
 @include meta.load-css('skeletons');
 @include meta.load-css('training');
 @include meta.load-css('scheduler');
+@include meta.load-css('tag-folders');
 
 /* Font is Lato */
 @each $weight, $style, $file in (

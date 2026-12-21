@@ -18,6 +18,7 @@ use Elabftw\Exceptions\MissingRequiredKeyException;
 
 use function array_filter;
 use function array_key_exists;
+use function is_int;
 use function is_string;
 use function mb_strlen;
 use function sprintf;
@@ -37,6 +38,15 @@ final class Guard
             return $value;
         }
         throw new ImproperActionException(sprintf('Empty value found for %s', $requiredKey));
+    }
+
+    public static function getNonNegativeIntValueOfRequiredParam(string $requiredKey, array $params): int
+    {
+        $value = self::getValueOfRequiredParam($requiredKey, $params);
+        if (is_int($value) && $value >= 0) {
+            return $value;
+        }
+        throw new ImproperActionException(sprintf('Wrong value found for %s', $requiredKey));
     }
 
     public static function getNonZeroPositiveIntValueOfRequiredParam(string $requiredKey, array $params): int

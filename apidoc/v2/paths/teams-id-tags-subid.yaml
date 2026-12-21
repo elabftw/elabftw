@@ -33,26 +33,48 @@ patch:
     Actions on a tag.
   operationId: patch-team_tag
   requestBody:
-    description: Parameters for modifying a tag.
+    required: true
     content:
       application/json:
         schema:
-          type: object
-          properties:
-            action:
-              type: string
-              enum: ['updatetag']
-            tag:
-              type: string
-              description: The content of the tag.
-          description: Update the tag. Requires Admin permissions.
+          oneOf:
+            - type: object
+              description: Rename or merge a team tag (admin only).
+              required: [action, tag]
+              properties:
+                action:
+                  type: string
+                  enum: ['updatetag']
+                tag:
+                  type: string
+            - type: object
+              description: Move a tag in your personal folder tree in the current team.
+              required: [action, parent_id]
+              properties:
+                action:
+                  type: string
+                  enum: ['movetag']
+                parent_id:
+                  type: integer
+                  minimum: 0
+                  description: Destination tag ID, or 0 for the top level.
   responses:
     '200':
-      description: The team tag has been modified.
+      description: The list of team tags after a rename, or the new placement after a move.
       content:
         application/json:
           schema:
-            $ref: '../components/schemas/tag.yaml'
+            oneOf:
+              - type: array
+                items:
+                  $ref: '../components/schemas/tag.yaml'
+              - type: object
+                required: [id, parent_id]
+                properties:
+                  id:
+                    type: integer
+                  parent_id:
+                    type: integer
     '400':
       $ref: '../components/responses/BadRequest.yaml'
     '401':

@@ -34,6 +34,7 @@ enum Action: string
     case ForceLock = 'forcelock';
     case ForceUnlock = 'forceunlock';
     case Lock = 'lock';
+    case MoveTag = 'movetag';
     case Notif = 'notif';
     case NotifDestroy = 'notifdestroy';
     case PatchUser2Team = 'patchuser2team';

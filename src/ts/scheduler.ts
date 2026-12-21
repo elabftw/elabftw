@@ -428,6 +428,20 @@ if (calendarEl) {
     tomSelect.removeItem(id);
     badge.remove();
   };
+  // list under the selected resources the days and hours during which they can be booked
+  // the summaries are written by booking-hours.macro.html, and are empty for the resources that can be booked at any time
+  function renderBookingHours(list: HTMLElement, resources: { name: string; summary?: string }[]): void {
+    const restricted = resources.filter(resource => resource.summary);
+    list.hidden = restricted.length === 0;
+    list.replaceChildren(...restricted.map(resource => {
+      const icon = element('i', 'fas fa-clock fa-fw mr-1');
+      icon.setAttribute('aria-hidden', 'true');
+      const line = element('li', 'd-flex align-items-baseline');
+      line.append(icon, element('strong', 'mr-1', `${resource.name}:`), element('span', '', resource.summary));
+      return line;
+    }));
+  }
+
   // BOOKING A SLOT, see scheduler-pick-items-modal.html
   const bookSlotModal = field('itemPickerSelectModal');
   const bookSlotSelect = field<HTMLSelectElement>('bookSlotItems');
@@ -485,6 +499,8 @@ if (calendarEl) {
       chip.appendChild(remove);
       return chip;
     }));
+
+    renderBookingHours(field('bookSlotHours'), selected.map(option => ({ name: option.text, summary: option.hoursSummary })));
 
     const approvals = selected.filter(option => option.approval === '1').length;
     field('bookSlotApprovalNote').hidden = approvals === 0;
@@ -949,6 +965,10 @@ if (calendarEl) {
         selectedItems.forEach(id => {
           createBadge(itemSelect, itemTs, display, id);
         });
+        renderBookingHours(document.getElementById('selectedItemsHours'), selectedItems.map(id => {
+          const option = itemSelect.querySelector<HTMLOptionElement>(`option[value="${id}"]`);
+          return { name: option?.textContent.trim() ?? '', summary: option?.dataset.hoursSummary };
+        }));
 
         window.history.replaceState({}, '', url.toString());
         reloadCalendarEvents();

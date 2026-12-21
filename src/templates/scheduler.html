@@ -68,6 +68,8 @@
   <div id='selectedItemsContainer' class='m-4 d-none'>
     <strong class='d-block mb-2'>{{ 'Selected resources:'|trans }}</strong>
     <div id='selectedItemsDisplay' data-cy='selectedItemsDisplay' class='d-flex flex-wrap'></div>
+    {# days and hours of the selected resources that cannot be booked at any time, see renderBookingHours() in scheduler.ts #}
+    <ul id='selectedItemsHours' class='list-unstyled smallgray mt-2 mb-0' aria-label='{{ 'Booking hours'|trans }}' data-cy='selectedItemsHours' hidden></ul>
   </div>
   <hr>
   {# Click on the scheduler: Search items to book #}

@@ -758,13 +758,6 @@ on('booking-hours-copy', (el: HTMLElement) => {
   });
 });
 
-// "Make bookable" opens the modal with the booking switch on
-on('toggle-modal', (el: HTMLElement) => {
-  if (el.dataset.target !== 'bookingParamsModal' || el.dataset.makeBookable !== '1') return;
-  getInput('isBookableSwitch').checked = true;
-  // the other toggle-modal handler may have shown the modal already
-  syncBookingSettingsState();
-});
 $(document).on('show.bs.modal', '#bookingParamsModal', () => {
   // always open on the first tab, see tabbed-sections.ts
   document.getElementById('bookingMainTab')?.click();
@@ -821,7 +814,7 @@ on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
   // the modal can be closed while saving, and the hidden handler then restores the previous value: show the saved one
   bookable.checked = bookable.defaultChecked = isBookable;
   syncBookingSettingsState();
-  reloadElements(['topToolbar', 'permissionsDiv', 'bookingSettingsBtnDiv']);
+  reloadElements(['topToolbar', 'permissionsDiv']);
   $('#bookingParamsModal').modal('hide');
 });
 

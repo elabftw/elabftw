@@ -1,0 +1,24 @@
+{#
+  Days and hours during which a resource can be booked, from its booking_hours (see Check::bookingHours())
+  Consecutive days with the same time slots are grouped: "Mon–Fri 08:00–12:00, 14:00–18:00 · Sat 09:00–12:00"
+  Prints nothing when the resource can be booked at any time
+#}
+{% macro summary(slots, separator = ' · ') %}
+  {%- set dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] -%}
+  {%- set groups = [] -%}
+  {%- for day in 1..7 -%}
+    {%- set hours = slots|default([])|filter(slot => slot.day == day)|map(slot => slot.start ~ '–' ~ slot.end)|join(', ') -%}
+    {%- if hours -%}
+      {%- set previous = groups|last -%}
+      {%- if previous and previous.hours == hours and previous.end == day - 1 -%}
+        {%- set groups = groups|slice(0, groups|length - 1)|merge([previous|merge({end: day})]) -%}
+      {%- else -%}
+        {%- set groups = groups|merge([{start: day, end: day, hours: hours}]) -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- for group in groups -%}
+    {{- loop.first ? '' : separator|raw -}}
+    {{- dayLabels[group.start - 1]|trans }}{{ group.end > group.start ? '–' ~ dayLabels[group.end - 1]|trans }} {{ group.hours -}}
+  {%- endfor -%}
+{% endmacro %}

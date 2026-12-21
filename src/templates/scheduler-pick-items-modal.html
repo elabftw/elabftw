@@ -1,4 +1,5 @@
 {# Booking the slot selected on the calendar, see the select callback and book-slot in scheduler.ts #}
+{% import 'booking-hours.macro.html' as bookingHours %}
 <div class='modal fade booking-modal' id='itemPickerSelectModal' tabindex='-1' role='dialog' aria-labelledby='itemPickerSelectLabel'
   data-approval-label='{{ 'Approval required'|trans }}'
   data-book-label='{{ 'Create event(s)'|trans }}'
@@ -21,6 +22,8 @@
         <div class='box sm mt-0 mb-2 booking-master-switch' id='bookSlotSelected' hidden>
           <div class='font-weight-bold mb-1' id='bookSlotSelectedLabel'>{{ 'Selected resources:'|trans }}</div>
           <div class='d-flex flex-wrap' id='bookSlotChips' role='group' aria-labelledby='bookSlotSelectedLabel'></div>
+          {# days and hours of the selected resources that cannot be booked at any time #}
+          <ul id='bookSlotHours' class='list-unstyled smallgray mt-1 mb-0' aria-label='{{ 'Booking hours'|trans }}' data-cy='bookSlotHours' hidden></ul>
         </div>
 
         {# RESOURCE PICKER: search on the left, category filter on the right #}
@@ -32,7 +35,7 @@
             {%- endif %}
             <select id='bookSlotItems' multiple autocomplete='off'>
               {% for item in itemsArr %}
-                <option value='{{ item.id }}' data-category='{{ item.category }}' data-category-title='{{ item.category_title }}' data-color='{{ item.category_color }}' data-approval='{{ item.requires_booking_approval }}'>{{ item.title }}</option>
+                <option value='{{ item.id }}' data-category='{{ item.category }}' data-category-title='{{ item.category_title }}' data-color='{{ item.category_color }}' data-approval='{{ item.requires_booking_approval }}' data-hours-summary='{{ bookingHours.summary(item.booking_hours)|e('html_attr') }}'>{{ item.title }}</option>
               {% endfor %}
             </select>
             <select id='bookSlotCategory' class='form-control' aria-label='{{ 'Filter by category'|trans }}'>

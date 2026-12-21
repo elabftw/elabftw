@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% import 'booking-hours.macro.html' as bookingHours %}
 
 {% macro writeLockNotice(locked_by_human) %}
     {{ 'This entry is being edited by %s.'|trans|format(locked_by_human) }}
@@ -85,6 +86,18 @@
       </div>
       <div class='d-table-cell pb-2 align-middle text-break'>{{ Entity.entityData.team_name }}</div>
     </div>
+
+    {# BOOKING HOURS: when the resource can only be booked on some days and hours, see booking-params-modal.html #}
+    {% if Entity.entityType.value == 'items' and Entity.entityData.is_bookable and Entity.entityData.booking_hours is not empty %}
+      <div class='d-table-row' data-cy='booking-hours-info'>
+        <div class='d-table-cell pr-2 pb-2 align-top'>
+          <div class='d-flex align-items-center'>
+            <i aria-hidden='true' class='fas fa-fw fa-clock mr-1 flex-shrink-0'></i>{{ 'Booking hours'|trans }}
+          </div>
+        </div>
+        <div class='d-table-cell pb-2 align-middle text-break'>{{ bookingHours.summary(Entity.entityData.booking_hours, '<br>') }}</div>
+      </div>
+    {% endif %}
 
     {# TAGS #}
     {% if Entity.entityData.tags|length > 0 %}

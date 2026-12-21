@@ -14,12 +14,13 @@
   {% if App.devMode -%}
     <!-- [html-validate-disable-block input-missing-label, prefer-native-element, no-unused-disable: suppress errors from tom-select] -->
   {%- endif %}
+  {% import 'booking-hours.macro.html' as bookingHours %}
   {# minimal wrapper just for the resource select + its control input #}
   <div id='itemSelectWrapper' class='input-group-append col-md-6 ml-n3'>
     <select hidden id='itemSelect' name='items[]' aria-label='{{ 'Select a resource'|trans }}' class='form-control form-inline' multiple>
       <option value=''>{{ 'Select a resource'|trans }}</option>
       {% for item in itemsArr %}
-        <option value='{{ item.id }}' data-category='{{ item.category }}' data-color='{{ item.category_color }}' data-booking-hours='{{ item.booking_hours|default([])|json_encode }}'>
+        <option value='{{ item.id }}' data-category='{{ item.category }}' data-color='{{ item.category_color }}' data-booking-hours='{{ item.booking_hours|default([])|json_encode }}' data-hours-summary='{{ bookingHours.summary(item.booking_hours)|e('html_attr') }}'>
           {{ item.category_title }} - {{ item.title }}
         </option>
       {% endfor %}

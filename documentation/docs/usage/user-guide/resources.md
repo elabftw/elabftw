@@ -48,7 +48,7 @@ Configure booking rules for a resource from its own page. To create a reservatio
 
 ### Making a Resource bookable
 
-Resources are not bookable by default. Open the resource's page and click `Make bookable` next to its status. In the `Booking` tab, turn on `Allow booking this resource` and click `Save`. Once bookings are enabled, click `Booking settings` next to the status to edit the resource's booking rules.
+Resources are not bookable by default. Open the resource's page and click `Booking settings` next to its status. In the `Booking` tab, turn on `Allow booking this resource` and click `Save`. The same button opens the resource's booking rules afterwards.
 
 <figure>
   <img src="/img/make-resource-bookable.webp" width="450" alt="Booking settings button next to the resource status" />

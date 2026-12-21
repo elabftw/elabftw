@@ -96,11 +96,14 @@ final class LoginFlowTest extends TestCase
         self::assertInstanceOf(UserLoginContext::class, $step);
     }
 
-    #[TestWith(array(AuthMethod::Saml))]
-    #[TestWith(array(AuthMethod::Local))]
+    #[TestWith(array(AuthMethod::Saml), 'SAML')]
+    #[TestWith(array(AuthMethod::Local), 'local')]
     public function testAfterMfaRequiresTosAcceptance(AuthMethod $method): void
     {
-        $step = $this->createFlow(tosEnabled: true)->afterMfa(new Authentication(1, $method));
+        $step = $this->createFlow(tosEnabled: true)->afterMfa(
+            new Authentication(1, $method),
+        );
+
         self::assertInstanceOf(TosAcceptanceRequired::class, $step);
     }
 

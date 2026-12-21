@@ -327,16 +327,15 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         self::assertFalse($session->has('auth_method'));
     }
 
-    #[TestWith(array('mfa', 'mfa_code', '123456'))]
-    #[TestWith(array('webauthn', 'webauthn_response', '{}'))]
-    #[TestWith(array('team', 'selected_team', 1))]
-    #[TestWith(array('teamselection', 'team_id', 1))]
-    #[TestWith(array('teaminit', 'team_id', 1))]
-    public function testActionRequiresPendingState(string $action, string $field, string|int $value): void
+    #[TestWith(array(array('auth_type' => 'mfa', 'mfa_code' => '123456')), 'MFA')]
+    #[TestWith(array(array('auth_type' => 'team', 'selected_team' => 1)), 'team selection')]
+    #[TestWith(array(array('auth_type' => 'teamselection', 'team_id' => 1)), 'team request')]
+    #[TestWith(array(array('auth_type' => 'teaminit', 'team_id' => 1)), 'initial team selection')]
+    public function testLoginActionRequiresPendingState(array $params): void
     {
-        $request = Request::create('/login.php', 'POST', array('auth_type' => $action, $field => $value));
+        $request = Request::create('/login.php', 'POST', $params);
         $this->expectException(UnauthorizedException::class);
-        $this->createController($request, session: new Session(new MockArraySessionStorage()))->getResponse();
+        $this->createController($request)->getResponse();
     }
 
     #[TestWith(array(AuthMethod::Local, false))]
@@ -383,6 +382,13 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         self::assertTrue($session->has('mfa_auth_required'));
     }
 
+    public function testWebAuthnRequiresPendingState(): void
+    {
+        $request = Request::create('/login.php', 'POST', array('auth_type' => 'webauthn', 'webauthn_response' => '{}'));
+        $this->expectException(UnauthorizedException::class);
+        $this->createController($request, session: new Session(new MockArraySessionStorage()))->getResponse();
+    }
+
     public function testEmptyWebAuthnResponseIsNotAnAttempt(): void
     {
         $session = $this->pendingMfa();
@@ -393,37 +399,6 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
         $response = $this->createController($request, session: $session, webAuthnVerifier: $verifier)->getResponse();
         self::assertRedirect($response, '/login.php');
         self::assertTrue($session->has('mfa_auth_required'));
-    }
-
-    #[TestWith(array('mfa', 'mfa_code', '123456'))]
-    #[TestWith(array('webauthn', 'webauthn_response', '{}'))]
-    public function testMfaRateLimitClearsPendingLoginState(string $action, string $field, string $value): void
-    {
-        $session = $this->pendingMfa();
-        $request = Request::create('/login.php', 'POST', array('auth_type' => $action, $field => $value));
-        $limiter = new MfaRateLimiter(1);
-        $verifier = $this->createMock(MfaVerifierInterface::class);
-        $failure = $action === 'mfa' ? new InvalidMfaCodeException() : new InvalidWebAuthnResponseException();
-        $verifier->expects(self::once())->method('verify')->with(1, $value)->willThrowException($failure);
-
-        $limiter->clear(1);
-        try {
-            $this->createController(
-                $request,
-                session: $session,
-                mfaVerifier: $action === 'mfa' ? $verifier : null,
-                webAuthnVerifier: $action === 'webauthn' ? $verifier : null,
-                mfaRateLimiter: $limiter,
-            )->getResponse();
-            self::fail('Expected MFA rate-limit exception.');
-        } catch (TooManyMfaAttemptsException $e) {
-            self::assertSame($failure, $e->getPrevious());
-            self::assertFalse($session->has('mfa_auth_required'));
-            self::assertFalse($session->has('auth_userid'));
-            self::assertFalse($session->has('auth_method'));
-        } finally {
-            $limiter->clear(1);
-        }
     }
 
     #[TestWith(array(true), 'already has a key and TOTP')]
@@ -497,6 +472,37 @@ final class LoginControllerTest extends \PHPUnit\Framework\TestCase
             self::assertTrue(new TotpEnrollmentProof($session)->isValidFor($userid));
         } finally {
             $Db->rollBack();
+        }
+    }
+
+    #[TestWith(array('mfa', 'mfa_code', '123456'))]
+    #[TestWith(array('webauthn', 'webauthn_response', '{}'))]
+    public function testMfaRateLimitClearsPendingLoginState(string $action, string $field, string $value): void
+    {
+        $session = $this->pendingMfa();
+        $request = Request::create('/login.php', 'POST', array('auth_type' => $action, $field => $value));
+        $limiter = new MfaRateLimiter(1);
+        $verifier = $this->createMock(MfaVerifierInterface::class);
+        $failure = $action === 'mfa' ? new InvalidMfaCodeException() : new InvalidWebAuthnResponseException();
+        $verifier->expects(self::once())->method('verify')->with(1, $value)->willThrowException($failure);
+
+        $limiter->clear(1);
+        try {
+            $this->createController(
+                $request,
+                session: $session,
+                mfaVerifier: $action === 'mfa' ? $verifier : null,
+                webAuthnVerifier: $action === 'webauthn' ? $verifier : null,
+                mfaRateLimiter: $limiter,
+            )->getResponse();
+            self::fail('Expected MFA rate-limit exception.');
+        } catch (TooManyMfaAttemptsException $e) {
+            self::assertSame($failure, $e->getPrevious());
+            self::assertFalse($session->has('mfa_auth_required'));
+            self::assertFalse($session->has('auth_userid'));
+            self::assertFalse($session->has('auth_method'));
+        } finally {
+            $limiter->clear(1);
         }
     }
 

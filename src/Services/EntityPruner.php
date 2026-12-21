@@ -21,7 +21,6 @@ use Elabftw\Interfaces\CleanerInterface;
 use Override;
 use PDO;
 use PDOStatement;
-use Exception;
 
 use function implode;
 use function preg_match;
@@ -51,8 +50,7 @@ final class EntityPruner implements CleanerInterface
     #[Override]
     public function cleanup(): int
     {
-        $this->Db->beginTransaction();
-        try {
+        return $this->Db->transaction(function (): int {
             $baseWhere = ' WHERE state = :state';
             $binds = array(':state' => array(State::Deleted->value, PDO::PARAM_INT));
             $this->applyFilters($baseWhere, $binds);
@@ -81,14 +79,8 @@ final class EntityPruner implements CleanerInterface
                 AND links.entity_id IN (SELECT id FROM ' . $entityTable . $scopeWhere . ')', $scopeBinds);
 
             // delete the entity rows (same WHERE, so restored entities are skipped)
-            $deleted = $this->run('DELETE FROM ' . $entityTable . $baseWhere, $binds)->rowCount();
-
-            $this->Db->commit();
-            return $deleted;
-        } catch (Exception $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+            return $this->run('DELETE FROM ' . $entityTable . $baseWhere, $binds)->rowCount();
+        });
     }
 
     /**

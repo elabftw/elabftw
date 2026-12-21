@@ -205,6 +205,7 @@ final class Config extends AbstractRest
             ('blox_enabled', '1'),
             ('enforce_mfa', '0'),
             ('enforce_mfa_local_only', '0'),
+            ('enforce_webauthn', '0'),
             ('emit_audit_logs', '0'),
             ('admins_create_users_remote_dir', '0'),
             ('min_password_length', '12'),

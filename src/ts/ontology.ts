@@ -48,6 +48,22 @@ function searchParams(query: string, filters: TermFilters): Record<string, strin
   return params;
 }
 
+// a disabled suggestion, so an empty result is not mistaken for a pending search
+function notFound(): AutocompleteItem[] {
+  return [{ label: i18next.t('not-found'), disabled: true }];
+}
+
+// only http(s) IRIs can be opened in a browser
+export function isHttpIri(iri: string): boolean {
+  return /^https?:\/\//i.test(iri);
+}
+
+export function ontologyIcon(...classes: string[]): HTMLElement {
+  const icon = document.createElement('i');
+  icon.classList.add('fas', 'fa-diagram-project', ...classes);
+  return icon;
+}
+
 export function formatTerm(term: OntologyTerm): string {
   const identifier = term.obo_id || term.short_form || term.iri;
   const ontology = term.ontology_prefix || term.ontology;
@@ -68,7 +84,7 @@ export function attachTermAutocomplete(
     source: async (query: string) => {
       const terms = await ApiC.getJson<OntologyTerm[]>(Model.OntologyTerms, searchParams(query, getFilters()));
       if (!terms.length) {
-        return [{ label: i18next.t('not-found'), disabled: true }];
+        return notFound();
       }
       return terms.map(term => ({ label: formatTerm(term), value: term.label, term }));
     },
@@ -92,7 +108,7 @@ export function attachOntologyAutocomplete(
       const params = searchParams(query, { provider: provider.value });
       const ontologies = await ApiC.getJson<Ontology[]>(Model.Ontologies, params);
       if (!ontologies.length) {
-        return [{ label: i18next.t('not-found'), disabled: true }];
+        return notFound();
       }
       return ontologies.map(ontology => ({
         label: `${ontology.prefix} - ${ontology.title}`,
@@ -107,8 +123,7 @@ export function attachOntologyAutocomplete(
  * A small link to the term IRI, built from stored metadata only: no request to the ontology service is needed
  */
 export function buildIriLink(iri: string, label = ''): HTMLElement {
-  const isHttp = /^https?:\/\//i.test(iri);
-  const el = document.createElement(isHttp ? 'a' : 'span');
+  const el = document.createElement(isHttpIri(iri) ? 'a' : 'span');
   el.classList.add('smallgray', 'ontology-iri', 'text-break');
   if (el instanceof HTMLAnchorElement) {
     el.href = iri;
@@ -116,8 +131,7 @@ export function buildIriLink(iri: string, label = ''): HTMLElement {
     el.rel = 'noopener';
   }
   el.title = i18next.t('ontology-term');
-  const icon = document.createElement('i');
-  icon.classList.add('fas', 'fa-diagram-project', 'fa-fw', 'mr-1');
+  const icon = ontologyIcon('fa-fw', 'mr-1');
   icon.setAttribute('aria-hidden', 'true');
   el.append(icon, document.createTextNode(label ? `${label} (${iri})` : iri));
   return el;

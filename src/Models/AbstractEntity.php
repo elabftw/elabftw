@@ -1880,30 +1880,20 @@ abstract class AbstractEntity extends AbstractRest
     // Update only one field in the metadata json
     private function updateJsonField(string $key, string|array|int|float $value): bool
     {
-        $hasValueLabels = false;
+        // the value can come with labels and ontology term IRIs: {"value": [...], "value_labels": [...], "value_iri": [...]}
+        $hasValueLabels = is_array($value) && array_key_exists('value_labels', $value);
+        $hasValueIri = is_array($value) && array_key_exists(OntologyMetadata::VALUE_IRI, $value);
         $valueLabels = null;
-        $hasValueIri = false;
         $providedIri = null;
-        if (is_array($value) && (array_key_exists('value_labels', $value) || array_key_exists(OntologyMetadata::VALUE_IRI, $value))) {
+        if (is_array($value) && ($hasValueLabels || $hasValueIri)) {
             if (!array_key_exists('value', $value)) {
                 throw new ImproperActionException(sprintf(_('Metadata field %s contains an invalid value.'), $key));
             }
-            if (array_key_exists('value_labels', $value)) {
-                $valueLabels = $value['value_labels'];
-                if ($valueLabels !== null && (!is_array($valueLabels) || !array_is_list($valueLabels))) {
-                    throw new ImproperActionException(sprintf(_('Metadata field %s has invalid value labels.'), $key));
-                }
-                foreach ($valueLabels ?? array() as $label) {
-                    if (!is_string($label)) {
-                        throw new ImproperActionException(sprintf(_('Metadata field %s has invalid value labels.'), $key));
-                    }
-                }
-                $hasValueLabels = true;
+            $valueLabels = $value['value_labels'] ?? null;
+            if ($valueLabels !== null && !self::isListOfStrings($valueLabels)) {
+                throw new ImproperActionException(sprintf(_('Metadata field %s has invalid value labels.'), $key));
             }
-            if (array_key_exists(OntologyMetadata::VALUE_IRI, $value)) {
-                $hasValueIri = true;
-                $providedIri = $value[OntologyMetadata::VALUE_IRI];
-            }
+            $providedIri = $value[OntologyMetadata::VALUE_IRI] ?? null;
             $value = $value['value'];
         }
 
@@ -1945,63 +1935,64 @@ abstract class AbstractEntity extends AbstractRest
         }
 
         $Changelog->create(new ContentParams('metadata_' . $key, $valueAsString));
-        $value = json_encode($value, JSON_HEX_APOS | JSON_THROW_ON_ERROR);
 
-        // build jsonPath to field
-        $field = sprintf(
-            '$.%s.%s.value',
-            MetadataEnum::ExtraFields->value,
-            json_encode($key, JSON_HEX_APOS | JSON_THROW_ON_ERROR)
-        );
-
-        // The CAST as json is necessary to avoid double encoding. When labels
-        // are supplied, update both arrays in the same SQL expression so a
-        // concurrent metadata change cannot leave value and value_labels out
-        // of sync.
+        // The CAST as json is necessary to avoid double encoding. Labels and IRIs
+        // are updated in the same SQL expression as the value, so a concurrent
+        // metadata change cannot leave them out of sync with it.
         $metadataExpression = 'JSON_SET(metadata, :field, CAST(:value AS JSON))';
+        $binds = array(
+            ':field' => self::extraFieldPath($key, 'value'),
+            ':value' => json_encode($value, JSON_HEX_APOS | JSON_THROW_ON_ERROR),
+        );
+        // placeholder => [property, new value or null to remove it]
+        $siblings = array();
         if ($hasValueLabels) {
-            $labelsField = sprintf(
-                '$.%s.%s.value_labels',
-                MetadataEnum::ExtraFields->value,
-                json_encode($key, JSON_HEX_APOS | JSON_THROW_ON_ERROR)
-            );
-            if ($valueLabels === null) {
-                $metadataExpression = 'JSON_REMOVE(' . $metadataExpression . ', :labelsField)';
-            } else {
-                $metadataExpression = 'JSON_SET(' . $metadataExpression . ', :labelsField, CAST(:labels AS JSON))';
-            }
+            $siblings['labels'] = array('value_labels', $valueLabels);
         }
-
         if ($touchesValueIri) {
-            $iriField = sprintf(
-                '$.%s.%s.%s',
-                MetadataEnum::ExtraFields->value,
-                json_encode($key, JSON_HEX_APOS | JSON_THROW_ON_ERROR),
-                OntologyMetadata::VALUE_IRI,
-            );
-            $metadataExpression = $valueIri === null
-                ? 'JSON_REMOVE(' . $metadataExpression . ', :iriField)'
-                : 'JSON_SET(' . $metadataExpression . ', :iriField, CAST(:iri AS JSON))';
+            $siblings['iri'] = array(OntologyMetadata::VALUE_IRI, $valueIri);
+        }
+        foreach ($siblings as $placeholder => [$property, $siblingValue]) {
+            $binds[':' . $placeholder . 'Field'] = self::extraFieldPath($key, $property);
+            if ($siblingValue === null) {
+                $metadataExpression = sprintf('JSON_REMOVE(%s, :%sField)', $metadataExpression, $placeholder);
+                continue;
+            }
+            $metadataExpression = sprintf('JSON_SET(%1$s, :%2$sField, CAST(:%2$s AS JSON))', $metadataExpression, $placeholder);
+            $binds[':' . $placeholder] = json_encode($siblingValue, JSON_HEX_APOS | JSON_THROW_ON_ERROR);
         }
 
         $sql = 'UPDATE ' . $this->entityType->value . ' SET metadata = ' . $metadataExpression . ' WHERE id = :id';
         $req = $this->Db->prepare($sql);
-        $req->bindParam(':field', $field);
-        $req->bindValue(':value', $value);
-        if ($hasValueLabels) {
-            $req->bindParam(':labelsField', $labelsField);
-            if ($valueLabels !== null) {
-                $req->bindValue(':labels', json_encode($valueLabels, JSON_HEX_APOS | JSON_THROW_ON_ERROR));
-            }
-        }
-        if ($touchesValueIri) {
-            $req->bindParam(':iriField', $iriField);
-            if ($valueIri !== null) {
-                $req->bindValue(':iri', json_encode($valueIri, JSON_HEX_APOS | JSON_THROW_ON_ERROR));
-            }
+        foreach ($binds as $param => $bindValue) {
+            $req->bindValue($param, $bindValue);
         }
         $req->bindParam(':id', $this->id, PDO::PARAM_INT);
         return $this->Db->execute($req);
+    }
+
+    // JSON path to a property of an extra field: the name is quoted as it can contain dots or spaces
+    private static function extraFieldPath(string $key, string $property): string
+    {
+        return sprintf(
+            '$.%s.%s.%s',
+            MetadataEnum::ExtraFields->value,
+            json_encode($key, JSON_HEX_APOS | JSON_THROW_ON_ERROR),
+            $property,
+        );
+    }
+
+    private static function isListOfStrings(mixed $value): bool
+    {
+        if (!is_array($value) || !array_is_list($value)) {
+            return false;
+        }
+        foreach ($value as $item) {
+            if (!is_string($item)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private function bindExtendedValues(PDOStatement $req): void

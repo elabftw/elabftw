@@ -5,7 +5,7 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import { attachOntologyAutocomplete, attachTermAutocomplete, buildIriLink } from './ontology';
+import { attachOntologyAutocomplete, attachTermAutocomplete, buildIriLink, ontologyIcon } from './ontology';
 import type { OntologyTerm } from './ontology';
 import { ExtraFieldInputType } from './metadataInterfaces';
 import type { ExtraFieldProperties, OntologyTermRef, ValueOntology } from './metadataInterfaces';
@@ -66,6 +66,12 @@ function toggleSection(switchEl: HTMLInputElement): void {
   }
 }
 
+function setSwitch(id: string, checked: boolean): void {
+  const switchEl = byId<HTMLInputElement>(id);
+  switchEl.checked = checked;
+  toggleSection(switchEl);
+}
+
 /**
  * A dropdown/radio choice row, like the ones built for existing choices, but bound to a term IRI
  */
@@ -87,8 +93,7 @@ export function buildChoiceRow(value: string, iri = ''): HTMLDivElement {
     const badge = document.createElement('span');
     badge.classList.add('input-group-text');
     badge.title = iri;
-    const icon = document.createElement('i');
-    icon.classList.add('fas', 'fa-diagram-project');
+    const icon = ontologyIcon();
     icon.setAttribute('aria-label', i18next.t('ontology-term'));
     badge.append(icon);
     appendDiv.append(badge);
@@ -220,11 +225,8 @@ export function resetOntologyFieldBuilder(): void {
   if (!byId('newFieldOntologySwitch')) {
     return;
   }
-  for (const id of ['newFieldOntologySwitch', 'newFieldValueOntologySwitch']) {
-    const switchEl = byId<HTMLInputElement>(id);
-    switchEl.checked = false;
-    toggleSection(switchEl);
-  }
+  setSwitch('newFieldOntologySwitch', false);
+  setSwitch('newFieldValueOntologySwitch', false);
   for (const id of ['newFieldOntologyInput', 'newFieldValueOntologyInput', 'newFieldOptionsOntologyInput', 'newFieldOptionsTermInput']) {
     byId<HTMLInputElement>(id).value = '';
   }
@@ -245,15 +247,11 @@ export function fillOntologyFieldBuilder(field: ExtraFieldProperties): void {
   }
   resetOntologyFieldBuilder();
   if (field.ontology_term?.iri) {
-    const switchEl = byId<HTMLInputElement>('newFieldOntologySwitch');
-    switchEl.checked = true;
-    toggleSection(switchEl);
+    setSwitch('newFieldOntologySwitch', true);
     setSelectedTerm(byId('newFieldOntologyTermInput'), byId('newFieldOntologyTermIri'), field.ontology_term);
   }
   if (field.value_ontology?.ontology) {
-    const switchEl = byId<HTMLInputElement>('newFieldValueOntologySwitch');
-    switchEl.checked = true;
-    toggleSection(switchEl);
+    setSwitch('newFieldValueOntologySwitch', true);
     if (!field.value_ontology.root_iri) {
       byId<HTMLInputElement>('newFieldValueOntologyInput').value = field.value_ontology.ontology;
     }

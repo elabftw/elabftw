@@ -15,6 +15,7 @@ namespace Elabftw\Elabftw;
 use Elabftw\Exceptions\ImproperActionException;
 
 use function _;
+use function array_filter;
 use function array_is_list;
 use function array_key_exists;
 use function array_map;
@@ -127,9 +128,9 @@ final class OntologyMetadata
         }
         if ($iri === null) {
             unset($field[self::VALUE_IRI]);
-            return $field;
+        } else {
+            $field[self::VALUE_IRI] = $iri;
         }
-        $field[self::VALUE_IRI] = $iri;
         return $field;
     }
 
@@ -150,7 +151,8 @@ final class OntologyMetadata
         };
         if (is_array($value)) {
             $result = array_map($find, $value);
-            return in_array(true, array_map(static fn(string $iri): bool => $iri !== '', $result), true) ? $result : null;
+            // a list of empty strings carries no term
+            return array_filter($result) !== array() ? $result : null;
         }
         $iri = $find($value);
         return $iri === '' ? null : $iri;

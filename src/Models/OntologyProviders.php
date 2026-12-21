@@ -29,9 +29,11 @@ use PDO;
 
 use function _;
 use function array_key_exists;
+use function array_keys;
 use function array_map;
 use function array_values;
 use function count;
+use function implode;
 use function sprintf;
 use function trim;
 
@@ -43,6 +45,8 @@ final class OntologyProviders extends AbstractRest
     use SetIdTrait;
 
     private const int MAX_NAME_LENGTH = 255;
+
+    private const string COLUMNS = 'id, name, base_url, created_at, modified_at';
 
     public function __construct(private Users $requester, ?int $id = null)
     {
@@ -62,7 +66,7 @@ final class OntologyProviders extends AbstractRest
     #[Override]
     public function readAll(?QueryParamsInterface $queryParams = null): array
     {
-        $sql = 'SELECT id, name, base_url, created_at, modified_at FROM ontology_providers ORDER BY name, id';
+        $sql = 'SELECT ' . self::COLUMNS . ' FROM ontology_providers ORDER BY name, id';
         $req = $this->Db->prepare($sql);
         $this->Db->execute($req);
         return $req->fetchAll();
@@ -74,7 +78,7 @@ final class OntologyProviders extends AbstractRest
         if ($this->id === null) {
             return $this->readAll();
         }
-        $sql = 'SELECT id, name, base_url, created_at, modified_at FROM ontology_providers WHERE id = :id';
+        $sql = 'SELECT ' . self::COLUMNS . ' FROM ontology_providers WHERE id = :id';
         $req = $this->Db->prepare($sql);
         $req->bindValue(':id', $this->id, PDO::PARAM_INT);
         $this->Db->execute($req);
@@ -98,19 +102,10 @@ final class OntologyProviders extends AbstractRest
         $provider = $this->readOne();
         $id = (int) $provider['id'];
         match ($action) {
-            Action::Update => $this->update($params),
+            Action::Update => $this->update($id, $params),
             // empty the cache of this provider, for instance after the ontologies were updated on the service
             Action::Replace => new OntologyCache()->clearProvider($id),
-            Action::Test => (
-                function () use ($id): void {
-                    // bypass the cache: we want to know if the service answers now
-                    $Cache = new OntologyCache();
-                    $Cache->clearProvider($id);
-                    if (count($this->getClient()->listOntologies()) === 0) {
-                        throw new ImproperActionException(_('The ontology service answered but provided no ontology.'));
-                    }
-                }
-            )(),
+            Action::Test => $this->test($provider),
             default => throw new ImproperActionException('Incorrect action parameter'),
         };
         return $this->readOne();
@@ -214,24 +209,45 @@ final class OntologyProviders extends AbstractRest
         );
     }
 
-    private function update(array $params): bool
+    /**
+     * Check that the service answers now, bypassing the cache
+     * @param array $provider A database row from readOne()
+     */
+    private function test(array $provider): void
     {
-        $id = $this->id;
-        if (array_key_exists('name', $params)) {
-            $req = $this->Db->prepare('UPDATE ontology_providers SET name = :name WHERE id = :id');
-            $req->bindValue(':name', $this->checkName((string) $params['name']));
-            $req->bindValue(':id', $id, PDO::PARAM_INT);
-            $this->Db->execute($req);
+        new OntologyCache()->clearProvider((int) $provider['id']);
+        if (count(self::clientFromRow($provider)->listOntologies()) === 0) {
+            throw new ImproperActionException(_('The ontology service answered but provided no ontology.'));
         }
-        if (array_key_exists('base_url', $params)) {
-            $req = $this->Db->prepare('UPDATE ontology_providers SET base_url = :base_url WHERE id = :id');
-            $req->bindValue(':base_url', OntologyIdentifiers::baseUrl((string) $params['base_url']));
-            $req->bindValue(':id', $id, PDO::PARAM_INT);
-            $this->Db->execute($req);
+    }
+
+    private function update(int $id, array $params): void
+    {
+        // column => validator, columns come from this list only, never from the request
+        $validators = array(
+            'name' => $this->checkName(...),
+            'base_url' => OntologyIdentifiers::baseUrl(...),
+        );
+        $values = array();
+        foreach ($validators as $column => $validator) {
+            if (array_key_exists($column, $params)) {
+                $values[$column] = $validator((string) $params[$column]);
+            }
+        }
+        if ($values === array()) {
+            return;
+        }
+        $set = implode(', ', array_map(static fn(string $column): string => sprintf('%1$s = :%1$s', $column), array_keys($values)));
+        $req = $this->Db->prepare(sprintf('UPDATE ontology_providers SET %s WHERE id = :id', $set));
+        foreach ($values as $column => $value) {
+            $req->bindValue(':' . $column, $value);
+        }
+        $req->bindValue(':id', $id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        if (array_key_exists('base_url', $values)) {
             // cached answers came from the previous service
-            new OntologyCache()->clearProvider($id ?? 0);
+            new OntologyCache()->clearProvider($id);
         }
-        return true;
     }
 
     private function checkName(string $name): string

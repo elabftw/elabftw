@@ -14,7 +14,7 @@ import { ExtraFieldInputType } from './metadataInterfaces';
 import type { ExtraFieldProperties, ExtraFieldsGroup, ValidMetadata } from './metadataInterfaces';
 import { adjustHiddenState, makeSortableGreatAgain, reloadElements, replaceWithTitle } from './misc';
 import { notify } from './notify';
-import { attachTermAutocomplete, buildIriLink } from './ontology';
+import { attachTermAutocomplete, buildIriLink, isHttpIri, ontologyIcon } from './ontology';
 
 export function ResourceNotFoundException(message: string): void {
   this.message = message;
@@ -160,34 +160,33 @@ export class Metadata {
     return values;
   }
 
-  updateMetadataField(fieldName: string, value: string|number|Array<string|number>): Promise<Response> {
+  // payload is the bare value, or an object with the value and its labels or IRIs
+  private patchMetadataField(fieldName: string, payload: unknown): Promise<Response> {
     const params: Record<string, unknown> = {action: Action.UpdateMetadataField};
-    params[fieldName] = value;
+    params[fieldName] = payload;
     return ApiC.patch(`${this.entity.type}/${this.entity.id}`, params).then(response => {
       this.editor.loadMetadata();
       return response;
     });
   }
 
+  updateMetadataField(fieldName: string, value: string|number|Array<string|number>): Promise<Response> {
+    return this.patchMetadataField(fieldName, value);
+  }
+
   updateMultiValueMetadataField(fieldName: string, value: Array<string|number>, valueLabels: string[]|null, valueIris: string[]|null = null): Promise<Response> {
-    const params: Record<string, unknown> = {action: Action.UpdateMetadataField};
-    params[fieldName] = valueIris === null ? {value, value_labels: valueLabels} : {value, value_labels: valueLabels, value_iri: valueIris};
-    return ApiC.patch(`${this.entity.type}/${this.entity.id}`, params).then(response => {
-      this.editor.loadMetadata();
-      return response;
-    });
+    const payload: Record<string, unknown> = {value, value_labels: valueLabels};
+    if (valueIris !== null) {
+      payload.value_iri = valueIris;
+    }
+    return this.patchMetadataField(fieldName, payload);
   }
 
   /**
    * Save the label of an ontology term as value, together with its IRI
    */
   updateOntologyMetadataField(fieldName: string, value: string, iri: string|null): Promise<Response> {
-    const params: Record<string, unknown> = {action: Action.UpdateMetadataField};
-    params[fieldName] = {value, value_iri: iri};
-    return ApiC.patch(`${this.entity.type}/${this.entity.id}`, params).then(response => {
-      this.editor.loadMetadata();
-      return response;
-    });
+    return this.patchMetadataField(fieldName, {value, value_iri: iri});
   }
 
   updateUnit(event: Event): Promise<Response> {
@@ -802,9 +801,7 @@ export class Metadata {
     const iconWrapper = document.createElement('span');
     iconWrapper.classList.add('input-group-text');
     iconWrapper.title = i18next.t('ontology-term');
-    const icon = document.createElement('i');
-    icon.classList.add('fas', 'fa-diagram-project');
-    iconWrapper.append(icon);
+    iconWrapper.append(ontologyIcon());
     prepend.append(iconWrapper);
 
     // link to the IRI of the selected term
@@ -823,8 +820,7 @@ export class Metadata {
       const current = input.dataset.iri ?? '';
       link.hidden = current === '';
       link.title = current;
-      // only http(s) IRIs can be opened
-      if (/^https?:\/\//i.test(current)) {
+      if (isHttpIri(current)) {
         link.href = current;
       } else {
         link.removeAttribute('href');

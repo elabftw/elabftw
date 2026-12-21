@@ -19,15 +19,15 @@ use GuzzleHttp\Exception\TransferException;
 use JsonException;
 
 use function _;
-use function array_filter;
 use function array_map;
+use function array_merge;
 use function array_slice;
-use function array_values;
 use function implode;
 use function is_array;
 use function is_scalar;
 use function is_string;
 use function json_decode;
+use function ksort;
 use function mb_stripos;
 use function min;
 use function rawurlencode;
@@ -84,18 +84,15 @@ final class Ols4Client
         $ontologies = $this->cached('ontologies', array(), self::ONTOLOGIES_TTL, fn(): array => $this->fetchOntologies());
         $query = trim($query);
         if ($query !== '') {
-            $ontologies = array_values(array_filter(
-                $ontologies,
-                static fn(array $ontology): bool => mb_stripos($ontology['id'], $query) !== false
-                    || mb_stripos($ontology['prefix'], $query) !== false
-                    || mb_stripos($ontology['title'], $query) !== false,
-            ));
-            // an exact id or prefix match comes first, so "go" finds the Gene Ontology before the others
-            usort($ontologies, static function (array $a, array $b) use ($query): int {
-                $aExact = mb_stripos($a['id'], $query) === 0 || mb_stripos($a['prefix'], $query) === 0 ? 0 : 1;
-                $bExact = mb_stripos($b['id'], $query) === 0 || mb_stripos($b['prefix'], $query) === 0 ? 0 : 1;
-                return $aExact <=> $bExact;
-            });
+            $ranks = array();
+            foreach ($ontologies as $ontology) {
+                $rank = self::matchRank($ontology, $query);
+                if ($rank !== null) {
+                    $ranks[$rank][] = $ontology;
+                }
+            }
+            ksort($ranks);
+            $ontologies = array_merge(...$ranks);
         }
         if ($limit > 0) {
             $ontologies = array_slice($ontologies, 0, $limit);
@@ -171,10 +168,7 @@ final class Ols4Client
                 } else {
                     $json = $this->getJson('/api/terms', array('iri' => $iri));
                     $terms = $json['_embedded']['terms'] ?? array();
-                    $terms = array_values(array_filter(is_array($terms) ? $terms : array(), is_array(...)));
-                    // the defining ontology is the authoritative source of a term imported in several ontologies
-                    $defining = array_values(array_filter($terms, static fn(array $t): bool => ($t['is_defining_ontology'] ?? false) === true));
-                    $term = self::normalizeTerm($defining[0] ?? $terms[0] ?? array());
+                    $term = self::normalizeTerm(self::pickDefiningTerm(is_array($terms) ? $terms : array()));
                 }
                 if ($term === null) {
                     throw new ImproperActionException(sprintf(_('Ontology term not found: %s'), $iri));
@@ -234,6 +228,42 @@ final class Ols4Client
             }
         }
         return $normalized;
+    }
+
+    /**
+     * How well an ontology matches a search, or null if it does not match at all
+     * An id or prefix starting with the query comes first, so "go" finds the Gene Ontology before the others
+     */
+    private static function matchRank(array $ontology, string $query): ?int
+    {
+        if (mb_stripos($ontology['id'], $query) === 0 || mb_stripos($ontology['prefix'], $query) === 0) {
+            return 0;
+        }
+        if (mb_stripos($ontology['id'], $query) !== false
+            || mb_stripos($ontology['prefix'], $query) !== false
+            || mb_stripos($ontology['title'], $query) !== false
+        ) {
+            return 1;
+        }
+        return null;
+    }
+
+    /**
+     * The defining ontology is the authoritative source of a term imported in several ontologies
+     */
+    private static function pickDefiningTerm(array $terms): array
+    {
+        $first = null;
+        foreach ($terms as $term) {
+            if (!is_array($term)) {
+                continue;
+            }
+            if (($term['is_defining_ontology'] ?? false) === true) {
+                return $term;
+            }
+            $first ??= $term;
+        }
+        return $first ?? array();
     }
 
     private function fetchOntologies(): array

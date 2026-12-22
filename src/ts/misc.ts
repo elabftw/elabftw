@@ -91,6 +91,7 @@ export function toRelative(title: string, locale: string, timezone = document.ge
 
 export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly';
 
+// Returns the recurrence frequency and interval, e.g. "Every week" or "Every 2 months"
 export function getRecurrenceCadence(frequency: RecurrenceFrequency, interval: number, locale: string): string {
   const unit = { daily: 'day', weekly: 'week', monthly: 'month' }[frequency];
   if (interval === 1) {
@@ -100,7 +101,7 @@ export function getRecurrenceCadence(frequency: RecurrenceFrequency, interval: n
   return i18next.t('booking-repeats-every', { interval: duration });
 }
 
-// like "Occurrences: 3 · Every week", for a recurring booking
+// Returns the number of occurrences and recurrence cadence, e.g. "Occurrences: 3 · Every week"
 export function getBookingRecurrenceSummary(occurrences: number, frequency: RecurrenceFrequency | null, interval: number | null, locale: string): string {
   const count = i18next.t('booking-occurrences', { num: occurrences });
   return frequency ? `${count} · ${getRecurrenceCadence(frequency, interval || 1, locale)}` : count;

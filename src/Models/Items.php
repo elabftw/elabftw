@@ -302,11 +302,8 @@ final class Items extends AbstractConcreteEntity
         return 'users_canwrite_resources';
     }
 
-    /**
-     * Validate the approval settings sent with a patch
-     *
-     * @return array{bool, list<int>} whether a booking requires an approval, and the user ids of the approvers
-     */
+    // Validate the approval settings sent with a patch.
+    // returns whether a booking requires an approval, and the user ids of the approvers
     private function getApprovalSettings(array $params): array
     {
         $requiresApproval = is_numeric($params['requires_booking_approval'])
@@ -328,11 +325,7 @@ final class Items extends AbstractConcreteEntity
         return array($requiresApproval->toBoolean(), $approvers);
     }
 
-    /**
-     * Replace the time slots during which the resource can be booked
-     *
-     * @param list<array{day: int, start: string, end: string}> $slots as returned by Check::bookingHours()
-     */
+    // Replace the time slots during which the resource can be booked
     private function replaceBookingHours(array $slots): void
     {
         $req = $this->Db->prepare('DELETE FROM items_booking_hours WHERE entity_id = :id');

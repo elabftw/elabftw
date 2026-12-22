@@ -33,6 +33,8 @@ import { notify } from './notify';
 import { read as readXlsx, utils as xlsxUtils } from '@e965/xlsx';
 import { on } from './handlers';
 import { createGroupedSortables } from './grouped-sortables';
+import { initUploadSelection } from './upload-selection';
+import { hideModal, onModalEventOnce, showModal } from './common';
 
 type Cell = string | number | boolean | null;
 let spreadsheetUpload: { id: number; name: string } | null = null;
@@ -57,6 +59,10 @@ function processNewFilename(event, original: HTMLElement, parent: HTMLElement): 
       event.target.remove();
       // change the link text with the new one
       original.textContent = newFilename;
+      if (original instanceof HTMLAnchorElement) original.title = newFilename;
+      const tile = parent.closest('.upload-tile');
+      const checkbox = tile?.querySelector('[data-upload-checkbox]');
+      checkbox?.setAttribute('aria-label', newFilename);
       parent.prepend(original);
     });
   }
@@ -178,28 +184,77 @@ on('toggle-uploads-layout', (el: HTMLElement) => {
     .then(() => reloadUploads(['uploadsDiv', 'uploadsViewToggler']));
 });
 
-on('toggle-uploads-show-archived', () => {
+on('toggle-uploads-show-archived', async el => {
+  if (!(el instanceof HTMLButtonElement)) return;
   const url = new URL(window.location.href);
-  const queryParams = new URLSearchParams(url.search);
-  // set the state query param to include normal and archived
-  if (queryParams.has('state')) {
-    queryParams.delete('state');
+  if (url.searchParams.has('state')) {
+    url.searchParams.delete('state');
   } else {
-    queryParams.set('state', '1,2');
+    url.searchParams.set('state', '1,2');
   }
-  // Update the query parameters in the URL
-  url.search = queryParams.toString();
-  url.hash = 'filesDiv';
-  const modifiedUrl = url.toString();
-  window.location.replace(modifiedUrl);
+  // Keep the editor open and avoid cancelling in-flight upload requests on navigation.
+  const previousUrl = window.location.href;
+  el.disabled = true;
+  try {
+    history.replaceState(history.state, '', url);
+    await reloadUploads(['uploadsDiv', 'uploadsCount']);
+  } catch (error) {
+    notify.error(errorMessage(error));
+  } finally {
+    // A successful fragment refresh replaces the toggle along with the grid.
+    if (el.isConnected) {
+      history.replaceState(history.state, '', previousUrl);
+      el.disabled = false;
+    }
+  }
 });
 
+const gridModal = '#uploadGridModal';
+
+function openUploadGridModal(el: HTMLElement, templateId: string, prepare?: (body: HTMLElement) => void): void {
+  const template = document.getElementById(templateId);
+  if (!(template instanceof HTMLTemplateElement)) return;
+  const body = document.getElementById('uploadGridModalBody');
+  const tile = el.closest('.upload-tile');
+  const filename = tile?.querySelector<HTMLElement>('.upload-tile-name');
+  document.getElementById('uploadGridModalTitle').textContent = filename?.title ?? '';
+  body.replaceChildren(template.content.cloneNode(true));
+  prepare?.(body);
+  const trigger = el.closest('.dropdown')?.querySelector<HTMLElement>('[data-toggle="dropdown"]') ?? el;
+  onModalEventOnce(gridModal, 'hidden', () => {
+    body.replaceChildren();
+    trigger.focus();
+  });
+  showModal(gridModal);
+}
+
 on('replace-upload', (el: HTMLElement) => {
-  document.getElementById('replaceUploadForm_' + el.dataset.uploadid).hidden = false;
+  const id = 'replaceUploadForm_' + el.dataset.uploadid;
+  if (el.closest('.upload-tile')) {
+    openUploadGridModal(el, 'uploadDetails_' + el.dataset.uploadid, () => {
+      document.getElementById(id).hidden = false;
+      malleableFilecomment.listen();
+    });
+  } else {
+    document.getElementById(id).hidden = false;
+  }
 });
 
 on('more-info-upload', (el: HTMLElement) => {
-  document.getElementById('moreInfo_' + el.dataset.uploadid).classList.remove('d-none');
+  openUploadGridModal(el, 'uploadDetails_' + el.dataset.uploadid, body => {
+    malleableFilecomment.listen();
+    if (el.matches('.upload-tile-comment')) {
+      onModalEventOnce(gridModal, 'shown', () => body.querySelector<HTMLElement>('.file-comment.editable')?.click());
+    }
+  });
+});
+
+on('preview-upload-media', (el: HTMLElement) => {
+  onModalEventOnce(gridModal, 'shown', () => {
+    void displayMoleculeViewer();
+    void displayPlasmidViewer(entity);
+  });
+  openUploadGridModal(el, 'uploadMedia_' + el.dataset.uploadid);
 });
 
 on('open-in-nmrium', (el: HTMLElement) => {
@@ -321,8 +376,26 @@ const malleableFilecomment = new Malle({
   formClasses: ['d-inline-flex'],
   fun: async (value, original) => {
     const uploadid = parseInt(original.dataset.id, 10);
-    return ApiC.patch(`${entity.type}/${entity.id}/${Model.Upload}/${uploadid}`, {'comment': value})
-      .then(resp => resp.json()).then(json => json.comment);
+    const response = await ApiC.patch(`${entity.type}/${entity.id}/${Model.Upload}/${uploadid}`, {'comment': value});
+    const { comment } = await response.json();
+    const label = comment || original.dataset.emptyLabel;
+    original.dataset.isempty = comment ? '0' : '1';
+    const tile = document.getElementById('uploadDiv_' + uploadid);
+    const template = tile?.querySelector<HTMLTemplateElement>('#uploadDetails_' + uploadid);
+    const saved = template?.content.querySelector<HTMLElement>('.file-comment');
+    if (saved) {
+      saved.dataset.isempty = original.dataset.isempty;
+      saved.textContent = label;
+    }
+    const button = tile?.querySelector<HTMLButtonElement>('.upload-tile-comment');
+    if (button) {
+      button.title = label;
+      const summary = button.querySelector('span');
+      summary.textContent = comment || summary.dataset.emptyLabel;
+    }
+    const preview = tile?.querySelector<HTMLElement>('[data-fancybox]');
+    if (preview) preview.dataset.caption = comment || tile.querySelector<HTMLAnchorElement>('.upload-tile-name').title;
+    return label;
   },
   inputClasses: ['form-control'],
   listenOn: '.file-comment.editable',
@@ -332,7 +405,6 @@ const malleableFilecomment = new Malle({
     // we use a data-isempty attribute so "Click to add comment" can be translated
     if (original.dataset.isempty === '1') {
       input.value = '';
-      original.dataset.isempty = '0';
       return true;
     }
   },
@@ -356,17 +428,23 @@ const malleableUploadGroupTitle = new Malle({
 });
 malleableUploadGroupTitle.listen();
 
+const uploadsDiv = document.getElementById('uploadsDiv');
+const uploadsEndpoint = `${entity.type}/${entity.id}/${Model.Upload}`;
+const uploadSelection = initUploadSelection(uploadsDiv, uploadsEndpoint, reloadUploads);
 const initUploadGroupSortables = createGroupedSortables({
   itemContainerSelector: '.uploads-sortable',
-  itemHandleSelector: '.upload-sortable-handle',
+  itemHandleSelector: '.upload-sortable-handle, .upload-sortable-content',
+  itemCancelSelector: '.upload-tile-controls, input, select, option, textarea, [contenteditable]',
+  itemDragDistance: 5,
   itemIdPrefix: 'uploadDiv_',
   itemIdsKey: 'upload_ids',
-  itemEndpoint: `${entity.type}/${entity.id}/${Model.Upload}`,
+  itemEndpoint: uploadsEndpoint,
   groupContainerSelector: '.upload-groups-sortable',
   groupItemSelector: '.upload-group[data-groupid]',
   groupHandleSelector: '.upload-group-sortable-handle',
   groupEndpoint: uploadGroupsEndpoint,
   requireHandles: true,
+  itemDrag: uploadSelection,
   reload: () => reloadUploads(),
 });
 
@@ -465,10 +543,9 @@ function fancyboxCaption(this: HTMLElement | JQuery): string {
 (($ as unknown) as { fancybox: { defaults: { caption: unknown } } }).fancybox.defaults.caption = fancyboxCaption;
 $('[data-fancybox]').fancybox({ caption: fancyboxCaption });
 
-const uploadsDiv = document.getElementById('uploadsDiv');
 new MutationObserver(() => {
-  displayMoleculeViewer();
-  displayPlasmidViewer(entity);
+  hideModal(gridModal);
+  uploadSelection.refresh();
   malleableFilecomment.listen();
   malleableUploadGroupTitle.listen();
   initUploadGroupSortables();

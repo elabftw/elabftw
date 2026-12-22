@@ -9,5 +9,6 @@ declare namespace Cypress {
      * @return csrf-token
      */
     login(email?: string, password?: string): Cypress.Chainable;
+    extractIdFromLocation(response: Cypress.Response<unknown>): Cypress.Chainable<number>;
   }
 }

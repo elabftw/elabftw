@@ -1,5 +1,5 @@
-<button type='button' class='btn btn-ghost add-step-toggle' data-action='toggle-next' data-focus-first-input='true' data-toggle-target='add_step_form_{{ stepGroupId }}' data-closed-icon='fa-plus' data-opened-icon='fa-minus' aria-expanded='false' aria-controls='add_step_form_{{ stepGroupId }}'>
-  <i class='fas fa-plus fa-fw mr-1'></i>{{ 'Add a step'|trans }}
+<button type='button' class='btn btn-sm btn-ghost mt-2 add-step-toggle' data-action='toggle-next' data-focus-first-input='true' data-toggle-target='add_step_form_{{ stepGroupId }}' data-closed-icon='fa-plus' data-opened-icon='fa-minus' aria-expanded='false' aria-controls='add_step_form_{{ stepGroupId }}' title='{{ 'Add a step'|trans }}' aria-label='{{ 'Add a step'|trans }}'>
+  <i class='fas fa-plus fa-fw' aria-hidden='true'></i>
 </button>
 <form hidden aria-label='{{ 'Add a step'|trans }}' id='add_step_form_{{ stepGroupId }}' class='add-step-form mt-1 mb-1' data-groupid='{{ stepGroupId }}'>
   <input type='hidden' name='group_id' value='{{ stepGroupId }}'>

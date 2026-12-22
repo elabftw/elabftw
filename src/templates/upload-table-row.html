@@ -1,6 +1,9 @@
 {% set ext = upload.real_name|getExt %}
-<tr class='countable' id='uploadDiv_{{ upload.id }}'>
+<tr class='countable' id='uploadDiv_{{ upload.id }}' data-upload-item='{{ upload.id }}'>
   <td>
+    {% if mode == 'edit' %}
+      {% include 'upload-selection-checkbox.html' %}
+    {% endif %}
     {% if mode == 'edit' and uploadGroups is not empty %}
       <button type='button' class='btn btn-transparent draggable upload-sortable-handle mr-1' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'>
         <i class='fas fa-sort'></i>

@@ -34,17 +34,36 @@ describe('Experiments', () => {
         .type('some step');
       cy.get('[data-action="create-step"]').click();
     });
-    cy.get('.step-static').should('contain', 'some step');
+    cy.contains('[data-cy="step-title"]', 'some step').should('be.visible');
 
-    // complete step
-    cy.get('.stepbox').click();
-    cy.get('.text-muted').should('contain', 'completed');
+    cy.get('[data-cy="edit-step-title"]').click();
+    cy.get('[data-cy="step-title-input"]').should('be.visible').and('have.value', 'some step').clear().type('updated step');
+    cy.get('[data-cy="save-step"]').click();
+    cy.contains('[data-cy="step-title"]', 'updated step').should('be.visible');
 
-    //cy.htmlvalidate();
+    // Schedule a deadline and reminder together.
+    cy.get('[data-cy="edit-step-reminder"]').should('not.exist');
+    cy.get('[data-cy="edit-step-deadline"]').click();
+    cy.get('[data-cy="step-date-input"]').should('be.visible').type('2099-07-01T09:30');
+    cy.get('[data-cy="step-reminder-input"]').should('be.checked');
+    cy.get('[data-cy="save-step"]').click();
+    cy.get('[data-cy="step-row"]').should('have.attr', 'data-deadline-notif', '1');
 
-    // delete step
-    cy.get('[data-action="destroy-step"]').click();
-    cy.contains('some step').should('not.exist');
+    // The bell opens the same form and can remove the reminder without removing the deadline.
+    cy.get('[data-cy="edit-step-reminder"]').click();
+    cy.get('[data-cy="step-date-input"]').should('have.value', '2099-07-01T09:30');
+    cy.get('[data-cy="step-reminder-input"]').should('be.checked').uncheck();
+    cy.get('[data-cy="save-step"]').click();
+    cy.get('[data-cy="step-row"]').should('have.attr', 'data-deadline-notif', '0');
+    cy.get('[data-cy="edit-step-reminder"]').should('be.visible');
+
+    // Complete the step and refresh its progress.
+    cy.get('[data-cy="toggle-step-completion"]').check();
+    cy.get('[data-cy="step-progress"]').should('have.attr', 'value', '1');
+
+    // Delete the step directly from its row.
+    cy.get('[data-cy="delete-step"]').click();
+    cy.contains('[data-cy="step-title"]', 'updated step').should('not.exist');
     cy.get('#stepsDiv').should('not.contain.text', 'Default group');
   };
 

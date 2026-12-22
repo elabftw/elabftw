@@ -2,7 +2,8 @@
 {% set stepGroups = Entity.entityData.step_groups|default([]) %}
 {% set generalSteps = Entity.entityData.steps|filter(s => s.group_id is null) %}
 <h3 data-action='toggle-next' data-scroll-btn='fa-list-check' data-scroll-btn-label='{{ 'Steps'|trans }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='stepsDiv'><i class='fas fa-caret-down mr-2 fa-fw'></i> {{ 'Steps'|trans }} (<span id='stepsCount'>{{ Entity.entityData.steps|length }}</span>)</h3>
-<div id='stepsDiv' class='mt-2' data-count-for='stepsCount' data-save-hidden='stepsDiv'>
+<div id='stepsDiv' class='steps-panel mt-2' data-count-for='stepsCount' data-save-hidden='stepsDiv'>
+  {% include 'step-progress.html' %}
   {# LOCK ALL STEPS #}
   {% if Entity.entityType.value in ['experiments_templates', 'items_types'] and (Entity.entityData.steps|length > 0) %}
   {% set allLocked = Entity.entityData.steps|filter(s => s.is_immutable == 1)|length == Entity.entityData.steps|length %}
@@ -19,13 +20,15 @@
   {% set stepGroupId = '' %}
   {% if generalSteps is not empty %}
     <div class='step-group step-group-card mb-3'>
-      <div class='step-group-header d-flex align-items-center px-2 py-2'>
-        <button class='btn btn-transparent mr-2' data-action='toggle-next' data-toggle-target='step_group_steps_general' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='step_group_steps_general' title='{{ 'Toggle visibility'|trans }}'>
-          <i class='fas fa-caret-down fa-fw'></i>
-        </button>
-        <strong>{{ 'Default group'|trans }}</strong>
-        <span class='text-muted ml-2'>{{ generalSteps|length }} {{ 'Steps'|trans|lower }}</span>
-      </div>
+      {% if stepGroups is not empty %}
+        <div class='step-group-header d-flex align-items-center px-2 py-2'>
+          <button class='btn btn-transparent mr-2' data-action='toggle-next' data-toggle-target='step_group_steps_general' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='step_group_steps_general' title='{{ 'Toggle visibility'|trans }}'>
+            <i class='fas fa-caret-down fa-fw'></i>
+          </button>
+          <strong>{{ 'Default group'|trans }}</strong>
+          <span class='text-muted ml-2'>{{ generalSteps|length }} {{ 'Steps'|trans|lower }}</span>
+        </div>
+      {% endif %}
       <div id='step_group_steps_general' class='step-group-body px-3 py-2' data-save-hidden='step_group_steps_general'>
         {# Keep the original flat sortable until the first named group is created #}
         {% if stepGroups is empty %}
@@ -94,7 +97,7 @@
     </div>
   {% endif %}
 
-  <button type='button' class='btn btn-transparent text-muted text-left w-100 px-3 py-2 add-step-group-toggle' data-action='toggle-next' data-focus-first-input='true' data-toggle-target='addStepGroupForm' aria-expanded='false' aria-controls='addStepGroupForm'>
+  <button type='button' class='btn btn-sm btn-transparent text-muted px-2 add-step-group-toggle' data-action='toggle-next' data-focus-first-input='true' data-toggle-target='addStepGroupForm' aria-expanded='false' aria-controls='addStepGroupForm'>
     <i class='fas fa-plus fa-fw mr-1'></i>{{ 'Add a group'|trans }}
   </button>
   <form hidden aria-label='{{ 'Add a group'|trans }}' id='addStepGroupForm' class='mt-2'>
@@ -106,4 +109,5 @@
     </div>
   </form>
 </div>
+{% include 'step-edit-modal.html' %}
 <hr>

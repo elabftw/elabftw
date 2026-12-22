@@ -1,220 +1,171 @@
-interface SortableJquery {
-  sortable(method: 'option', option: 'update'): unknown;
-}
+type SortableWindow = Window & typeof globalThis & {
+  $(element: HTMLElement): {sortable(method: 'option', option: 'update'): () => void};
+};
 
-type AppJquery = (element: HTMLElement) => SortableJquery;
-type SortableUpdate = (this: HTMLElement) => void;
+describe('Uploads', () => {
+  const toolbar = '[data-cy="upload-selection-toolbar"]';
+  const grid = '[data-cy="ungrouped-upload-grid"]';
+  const groupBody = (id: number | 'default') => `[data-cy="upload-group-body-${id}"]`;
+  let experimentId: number | undefined;
 
-describe('Upload groups', () => {
-  const defaultGroupName = 'Default group';
   beforeEach(() => {
+    experimentId = undefined;
     cy.login();
-    // Keep this test deterministic: grouped grid is the starting layout.
-    cy.request({
-      method: 'PATCH',
-      url: '/api/v2/users/me',
-      body: {uploads_layout: 1},
+    cy.request('PATCH', '/api/v2/users/me', {uploads_layout: 1});
+    cy.request('POST', '/api/v2/experiments', {title: 'Cypress uploads'})
+      .then(response => cy.extractIdFromLocation(response))
+      .then(id => {
+        experimentId = id;
+        for (const name of ['first.json', 'second.json']) {
+          cy.request('POST', `/api/v2/experiments/${id}/uploads`, {
+            action: 'createfromstring', file_type: 'json', real_name: name, content: '{}',
+          });
+        }
+        cy.visit(`/experiments.php?mode=edit&id=${id}`);
+      });
+  });
+
+  afterEach(() => {
+    if (experimentId) cy.request('DELETE', `/api/v2/experiments/${experimentId}`);
+  });
+
+  function createGroup(title: string) {
+    cy.get('[data-toggle-target="addUploadGroupForm"]').click();
+    cy.get('#addUploadGroupForm input[name="title"]').type(title);
+    cy.get('[data-action="create-upload-group"]').click();
+    return cy.contains('[data-upload-drop-group] strong', title)
+      .invoke('attr', 'data-groupid').should('match', /^\d+$/).then(id => Number(id));
+  }
+
+  // The sortable moves nodes before the PATCH. Wait for the server-rendered
+  // fragment so the assertions cannot pass on our own temporary DOM changes.
+  function saveOrder(container: HTMLElement, alias: '@files' | '@groups') {
+    const win = container.ownerDocument.defaultView as SortableWindow;
+    win.$(container).sortable('option', 'update').call(container);
+    cy.wait(alias).then(({request, response}) => {
+      expect(response?.statusCode).to.eq(200);
+      if (alias === '@files') {
+        const payload = typeof request.body === 'string' ? JSON.parse(request.body) : request.body;
+        const groups: {upload_ids: number[]}[] = payload.grouped_ordering;
+        const ids = groups.flatMap(group => group.upload_ids);
+        expect(ids).to.have.length(2);
+        expect(new Set(ids).size).to.eq(2);
+      }
+    });
+    cy.document().should(doc => {
+      expect(doc.contains(container), 'original sortable replaced').to.eq(false);
+    });
+  }
+
+  function moveBoth(groupId: number | 'default') {
+    cy.contains(`${toolbar} button`, 'Move to').click();
+    cy.get(`[data-action="move-upload-selection"][data-groupid="${groupId === 'default' ? '' : groupId}"]`).click();
+    // Query the destination and its files together on every retry, including after reloadUploads().
+    cy.get(`${groupBody(groupId)} [data-upload-item]`).should('have.length', 2);
+  }
+
+  it('uploads and duplicates a file in a group, then keeps the files when the group is deleted', () => {
+    createGroup('Raw data').then(id => {
+      const body = groupBody(id);
+      const header = `[data-upload-drop-group="${id}"]`;
+      cy.get(`${body} input[type="file"]`).selectFile('tests/_data/example.png', {force: true});
+      cy.get(`${body} [data-upload-item]`).should('contain.text', 'example.png');
+      cy.get(`${body} [data-toggle="dropdown"]`).click();
+      cy.get(`${body} [data-action="duplicate-upload"]`).should('be.visible').click();
+      cy.get(`${body} [data-upload-item]`).should('have.length', 2);
+
+      cy.get(`${header} strong`).click();
+      cy.get(`${header} input[type="text"]`).clear().type('Contracts');
+      cy.contains(`${header} button`, 'Save').click();
+      cy.get(`${header} strong`).should('have.text', 'Contracts');
+
+      cy.get(`${header} [data-action="destroy-upload-group"]`).click();
+      cy.get(body).should('not.exist');
+      cy.get('[data-cy="upload-grid-item"]').should('have.length', 4);
     });
   });
 
-  const createExperiment = (): Cypress.Chainable<number> => {
-    return cy.request({
-      method: 'POST',
-      url: '/api/v2/experiments',
-      body: {title: `Cypress upload groups ${Date.now()}`},
-    }).then(response => {
-      expect(response.status).to.eq(201);
-      return cy.extractIdFromLocation(response);
+  it('persists file and group ordering without saving the drag helper', () => {
+    cy.intercept('PATCH', `**/api/v2/experiments/${experimentId}/uploads`).as('files');
+    cy.intercept('PATCH', `**/api/v2/experiments/${experimentId}/upload_groups`).as('groups');
+    createGroup('Processed');
+    createGroup('Raw data').then(id => {
+      const body = groupBody(id);
+      cy.get(`${body} .uploads-sortable`).then($target => {
+        const target = $target[0];
+        const files = Array.from(target.ownerDocument.querySelectorAll<HTMLElement>(`${grid} [data-upload-item]`));
+        expect(files).to.have.length(2);
+        const helper = files[0].cloneNode(true) as HTMLElement;
+        helper.classList.add('ui-sortable-helper');
+        target.append(files[0], helper);
+        saveOrder(target, '@files');
+      });
+      cy.get(`${body} [data-upload-item]`).should('have.length', 1);
+      cy.get(`${grid} [data-upload-item]`).should('have.length', 1);
+
+      cy.get('.upload-groups-sortable').then($groups => {
+        const last = $groups[0].lastElementChild as HTMLElement;
+        $groups[0].prepend(last);
+        saveOrder($groups[0], '@groups');
+        cy.get('.upload-groups-sortable > [data-groupid]').first().should('have.attr', 'data-groupid', last.dataset.groupid);
+      });
+      cy.get(`[data-action="destroy-upload-group"][data-id="${id}"]`).click();
+      cy.get(`${grid} [data-upload-item]`).should('have.length', 2);
     });
-  };
+  });
 
-  const createUpload = (entityId: number, name: string, content: string): Cypress.Chainable<number> => {
-    return cy.request({
-      method: 'POST',
-      url: `/api/v2/experiments/${entityId}/uploads`,
-      body: {
-        action: 'createfromstring',
-        file_type: 'json',
-        real_name: name,
-        content,
-      },
-    }).then(response => {
-      expect(response.status).to.eq(201);
-      return cy.extractIdFromLocation(response);
-    });
-  };
-
-  const createUploadGroup = (title: string): Cypress.Chainable<number> => {
-    cy.get('[data-action="toggle-next"][data-toggle-target="addUploadGroupForm"]').click();
-    cy.get('#addUploadGroupForm').should('be.visible').find('input[name="title"]').type(title);
-    cy.get('#addUploadGroupForm [data-action="create-upload-group"]').click();
-
-    return cy.contains('.upload-group-title', title)
-      .should('be.visible')
-      .closest('.upload-group')
-      .invoke('attr', 'data-groupid')
-      .then(groupId => {
-        if (!groupId) {
-          throw new Error(`Could not find upload group id for ${title}.`);
+  it('moves a rectangle selection into a collapsed group and back from the table', () => {
+    createGroup('Results').then(id => {
+      const toggle = `[data-cy="toggle-upload-group-${id}"]`;
+      cy.get(toggle).click();
+      cy.get(groupBody(id)).should('not.be.visible');
+      cy.get(grid).scrollIntoView().then($grid => {
+        const element = $grid[0];
+        const win = element.ownerDocument.defaultView as Window & typeof globalThis;
+        const rect = element.getBoundingClientRect();
+        // Synthetic events have no native pointer to capture. Cover the whole grid in either file order.
+        cy.stub(element, 'setPointerCapture');
+        function send(type: string, clientX: number, clientY: number) {
+          element.dispatchEvent(new win.PointerEvent(type, {
+            bubbles: true, pointerType: 'mouse', pointerId: 1, clientX, clientY,
+          }));
         }
-        return Number(groupId);
+        send('pointerdown', rect.left + 1, rect.top + 1);
+        send('pointermove', rect.right - 1, rect.bottom - 1);
+        send('pointerup', rect.right - 1, rect.bottom - 1);
       });
-  };
+      cy.get(toolbar).should('contain.text', '2 files selected');
+      moveBoth(id);
+      cy.get(groupBody(id)).should('not.be.visible');
+      cy.get(groupBody('default')).should('not.exist');
 
-  const triggerSortableUpdate = (container: HTMLElement, requestAlias: `@${string}`): void => {
-    const groupsBeforeReload = container.ownerDocument.querySelector('.upload-groups-sortable');
-    if (!groupsBeforeReload) {
-      throw new Error('Could not find upload groups before reloading.');
+      cy.get('[data-action="toggle-uploads-layout"]').click();
+      cy.get(`${groupBody(id)} tr[data-upload-item]`).should('have.length', 2);
+      cy.get(toggle).click();
+      cy.get(`${groupBody(id)} [data-upload-checkbox]`).check();
+      moveBoth('default');
+      cy.get(`${groupBody(id)} [data-upload-item]`).should('not.exist');
+    });
+  });
+
+  it('archives, restores and deletes both files without groups', () => {
+    function openActions(state: number) {
+      cy.get(`[data-upload-checkbox][data-upload-state="${state}"]`).should('have.length', 2).check({force: true});
+      cy.contains('[data-upload-batch-menu] button', 'Actions').click();
     }
-    const appWindow = container.ownerDocument.defaultView as Window & { $: AppJquery };
-    const update = appWindow.$(container).sortable('option', 'update');
-    if (typeof update !== 'function') {
-      throw new Error('Upload sortable update callback is not initialized.');
-    }
-    (update as SortableUpdate).call(container);
 
-    // The helpers move nodes immediately, so existence/order assertions can pass
-    // before reloadUploads() finishes. Wait for the fragment to be replaced after
-    // every update to keep refreshes from overlapping and closing action menus.
-    cy.wait(requestAlias).its('response.statusCode').should('eq', 200);
-    cy.get('.upload-groups-sortable').should($groupsAfterReload => {
-      expect($groupsAfterReload[0]).not.to.eq(groupsBeforeReload);
+    openActions(1);
+    cy.get('[data-action="set-selected-uploads-state"][data-upload-state="2"]').click();
+    cy.get('[data-upload-item]').should('not.exist');
+    cy.get('[data-action="toggle-uploads-show-archived"]').click();
+    openActions(2);
+    cy.get('[data-action="set-selected-uploads-state"][data-upload-state="1"]').click();
+    openActions(1);
+    cy.on('window:confirm', message => {
+      expect(message).to.eq('Delete 2 selected files?');
+      return true;
     });
-  };
-
-  const moveUploadToGroup = (uploadId: number, groupId: number): void => {
-    cy.get(`#uploadDiv_${uploadId}`).then($upload => {
-      cy.get(`.uploads-sortable[data-groupid="${groupId}"]`).then($target => {
-        $target[0].append($upload[0]);
-        triggerSortableUpdate($target[0], '@updateUploadOrdering');
-      });
-    });
-  };
-
-  const moveGroupToTop = (groupId: number): void => {
-    cy.get('.upload-groups-sortable').then($container => {
-      const group = $container[0].querySelector(`#upload_group_${groupId}`);
-      if (!group) {
-        throw new Error(`Could not find upload group ${groupId}.`);
-      }
-      $container[0].prepend(group);
-      triggerSortableUpdate($container[0], '@updateUploadGroupOrdering');
-    });
-  };
-
-  it('organizes attachments in groups and keeps grouped behavior across layouts', () => {
-    createExperiment().then(entityId => {
-      createUpload(entityId, 'first.json', '{"upload":1}').then(firstUploadId => {
-        createUpload(entityId, 'second.json', '{"upload":2}').then(secondUploadId => {
-          cy.visit(`/experiments.php?mode=edit&id=${entityId}`);
-
-          createUploadGroup('Raw data').then(rawGroupId => {
-            // Creating the first named group reveals the ungrouped attachments in Default group
-            cy.get('#upload_group_body_default')
-              .closest('.upload-group')
-              .should('contain.text', defaultGroupName);
-
-            createUploadGroup('Processed data').then(processedGroupId => {
-              cy.intercept('PATCH', `**/api/v2/experiments/${entityId}/uploads`).as('updateUploadOrdering');
-              cy.intercept('PATCH', `**/api/v2/experiments/${entityId}/upload_groups`).as('updateUploadGroupOrdering');
-
-              moveUploadToGroup(firstUploadId, rawGroupId);
-              cy.get(`#upload_group_${rawGroupId} #uploadDiv_${firstUploadId}`).should('exist');
-
-              moveUploadToGroup(secondUploadId, processedGroupId);
-              cy.get(`#upload_group_${processedGroupId} #uploadDiv_${secondUploadId}`).should('exist');
-
-              // Reordering attachments must not reopen another collapsed group
-              cy.get(`[data-toggle-target="upload_group_body_${processedGroupId}"]`).click();
-              cy.get(`#upload_group_body_${processedGroupId}`).should('not.be.visible');
-              cy.get(`#upload_group_${rawGroupId} .uploads-sortable`).then($container => {
-                triggerSortableUpdate($container[0], '@updateUploadOrdering');
-              });
-              cy.get(`#upload_group_body_${processedGroupId}`).should('not.be.visible');
-
-              // Default group disappears once no attachment is left ungrouped.
-              cy.get('#upload_group_body_default').should('not.exist');
-
-              // The action menu must escape the group card instead of being clipped by it.
-              cy.get(`#upload_group_${rawGroupId}`)
-                .should('have.css', 'overflow', 'visible');
-              cy.get(`#upload_group_${rawGroupId} #uploadDiv_${firstUploadId} .dropdown > [data-toggle="dropdown"]`)
-                .click();
-              cy.get(`#upload_group_${rawGroupId} #uploadDiv_${firstUploadId} .dropdown-menu`)
-                .should('be.visible')
-                .contains('button', 'Delete')
-                .should('be.visible');
-              cy.get('body').click(0, 0);
-
-              // Duplicating an attachment keeps the duplicate in the same group.
-              cy.get(`#upload_group_${rawGroupId} #uploadDiv_${firstUploadId} .dropdown > [data-toggle="dropdown"]`)
-                .click();
-              cy.get(`#upload_group_${rawGroupId} #uploadDiv_${firstUploadId} [data-action="duplicate-upload"]`).click();
-              cy.get(`#upload_group_${rawGroupId} .uploads-sortable > .countable`).should('have.length', 2);
-
-              // Files uploaded from a group are assigned directly to that group
-              cy.intercept('POST', `**/api/v2/experiments/${entityId}/uploads`).as('uploadToGroup');
-              cy.get(`#upload_group_${rawGroupId} [data-action="upload-file-to-group"]`).click();
-              cy.get(`#upload_group_file_${rawGroupId}`)
-                .selectFile('tests/_data/example.png', {force: true});
-              cy.wait('@uploadToGroup').its('response.statusCode').should('eq', 201);
-              cy.get(`#upload_group_${rawGroupId}`).should('contain.text', 'example.png');
-              cy.get(`#upload_group_body_${processedGroupId}`).should('not.be.visible');
-
-              // Group titles remain editable.
-              cy.get(`#upload_group_${rawGroupId} .upload-group-title`).click();
-              cy.get(`#upload_group_${rawGroupId} .step-group-header input.form-control[type="text"]`)
-                .should('be.visible')
-                .clear().type('Contracts');
-              cy.get(`#upload_group_${rawGroupId}`).contains('button', 'Save').click();
-              cy.get(`#upload_group_${rawGroupId} .upload-group-title`).should('have.text', 'Contracts');
-
-              // Group reordering uses the same sortable callback as a real drag operation.
-              moveGroupToTop(processedGroupId);
-              cy.get('.upload-groups-sortable > .upload-group[data-groupid]')
-                .first()
-                .should('have.attr', 'data-groupid', String(processedGroupId));
-
-              // New attachments still land in Default group while named groups exist.
-              createUpload(entityId, 'general.json', '{"upload":3}').then(generalUploadId => {
-                cy.reload();
-                cy.get('#upload_group_body_default')
-                  .should('exist')
-                  .find(`#uploadDiv_${generalUploadId}`)
-                  .should('exist');
-                cy.get('#upload_group_body_default')
-                  .closest('.upload-group')
-                  .should('contain.text', defaultGroupName);
-
-                // Grouping survives switching to the table layout.
-                cy.get('[data-action="toggle-uploads-layout"]').click();
-                cy.get(`#upload_group_${processedGroupId} tbody.uploads-sortable #uploadDiv_${secondUploadId}`)
-                  .should('exist');
-                cy.get(`#upload_group_${rawGroupId} tbody.uploads-sortable #uploadDiv_${firstUploadId}`)
-                  .should('exist');
-
-                // Deleting a group returns its attachments to Default group
-                cy.on('window:confirm', () => true);
-                cy.get(`#upload_group_${rawGroupId} [data-action="destroy-upload-group"]`).click();
-                cy.get(`#upload_group_${rawGroupId}`).should('not.exist');
-                cy.get('#upload_group_body_default')
-                  .closest('.upload-group')
-                  .should('contain.text', defaultGroupName);
-                cy.get('#upload_group_body_default').find(`#uploadDiv_${firstUploadId}`).should('exist');
-
-                // Removing the last named group falls back to the original flat uploads UI.
-                cy.get(`#upload_group_${processedGroupId} [data-action="destroy-upload-group"]`).click();
-                cy.get('.upload-group[data-groupid]').should('not.exist');
-                cy.get('#uploadsTable').find(`#uploadDiv_${firstUploadId}`).should('exist');
-                cy.get('#uploadsTable').find(`#uploadDiv_${secondUploadId}`).should('exist');
-                cy.get('#uploadsTable').find(`#uploadDiv_${generalUploadId}`).should('exist');
-
-                cy.request({method: 'DELETE', url: `/api/v2/experiments/${entityId}`});
-              });
-            });
-          });
-        });
-      });
-    });
+    cy.get('[data-action="delete-selected-uploads"]').click();
+    cy.get('[data-upload-item]').should('not.exist');
   });
 });

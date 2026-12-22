@@ -736,11 +736,26 @@ tr:first-child td {
 }
 
 /* EXPERIMENT STEPS */
-/* this is a hack to make the steps that are long work fine in multiline
-the form-control fails to do that so we do the border ourselves */
-.step-static {
-  border: 1px solid var(--secondary);
-  border-radius: 0 4px 4px 0;
+.steps-panel {
+  max-width: 47.5rem;
+}
+
+.step-title {
+  flex: 1 1 12rem;
+  min-width: 0;
+
+  &.finished {
+    text-decoration: line-through;
+  }
+}
+
+.step-actions {
+  gap: 0.25rem;
+}
+
+.step-progress {
+  accent-color: var(--primary);
+  width: 4rem;
 }
 
 .step-group-card {
@@ -785,6 +800,188 @@ the form-control fails to do that so we do the border ourselves */
 .upload-group.step-group-card {
   // Attachment action dropdowns need to escape the group card boundaries.
   overflow: visible;
+}
+
+.upload-grid {
+  padding: 0.25rem;
+  width: 100%;
+}
+
+.upload-tile,
+.upload-grid > .step-sortable-placeholder {
+  display: inline-block;
+  margin: 0.125rem;
+  vertical-align: top;
+  width: min(7.5rem, 100%);
+}
+
+.upload-tile {
+  border-radius: 0.375rem;
+  padding: 0.25rem;
+
+  &:hover,
+  &:focus-within {
+    background-color: var(--firstlevel);
+  }
+}
+
+.upload-tile-controls {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  min-height: 1.75rem;
+
+  .btn {
+    padding: 0.125rem 0.25rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .upload-tile-controls {
+    opacity: 0;
+  }
+
+  .upload-tile:hover .upload-tile-controls,
+  .upload-tile:focus-within .upload-tile-controls,
+  .upload-tile.upload-selected .upload-tile-controls {
+    opacity: 1;
+  }
+}
+
+.uploads-sortable .upload-sortable-content {
+  cursor: grab;
+  user-select: none;
+
+  a,
+  button {
+    cursor: inherit;
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.upload-tile-preview {
+  align-items: center;
+  display: flex;
+  font-size: 2.5rem;
+  height: 3.5rem;
+  justify-content: center;
+
+  img {
+    max-height: 3.5rem;
+    max-width: 4.5rem;
+    object-fit: contain;
+  }
+
+  a,
+  .btn {
+    align-items: center;
+    display: flex;
+    font-size: inherit;
+    height: 100%;
+    justify-content: center;
+    line-height: 1;
+    padding: 0.125rem;
+    width: 100%;
+  }
+}
+
+.upload-tile-caption {
+  font-size: 0.875rem;
+  text-align: center;
+
+  .form-control {
+    width: 100%;
+  }
+}
+
+.upload-tile-name {
+  display: block;
+}
+
+.upload-tile-meta {
+  font-size: 0.6875rem;
+}
+
+.upload-tile-comment {
+  font-size: 0.75rem;
+  padding: 0.125rem 0;
+  width: 100%;
+}
+
+.upload-tile.upload-drag-stack {
+  background: transparent !important;
+  pointer-events: none;
+
+  > div {
+    align-items: center;
+    background: var(--white);
+    border: 1px solid var(--firstlevel);
+    border-radius: 0.375rem;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    display: flex;
+    font-size: 2rem;
+    height: 3.25rem;
+    justify-content: center;
+    left: 50%;
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 3.25rem;
+
+    &:nth-last-of-type(2) {
+      transform: translate(-67%, -64%) rotate(-8deg);
+    }
+
+    &:nth-last-of-type(3) {
+      transform: translate(-84%, -78%) rotate(-16deg);
+    }
+
+    img {
+      max-height: 90%;
+      max-width: 90%;
+    }
+  }
+
+  .badge {
+    left: calc(50% + 1rem);
+    position: absolute;
+    top: calc(50% - 2rem);
+  }
+}
+
+.upload-selection-toolbar,
+.upload-selected,
+.upload-drop-group-active {
+  background-color: color-mix(in srgb, var(--primary) 14%, var(--white));
+}
+
+.upload-selected td {
+  background-color: color-mix(in srgb, var(--primary) 14%, var(--white));
+}
+
+.upload-drop-group-active {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.upload-marquee {
+  background-color: color-mix(in srgb, var(--primary) 15%, transparent);
+  border: 1px solid var(--primary);
+  pointer-events: none;
+  position: fixed;
+  z-index: 10;
+}
+
+.dropzone.upload-dropzone {
+  min-height: 0;
+  padding: 0.5rem;
+
+  .dz-message {
+    margin: 0.375rem 0;
+  }
 }
 
 .upload-group-drop-target {
@@ -847,13 +1044,6 @@ tr.upload-group-drop-target td {
  */
 .hl-hover:hover {
   background-color: rgba(41, 174, 185, 0.5);
-}
-
-/* make it obvious that a step date (deadline, completion time) can be clicked to be modified */
-.step-datetime {
-  border: 1px dashed rgba(127, 127, 127, 0.6);
-  cursor: pointer;
-  white-space: nowrap;
 }
 
 .hl-hover-superlight:hover {
@@ -1358,27 +1548,30 @@ tr.upload-group-drop-target td {
   display: block;
   position: relative;
 
-  &:hover::after {
-    background-color: var(--medium);
-    color: var(--white);
-    display: block;
-    font-family: 'Font Awesome 6 Free';
-    font-size: 3em;
-    font-weight: 900;
-    left: 50%;
-    position: absolute;
-    text-align: center;
-    top: 37px;
-    transform: translateX(-50%);
-    width: 66px;
-  }
+  &:is(:hover, :focus-visible) {
+    > i {
+      visibility: hidden;
+    }
 
-  &.edit-overlay:hover::after {
-    content: '\f304'; // pen
-  }
+    &::after {
+      align-items: center;
+      display: flex;
+      font-family: 'Font Awesome 6 Free';
+      font-size: 1.75rem;
+      font-weight: 900;
+      inset: 0;
+      justify-content: center;
+      pointer-events: none;
+      position: absolute;
+    }
 
-  &.eye-overlay:hover::after {
-    content: '\f06e'; // eye
+    &.edit-overlay::after {
+      content: '\f304'; // pen
+    }
+
+    &.eye-overlay::after {
+      content: '\f06e'; // eye
+    }
   }
 }
 

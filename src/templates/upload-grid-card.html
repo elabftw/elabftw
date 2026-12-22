@@ -1,166 +1,64 @@
 {% set ext = upload.real_name|getExt %}
-<div class='col-md-4 col-sm-6 countable' id='uploadDiv_{{ upload.id }}'>
-  <div class='thumbnail box {{ upload.state == enum('Elabftw\\Enums\\State').Archived.value ? 'bg-light' }}' data-type='{{ Entity.entityType.value }}' data-id='{{ Entity.id }}' style='overflow: visible'>
-    {% if mode == 'edit' and uploadGroups is not empty %}
-      <button type='button' class='btn btn-transparent draggable upload-sortable-handle' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'>
-        <i class='fas fa-sort'></i>
-      </button>
+{% set archived = upload.state == enum('Elabftw\\Enums\\State').Archived.value %}
+{% set downloadUrl %}app/download.php?f={{ upload.long_name|e('url') }}&amp;name={{ upload.real_name|e('url') }}&amp;storage={{ upload.storage }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}{% endset %}
+{% set isImage = ext matches '/^(bmp|jpg|jpeg|png|gif|tif|tiff|pdf|eps|svg|heic|webp)$/' %}
+{% set isMolecule = ext in constant('Elabftw\\Elabftw\\Extensions::MOLECULE') %}
+{% set hasMedia = isMolecule or ext in constant('Elabftw\\Elabftw\\Extensions::DNA') or ext in constant('Elabftw\\Elabftw\\Extensions::AUDIO') %}
+<div class='upload-tile countable {{ archived ? 'bg-light' }}' id='uploadDiv_{{ upload.id }}' data-cy='upload-grid-item' data-upload-item='{{ upload.id }}'>
+  <div class='upload-tile-controls'>
+    {% if mode == 'edit' %}
+      {% include 'upload-selection-checkbox.html' %}
     {% endif %}
-    {% include('upload-dropdown-menu.html') with {layout: 'dropdown'} %}
-    {% if upload.state == enum('Elabftw\\Enums\\State').Archived.value %}
-    <p class='mb-0'><i class='fas fa-fw fa-box-archive mr-1'></i>{{ 'Archived'|trans }}</p>
-    {% endif %}
-
-    {# IMAGES #}
-    {% if ext matches '/(bmp|jpg|jpeg|png|gif|tif|tiff|pdf|eps|svg|heic|webp)$/i' %}
-      {# don't make the thumbnail clickable if it's a tif #}
-      {% if ext matches '/(bmp|jpg|jpeg|png|gif|pdf|eps|svg|heic|webp)$/i' %}
-        <div class='text-center'>
-          <a class='text-break' target='_blank' href='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}'
-            {% if upload.real_name matches '/(bmp|jpg|jpeg|png|gif|webp)$/i' %}data-fancybox='group' data-caption='{{ upload.real_name|e('html_attr') }}'{% endif %}
-            {% if upload.comment %}title='{{ upload.comment|e('html_attr') }}' data-caption='{{ upload.comment|e('html_attr') }}'{% endif %}
-          >
-      {% endif %}
-      {% set thumb_name = upload.long_name ~ '_th.jpg' %}
-      {# old timestamp pdf don't have a thumbnail, so don't try to display one for them #}
-      {% if ext matches '/(bmp|jpg|jpeg|png|gif|tif|tiff|pdf|eps|svg|heic|webp)$/i' %}
-        <div class='text-center'>
-          <img class='thumb img-thumbnail rounded' class='text-break' src='app/download.php?f={{ thumb_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' alt='thumbnail' />
-        </div>
-      {% else %}
-        <i class='fas {{ ext2icon(ext) }} thumb rounded mx-auto d-block text-center'></i>
-      {% endif %}
-      {% if upload.real_name matches '/.(bmp|jpg|jpeg|png|gif|pdf|eps|svg|heic|webp)$/i' %}
-          </a>
-        </div>
-      {% endif %}
-
-    {# CHEM EDITOR: edit compatible files directly, like spreadsheets. #}
-    {% elseif mode == 'edit' and ext in constant('Elabftw\\Elabftw\\Extensions::CHEM_EDITOR') %}
-      <span class='icon-overlay edit-overlay'
-        data-action='chem-load-file'
-        data-uploadid='{{ upload.id }}'
-        data-name='{{ upload.real_name|e('html_attr') }}'>
-        <i class='fas fa-file-alt thumb rounded mx-auto d-block text-center' aria-hidden='true'></i>
-      </span>
-
-    {# MOLECULES #}
-    {% elseif ext in constant('Elabftw\\Elabftw\\Extensions::MOLECULE') %}
-      {# build control dropdown to change the representation style #}
-      <div style='padding-bottom: 5px' class='btn-group'>
-        <button type='button'
-          class='btn btn-secondary btn-xs dropdown-toggle'
-          data-toggle='dropdown'
-          aria-haspopup='true'
-          aria-expanded='false'>{{ 'Style'|trans }} <span class='caret'></span>
-        </button>
-
-        <ul class='dropdown-menu clickable'>
-          {% set moldivId = '3Dmol_' ~ upload.id %}
-          <li class='dropdown-item'>
-            <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='cartoon'>{{ 'Cartoon (proteins only)'|trans }}</span>
-          </li>
-          <li class='dropdown-item'>
-            <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='cross'>{{ 'Cross'|trans }}</span>
-          </li>
-          <li class='dropdown-item'>
-            <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='line'>{{ 'Line'|trans }}</span>
-          </li>
-          <li class='dropdown-item'>
-            <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='sphere'>{{ 'Sphere'|trans }}</span>
-          </li>
-          <li class='dropdown-item'>
-            <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='stick'>{{ 'Stick'|trans }}</span>
-          </li>
-        </ul>
-      </div>
-
-      {# IMPORTANT: here the data-href has the storage first and the filename last or 3Dmol will get confused with the format #}
-      <div class='viewer_3Dmoljs'
-        data-href='app/download.php?storage={{ upload.storage }}&amp;f={{ upload.long_name|e('url') }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}'
-        data-style="{{ ext == 'pdb' ? 'cartoon:color=spectrum' : 'stick' }}"
-        data-backgroundcolor='0xffffff'
-        id='3Dmol_{{ upload.id }}'>
-      </div>
-
-    {# DNA #}
-    {% elseif ext in constant('Elabftw\\Elabftw\\Extensions::DNA') %}
-      <div class='viewer-ove'
-        data-href='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}'
-        data-real-name='{{ upload.real_name|e('html_attr') }}'
-        id='OVE_{{ upload.id }}'>
-      </div>
-
-    {# TEXT #}
-    {% elseif ext matches '/(txt|md|json)$/i' %}
-      <span class='icon-overlay eye-overlay'
-        data-action='toggle-modal' data-target='plainTextModal' data-ext='{{ ext }}'
-        data-storage='{{ upload.storage }}'
-        data-path='{{ upload.long_name|e('html_attr') }}'
-        data-name='{{ upload.real_name|e('html_attr') }}'>
-        <i class='fas fa-file-alt thumb rounded mx-auto d-block text-center'></i>
-      </span>
-
-    {# SPREADSHEETS #}
-    {% elseif ext in constant('Elabftw\\Elabftw\\Extensions::SPREADSHEET') %}
-      {% if mode == 'edit' %}
-        <span class='icon-overlay edit-overlay'
-          data-uploadid='{{ upload.id }}'
-          data-storage='{{ upload.storage }}'
-          data-path='{{ upload.long_name|e('html_attr') }}'
-          data-name='{{ upload.real_name|e('html_attr') }}'
-          data-action='xls-load-file'>
-      {% else %}
-      <span class='icon-overlay eye-overlay'
-            data-action='toggle-modal'
-            data-target='plainTextModal'
-            data-ext='table'
-            data-storage='{{ upload.storage }}'
-            data-path='{{ upload.long_name|e('html_attr') }}'
-            data-name='{{ upload.real_name|e('html_attr') }}'>
-      {% endif %}
-        <i class='fas fa-file-alt thumb rounded mx-auto d-block text-center'></i>
-      </span>
-
-    {# VIDEO #}
-    {% elseif ext matches '/(mp4|webm)$/i' %}
-      <div class='text-center'>
-        <video controls width='300' preload='metadata'>
-          <source src='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' type='video/{{ ext }}'>
-        </video>
-      </div>
-
-    {# AUDIO #}
-    {% elseif ext in constant('Elabftw\\Elabftw\\Extensions::AUDIO') %}
-      <div class='text-center'>
-        <audio controls>
-          <source src='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' type='audio/{{ ext }}'>
-        </video>
-      </div>
-
-    {# ANYTHING ELSE #}
-    {% else %}
-      <i class='fas {{ ext2icon(ext) }} thumb rounded mx-auto d-block text-center'></i>
-    {% endif %}
-
-    <div class='caption'>
-      <i class='fas fa-fw fa-download mr-1'></i>
-      <p class='d-inline'>
-        <a id='upload-filename_{{ upload.id }}' class='text-break' href='app/download.php?f={{ upload.long_name|e('url') }}&amp;name={{ upload.real_name|e('url') }}&amp;storage={{ upload.storage }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' target='_blank' rel='noopener'>{{ upload.real_name }}</a>
-        <span class='smallgray' style='display:inline'>
-          {% if upload.filesize %}
-            {{ upload.filesize|formatBytes }} -
-          {% endif %}
-          {{ upload.created_at }}
-        </span>
-      </p>
-    <br>
-    {% include('upload-comment.html') %}
-
-    <div id='moreInfo_{{ upload.id }}' class='d-none'>
-      {% include('upload-more-info.html') %}
-    </div>
-    </div>{# end div.caption #}
-    {% include('upload-replace-form.html') %}
+    {% include 'upload-dropdown-menu.html' with {layout: 'dropdown', compact: true} %}
   </div>
+  <div class='upload-tile-content {{ mode == 'edit' and uploadGroups is not empty ? 'upload-sortable-content' }}'>
+    <div class='upload-tile-preview'>
+      {% if isImage %}
+        {% set imageThumb %}<img src='app/download.php?f={{ (upload.long_name ~ '_th.jpg')|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' alt='{{ upload.real_name }}' loading='lazy' draggable='false'>{% endset %}
+        <a href='{{ downloadUrl }}' target='_blank' rel='noopener' draggable='false'{% if ext in ['bmp', 'jpg', 'jpeg', 'png', 'gif', 'webp'] %} data-fancybox='group' data-caption='{{ (upload.comment ?: upload.real_name)|e('html_attr') }}'{% endif %}>{{ imageThumb }}</a>
+      {% elseif mode == 'edit' and ext in constant('Elabftw\\Elabftw\\Extensions::CHEM_EDITOR') %}
+        <button type='button' class='btn btn-sm btn-transparent icon-overlay edit-overlay' data-action='chem-load-file' data-uploadid='{{ upload.id }}' data-name='{{ upload.real_name|e('html_attr') }}' aria-label='{{ 'Load in chemical editor'|trans }}'>
+          <i class='fas {{ ext2icon(ext) }}' aria-hidden='true'></i>
+        </button>
+      {% elseif hasMedia %}
+        <button type='button' class='btn btn-sm btn-transparent' data-action='preview-upload-media' data-uploadid='{{ upload.id }}' title='{{ 'Preview'|trans }}' aria-label='{{ 'Preview'|trans }}'>
+          <i class='fas {{ ext2icon(ext) }}' aria-hidden='true'></i>
+        </button>
+        <template id='uploadMedia_{{ upload.id }}'>
+          {% include 'upload-grid-media.html' %}
+        </template>
+      {% elseif ext in constant('Elabftw\\Elabftw\\Extensions::SPREADSHEET') or ext matches '/^(txt|md|json)$/' %}
+        {% set isSheet = ext in constant('Elabftw\\Elabftw\\Extensions::SPREADSHEET') %}
+        {% set editSheet = mode == 'edit' and isSheet %}
+        <button type='button' class='btn btn-sm btn-transparent icon-overlay {{ editSheet ? 'edit-overlay' : 'eye-overlay' }}' data-action='{{ editSheet ? 'xls-load-file' : 'toggle-modal' }}' data-target='plainTextModal' data-uploadid='{{ upload.id }}' data-ext='{{ isSheet ? 'table' : ext }}' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name|e('html_attr') }}' data-name='{{ upload.real_name|e('html_attr') }}' aria-label='{{ (editSheet ? 'Spreadsheet editor' : 'Preview')|trans }}'>
+          <i class='fas {{ ext2icon(ext) }}' aria-hidden='true'></i>
+        </button>
+      {% else %}
+        <a href='{{ downloadUrl }}' target='_blank' rel='noopener' draggable='false' aria-label='{{ upload.real_name }}'>
+          <i class='fas {{ ext2icon(ext) }}' aria-hidden='true'></i>
+        </a>
+      {% endif %}
+    </div>
+    <div class='upload-tile-caption'>
+      <a id='upload-filename_{{ upload.id }}' class='upload-tile-name text-truncate' href='{{ downloadUrl }}' title='{{ upload.real_name }}' target='_blank' rel='noopener' draggable='false'>
+        {% if archived %}<i class='fas fa-box-archive mr-1' aria-label='{{ 'Archived'|trans }}'></i>{% endif %}{{ upload.real_name }}
+      </a>
+    </div>
+    <small class='upload-tile-meta d-block text-muted text-center' title='{{ upload.created_at }}'>
+      <span class='d-block'>{{ upload.filesize is not null ? upload.filesize|formatBytes : '–' }}</span>
+      {{ upload.created_at|slice(0, 10) }}
+    </small>
+  </div>
+  {% if not upload.immutable or upload.comment %}
+    {% set commentLabel = upload.comment ?: 'Click to add a comment'|trans %}
+    <button type='button' class='btn btn-transparent upload-tile-comment text-truncate' data-action='more-info-upload' data-uploadid='{{ upload.id }}' title='{{ commentLabel }}'>
+      <i class='fas fa-comment mr-1' aria-hidden='true'></i><span data-empty-label='{{ 'Add a comment'|trans }}'>{{ upload.comment ?: 'Add a comment'|trans }}</span>
+    </button>
+  {% endif %}
+  <template id='uploadDetails_{{ upload.id }}'>
+    <p>{{ upload.filesize|default('0')|formatBytes }} · {{ upload.created_at }}</p>
+    <div class='mb-2'>{% include 'upload-comment.html' %}</div>
+    {% include 'upload-more-info.html' %}
+    {% include 'upload-replace-form.html' %}
+  </template>
 </div>

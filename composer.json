@@ -57,7 +57,8 @@
     "psr/log": "^3.0",
     "setasign/fpdi": "^2.6",
     "symfony/validator": "^7.3",
-    "league/flysystem-ziparchive": "^3.31"
+    "league/flysystem-ziparchive": "^3.31",
+    "lbuchs/webauthn": "^2.2"
   },
   "require-dev": {
     "roave/security-advisories": "dev-master",

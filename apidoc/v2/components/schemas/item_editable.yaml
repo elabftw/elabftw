@@ -45,7 +45,7 @@ properties:
     type: array
     description: |
       Time slots during which the item can be booked. A booking must start and end within the slots of its day, touching slots count as one.
-      Slots of the same day cannot overlap, and a slot cannot span midnight. An empty list means no restriction. Sending this list replaces all the slots.
+      An empty list means no restriction. Sending this list replaces all the slots.
     items:
       type: object
       required: [day, start, end]

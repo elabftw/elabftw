@@ -56,7 +56,7 @@ Resources are not bookable by default. Open the resource's page and click `Booki
 </figure>
 
 <figure>
-  <img src="/img/booking-settings-booking.webp" width="750" alt="Booking tab with Allow booking this resource enabled" />
+  <img src="/img/booking-settings.webp" width="750" alt="Booking tab with Allow booking this resource enabled" />
   <figcaption>Enable bookings from the Booking tab.</figcaption>
 </figure>
 

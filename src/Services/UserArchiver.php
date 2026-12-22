@@ -60,13 +60,15 @@ final class UserArchiver
     private function archive(bool $lockExp = false): bool
     {
         $this->checkArchivePermission();
+        if ($this->requester->userid === $this->target->userid && $this->requester->team === $this->target->team) {
+            throw new ForbiddenException(_('You cannot archive yourself in your current team.'));
+        }
         if ($this->target->userData['validated'] === 0) {
             throw new ImproperActionException(_('You are trying to archive an unvalidated user. Maybe you want to delete the account?'));
         }
         if ($this->target->userData['is_sysadmin'] === 1) {
             throw new UnprocessableContentException(_('A sysadmin account cannot be archived.'));
         }
-        $this->target->invalidateToken();
         // also remove any api key for that user in that team
         $ApiKeys = new ApiKeys(new Users($this->target->getUserid(), $this->target->getTeam()));
         $ApiKeys->destroyInTeam($this->target->getTeam());
@@ -87,8 +89,10 @@ final class UserArchiver
         $req->bindValue(':is_archived', $isArchived->value, PDO::PARAM_INT);
         $req->bindValue(':team', $this->target->team, PDO::PARAM_INT);
         $req->bindParam(':userid', $this->target->userData['userid'], PDO::PARAM_INT);
-        // also log them out of current session
-        $this->target->invalidateToken();
+        // Keep the account-wide login token when editing your own membership in another team.
+        if ($this->requester->userid !== $this->target->userid) {
+            $this->target->invalidateToken();
+        }
         return $this->Db->execute($req);
     }
 

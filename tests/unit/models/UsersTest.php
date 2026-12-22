@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace Elabftw\Models;
 
 use DateTimeImmutable;
+use Elabftw\Auth\CookieToken;
 use Elabftw\Elabftw\Db;
 use Elabftw\Elabftw\NullLocalPassword;
 use Elabftw\Enums\Action;
@@ -108,6 +109,45 @@ class UsersTest extends \PHPUnit\Framework\TestCase
             $this->assertCount(1, $this->Users->readFromQuery($email, 1, onlyActive: true));
             $this->assertCount(0, $this->Users->readFromQuery($email, 2, onlyActive: true));
             $this->assertCount(1, $this->Users->readFromQuery($email, 0, onlyActive: true));
+        } finally {
+            $Db->rollBack();
+        }
+    }
+
+    #[TestWith(array(false))]
+    #[TestWith(array(true))]
+    public function testCannotDemoteSelf(bool $isSysadmin): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $requester = $isSysadmin ? $this->getFreshSysadminInTeam(1) : $this->getFreshAdminInTeam(1);
+            $user = new Users($requester->getUserid(), 1, $requester);
+            $this->expectException(ForbiddenException::class);
+            $this->expectExceptionCode(403);
+            if ($isSysadmin) {
+                $user->patch(Action::Update, array('is_sysadmin' => 'off'));
+            } else {
+                $user->patch(Action::PatchUser2Team, array('team' => 1, 'target' => 'is_admin', 'content' => 0));
+            }
+        } finally {
+            $Db->rollBack();
+        }
+    }
+
+    public function testSysadminCanDropOwnTeamAdminRole(): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $requester = $this->getFreshSysadminInTeam(1);
+            $userid = $requester->getUserid();
+            $this->setTeamMembership($userid, 1, isAdmin: 1);
+            $user = new Users($userid, 1);
+            $this->assertTrue($user->isAdmin());
+            $response = $user->patch(Action::PatchUser2Team, array('team' => 1, 'target' => 'is_admin', 'content' => 0));
+            $this->assertSame(1, $response['is_sysadmin']);
+            $this->assertFalse((new Users($userid, 1))->isAdmin());
         } finally {
             $Db->rollBack();
         }
@@ -663,6 +703,33 @@ class UsersTest extends \PHPUnit\Framework\TestCase
                 Action::Update,
                 array('admin_validate' => $originalAdminValidate),
             );
+        }
+    }
+
+    #[TestWith(array(1))]
+    #[TestWith(array(2))]
+    public function testSelfArchiveOnlyOutsideCurrentTeam(int $team): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $userid = $this->getFreshAdminInTeam(1)->getUserid();
+            $this->setTeamMembership($userid, 2, isAdmin: 1);
+            $token = CookieToken::fromScratch();
+            $token->saveToken($userid);
+            $user = new Users($userid, 1);
+            $params = array('team' => $team, 'target' => 'is_archived', 'content' => 1);
+            if ($team === 1) {
+                $this->expectException(ForbiddenException::class);
+                $user->patch(Action::PatchUser2Team, $params);
+                return;
+            }
+            $user->patch(Action::PatchUser2Team, $params);
+            $this->assertTrue(new TeamsHelper(1)->isActiveUserInTeam($userid));
+            $this->assertFalse(new TeamsHelper(2)->isActiveUserInTeam($userid));
+            $this->assertSame($token->getTokenHash(), $user->readOneFull()['token_hash']);
+        } finally {
+            $Db->rollBack();
         }
     }
 

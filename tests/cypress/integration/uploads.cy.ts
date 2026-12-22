@@ -245,7 +245,11 @@ describe('Upload groups', () => {
               const grid = $grid[0];
               const win = grid.ownerDocument.defaultView as Window & typeof globalThis;
               const boundary = grid.getBoundingClientRect();
-              const end = grid.querySelector(`[data-cy="upload-grid-item"][data-upload-item="${second}"]`)!.getBoundingClientRect();
+              // Creation order need not match the visual order of the tiles.
+              const tiles = Array.from(grid.querySelectorAll('[data-cy="upload-grid-item"]'), tile => tile.getBoundingClientRect());
+              expect(tiles).to.have.length(2);
+              const right = Math.max(...tiles.map(tile => tile.right)) - 1;
+              const bottom = Math.max(...tiles.map(tile => tile.bottom)) - 1;
               // Synthetic pointer events have no browser pointer capture to acquire.
               cy.stub(grid, 'setPointerCapture');
               function send(type: string, clientX: number, clientY: number): void {
@@ -254,8 +258,8 @@ describe('Upload groups', () => {
                 }));
               }
               send('pointerdown', boundary.left + 1, boundary.top + 1);
-              send('pointermove', end.right - 1, end.bottom - 1);
-              send('pointerup', end.right - 1, end.bottom - 1);
+              send('pointermove', right, bottom);
+              send('pointerup', right, bottom);
             });
 
             cy.get('[data-cy="upload-selection-toolbar"]').should('contain.text', '2 files selected')

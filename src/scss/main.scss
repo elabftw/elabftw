@@ -1548,27 +1548,30 @@ tr.upload-group-drop-target td {
   display: block;
   position: relative;
 
-  &:hover::after {
-    background-color: var(--medium);
-    color: var(--white);
-    display: block;
-    font-family: 'Font Awesome 6 Free';
-    font-size: 3em;
-    font-weight: 900;
-    left: 50%;
-    position: absolute;
-    text-align: center;
-    top: 37px;
-    transform: translateX(-50%);
-    width: 66px;
-  }
+  &:is(:hover, :focus-visible) {
+    > i {
+      visibility: hidden;
+    }
 
-  &.edit-overlay:hover::after {
-    content: '\f304'; // pen
-  }
+    &::after {
+      align-items: center;
+      display: flex;
+      font-family: 'Font Awesome 6 Free';
+      font-size: 1.75rem;
+      font-weight: 900;
+      inset: 0;
+      justify-content: center;
+      pointer-events: none;
+      position: absolute;
+    }
 
-  &.eye-overlay:hover::after {
-    content: '\f06e'; // eye
+    &.edit-overlay::after {
+      content: '\f304'; // pen
+    }
+
+    &.eye-overlay::after {
+      content: '\f06e'; // eye
+    }
   }
 }
 

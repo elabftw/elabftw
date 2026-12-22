@@ -413,8 +413,9 @@ final class Uploads extends AbstractRest
             }
             // A bulk move must leave all attachments in their original groups if it fails.
             $this->Db->transaction(function () use ($params): void {
-                $this->updateGroupedOrdering($params['grouped_ordering']);
+                // Lock the entity before its uploads, as in the archive transaction.
                 $this->Entity->touch();
+                $this->updateGroupedOrdering($params['grouped_ordering']);
                 new Changelog($this->Entity)->create(new ContentParams('uploads', Action::Update->value));
             });
             return $this->readAll();

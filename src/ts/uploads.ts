@@ -184,20 +184,29 @@ on('toggle-uploads-layout', (el: HTMLElement) => {
     .then(() => reloadUploads(['uploadsDiv', 'uploadsViewToggler']));
 });
 
-on('toggle-uploads-show-archived', () => {
+on('toggle-uploads-show-archived', async el => {
+  if (!(el instanceof HTMLButtonElement)) return;
   const url = new URL(window.location.href);
-  const queryParams = new URLSearchParams(url.search);
-  // set the state query param to include normal and archived
-  if (queryParams.has('state')) {
-    queryParams.delete('state');
+  if (url.searchParams.has('state')) {
+    url.searchParams.delete('state');
   } else {
-    queryParams.set('state', '1,2');
+    url.searchParams.set('state', '1,2');
   }
-  // Update the query parameters in the URL
-  url.search = queryParams.toString();
-  url.hash = 'filesDiv';
-  const modifiedUrl = url.toString();
-  window.location.replace(modifiedUrl);
+  // Keep the editor open and avoid cancelling in-flight upload requests on navigation.
+  const previousUrl = window.location.href;
+  el.disabled = true;
+  try {
+    history.replaceState(history.state, '', url);
+    await reloadUploads(['uploadsDiv', 'uploadsCount']);
+  } catch (error) {
+    notify.error(errorMessage(error));
+  } finally {
+    // A successful fragment refresh replaces the toggle along with the grid.
+    if (el.isConnected) {
+      history.replaceState(history.state, '', previousUrl);
+      el.disabled = false;
+    }
+  }
 });
 
 const gridModal = '#uploadGridModal';

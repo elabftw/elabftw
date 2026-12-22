@@ -22,7 +22,8 @@ import 'bootstrap/js/src/tooltip';
 interface BootstrapTooltipInstance {
   element: HTMLElement | null;
   getTipElement(): HTMLElement;
-  hide(): void; 
+  _hideModalHandler: () => void; // Bootstrap 4 internal callback
+  hide(): void;
   dispose(): void;
 }
 
@@ -41,6 +42,7 @@ interface TooltipState {
   instance: BootstrapTooltipInstance;
   tip: HTMLElement | null;
   description: string | null;
+  modal: Element | null;
   timer?: number;
   dismissed: boolean;
   allowHide: boolean;
@@ -51,15 +53,15 @@ const selector = '[data-bs-toggle="tooltip"]';
 const namespace = '.tooltipAccessibility';
 /** Allow time (milliseconds) while moving from a trigger to its tooltip.*/
 const hideDelay = 150;
-const states = new Map<HTMLElement, TooltipState>();
+const trackedTooltips = new Map<HTMLElement, TooltipState>();
 const $body = $(document.body) as BootstrapTooltipRoot;
 
 function getInstance(trigger: HTMLElement): BootstrapTooltipInstance | undefined {
   return $(trigger).data('bs.tooltip') as BootstrapTooltipInstance | undefined;
 }
 
-function isAttatched(state: TooltipState): boolean {
-  return states.get(state.trigger) === state &&
+function isCurrent(state: TooltipState): boolean {
+  return trackedTooltips.get(state.trigger) === state &&
     state.trigger.isConnected && getInstance(state.trigger) === state.instance;
 }
 
@@ -92,6 +94,24 @@ function rememberOtherDescriptionIDs(state: TooltipState): void {
   state.description = ids.filter(id => id !== state.tip?.id).join(' ') || null;
 }
 
+/** Remove Bootstrap's modal handler and optionally dispose its instance. */
+function cleanupBootstrapInstance(
+  state: TooltipState,
+  disposeInstance: boolean,
+): void {
+  if (state.modal && state.instance._hideModalHandler) {
+    $(state.modal).off('hide.bs.modal', state.instance._hideModalHandler);
+  }
+  const current = getInstance(state.trigger);
+  if (
+    disposeInstance &&
+    (!current || current === state.instance) &&
+    state.instance.element === state.trigger
+  ) {
+    state.instance.dispose();
+  }
+}
+
 function clearTooltip(state: TooltipState, disposeInstance = false): void {
   cancelHide(state);
   if (state.tip) {
@@ -99,18 +119,15 @@ function clearTooltip(state: TooltipState, disposeInstance = false): void {
     writeDescription(state.trigger, state.description);
     state.tip.remove();
   }
-  if (states.get(state.trigger) === state) {
-    states.delete(state.trigger);
+  if (trackedTooltips.get(state.trigger) === state) {
+    trackedTooltips.delete(state.trigger);
   }
-  const current = getInstance(state.trigger);
-  if (disposeInstance && (!current || current === state.instance) && state.instance.element === state.trigger) {
-    state.instance.dispose();
-  }
+  cleanupBootstrapInstance(state, disposeInstance);
 }
 
 function hide(state: TooltipState, forcedDismissal = false): void {
   cancelHide(state);
-  if (!isAttatched(state)) {
+  if (!isCurrent(state)) {
     clearTooltip(state, true);
     return;
   }
@@ -125,8 +142,7 @@ function hide(state: TooltipState, forcedDismissal = false): void {
   }
 }
 
-
-/** Delayed hide check & cleanup, gives the pointer chance to reach the tooltip. */
+/** Delay the hide check to give the pointer time to reach the tooltip. */
 function scheduleHideCheck(state: TooltipState): void {
   if (state.timer !== undefined) return;
 
@@ -134,9 +150,6 @@ function scheduleHideCheck(state: TooltipState): void {
     () => {
       state.timer = undefined;
       hide(state);
-      if (isAttatched(state) && !isVisible(state) && !isActiveHoverOrFocus(state)) {
-        clearTooltip(state);
-      }
     }, hideDelay);
 }
 
@@ -145,48 +158,48 @@ function eventTrigger(target: EventTarget | null): HTMLElement | null {
   return target instanceof HTMLElement && target.matches(selector) ? target : null;
 }
 
-/** ON SHOW: save the initial description; prepare tooltip state. */
+/** ON SHOW: Track the instance even if showing is cancelled, then save its description. */
 $body.on(`show.bs.tooltip${namespace}`, selector, event => {
   const trigger = eventTrigger(event.target);
-  if (!trigger || event.isDefaultPrevented()) {
+  if (!trigger) {
     return;
   }
   const instance = getInstance(trigger);
   if (!instance) {
     return;
   }
-  let state = states.get(trigger);
+  let state = trackedTooltips.get(trigger);
   if (state && state.instance !== instance) {
     clearTooltip(state);
     state = undefined;
   }
-  if (state?.dismissed || (state && isVisible(state))) {
+  if (!state) {
+    state = {
+      trigger, instance, tip: null,
+      description: trigger.getAttribute('aria-describedby'),
+      modal: trigger.closest('.modal'),
+      dismissed: false, allowHide: false,
+    };
+    trackedTooltips.set(trigger, state);
+  }
+  if (event.isDefaultPrevented()) {
+    return;
+  }
+  if (state.dismissed || state.allowHide || isVisible(state)) {
     event.preventDefault();
     return;
   }
-  state = {
-    trigger, instance, tip: null,
-    description: trigger.getAttribute('aria-describedby'),
-    dismissed: false, allowHide: false,
-  };
-  states.set(trigger, state);
-  const pending = state;
-  queueMicrotask(
-    // Release the prepared state if another listener cancelled showing the tooltip.
-    () => {
-      if (states.get(trigger) === pending && !pending.tip) {
-        clearTooltip(pending);
-      }
-    });
+  cancelHide(state);
+  state.description = trigger.getAttribute('aria-describedby');
 });
 
 /** ON INSERT: Make bubble hoverable; apply its accessible description */
 $body.on(`inserted.bs.tooltip${namespace}`, selector, event => {
   const trigger = eventTrigger(event.target);
-  const state = trigger && states.get(trigger);
-  if (!state || !isAttatched(state)) {
+  const state = trigger && trackedTooltips.get(trigger);
+  if (!state || !isCurrent(state)) {
     return;
-  } 
+  }
   const tip = state.instance.getTipElement();
   state.tip = tip;
   tip.style.pointerEvents = 'auto';
@@ -203,8 +216,8 @@ $body.on(`inserted.bs.tooltip${namespace}`, selector, event => {
 /** ON HIDE: Runs normal Bootstrap hide requests through our accessible rules. */
 $body.on(`hide.bs.tooltip${namespace}`, selector, event => {
   const trigger = eventTrigger(event.target);
-  const state = trigger && states.get(trigger);
-  if (!state || !isAttatched(state) || !isVisible(state)) {
+  const state = trigger && trackedTooltips.get(trigger);
+  if (!state || !isCurrent(state) || !isVisible(state)) {
     event.preventDefault();
     return;
   }
@@ -218,19 +231,16 @@ $body.on(`hide.bs.tooltip${namespace}`, selector, event => {
   rememberOtherDescriptionIDs(state);
 });
 
-/** WHEN HIDDEN: Cleanup ~ restores the accessible description, clears tooltip state */
-$body.on(`hidden.bs.tooltip${namespace}`, selector, event => {
+/** WHEN HIDDEN: Restore the description and keep tracking the Bootstrap instance. */
+$body.on(`hidden.bs.tooltip${namespace}`, event => {
   const trigger = eventTrigger(event.target);
-  const state = trigger && states.get(trigger);
-  if (!state || !isAttatched(state)) {
+  const state = trigger && trackedTooltips.get(trigger);
+  if (!state || !state.allowHide) {
     return;
   }
   cancelHide(state);
   writeDescription(state.trigger, state.description);
   state.tip = null;
-  if (!state.dismissed) {
-    states.delete(state.trigger);
-  }
 });
 
 /* MOUSE POINTER AND KEYBOARD FOCUS INTERACTION*/
@@ -239,7 +249,7 @@ function handleInteraction(event: MouseEvent | FocusEvent, entering: boolean): v
   if (!(event.target instanceof Element)) {
     return;
   }
-  for (const state of states.values()) {
+  for (const state of trackedTooltips.values()) {
     const surface = state.trigger.contains(event.target) ? state.trigger :
       state.tip?.contains(event.target) ? state.tip : null;
     if (!surface || (event.relatedTarget instanceof Node && surface.contains(event.relatedTarget))) {
@@ -254,23 +264,23 @@ function handleInteraction(event: MouseEvent | FocusEvent, entering: boolean): v
   }
 }
 
-// Handing focus/pointer entry before jQuery can process it
+// Handle focus/pointer entry before jQuery can process it.
 document.addEventListener('mouseover', event => handleInteraction(event, true), true);
 window.addEventListener('focus', event => handleInteraction(event, true), true);
-// Scheduling hide checks after focus/pointer entry leaves tooltip
-document.addEventListener('mouseout', event => handleInteraction(event, false), true); 
-window.addEventListener('blur', event => handleInteraction(event, false), true); 
+// Schedule hide checks when focus or the pointer leaves the trigger or tooltip.
+document.addEventListener('mouseout', event => handleInteraction(event, false), true);
+window.addEventListener('blur', event => handleInteraction(event, false), true);
 
 function findVisibleTooltips(modal: Element | null): TooltipState[] {
-  return [...states.values()].filter(
+  return [...trackedTooltips.values()].filter(
     state =>
-      state.trigger.closest('.modal') === modal && isAttatched(state) && isVisible(state),
+      state.trigger.closest('.modal') === modal && isCurrent(state) && isVisible(state),
   );
 }
 
 /**
  * Force tooltips to hide.
- * @param preventReopening - If true, block reopening (eg. after ESC dissmissal) until a fresh interaction
+ * @param preventReopening - If true, block reopening (e.g. after Escape dismissal) until a fresh interaction
  */
 function dismiss(tooltips: readonly TooltipState[], preventReopening = false): void {
   for (const state of tooltips) {
@@ -279,7 +289,7 @@ function dismiss(tooltips: readonly TooltipState[], preventReopening = false): v
   }
 }
 
-/** Keep this modal open even while ESC remains held down */
+/** Keep this modal open while Escape remains held after dismissing a tooltip. */
 let heldEscapeModal: Element | null = null;
 
 /** Track the ESC event currently protecting its modal from closing. */
@@ -341,13 +351,12 @@ new MutationObserver(records => {
     record => record.removedNodes.length > 0)) {
     return;
   }
-  for (const state of states.values()) {
-    if (!isAttatched(state) || (state.tip && !state.tip.isConnected)) {
+  for (const state of trackedTooltips.values()) {
+    if (!isCurrent(state) || (state.tip && !state.tip.isConnected)) {
       clearTooltip(state, true);
     }
   }
 }).observe(document.body, { childList: true, subtree: true });
-
 
 /* Bootstrap tooltip initialisation */
 $body.tooltip({

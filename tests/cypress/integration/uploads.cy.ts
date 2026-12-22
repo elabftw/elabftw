@@ -31,7 +31,7 @@ describe('Uploads', () => {
 
   function createGroup(title: string) {
     cy.get('[data-toggle-target="addUploadGroupForm"]').click();
-    cy.get('form[aria-label="Add a group"] input[name="title"]').type(title);
+    cy.get('#addUploadGroupForm input[name="title"]').type(title);
     cy.get('[data-action="create-upload-group"]').click();
     return cy.contains('[data-upload-drop-group] strong', title)
       .invoke('attr', 'data-groupid').should('match', /^\d+$/).then(id => Number(id));

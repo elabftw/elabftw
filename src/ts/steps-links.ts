@@ -120,7 +120,7 @@ if (stepEditor) {
     date.value = date.defaultValue;
     context.textContent = stepTitle;
     deadlineOptions.hidden = !isDeadline;
-    reminder.checked = row.dataset.deadlineNotif === '1';
+    reminder.checked = isDeadline && (!storedDate || row.dataset.deadlineNotif === '1');
     clearButton.hidden = !isDeadline || !storedDate;
     const focus = isBody ? body : (fromBell ? reminder : date);
     onModalEventOnce(modal, 'shown', () => focus.focus());

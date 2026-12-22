@@ -45,7 +45,7 @@ describe('Experiments', () => {
     cy.get('[data-cy="edit-step-reminder"]').should('not.exist');
     cy.get('[data-cy="edit-step-deadline"]').click();
     cy.get('[data-cy="step-date-input"]').should('be.visible').type('2099-07-01T09:30');
-    cy.get('[data-cy="step-reminder-input"]').should('not.be.checked').check();
+    cy.get('[data-cy="step-reminder-input"]').should('be.checked');
     cy.get('[data-cy="save-step"]').click();
     cy.get('[data-cy="step-row"]').should('have.attr', 'data-deadline-notif', '1');
 

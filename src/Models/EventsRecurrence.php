@@ -19,7 +19,6 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Override;
 use PDO;
-use Throwable;
 
 use function _;
 use function array_filter;
@@ -92,8 +91,7 @@ final class EventsRecurrence extends AbstractRest
             throw new ImproperActionException('Start and end must both be provided.');
         }
 
-        $this->Db->beginTransaction();
-        try {
+        $this->Db->transaction(function () use ($params, $newTitle, $changeDateTime): null {
             $this->Scheduler->lockItemForBooking();
             // Re-read the bookings after locking the resource so validation uses the latest data.
             $event = $this->Scheduler->readOne();
@@ -170,11 +168,8 @@ final class EventsRecurrence extends AbstractRest
                 $req->bindValue(':recurrence_id', $recurrenceId);
                 $this->Db->execute($req);
             }
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollback();
-            throw $e;
-        }
+            return null;
+        });
         return $this->Scheduler->readOne();
     }
 
@@ -182,8 +177,7 @@ final class EventsRecurrence extends AbstractRest
     public function destroy(bool $recursive = false): bool
     {
         $this->Scheduler->canWriteOrExplode();
-        $this->Db->beginTransaction();
-        try {
+        return $this->Db->transaction(function () use ($recursive): bool {
             $this->Scheduler->lockItemForBooking();
             $event = $this->Scheduler->readOne();
             if ($event['recurrence_id'] === null) {
@@ -210,12 +204,8 @@ final class EventsRecurrence extends AbstractRest
             $this->Scheduler->notifyApproversOfCancellation($event);
             // A recurring cancellation produces one administrator notification, not one per occurrence.
             $this->Scheduler->notifyAdminsOfDeletion($event);
-            $this->Db->commit();
             return $result;
-        } catch (Throwable $e) {
-            $this->Db->rollback();
-            throw $e;
-        }
+        });
     }
 
     private function readRecurrenceEvents(string $recurrenceId): array

@@ -14,7 +14,6 @@ namespace Elabftw\Auth;
 
 use Elabftw\Elabftw\Db;
 use PDO;
-use Throwable;
 
 final class MfaRateLimiter
 {
@@ -47,9 +46,7 @@ final class MfaRateLimiter
      */
     public function registerFailure(int $userid): bool
     {
-        $this->Db->beginTransaction();
-
-        try {
+        return $this->Db->transaction(function () use ($userid): bool {
             // Keep exactly one rate-limit row per user.
             $sql = 'INSERT IGNORE INTO mfa_rate_limits
                 (users_id, failed_attempts, first_failed_at)
@@ -77,7 +74,6 @@ final class MfaRateLimiter
             $row = $this->Db->fetch($req);
 
             if ($row['is_blocked'] === 1) {
-                $this->Db->commit();
                 return true;
             }
 
@@ -108,14 +104,8 @@ final class MfaRateLimiter
             $req->bindValue(':userid', $userid, PDO::PARAM_INT);
             $this->Db->execute($req);
 
-            $this->Db->commit();
-
             return $isBlocked;
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-
-            throw $e;
-        }
+        });
     }
 
     public function clear(int $userid): void

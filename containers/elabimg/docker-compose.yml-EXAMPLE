@@ -287,6 +287,14 @@ services:
         # default value: 120
         #- DB_WAIT_TIMEOUT=120
 
+        # webhooks refuse targets on a private address (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16,
+        # 100.64.0.0/10, fc00::/7). List here the internal hosts or ranges that instance and team
+        # webhooks may reach anyway: comma separated hostnames (matched exactly) and/or cidr ranges.
+        # Webhooks of regular users never reach private targets, and loopback and link-local stay blocked.
+        # default value: unset (empty)
+        # example value: apps.internal.example,10.20.30.0/24
+        #- WEBHOOK_ALLOWED_PRIVATE_TARGETS=
+
         # set to true to set the instance in demo mode, with autologin for demo users
         # default value: false
         #- DEMO_MODE=false

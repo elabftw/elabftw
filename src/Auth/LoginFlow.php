@@ -42,7 +42,10 @@ final class LoginFlow
         $user = new Users($authentication->userid);
 
         if ($this->mfaPolicy->isRequired($user, $authentication->method)) {
-            return new MfaRequired($authentication);
+            return new MfaRequired(
+                $authentication,
+                $this->mfaPolicy->isWebAuthnRequired($user),
+            );
         }
 
         return $this->afterMfa($authentication);

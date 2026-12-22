@@ -4,14 +4,14 @@
 {% set isImage = ext matches '/^(bmp|jpg|jpeg|png|gif|tif|tiff|eps|svg|heic|webp)$/' %}
 {% set isMolecule = ext in constant('Elabftw\\Elabftw\\Extensions::MOLECULE') %}
 {% set hasMedia = isMolecule or ext in constant('Elabftw\\Elabftw\\Extensions::DNA') or ext in constant('Elabftw\\Elabftw\\Extensions::AUDIO') %}
-<div class='upload-tile countable {{ archived ? 'bg-light' }}' id='uploadDiv_{{ upload.id }}' data-upload-item='{{ upload.id }}'>
+<div class='upload-tile countable {{ archived ? 'bg-light' }}' id='uploadDiv_{{ upload.id }}' data-cy='upload-grid-item' data-upload-item='{{ upload.id }}'>
   <div class='upload-tile-controls'>
     {% if mode == 'edit' %}
       {% include 'upload-selection-checkbox.html' %}
     {% endif %}
     {% include 'upload-dropdown-menu.html' with {layout: 'dropdown', compact: true} %}
   </div>
-  <div class='upload-tile-content {{ mode == 'edit' ? 'upload-sortable-content' }}'>
+  <div class='upload-tile-content {{ mode == 'edit' and uploadGroups is not empty ? 'upload-sortable-content' }}'>
     <div class='upload-tile-preview'>
       {% if isImage %}
         {% set imageThumb %}<img src='app/download.php?f={{ (upload.long_name ~ '_th.jpg')|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' alt='{{ upload.real_name }}' loading='lazy' draggable='false'>{% endset %}

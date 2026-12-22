@@ -210,8 +210,33 @@ class UploadsTest extends \PHPUnit\Framework\TestCase
             'userid' => $newOwner->userid,
         ));
         $this->assertEquals($newOwner->userid, $updated['userid']);
+    }
+
+    public function testArchiveRejectsDeletedTarget(): void
+    {
+        $id = $this->Entity->Uploads->createFromString(FileFromString::Json, 'test.json', '{}');
+        $Uploads = new Uploads($this->Entity, $id);
         $this->expectException(ImproperActionException::class);
-        $this->Entity->Uploads->patch(Action::Archive, array('state' => State::Normal->value));
+        $Uploads->patch(Action::Archive, array('state' => State::Deleted->value));
+    }
+
+    public function testArchiveCannotRestoreDeletedUpload(): void
+    {
+        $id = $this->Entity->Uploads->createFromString(FileFromString::Json, 'test.json', '{}');
+        $Uploads = new Uploads($this->Entity, $id);
+        $Uploads->destroy();
+        $Uploads->readOne();
+        $this->expectException(ImproperActionException::class);
+        $Uploads->patch(Action::Archive, array('state' => State::Normal->value));
+    }
+
+    public function testArchiveRejectsStaleNoOp(): void
+    {
+        $id = $this->Entity->Uploads->createFromString(FileFromString::Json, 'test.json', '{}');
+        $Uploads = new Uploads($this->Entity, $id);
+        new Uploads($this->Entity, $id)->patch(Action::Archive, array('state' => State::Archived->value));
+        $this->expectException(ImproperActionException::class);
+        $Uploads->patch(Action::Archive, array('state' => State::Normal->value));
     }
 
     public function testGetApiPath(): void

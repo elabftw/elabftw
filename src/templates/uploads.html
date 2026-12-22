@@ -4,7 +4,7 @@
 
 {% macro groupHeader(groupId, suffix, title, count, mode) %}
   <div class='step-group-header d-flex align-items-center px-2 py-1'{% if mode == 'edit' %} data-upload-drop-group='{{ groupId ?? '' }}'{% endif %}>
-    <button class='btn btn-sm btn-transparent mr-2' data-action='toggle-next' data-toggle-target='upload_group_body_{{ suffix }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='upload_group_body_{{ suffix }}' title='{{ 'Toggle visibility'|trans }}'>
+    <button class='btn btn-sm btn-transparent mr-2' data-action='toggle-next' data-cy='toggle-upload-group-{{ suffix }}' data-toggle-target='upload_group_body_{{ suffix }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='upload_group_body_{{ suffix }}' title='{{ 'Toggle visibility'|trans }}'>
       <i class='fas fa-caret-down fa-fw'></i>
     </button>
     <i class='far fa-folder fa-fw mr-2 text-muted' aria-hidden='true'></i>
@@ -69,7 +69,7 @@
   <div class='modal-dialog modal-lg' role='document'>
     <div class='modal-content'>
       <div class='modal-header'>
-        <h5 class='modal-title breakable' id='uploadGridModalTitle'></h5>
+        <h5 class='modal-title breakable' id='uploadGridModalTitle'>{{ 'Attached files'|trans }}</h5>
         <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
       </div>
       <div class='modal-body' id='uploadGridModalBody'></div>
@@ -168,7 +168,7 @@
           </table>
         </div>
       {% else %}
-        <div class='upload-grid w-100 {{ mode == 'edit' ? 'uploads-sortable' }}' data-groupid=''>
+        <div class='upload-grid w-100'>
           {% for upload in Entity.entityData.uploads %}
             {% include 'upload-grid-card.html' %}
           {% endfor %}
@@ -182,7 +182,7 @@
         {% if defaultUploads is not empty %}
           <div class='step-group step-group-card mt-3 mb-3 upload-group'>
             {{ _self.groupHeader(null, 'default', 'Default group'|trans, defaultUploads|length, mode) }}
-            <div id='upload_group_body_default' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_default'>
+            <div id='upload_group_body_default' data-cy='upload-group-body-default' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_default'>
               <div class='table mb-0'>
                 <table class='table mb-0' aria-label='{{ 'Attached files'|trans }}'>
                   {{ _self.uploadTableHeader() }}
@@ -203,7 +203,7 @@
             {% set groupUploads = Entity.entityData.uploads|filter(u => u.group_id == group.id) %}
             <div class='step-group step-group-card mb-3 upload-group' id='upload_group_{{ group.id }}' data-groupid='{{ group.id }}'>
               {{ _self.groupHeader(group.id, group.id, group.title, groupUploads|length, mode) }}
-              <div id='upload_group_body_{{ group.id }}' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_{{ group.id }}'>
+              <div id='upload_group_body_{{ group.id }}' data-cy='upload-group-body-{{ group.id }}' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_{{ group.id }}'>
                 <div class='table mb-0'>
                   <table class='table mb-0' aria-label='{{ 'Attached files'|trans }}'>
                     {{ _self.uploadTableHeader() }}
@@ -229,7 +229,7 @@
         {% if defaultUploads is not empty %}
           <div class='step-group step-group-card mb-3 upload-group'>
             {{ _self.groupHeader(null, 'default', 'Default group'|trans, defaultUploads|length, mode) }}
-            <div id='upload_group_body_default' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_default'>
+            <div id='upload_group_body_default' data-cy='upload-group-body-default' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_default'>
               <div class='upload-grid uploads-sortable' data-cy='ungrouped-upload-grid' data-groupid=''>
                 {% for upload in defaultUploads %}
                   {% include 'upload-grid-card.html' %}
@@ -245,7 +245,7 @@
             {% set groupUploads = Entity.entityData.uploads|filter(u => u.group_id == group.id) %}
             <div class='step-group step-group-card mb-3 upload-group' id='upload_group_{{ group.id }}' data-groupid='{{ group.id }}'>
               {{ _self.groupHeader(group.id, group.id, group.title, groupUploads|length, mode) }}
-              <div id='upload_group_body_{{ group.id }}' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_{{ group.id }}'>
+              <div id='upload_group_body_{{ group.id }}' data-cy='upload-group-body-{{ group.id }}' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_{{ group.id }}'>
                 <div class='upload-grid uploads-sortable {{ groupUploads is empty and mode == 'edit' ? 'upload-group-drop-target' }}' data-groupid='{{ group.id }}'>
                   {% for upload in groupUploads %}
                     {% include 'upload-grid-card.html' %}

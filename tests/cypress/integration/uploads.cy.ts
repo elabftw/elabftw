@@ -66,6 +66,8 @@ describe('Upload groups', () => {
     if (!groupsBeforeReload) {
       throw new Error('Could not find upload groups before reloading.');
     }
+    const tiles = container.ownerDocument.querySelectorAll<HTMLElement>('[data-cy="upload-grid-item"]');
+    const uploadIds = new Set(Array.from(tiles, item => Number(item.dataset.uploadItem)));
     const appWindow = container.ownerDocument.defaultView as Window & { $: AppJquery };
     const update = appWindow.$(container).sortable('option', 'update');
     if (typeof update !== 'function') {
@@ -76,7 +78,15 @@ describe('Upload groups', () => {
     // The helpers move nodes immediately, so existence/order assertions can pass
     // before reloadUploads() finishes. Wait for the fragment to be replaced after
     // every update to keep refreshes from overlapping and closing action menus.
-    cy.wait(requestAlias).its('response.statusCode').should('eq', 200);
+    cy.wait(requestAlias).then(({request, response}) => {
+      expect(response?.statusCode).to.eq(200);
+      if (requestAlias === '@updateUploadOrdering') {
+        const body = typeof request.body === 'string' ? JSON.parse(request.body) : request.body;
+        const groups: {upload_ids: number[]}[] = body.grouped_ordering;
+        const ids = groups.flatMap(group => group.upload_ids);
+        expect(ids).to.have.members(Array.from(uploadIds));
+      }
+    });
     cy.get('.upload-groups-sortable').should($groupsAfterReload => {
       expect($groupsAfterReload[0]).not.to.eq(groupsBeforeReload);
     });
@@ -87,7 +97,7 @@ describe('Upload groups', () => {
       cy.get(`.uploads-sortable[data-groupid="${groupId}"]`).then($target => {
         // Drag helpers can still be in the grid when a cross-group update is queued.
         const helper = $upload[0].cloneNode(true) as HTMLElement;
-        helper.removeAttribute('id');
+        // Keep the original ID so only the helper class excludes this duplicate.
         helper.classList.add('ui-sortable-helper');
         $target[0].append($upload[0], helper);
         triggerSortableUpdate($target[0], '@updateUploadOrdering');
@@ -228,14 +238,14 @@ describe('Upload groups', () => {
         createUpload(entityId, 'second.json', '{}').then(second => {
           cy.visit(`/experiments.php?mode=edit&id=${entityId}`);
           createUploadGroup('Results').then(groupId => {
-            const group = `#upload_group_body_${groupId}`;
-            cy.get(`[aria-controls="upload_group_body_${groupId}"]`).click();
+            const group = `[data-cy="upload-group-body-${groupId}"]`;
+            cy.get(`[data-cy="toggle-upload-group-${groupId}"]`).click();
 
             cy.get('[data-cy="ungrouped-upload-grid"]').scrollIntoView().then($grid => {
               const grid = $grid[0];
               const win = grid.ownerDocument.defaultView as Window & typeof globalThis;
               const boundary = grid.getBoundingClientRect();
-              const end = grid.querySelector(`#uploadDiv_${second}`)!.getBoundingClientRect();
+              const end = grid.querySelector(`[data-cy="upload-grid-item"][data-upload-item="${second}"]`)!.getBoundingClientRect();
               // Synthetic pointer events have no browser pointer capture to acquire.
               cy.stub(grid, 'setPointerCapture');
               function send(type: string, clientX: number, clientY: number): void {
@@ -254,12 +264,12 @@ describe('Upload groups', () => {
             cy.get(group).should('not.be.visible').find('[data-upload-item]').should('have.length', 2);
             cy.get('[data-action="toggle-uploads-layout"]').click();
             cy.get(`${group} tbody`).should('exist');
-            cy.get(`[aria-controls="upload_group_body_${groupId}"]`).click();
+            cy.get(`[data-cy="toggle-upload-group-${groupId}"]`).click();
             cy.get(`[data-upload-checkbox="${first}"]`).check();
             cy.get(`[data-upload-checkbox="${second}"]`).check();
             cy.get('[data-cy="upload-selection-toolbar"]').contains('button', 'Move to').click();
             cy.get('[data-action="move-upload-selection"][data-groupid=""]').click();
-            cy.get('#upload_group_body_default [data-upload-item]').should('have.length', 2);
+            cy.get('[data-cy="upload-group-body-default"] [data-upload-item]').should('have.length', 2);
             cy.request('DELETE', `/api/v2/experiments/${entityId}`);
           });
         });

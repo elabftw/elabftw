@@ -10,20 +10,20 @@
 
     <ul class='dropdown-menu clickable'>
       {% set moldivId = '3Dmol_' ~ upload.id %}
-      <li class='dropdown-item'>
-        <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='cartoon'>{{ 'Cartoon (proteins only)'|trans }}</span>
+      <li>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='cartoon'>{{ 'Cartoon (proteins only)'|trans }}</button>
       </li>
-      <li class='dropdown-item'>
-        <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='cross'>{{ 'Cross'|trans }}</span>
+      <li>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='cross'>{{ 'Cross'|trans }}</button>
       </li>
-      <li class='dropdown-item'>
-        <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='line'>{{ 'Line'|trans }}</span>
+      <li>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='line'>{{ 'Line'|trans }}</button>
       </li>
-      <li class='dropdown-item'>
-        <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='sphere'>{{ 'Sphere'|trans }}</span>
+      <li>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='sphere'>{{ 'Sphere'|trans }}</button>
       </li>
-      <li class='dropdown-item'>
-        <span data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='stick'>{{ 'Stick'|trans }}</span>
+      <li>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='stick'>{{ 'Stick'|trans }}</button>
       </li>
     </ul>
   </div>

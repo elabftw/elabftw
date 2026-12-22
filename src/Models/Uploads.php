@@ -412,37 +412,28 @@ final class Uploads extends AbstractRest
                 throw new ImproperActionException(_('Invalid grouped ordering.'));
             }
             // A bulk move must leave all attachments in their original groups if it fails.
-            $ownTransaction = !$this->Db->inTransaction();
-            if ($ownTransaction) {
-                $this->Db->beginTransaction();
-            }
-            try {
+            $this->Db->transaction(function () use ($params): void {
                 $this->updateGroupedOrdering($params['grouped_ordering']);
                 $this->Entity->touch();
                 new Changelog($this->Entity)->create(new ContentParams('uploads', Action::Update->value));
-                if ($ownTransaction) {
-                    $this->Db->commit();
-                }
-            } catch (Throwable $e) {
-                if ($ownTransaction) {
-                    $this->Db->rollBack();
-                }
-                throw $e;
-            }
+            });
             return $this->readAll();
         }
         if ($this->id === null) {
             throw new ImproperActionException(_('An id is required for this update.'));
         }
         $this->canWriteOrExplode();
-        $this->Entity->touch();
         if ($action === Action::Archive) {
             $targetState = array_key_exists('state', $params)
                 ? State::tryFrom(Guard::getNonZeroPositiveIntValueOfRequiredParam('state', $params))
                     ?? throw new ImproperActionException(_('Invalid file state.'))
                 : null;
-            return $this->archive($targetState);
+            return $this->Db->transaction(function () use ($targetState): array {
+                $this->Entity->touch();
+                return $this->archive($targetState);
+            });
         }
+        $this->Entity->touch();
         unset($params['action']);
         foreach ($params as $key => $value) {
             $this->update(new UploadParams($key, $value));
@@ -761,9 +752,7 @@ final class Uploads extends AbstractRest
             $req->bindValue(':previous_state', $previousState->value, PDO::PARAM_INT);
             $updated = $this->Db->execute($req);
             if ($req->rowCount() === 0) {
-                if ($this->readOne()['state'] !== $content) {
-                    throw new ImproperActionException(_('This file has changed. Reload and try again.'));
-                }
+                // archive() verifies the stored state before returning.
                 return $updated;
             }
         }
@@ -859,14 +848,8 @@ final class Uploads extends AbstractRest
 
     private function archive(?State $targetState = null): array
     {
-        $this->canWriteOrExplode();
         $currentState = State::from($this->uploadData['state']);
-        // Archived files remain available to entries that link to them.
-        if ($targetState === null) {
-            $targetState = $currentState === State::Archived ? State::Normal : State::Archived;
-            $this->update(new UploadParams('state', (string) $targetState->value));
-            return $this->readOne();
-        }
+        $targetState ??= $currentState === State::Archived ? State::Normal : State::Archived;
         $archivable = array(State::Normal, State::Archived);
         if (!in_array($targetState, $archivable, true) || !in_array($currentState, $archivable, true)) {
             throw new ImproperActionException(_('Invalid file state.'));
@@ -874,7 +857,12 @@ final class Uploads extends AbstractRest
         if ($currentState !== $targetState) {
             $this->update(new UploadParams('state', (string) $targetState->value), $currentState);
         }
-        return $this->readOne();
+        // Even a no-op based on cached data must match the persisted state.
+        $upload = $this->readOne();
+        if ($upload['state'] !== $targetState->value) {
+            throw new ImproperActionException(_('This file has changed. Reload and try again.'));
+        }
+        return $upload;
     }
 
     /**

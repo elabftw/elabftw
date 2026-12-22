@@ -1,3 +1,4 @@
+{% include 'tiff-viewer.html' %}
 {% set accessKey = App.Request.query.getString('access_key') %}
 {% set uploadGroups = Entity.entityData.upload_groups|default([]) %}
 {% set defaultUploads = Entity.entityData.uploads|filter(u => u.group_id is null) %}

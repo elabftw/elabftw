@@ -44,7 +44,16 @@
         {% if archived %}<i class='fas fa-box-archive mr-1' aria-label='{{ 'Archived'|trans }}'></i>{% endif %}{{ upload.real_name }}
       </a>
     </div>
+    <small class='upload-tile-meta d-block text-muted text-center' title='{{ upload.created_at }}'>
+      {% if upload.filesize is not null %}{{ upload.filesize|formatBytes }} · {% endif %}{{ upload.created_at|slice(0, 10) }}
+    </small>
   </div>
+  {% if not upload.immutable or upload.comment %}
+    {% set commentLabel = upload.comment ?: 'Click to add a comment'|trans %}
+    <button type='button' class='btn btn-transparent upload-tile-comment text-truncate' data-action='more-info-upload' data-uploadid='{{ upload.id }}' title='{{ commentLabel }}'>
+      <i class='fas fa-comment mr-1' aria-hidden='true'></i><span data-empty-label='{{ 'Add a comment'|trans }}'>{{ upload.comment ?: 'Add a comment'|trans }}</span>
+    </button>
+  {% endif %}
   <template id='uploadDetails_{{ upload.id }}'>
     <p>{{ upload.filesize|default('0')|formatBytes }} · {{ upload.created_at }}</p>
     <div class='mb-2'>{% include 'upload-comment.html' %}</div>

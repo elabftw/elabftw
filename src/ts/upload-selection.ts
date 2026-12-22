@@ -234,11 +234,30 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
 
   return {
     refresh,
-    start(item: HTMLElement): void {
+    start(item: HTMLElement, helper: HTMLElement): void {
+      // jQuery UI adds ui-sortable-helper after start, so exclude the clone by ID now.
+      helper.removeAttribute('id');
       if (item.classList.contains('upload-tile')) draggedTile = item;
       draggedSelection = selected.has(item.dataset.uploadItem)
         ? items().filter(candidate => selected.has(candidate.dataset.uploadItem))
         : [item];
+      if (draggedSelection.length < 2 || !item.classList.contains('upload-tile')) return;
+
+      // Keep Sortable's helper dimensions for hit testing. Only its contents change.
+      helper.replaceChildren();
+      helper.classList.add('upload-drag-stack');
+      helper.setAttribute('aria-hidden', 'true');
+      const others = draggedSelection.filter(candidate => candidate !== item).slice(0, 2);
+      for (const tile of [...others, item]) {
+        const card = document.createElement('div');
+        const thumbnail = tile.querySelector('.upload-tile-preview img, .upload-tile-preview i');
+        if (thumbnail) card.append(thumbnail.cloneNode(true));
+        helper.append(card);
+      }
+      const count = document.createElement('span');
+      count.className = 'badge badge-pill badge-primary';
+      count.textContent = String(draggedSelection.length);
+      helper.append(count);
     },
     drag(x: number, y: number): void {
       const header = headerAt(x, y);

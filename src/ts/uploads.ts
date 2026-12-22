@@ -232,7 +232,12 @@ on('replace-upload', (el: HTMLElement) => {
 });
 
 on('more-info-upload', (el: HTMLElement) => {
-  openUploadGridModal(el, 'uploadDetails_' + el.dataset.uploadid, () => malleableFilecomment.listen());
+  openUploadGridModal(el, 'uploadDetails_' + el.dataset.uploadid, body => {
+    malleableFilecomment.listen();
+    if (el.matches('.upload-tile-comment')) {
+      onModalEventOnce(gridModal, 'shown', () => body.querySelector<HTMLElement>('.file-comment.editable')?.click());
+    }
+  });
 });
 
 on('preview-upload-media', (el: HTMLElement) => {
@@ -362,8 +367,26 @@ const malleableFilecomment = new Malle({
   formClasses: ['d-inline-flex'],
   fun: async (value, original) => {
     const uploadid = parseInt(original.dataset.id, 10);
-    return ApiC.patch(`${entity.type}/${entity.id}/${Model.Upload}/${uploadid}`, {'comment': value})
-      .then(resp => resp.json()).then(json => json.comment);
+    const response = await ApiC.patch(`${entity.type}/${entity.id}/${Model.Upload}/${uploadid}`, {'comment': value});
+    const { comment } = await response.json();
+    const label = comment || original.dataset.emptyLabel;
+    original.dataset.isempty = comment ? '0' : '1';
+    const tile = document.getElementById('uploadDiv_' + uploadid);
+    const template = tile?.querySelector<HTMLTemplateElement>('#uploadDetails_' + uploadid);
+    const saved = template?.content.querySelector<HTMLElement>('.file-comment');
+    if (saved) {
+      saved.dataset.isempty = original.dataset.isempty;
+      saved.textContent = label;
+    }
+    const button = tile?.querySelector<HTMLButtonElement>('.upload-tile-comment');
+    if (button) {
+      button.title = label;
+      const summary = button.querySelector('span');
+      summary.textContent = comment || summary.dataset.emptyLabel;
+    }
+    const preview = tile?.querySelector<HTMLElement>('[data-fancybox]');
+    if (preview) preview.dataset.caption = comment || tile.querySelector<HTMLAnchorElement>('.upload-tile-name').title;
+    return label;
   },
   inputClasses: ['form-control'],
   listenOn: '.file-comment.editable',
@@ -373,7 +396,6 @@ const malleableFilecomment = new Malle({
     // we use a data-isempty attribute so "Click to add comment" can be translated
     if (original.dataset.isempty === '1') {
       input.value = '';
-      original.dataset.isempty = '0';
       return true;
     }
   },

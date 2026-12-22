@@ -26,7 +26,7 @@ interface GroupedSortableOptions {
   reload: () => Promise<void>;
   requireHandles?: boolean;
   itemDrag?: {
-    start(item: HTMLElement): void;
+    start(item: HTMLElement, helper: HTMLElement): void;
     drag(x: number, y: number): void;
     drop(item: HTMLElement, x: number, y: number, moved: boolean): boolean;
   };
@@ -83,7 +83,7 @@ export function createGroupedSortables(options: GroupedSortableOptions): () => v
         start: (_, ui) => {
           if (!options.itemDrag) return;
           layoutChanged = false;
-          options.itemDrag.start(ui.item[0]);
+          options.itemDrag.start(ui.item[0], ui.helper[0]);
         },
         sort: event => {
           options.itemDrag?.drag(event.pageX - window.scrollX, event.pageY - window.scrollY);

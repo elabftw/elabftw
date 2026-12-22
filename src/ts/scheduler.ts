@@ -42,7 +42,7 @@ import { DateTime } from 'luxon';
 import { ApiC } from './api';
 import i18next from './i18n';
 import { Action, BookingApprovalStatus } from './interfaces';
-import { collectForm, getBookingRecurrenceSummary, getRecurrenceCadence, rebuildTomSelectOptions, toRelative, TomSelect } from './misc';
+import { collectForm, getBookingRecurrenceSummary, getInput, getRecurrenceCadence, getSafeElementById, getSelect, rebuildTomSelectOptions, toRelative, TomSelect } from './misc';
 import type { RecurrenceFrequency } from './misc';
 import { notify } from './notify';
 import { on } from './handlers';
@@ -149,7 +149,6 @@ function lockScopeButtons(selectedItems: string[]): void {
 
 document.getElementById('loading-spinner')?.remove();
 
-const field = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const schedulerLocale = document.getElementById('scheduler')?.dataset.lang || 'en';
 const element = <T extends keyof HTMLElementTagNameMap>(tag: T, className = '', text?: string): HTMLElementTagNameMap[T] => {
   const node = document.createElement(tag);
@@ -163,12 +162,12 @@ const weekdayCheckboxes = (): HTMLInputElement[] => Array.from(document.querySel
 
 // null means recurrence disabled, false means invalid input, otherwise return API payload
 function getRecurrence(reportValidity = false): Recurrence | null | false {
-  if (!field<HTMLInputElement>('schedulerRecurrenceEnabled').checked) {
+  if (!getInput('schedulerRecurrenceEnabled').checked) {
     return null;
   }
-  const interval = field<HTMLInputElement>('schedulerRecurrenceInterval');
-  const byCount = field<HTMLSelectElement>('schedulerRecurrenceEndMode').value === 'count';
-  const end = field<HTMLInputElement>(byCount ? 'schedulerRecurrenceCount' : 'schedulerRecurrenceUntil');
+  const interval = getInput('schedulerRecurrenceInterval');
+  const byCount = getSelect('schedulerRecurrenceEndMode').value === 'count';
+  const end = getInput(byCount ? 'schedulerRecurrenceCount' : 'schedulerRecurrenceUntil');
   for (const input of [interval, end]) {
     if (!input.checkValidity()) {
       if (reportValidity) input.reportValidity();
@@ -176,7 +175,7 @@ function getRecurrence(reportValidity = false): Recurrence | null | false {
     }
   }
   const recurrence: Recurrence = {
-    frequency: field<HTMLSelectElement>('schedulerRecurrenceFrequency').value as Recurrence['frequency'],
+    frequency: getSelect('schedulerRecurrenceFrequency').value as Recurrence['frequency'],
     interval: interval.valueAsNumber,
   };
   if (recurrence.frequency === 'weekly') {
@@ -192,25 +191,25 @@ function getRecurrence(reportValidity = false): Recurrence | null | false {
 
 // Keep the visible fields, singular/plural labels and the summary in sync with the form
 function updateRecurrenceFields(): void {
-  field('schedulerRecurrenceOptions').hidden = !field<HTMLInputElement>('schedulerRecurrenceEnabled').checked;
-  const isPlural = field<HTMLInputElement>('schedulerRecurrenceInterval').valueAsNumber !== 1;
-  const frequency = field<HTMLSelectElement>('schedulerRecurrenceFrequency');
+  getSafeElementById('schedulerRecurrenceOptions').hidden = !getInput('schedulerRecurrenceEnabled').checked;
+  const isPlural = getInput('schedulerRecurrenceInterval').valueAsNumber !== 1;
+  const frequency = getSelect('schedulerRecurrenceFrequency');
   Array.from(frequency.options).forEach(option => {
     option.textContent = (isPlural ? option.dataset.plural : option.dataset.singular) ?? '';
   });
-  field('schedulerRecurrenceWeekly').hidden = frequency.value !== 'weekly';
-  const byCount = field<HTMLSelectElement>('schedulerRecurrenceEndMode').value === 'count';
-  field('schedulerRecurrenceCount').hidden = !byCount;
-  field('schedulerRecurrenceUntil').hidden = byCount;
+  getSafeElementById('schedulerRecurrenceWeekly').hidden = frequency.value !== 'weekly';
+  const byCount = getSelect('schedulerRecurrenceEndMode').value === 'count';
+  getSafeElementById('schedulerRecurrenceCount').hidden = !byCount;
+  getSafeElementById('schedulerRecurrenceUntil').hidden = byCount;
   const recurrence = getRecurrence();
-  field('schedulerRecurrenceSummary').textContent = recurrence ? getRecurrenceDescription(recurrence, schedulerLocale) : '';
+  getSafeElementById('schedulerRecurrenceSummary').textContent = recurrence ? getRecurrenceDescription(recurrence, schedulerLocale) : '';
 }
 document.getElementById('schedulerRecurrenceFields')?.addEventListener('input', updateRecurrenceFields);
 
 // The day of the selected slot anchors the series: it is always one of its days, and names the day shortcuts
 function configureRecurrenceFields(start: Date): void {
   const startDate = DateTime.fromJSDate(start).setLocale(schedulerLocale);
-  const fields = field('schedulerRecurrenceFields');
+  const fields = getSafeElementById('schedulerRecurrenceFields');
   fields.dataset.startWeekday = String(startDate.weekday);
   weekdayCheckboxes().forEach(checkbox => {
     const isStartDay = Number(checkbox.value) === startDate.weekday;
@@ -221,8 +220,8 @@ function configureRecurrenceFields(start: Date): void {
   const dayNames = [startDate, startDate.plus({ days: 2 })].map(date => date.toFormat('ccc'));
   fields.querySelector('[data-days="start"]')!.textContent = dayNames[0];
   fields.querySelector('[data-days="start-and-two-days"]')!.textContent = dayNames.join(' + ');
-  field('schedulerRecurrenceWeekdaysBtn').hidden = startDate.weekday > 5;
-  const until = field<HTMLInputElement>('schedulerRecurrenceUntil');
+  getSafeElementById('schedulerRecurrenceWeekdaysBtn').hidden = startDate.weekday > 5;
+  const until = getInput('schedulerRecurrenceUntil');
   until.min = startDate.toISODate()!;
   until.value = startDate.plus({ months: 1 }).toISODate()!;
   updateRecurrenceFields();
@@ -230,7 +229,7 @@ function configureRecurrenceFields(start: Date): void {
 
 on('scheduler-recurrence-weekdays', (el: HTMLElement) => {
   // ISO weekdays, from 1 (Monday) to 7 (Sunday)
-  const start = Number(field('schedulerRecurrenceFields').dataset.startWeekday);
+  const start = Number(getSafeElementById('schedulerRecurrenceFields').dataset.startWeekday);
   const days = {
     'start': [start],
     'start-and-two-days': [start, (start + 1) % 7 + 1],
@@ -443,8 +442,10 @@ if (calendarEl) {
   }
 
   // BOOKING A SLOT, see scheduler-pick-items-modal.html
-  const bookSlotModal = field('itemPickerSelectModal');
-  const bookSlotSelect = field<HTMLSelectElement>('bookSlotItems');
+  const bookSlotModal = getSafeElementById('itemPickerSelectModal');
+  const bookSlotForm = getSafeElementById('bookSlotForm') as HTMLFormElement;
+  const bookSlotSubmit = getSafeElementById('bookSlotSubmit') as HTMLButtonElement;
+  const bookSlotSelect = getSelect('bookSlotItems');
   // every resource, to filter them by category: TomSelect only keeps the options it shows
   // category is spelled out: TypeScript drops the index signature of a spread DOMStringMap
   const bookSlotOptions = Array.from(bookSlotSelect.options, option => ({ ...option.dataset, category: option.dataset.category, value: option.value, text: option.text.trim() }));
@@ -466,17 +467,18 @@ if (calendarEl) {
   const filterBookSlotOptions = (category: string): void => rebuildTomSelectOptions(bookSlotSelect, {
     options: bookSlotOptions.filter(option => !category || option.category === category),
   });
-  field<HTMLSelectElement>('bookSlotCategory').addEventListener('change', event => {
-    filterBookSlotOptions((event.target as HTMLSelectElement).value);
+  const bookSlotCategory = getSelect('bookSlotCategory');
+  bookSlotCategory.addEventListener('change', () => {
+    filterBookSlotOptions(bookSlotCategory.value);
   });
 
   function renderBookSlot(): void {
     const selected = bookSlotItems.items.map(id => bookSlotItems.options[id]);
     const hasItems = selected.length > 0;
-    field('bookSlotSelected').hidden = !hasItems;
-    field('bookSlotDetails').hidden = !hasItems;
+    getSafeElementById('bookSlotSelected').hidden = !hasItems;
+    getSafeElementById('bookSlotDetails').hidden = !hasItems;
 
-    field('bookSlotChips').replaceChildren(...selected.map(option => {
+    getSafeElementById('bookSlotChips').replaceChildren(...selected.map(option => {
       const chip = element('span', 'booking-chip');
       const color = String(option.color ?? '');
       const dot = element('i', 'fas fa-circle fa-fw mr-1');
@@ -500,17 +502,16 @@ if (calendarEl) {
       return chip;
     }));
 
-    renderBookingHours(field('bookSlotHours'), selected.map(option => ({ name: option.text, summary: option.hoursSummary })));
+    renderBookingHours(getSafeElementById('bookSlotHours'), selected.map(option => ({ name: option.text, summary: option.hoursSummary })));
 
     const approvals = selected.filter(option => option.approval === '1').length;
-    field('bookSlotApprovalNote').hidden = approvals === 0;
-    const submit = field('bookSlotSubmit');
-    submit.hidden = !hasItems;
-    submit.textContent = (hasItems && approvals === selected.length ? bookSlotModal.dataset.requestLabel : bookSlotModal.dataset.bookLabel) ?? '';
+    getSafeElementById('bookSlotApprovalNote').hidden = approvals === 0;
+    bookSlotSubmit.hidden = !hasItems;
+    bookSlotSubmit.textContent = (hasItems && approvals === selected.length ? bookSlotModal.dataset.requestLabel : bookSlotModal.dataset.bookLabel) ?? '';
   }
 
   // Enter in an input must not submit the form: it is only sent with book-slot
-  field('bookSlotForm').addEventListener('submit', event => event.preventDefault());
+  bookSlotForm.addEventListener('submit', event => event.preventDefault());
   on('book-slot', async (_, e: Event) => {
     e.preventDefault();
     const itemIds = [...bookSlotItems.items];
@@ -521,14 +522,13 @@ if (calendarEl) {
     const postParams = {
       start: bookSlot.startStr,
       end: bookSlot.endStr,
-      title: field<HTMLInputElement>('bookSlotComment').value.trim(),
+      title: getInput('bookSlotComment').value.trim(),
       ...(recurrence === null ? {} : { recurrence }),
     };
     // ApiC shows the error of each resource that could not be booked. The button is disabled to not book twice
-    const submit = field<HTMLButtonElement>('bookSlotSubmit');
-    submit.disabled = true;
+    bookSlotSubmit.disabled = true;
     const results = await Promise.allSettled(itemIds.map(itemId => ApiC.post(`events/${itemId}`, postParams)));
-    submit.disabled = false;
+    bookSlotSubmit.disabled = false;
     calendar.refetchEvents();
     // keep only the resources that could not be booked, to send them again after changing the series or the comment
     itemIds.forEach((itemId, index) => {
@@ -626,7 +626,7 @@ if (calendarEl) {
     // a new slot: choose the resources to book on it
     select: function(info): void {
       bookSlot = info;
-      field<HTMLFormElement>('bookSlotForm').reset();
+      bookSlotForm.reset();
       filterBookSlotOptions('');
       // start with the resources selected on the page
       const pageItems = (document.getElementById('itemSelect') as HTMLSelectElement & { tomselect?: TomSelect }).tomselect?.items ?? [];
@@ -634,10 +634,10 @@ if (calendarEl) {
       bookSlotItems.setValue(pageItems, true);
       renderBookSlot();
       configureRecurrenceFields(info.start);
-      field('bookSlotTime').textContent = formatSlot(info.start, info.end);
+      getSafeElementById('bookSlotTime').textContent = formatSlot(info.start, info.end);
       $(bookSlotModal).one('shown.bs.modal', () => {
         if (bookSlotItems.items.length > 0) {
-          field('bookSlotSubmit').focus();
+          bookSlotSubmit.focus();
         } else {
           bookSlotItems.focus();
         }

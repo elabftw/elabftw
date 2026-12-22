@@ -65,6 +65,16 @@ export const getInput = (id: string): HTMLInputElement => {
   return element;
 };
 
+export const getSelect = (id: string): HTMLSelectElement => {
+  const element = getSafeElementById(id);
+
+  if (!(element instanceof HTMLSelectElement)) {
+    throw new Error(`Select element not found: ${id}`);
+  }
+
+  return element;
+};
+
 // DISPLAY TIME RELATIVE TO NOW
 // the datetime is taken from the title of the element so mouse hover will show raw datetime
 export function relativeMoment(): void {

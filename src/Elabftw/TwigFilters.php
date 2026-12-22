@@ -133,9 +133,7 @@ final class TwigFilters
                 // ontology annotations: displayed from the stored metadata, without querying the ontology service
                 $valueIri = $field[OntologyMetadata::VALUE_IRI] ?? null;
                 $fieldTerm = $field[OntologyMetadata::FIELD_TERM] ?? null;
-                if (is_array($fieldTerm) && is_string($fieldTerm['iri'] ?? null)) {
-                    $description .= self::formatOntologyIri($fieldTerm['iri'], is_string($fieldTerm['label'] ?? null) ? $fieldTerm['label'] : '');
-                }
+                $fieldIcon = is_array($fieldTerm) ? self::ontologyIcon($fieldTerm['iri'] ?? null) : '';
 
                 if (is_array($value)) {
                     $html = '';
@@ -153,7 +151,7 @@ final class TwigFilters
                             $label,
                             self::formatMetadataValue($metadataType, $item, $newTab),
                             $unit,
-                            is_array($valueIri) && is_string($valueIri[$index] ?? null) ? self::formatOntologyIri($valueIri[$index]) : '',
+                            is_array($valueIri) ? self::ontologyIcon($valueIri[$index] ?? null) : '',
                         );
                     }
                     $value = $html;
@@ -161,14 +159,13 @@ final class TwigFilters
                     $unit = '';
                 } else {
                     $value = self::formatMetadataValue($metadataType, $value, $newTab);
-                    if (is_string($valueIri)) {
-                        $unit .= self::formatOntologyIri($valueIri);
-                    }
+                    $unit .= self::ontologyIcon($valueIri);
                 }
 
                 $final .= sprintf(
-                    '<h5 class="mb-0">%s</h5>%s<h6>%s%s</h6>',
+                    '<h5 class="mb-0">%s%s</h5>%s<h6>%s%s</h6>',
                     Tools::eLabHtmlspecialchars($field['name']),
+                    $fieldIcon,
                     $description,
                     $value,
                     $unit,
@@ -221,13 +218,12 @@ final class TwigFilters
         return '';
     }
 
-    private static function formatOntologyIri(string $iri, string $label = ''): string
+    private static function ontologyIcon(mixed $iri): string
     {
-        if ($iri === '') {
+        if (!is_string($iri) || $iri === '') {
             return '';
         }
-        $text = $label !== '' ? sprintf('%s (%s)', $label, $iri) : $iri;
-        return sprintf('<br><span class="smallgray" title="%s">%s</span>', _('Ontology term'), Tools::eLabHtmlspecialchars($text));
+        return sprintf('<i class="fas fa-diagram-project ml-1 smallgray" role="img" title="%1$s" aria-label="%1$s"></i>', Tools::eLabHtmlspecialchars(_('This term is linked to an ontology.') . "\n" . $iri));
     }
 
     private static function formatMetadataValue(string $metadataType, mixed $value, string $newTab): string

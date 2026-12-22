@@ -5,7 +5,7 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import { attachOntologyAutocomplete, attachTermAutocomplete, buildIriLink, ontologyIcon } from './ontology';
+import { attachOntologyAutocomplete, attachTermAutocomplete, buildIriLink, ontologyIcon, ontologyTitle } from './ontology';
 import type { OntologyTerm } from './ontology';
 import { ExtraFieldInputType } from './metadataInterfaces';
 import type { ExtraFieldProperties, OntologyTermRef, ValueOntology } from './metadataInterfaces';
@@ -16,7 +16,7 @@ import { notify } from './notify';
 
 /**
  * Ontology part of the custom field builder modal:
- * - a term describing the field itself (ontology_term), for every field type
+ * - a term describing the field itself (field_name_ontology), for every field type
  * - an ontology (and optional root term) the values of a text field must come from (value_ontology)
  * - dropdown/radio choices picked from an ontology (option_iris)
  */
@@ -40,12 +40,16 @@ function attachTermPicker(
   display: HTMLElement,
   ontology: HTMLInputElement,
   provider: HTMLSelectElement,
+  onSelect?: (term: OntologyTerm) => void,
 ): void {
   attachOntologyAutocomplete(ontology, provider, () => input.focus());
   const search = attachTermAutocomplete(
     input,
     () => ({ ontology: ontology.value.trim(), provider: provider.value }),
-    term => setSelectedTerm(input, display, term),
+    term => {
+      setSelectedTerm(input, display, term);
+      onSelect?.(term);
+    },
     [ontology, provider],
   );
   input.addEventListener('focus', () => {
@@ -93,12 +97,11 @@ export function buildChoiceRow(value: string, iri = ''): HTMLDivElement {
     // the label of an ontology term is not edited, as it would not match its IRI anymore
     input.readOnly = true;
     input.dataset.iri = iri;
-    input.title = iri;
     const badge = document.createElement('span');
     badge.classList.add('input-group-text');
-    badge.title = iri;
+    badge.title = ontologyTitle(iri);
     const icon = ontologyIcon();
-    icon.setAttribute('aria-label', i18next.t('ontology-term'));
+    icon.setAttribute('aria-label', badge.title);
     badge.append(icon);
     appendDiv.append(badge);
   }
@@ -177,7 +180,16 @@ export function initOntologyFieldBuilder(): void {
   const fieldOntologyInput = byId<HTMLInputElement>('newFieldOntologyInput');
   const fieldTermInput = byId<HTMLInputElement>('newFieldOntologyTermInput');
   const fieldTermDisplay = byId('newFieldOntologyTermIri');
-  attachTermPicker(fieldTermInput, fieldTermDisplay, fieldOntologyInput, fieldProvider);
+  const fieldName = byId<HTMLInputElement>('newFieldKeyInput');
+  const fieldSwitch = byId<HTMLInputElement>('newFieldOntologySwitch');
+  fieldSwitch.addEventListener('change', () => {
+    if (fieldSwitch.checked && !fieldTermInput.dataset.iri) {
+      fieldTermInput.value = fieldName.value.trim();
+    }
+  });
+  attachTermPicker(fieldTermInput, fieldTermDisplay, fieldOntologyInput, fieldProvider, term => {
+    fieldName.value = term.label;
+  });
 
   // VALUES ONTOLOGY
   const valueOntologyInput = byId<HTMLInputElement>('newFieldValueOntologyInput');
@@ -257,9 +269,9 @@ export function fillOntologyFieldBuilder(field: ExtraFieldProperties): void {
     return;
   }
   resetOntologyFieldBuilder();
-  if (field.ontology_term?.iri) {
+  if (field.field_name_ontology?.iri) {
     setSwitch('newFieldOntologySwitch', true);
-    setSelectedTerm(byId('newFieldOntologyTermInput'), byId('newFieldOntologyTermIri'), field.ontology_term);
+    setSelectedTerm(byId('newFieldOntologyTermInput'), byId('newFieldOntologyTermIri'), field.field_name_ontology);
   }
   if (field.value_ontology?.ontology) {
     setSwitch('newFieldValueOntologySwitch', true);
@@ -271,7 +283,7 @@ export function fillOntologyFieldBuilder(field: ExtraFieldProperties): void {
       setSelectedTerm(byId('newFieldValueOntologyRootInput'), byId('newFieldValueOntologyRootIri'), {
         ontology: field.value_ontology.ontology,
         iri: field.value_ontology.root_iri,
-        label: field.value_ontology.root_label ?? field.value_ontology.root_iri,
+        label: field.value_ontology.root_label ?? '',
       });
     }
   }
@@ -335,14 +347,14 @@ export function applyOntologyFieldBuilder(field: Record<string, unknown>, prevFi
   }
   if (!byId('newFieldOntologySwitch')) {
     // no ontology form: keep what the field had
-    for (const key of ['ontology_term', 'value_ontology', 'option_iris', 'value_iri']) {
+    for (const key of ['field_name_ontology', 'value_ontology', 'option_iris', 'value_iri']) {
       if (prevField?.[key] !== undefined && field[key] === undefined) {
         field[key] = prevField[key];
       }
     }
     return;
   }
-  delete field.ontology_term;
+  delete field.field_name_ontology;
   delete field.value_ontology;
   delete field.value_iri;
 
@@ -353,7 +365,7 @@ export function applyOntologyFieldBuilder(field: Record<string, unknown>, prevFi
     if (!termInput.dataset.iri || !ontology) {
       throw new Error(i18next.t('ontology-select-term'));
     }
-    field.ontology_term = { ontology, iri: termInput.dataset.iri, label: termInput.dataset.label };
+    field.field_name_ontology = { ontology, iri: termInput.dataset.iri, label: termInput.dataset.label };
   }
 
   // VALUES OF A TEXT FIELD

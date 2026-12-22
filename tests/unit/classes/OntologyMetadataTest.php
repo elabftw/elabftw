@@ -14,7 +14,11 @@ namespace Elabftw\Elabftw;
 
 use Elabftw\Exceptions\ImproperActionException;
 
+use function _;
 use function json_decode;
+use function json_encode;
+use function strip_tags;
+use function substr_count;
 
 class OntologyMetadataTest extends \PHPUnit\Framework\TestCase
 {
@@ -35,11 +39,30 @@ class OntologyMetadataTest extends \PHPUnit\Framework\TestCase
         'option_iris' => array(self::NUCLEUS, self::MITO, ''),
     );
 
+    public function testAnnotationsRenderAsIcons(): void
+    {
+        $field = array(
+            'type' => 'text',
+            'field_name_ontology' => array('ontology' => 'go', 'iri' => self::NUCLEUS, 'label' => 'nucleus'),
+            'value' => array('mitochondrion', 'other'),
+            'value_iri' => array(self::MITO, ''),
+        );
+        $html = TwigFilters::formatMetadata((string) json_encode(array('extra_fields' => array('Location' => $field))));
+        $this->assertStringContainsString('Location', $html);
+        $this->assertStringContainsString('mitochondrion', $html);
+        $this->assertSame(2, substr_count($html, 'fa-diagram-project'));
+        $this->assertStringNotContainsString('nucleus', $html);
+        $this->assertStringContainsString('title="' . _('This term is linked to an ontology.') . "\n" . self::NUCLEUS . '"', $html);
+        $this->assertStringNotContainsString(self::NUCLEUS, strip_tags($html));
+        $this->assertStringContainsString('title="' . _('This term is linked to an ontology.') . "\n" . self::MITO . '"', $html);
+        $this->assertStringNotContainsString(self::MITO, strip_tags($html));
+    }
+
     public function testPlainFieldIsNotOntologyBacked(): void
     {
         $this->assertFalse(OntologyMetadata::hasOntologyValues(array('type' => 'text', 'value' => 'a')));
         // a field annotated with a term describing it does not have ontology values
-        $this->assertFalse(OntologyMetadata::hasOntologyValues(array('type' => 'number', 'ontology_term' => array('iri' => self::NUCLEUS))));
+        $this->assertFalse(OntologyMetadata::hasOntologyValues(array('type' => 'number', 'field_name_ontology' => array('iri' => self::NUCLEUS))));
         $this->assertNull(OntologyMetadata::resolveValueIri('f', array('type' => 'text'), 'a', false, null));
     }
 

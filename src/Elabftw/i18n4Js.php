@@ -199,6 +199,7 @@ final class i18n4Js
             'ontology-search-in' => _('Search terms in {{name}}'),
             'ontology-select-ontology' => _('Select an ontology.'),
             'ontology-select-term' => _('Select a term from the suggestions.'),
+            'ontology-linked' => _('This term is linked to an ontology.'),
             'ontology-term' => _('Ontology term'),
             'no-rors' => _('No ROR associated yet.'),
             'not-set' => _('Not set'),

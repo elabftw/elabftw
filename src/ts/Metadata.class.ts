@@ -14,7 +14,7 @@ import { ExtraFieldInputType } from './metadataInterfaces';
 import type { ExtraFieldProperties, ExtraFieldsGroup, ValidMetadata } from './metadataInterfaces';
 import { adjustHiddenState, makeSortableGreatAgain, reloadElements, replaceWithTitle } from './misc';
 import { notify } from './notify';
-import { attachTermAutocomplete, buildIriLink, isHttpIri, ontologyIcon } from './ontology';
+import { attachTermAutocomplete, buildIriLink, isHttpIri, ontologyIcon, ontologyTitle } from './ontology';
 
 export function ResourceNotFoundException(message: string): void {
   this.message = message;
@@ -521,6 +521,9 @@ export class Metadata {
     const nameEl = document.createElement('strong');
     nameEl.innerText = name;
     nameCell.append(nameEl);
+    if (properties.field_name_ontology?.iri) {
+      nameCell.append(buildIriLink(properties.field_name_ontology.iri));
+    }
     nameCell.append(this.getDescription(properties));
 
     const valueCell = document.createElement('td');
@@ -800,7 +803,6 @@ export class Metadata {
     prepend.classList.add('input-group-prepend');
     const iconWrapper = document.createElement('span');
     iconWrapper.classList.add('input-group-text');
-    iconWrapper.title = i18next.t('ontology-term');
     iconWrapper.append(ontologyIcon());
     prepend.append(iconWrapper);
 
@@ -811,15 +813,16 @@ export class Metadata {
     link.classList.add('btn', 'btn-secondary');
     link.target = '_blank';
     link.rel = 'noopener';
-    link.setAttribute('aria-label', i18next.t('ontology-term'));
     const linkIcon = document.createElement('i');
     linkIcon.classList.add('fas', 'fa-arrow-up-right-from-square');
     link.append(linkIcon);
     append.append(link);
     const refreshLink = (): void => {
       const current = input.dataset.iri ?? '';
-      link.hidden = current === '';
-      link.title = current;
+      iconWrapper.title = ontologyTitle(current);
+      link.title = iconWrapper.title;
+      link.setAttribute('aria-label', link.title);
+      link.hidden = !isHttpIri(current);
       if (isHttpIri(current)) {
         link.href = current;
       } else {
@@ -959,13 +962,6 @@ export class Metadata {
       descriptionEl.innerText = properties.description;
       descriptionWrapper.append(descriptionEl);
     }
-    // the ontology term giving the semantic meaning of the field
-    if (properties.ontology_term?.iri) {
-      const termEl = document.createElement('p');
-      termEl.classList.add('mb-1');
-      termEl.append(buildIriLink(properties.ontology_term.iri, properties.ontology_term.label));
-      descriptionWrapper.append(termEl);
-    }
     return descriptionWrapper;
   }
 
@@ -981,7 +977,7 @@ export class Metadata {
       elements.push({
         name: name,
         description: properties.description,
-        ontology_term: properties.ontology_term,
+        field_name_ontology: properties.field_name_ontology,
         element: this.generateElement(mode, name, properties),
         position: position,
         group_id: properties.group_id || -1,
@@ -1064,6 +1060,12 @@ export class Metadata {
             const label = document.createElement('label');
             label.htmlFor = element.element.id;
             label.innerText = element.name as string;
+            if (element.field_name_ontology?.iri) {
+              const icon = ontologyIcon('ml-1', 'smallgray');
+              icon.title = ontologyTitle(element.field_name_ontology.iri);
+              icon.setAttribute('aria-label', icon.title);
+              label.append(icon);
+            }
             if (element.required) {
               label.classList.add('required-label');
             }

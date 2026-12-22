@@ -38,7 +38,7 @@ use function trim;
  *   "type": "text",
  *   "value": "nucleus",
  *   // semantic meaning of the field itself
- *   "ontology_term": {"ontology": "so", "iri": "http://purl.obolibrary.org/obo/SO_0000296", "label": "origin_of_replication"},
+ *   "field_name_ontology": {"ontology": "so", "iri": "http://purl.obolibrary.org/obo/SO_0000296", "label": "origin_of_replication"},
  *   // values must be terms of this ontology, optionally descendants of root_iri
  *   "value_ontology": {"ontology": "go", "root_iri": "http://purl.obolibrary.org/obo/GO_0005575", "root_label": "cellular_component"},
  *   // IRI of the selected value: a string, or a list index-aligned with "value" for multi-value fields
@@ -50,7 +50,7 @@ use function trim;
  */
 final class OntologyMetadata
 {
-    public const string FIELD_TERM = 'ontology_term';
+    public const string FIELD_TERM = 'field_name_ontology';
 
     public const string VALUE_ONTOLOGY = 'value_ontology';
 

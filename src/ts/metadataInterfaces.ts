@@ -48,7 +48,7 @@ export interface ExtraFieldProperties {
   readonly?: boolean;
   element?: HTMLElement;
   // semantic meaning of the field itself, independent from its name
-  ontology_term?: OntologyTermRef;
+  field_name_ontology?: OntologyTermRef;
   // values must be selected from this ontology, optionally restricted to a branch
   value_ontology?: ValueOntology;
   // IRI of the selected value(s): a string, or a list index-aligned with value

@@ -596,7 +596,7 @@ class EntityTest extends \PHPUnit\Framework\TestCase
     {
         $nucleus = 'http://purl.obolibrary.org/obo/GO_0005634';
         $Entity = $this->getFreshEntityWithGivenUser($type, $this->Users);
-        $Entity->patch(Action::Update, array('metadata' => '{"extra_fields": {"Location": {"type": "text", "value": "", "ontology_term": {"ontology": "go", "iri": "http://purl.obolibrary.org/obo/GO_0005575", "label": "cellular_component"}, "value_ontology": {"ontology": "go"}}}}'));
+        $Entity->patch(Action::Update, array('metadata' => '{"extra_fields": {"Location": {"type": "text", "value": "", "field_name_ontology": {"ontology": "go", "iri": "http://purl.obolibrary.org/obo/GO_0005575", "label": "cellular_component"}, "value_ontology": {"ontology": "go"}}}}'));
 
         // the label is the value, the IRI is stored next to it
         $res = $Entity->patch(Action::UpdateMetadataField, array(
@@ -607,7 +607,7 @@ class EntityTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('nucleus', $field['value']);
         $this->assertSame($nucleus, $field['value_iri']);
         // the annotation of the field is untouched
-        $this->assertSame('cellular_component', $field['ontology_term']['label']);
+        $this->assertSame('cellular_component', $field['field_name_ontology']['label']);
 
         // emptying the value removes the IRI
         $res = $Entity->patch(Action::UpdateMetadataField, array('action' => Action::UpdateMetadataField->value, 'Location' => ''));

@@ -15,12 +15,12 @@
   </div>
   <div id='{{ prefix }}Div' class='ontology-form pl-3 border-left' hidden>
     <p class='smallgray mb-1'>{{ description }}</p>
-    <label for='{{ term }}Input'>{{ 'Term'|trans }}</label>
-    <input type='text' autocomplete='off' id='{{ term }}Input' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
-    <div id='{{ term }}Iri' class='mt-1'></div>
     {{ _self.providerFilter(provider) }}
     <label for='{{ prefix }}Input'>{{ 'Filter by ontology (optional)'|trans }}</label>
     <input type='text' autocomplete='off' id='{{ prefix }}Input' class='form-control' placeholder='{{ 'All ontologies'|trans }}'>
+    <label for='{{ term }}Input'>{{ 'Term'|trans }}</label>
+    <input type='text' autocomplete='off' id='{{ term }}Input' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
+    <div id='{{ term }}Iri' class='mt-1'></div>
   </div>
 {% endmacro %}
 
@@ -146,8 +146,8 @@
               {{ _self.providerFilter('newOptionsProvider') }}
               <label id='optionsOntologyLabel'>{{ 'Add choices from an ontology'|trans }}</label>
               <div class='input-group'>
-                <input type='text' autocomplete='off' id='newFieldOptionsTermInput' class='form-control' aria-labelledby='optionsOntologyLabel' placeholder='{{ 'Start typing to search terms'|trans }}'>
                 <input type='text' autocomplete='off' id='newFieldOptionsOntologyInput' class='form-control' aria-label='{{ 'Filter by ontology (optional)'|trans }}' placeholder='{{ 'All ontologies'|trans }}'>
+                <input type='text' autocomplete='off' id='newFieldOptionsTermInput' class='form-control' aria-labelledby='optionsOntologyLabel' placeholder='{{ 'Start typing to search terms'|trans }}'>
               </div>
             </div>
           </div>

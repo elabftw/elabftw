@@ -153,6 +153,7 @@ const t = {
     "ontology-search-in": "Search terms in {{name}}",
     "ontology-select-ontology": "Select an ontology.",
     "ontology-select-term": "Select a term from the suggestions.",
+    "ontology-linked": "This term is linked to an ontology.",
     "ontology-term": "Ontology term",
     "no-rors": "RORの紐づけが未完了です。",
     "not-set": "設定されていない",

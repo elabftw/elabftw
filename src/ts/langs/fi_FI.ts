@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Muokataan parhaillaan",
     "custom-fields": "Mukautetut kentät",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Poista",
     "delete-success": "Poisto onnistui.",
     "displayed-custom-fields": "Displayed custom fields",

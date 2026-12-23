@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Hozir tahrirlanmoqda",
     "custom-fields": "Maxsus maydonlar",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Oʻchirish",
     "delete-success": "Muvaffaqiyatli o‘chirildi",
     "displayed-custom-fields": "Displayed custom fields",

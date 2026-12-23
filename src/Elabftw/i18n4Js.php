@@ -113,6 +113,7 @@ final class i18n4Js
             'disabled-for-non-admin' => _('Disabled for non-admin users'),
             'current-edit' => _('Currently editing'),
             'custom-fields' => _('Custom fields'),
+            'custom-field-exists' => _('A custom field with this name already exists.'),
             'delete' => _('Delete'),
             'delete-success' => _('Deleted successfully'),
             'displayed-custom-fields' => _('Displayed custom fields'),

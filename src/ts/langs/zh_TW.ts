@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "正在編輯",
     "custom-fields": "自訂欄位",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "刪除",
     "delete-success": "已成功刪除",
     "displayed-custom-fields": "Displayed custom fields",

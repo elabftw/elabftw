@@ -148,6 +148,12 @@ components:
       $ref: './components/schemas/metadata.yaml'
     notification:
       $ref: './components/schemas/notification.yaml'
+    ontology:
+      $ref: './components/schemas/ontology.yaml'
+    ontology_provider:
+      $ref: './components/schemas/ontology_provider.yaml'
+    ontology_term:
+      $ref: './components/schemas/ontology_term.yaml'
     revision:
       $ref: './components/schemas/revision.yaml'
     statuslike:
@@ -500,6 +506,18 @@ paths:
   # EXTRA FIELDS KEYS
   /extra_fields_keys:
     $ref: './paths/extra_fields_keys.yaml'
+
+  # ONTOLOGIES
+  /ontologies:
+    $ref: './paths/ontologies.yaml'
+  /ontologies/{id}:
+    $ref: './paths/ontologies-id.yaml'
+  /ontology_terms:
+    $ref: './paths/ontology_terms.yaml'
+  /ontology_providers:
+    $ref: './paths/ontology_providers.yaml'
+  /ontology_providers/{id}:
+    $ref: './paths/ontology_providers-id.yaml'
 
   # DSPACE
   /dspace:

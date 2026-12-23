@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "현재 편집 중",
     "custom-fields": "사용자 정의 필드",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "삭제",
     "delete-success": "성공적으로 삭제됨",
     "displayed-custom-fields": "Displayed custom fields",

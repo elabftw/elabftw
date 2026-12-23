@@ -61,9 +61,13 @@ final class Ols4Client
     // there are about 300 ontologies on the EBI instance, this is a safety net for misbehaving servers
     private const int MAX_PAGES = 20;
 
-    private const int REQUEST_TIMEOUT = 15;
+    // in seconds: a user is waiting for the suggestions while typing
+    private const int REQUEST_TIMEOUT = 5;
 
-    private const int CONNECT_TIMEOUT = 5;
+    // the list of all ontologies is much larger, but it is cached for a day
+    private const int LIST_TIMEOUT = 15;
+
+    private const int CONNECT_TIMEOUT = 2;
 
     private const string TERM_FIELDS = 'iri,label,ontology_name,ontology_prefix,obo_id,short_form,description,is_obsolete,type';
 
@@ -270,7 +274,7 @@ final class Ols4Client
     {
         $ontologies = array();
         for ($page = 0; $page < self::MAX_PAGES; $page++) {
-            $json = $this->getJson('/api/ontologies', array('page' => $page, 'size' => self::PAGE_SIZE));
+            $json = $this->getJson('/api/ontologies', array('page' => $page, 'size' => self::PAGE_SIZE), self::LIST_TIMEOUT);
             $list = $json['_embedded']['ontologies'] ?? array();
             foreach (is_array($list) ? $list : array() as $ontology) {
                 if (!is_array($ontology)) {
@@ -296,7 +300,7 @@ final class Ols4Client
      */
     private function cached(string $kind, array $params, int $ttl, callable $fetcher): array
     {
-        $key = OntologyCache::getKey($this->providerId, $kind, $params);
+        $key = OntologyCache::getKey($this->providerId, $this->baseUrl, $kind, $params);
         $fresh = $this->cache->get($key);
         if ($fresh !== null) {
             return $fresh;
@@ -314,13 +318,13 @@ final class Ols4Client
         return $payload;
     }
 
-    private function getJson(string $path, array $query = array()): array
+    private function getJson(string $path, array $query = array(), int $timeout = self::REQUEST_TIMEOUT): array
     {
         $url = $this->baseUrl . $path;
         try {
             $res = $this->client->get($url, array(
                 'proxy' => $this->proxy,
-                'timeout' => self::REQUEST_TIMEOUT,
+                'timeout' => $timeout,
                 'connect_timeout' => self::CONNECT_TIMEOUT,
                 'verify' => $this->verifyTls,
                 'headers' => array('Accept' => 'application/json'),

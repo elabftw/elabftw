@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Práve sa upravuje",
     "custom-fields": "Vlastné polia",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Vymazať",
     "delete-success": "Úspešne odstránené",
     "displayed-custom-fields": "Displayed custom fields",

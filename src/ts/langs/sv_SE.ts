@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Redigerar",
     "custom-fields": "Anpassade fält",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Ta bort",
     "delete-success": "Borttaget",
     "displayed-custom-fields": "Displayed custom fields",

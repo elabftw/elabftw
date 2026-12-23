@@ -20,6 +20,8 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Services\Ols4Client;
 use Override;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 class OntologyLookupControllerTest extends \PHPUnit\Framework\TestCase
 {
@@ -76,6 +78,22 @@ class OntologyLookupControllerTest extends \PHPUnit\Framework\TestCase
         $this->expectException(ImproperActionException::class);
         $this->expectExceptionMessage('Service down');
         $this->getResults($this->getLookup($id, 'iri', static fn(): array => throw new ImproperActionException('Service down')));
+    }
+
+    public function testSessionIsReleasedBeforeQueryingProviders(): void
+    {
+        $id = $this->createProvider('Slow provider');
+        $Session = new Session(new MockArraySessionStorage());
+        $Session->start();
+        $Request = Request::create('/');
+        $Request->setSession($Session);
+        $startedDuringFetch = null;
+        $fetch = static function () use ($Session, &$startedDuringFetch): array {
+            $startedDuringFetch = $Session->isStarted();
+            return array();
+        };
+        new OntologyLookupController($this->sysadmin, $Request, $this->getLookup($id, 'iri', $fetch))->getResults();
+        $this->assertFalse($startedDuringFetch);
     }
 
     private function createProvider(string $name): int

@@ -864,8 +864,8 @@ export class Metadata {
         if (input.value === input.dataset.label) {
           return;
         }
-        // clearing the input removes the value and its IRI
-        if (input.value.trim() === '') {
+        // clearing the input removes the value and its IRI, unless a value is required
+        if (input.value.trim() === '' && !input.required) {
           input.value = '';
           input.dataset.iri = '';
           input.dataset.label = '';
@@ -873,7 +873,7 @@ export class Metadata {
           save();
           return;
         }
-        // free text is not accepted: go back to the selected term
+        // free text, or nothing in a required field, is not accepted: go back to the selected term
         input.value = input.dataset.label;
         notify.error('ontology-select-term');
       });

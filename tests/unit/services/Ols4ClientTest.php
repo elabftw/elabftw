@@ -80,6 +80,17 @@ class Ols4ClientTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('rows=5', $query);
     }
 
+    public function testTimeouts(): void
+    {
+        // a search must fail quickly, the full list can take longer
+        $this->getClient(array(new Response(200, array(), '{}')))->searchTerms('nucleus');
+        $this->assertSame(5, $this->history[0]['options']['timeout']);
+        $this->assertSame(2, $this->history[0]['options']['connect_timeout']);
+        $this->getClient(array(new Response(200, array(), $this->ontologiesJson())))->listOntologies();
+        $this->assertSame(15, $this->history[0]['options']['timeout']);
+        $this->assertSame(2, $this->history[0]['options']['connect_timeout']);
+    }
+
     public function testSearchEmptyQuery(): void
     {
         $this->assertSame(array(), $this->getClient(array())->searchTerms('  '));

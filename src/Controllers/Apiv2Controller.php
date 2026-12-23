@@ -368,6 +368,11 @@ final class Apiv2Controller extends AbstractApiController
             $this->action = Action::Update;
         }
 
+        // this waits for the answer of an external service
+        if ($this->Model instanceof OntologyProviders && $this->action === Action::Test) {
+            $this->releaseSession();
+        }
+
         return $this->Model->patch($this->action, $this->reqBody);
     }
 

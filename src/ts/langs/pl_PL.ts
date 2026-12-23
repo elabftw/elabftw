@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Obecnie edytowany",
     "custom-fields": "Pola niestandardowe",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Usuń",
     "delete-success": "Usunięto pomyślnie",
     "displayed-custom-fields": "Displayed custom fields",

@@ -44,11 +44,12 @@ class OntologyCache
     }
 
     /**
-     * The key differentiates the provider, the kind of lookup and all its parameters (ontology, query, branch restriction...)
+     * The key differentiates the provider, its URL, the kind of lookup and all its parameters (ontology, query, branch restriction...)
+     * With the URL, an answer of the previous service that arrives after the URL was changed is never served for the new one
      */
-    public static function getKey(int $providerId, string $kind, array $params): string
+    public static function getKey(int $providerId, string $baseUrl, string $kind, array $params): string
     {
-        return hash('sha256', json_encode(array($providerId, $kind, $params), JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode(array($providerId, $baseUrl, $kind, $params), JSON_THROW_ON_ERROR));
     }
 
     /**
@@ -77,6 +78,10 @@ class OntologyCache
 
     public function set(string $key, int $providerId, array $payload, int $ttlSeconds): void
     {
+        // nothing can be written while impersonating a user: the lookup must still work, without being cached
+        if ($this->Db->isReadOnly()) {
+            return;
+        }
         $sql = 'INSERT INTO ontology_cache (cache_key, provider_id, payload, expires_at)
             VALUES (:key, :provider_id, :payload, DATE_ADD(NOW(), INTERVAL :ttl SECOND))
             ON DUPLICATE KEY UPDATE provider_id = VALUES(provider_id), payload = VALUES(payload),

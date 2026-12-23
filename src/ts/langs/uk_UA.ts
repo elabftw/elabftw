@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Наразі редагую",
     "custom-fields": "Користувацькі поля",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Видалити",
     "delete-success": "Успішно видалено",
     "displayed-custom-fields": "Displayed custom fields",

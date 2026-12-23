@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Trenutno se ureja",
     "custom-fields": "Polja po meri",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Izbriši",
     "delete-success": "Uspešno izbrisano",
     "displayed-custom-fields": "Displayed custom fields",

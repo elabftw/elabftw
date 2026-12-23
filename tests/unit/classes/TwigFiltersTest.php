@@ -111,6 +111,38 @@ class TwigFiltersTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals($expected, TwigFilters::formatMetadata($metadataJson));
     }
 
+    public function testFormatMetadataPrintsOntologyIris(): void
+    {
+        $metadataJson = '{
+          "extra_fields": {
+            "Location": {
+              "type": "text",
+              "value": "nucleus",
+              "value_iri": "https://example.org/nucleus?a=1&b=2",
+              "field_name_ontology": {"ontology": "go", "iri": "https://example.org/location", "label": "location"}
+            },
+            "Organelles": {
+              "type": "text",
+              "allow_multi_values": true,
+              "value": ["golgi", "plain"],
+              "value_iri": ["https://example.org/golgi", ""]
+            }
+          }
+        }';
+
+        // in the page: an icon with the IRI in its tooltip
+        $html = TwigFilters::formatMetadata($metadataJson);
+        $this->assertStringContainsString('fa-diagram-project', $html);
+        $this->assertStringNotContainsString('class="ontology-iri"', $html);
+
+        // in a pdf: the IRI is readable
+        $pdf = TwigFilters::formatMetadata($metadataJson, true);
+        $this->assertStringNotContainsString('fa-diagram-project', $pdf);
+        $this->assertStringContainsString('Location <span class="ontology-iri">(https://example.org/location)</span></h5>', $pdf);
+        $this->assertStringContainsString('<h6>nucleus <span class="ontology-iri">(https://example.org/nucleus?a=1&amp;b=2)</span></h6>', $pdf);
+        $this->assertStringContainsString('<p>golgi <span class="ontology-iri">(https://example.org/golgi)</span></p><p>plain</p>', $pdf);
+    }
+
     public function testFormatMetadataWithMultiValueLabels(): void
     {
         $metadataJson = '{

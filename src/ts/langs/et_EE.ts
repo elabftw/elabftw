@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Praegu toimetab",
     "custom-fields": "Kohandatud väljad",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Kustuta",
     "delete-success": "Edukalt kustutatud",
     "displayed-custom-fields": "Displayed custom fields",

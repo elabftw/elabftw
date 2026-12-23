@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Wordt momenteel bewerkt",
     "custom-fields": "Aangepaste velden",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Verwijder",
     "delete-success": "Succesvol verwijderd",
     "displayed-custom-fields": "Displayed custom fields",

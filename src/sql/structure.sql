@@ -3331,8 +3331,6 @@ CREATE TABLE `ontology_providers` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
-INSERT INTO `ontology_providers` (`name`, `base_url`) VALUES ('EMBL-EBI OLS4', 'https://www.ebi.ac.uk/ols4');
-
 --
 -- Table structure for table `ontology_cache`
 -- instance-level cache of normalized ontology lookups: an optimization only, it can be emptied at any time

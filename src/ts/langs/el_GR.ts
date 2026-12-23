@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Αυτή τη στιγμή γίνεται επεξεργασία",
     "custom-fields": "Προσαρμοσμένα πεδία",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Διαγραφή",
     "delete-success": "Διαγράφηκε με επιτυχία",
     "displayed-custom-fields": "Displayed custom fields",

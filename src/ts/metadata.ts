@@ -54,6 +54,15 @@ function applyOntologyOrNotify(field: Record<string, unknown>, prevField?: Extra
   }
 }
 
+// the name of a field is its key: saving under the name of another field would replace that field and its value
+function isNameTaken(fields: ValidMetadata['extra_fields']|undefined, name: string): boolean {
+  if (!Object.keys(fields ?? {}).some(key => key.trim() === name)) {
+    return false;
+  }
+  notify.error('custom-field-exists');
+  return true;
+}
+
 function toggleContentDiv(key: string) {
   const keys = ['text', 'classic', 'selectradio', 'checkbox', 'number'];
   document.getElementById('newFieldContentDiv_' + key).toggleAttribute('hidden', false);
@@ -309,6 +318,9 @@ if (document.getElementById('metadataDiv') && entity.id) {
           if (!Object.prototype.hasOwnProperty.call(json, 'extra_fields')) {
             json['extra_fields'] = {};
           }
+          if (isNameTaken(json['extra_fields'], fieldKey)) {
+            return;
+          }
           // build the new field
           const field = {};
           field['type'] = (document.getElementById('newFieldTypeSelect') as HTMLSelectElement).value;
@@ -399,6 +411,9 @@ if (document.getElementById('metadataDiv') && entity.id) {
         MetadataC.read().then(metadata => {
           if (metadata) {
             json = metadata;
+          }
+          if (newFieldKey !== originalFieldKey && isNameTaken(json['extra_fields'], newFieldKey)) {
+            return;
           }
           // if the extra field's name (also acting as key) is updated, replace existing entry and keep the content
           const prevField = json['extra_fields']?.[

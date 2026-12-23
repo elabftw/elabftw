@@ -20,8 +20,3 @@ CREATE TABLE IF NOT EXISTS `ontology_cache` (
   KEY `idx_ontology_cache_expires_at` (`expires_at`),
   CONSTRAINT `fk_ontology_cache_provider_id` FOREIGN KEY (`provider_id`) REFERENCES `ontology_providers` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
--- the public EMBL-EBI service is available out of the box, a Sysadmin can remove it or add on-premise instances
-INSERT INTO `ontology_providers` (`name`, `base_url`)
-  SELECT 'EMBL-EBI OLS4', 'https://www.ebi.ac.uk/ols4' FROM DUAL
-  WHERE NOT EXISTS (SELECT 1 FROM `ontology_providers` WHERE `base_url` = 'https://www.ebi.ac.uk/ols4');

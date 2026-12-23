@@ -50,6 +50,8 @@ final class OntologyLookupController extends AbstractController
         $key = $this->Lookup->getResultKey();
         $lists = array();
         $error = null;
+        // a slow provider must not block the other requests of this user
+        $this->releaseSession();
         foreach ($this->Lookup->getProviders()->getSources() as $provider) {
             try {
                 $rows = $this->Lookup->fetch(OntologyProviders::getClientFor($provider));

@@ -188,7 +188,10 @@ export function initOntologyFieldBuilder(): void {
     }
   });
   attachTermPicker(fieldTermInput, fieldTermDisplay, fieldOntologyInput, fieldProvider, term => {
-    fieldName.value = term.label;
+    // the name is the key of the field: never replace one that was already chosen
+    if (!fieldName.value.trim()) {
+      fieldName.value = term.label;
+    }
   });
 
   // VALUES ONTOLOGY
@@ -323,6 +326,23 @@ function sameValueOntology(a?: ValueOntology, b?: ValueOntology): boolean {
   return a?.provider_id === b?.provider_id && (a?.ontology ?? '') === (b?.ontology ?? '') && (a?.root_iri ?? '') === (b?.root_iri ?? '');
 }
 
+/**
+ * Get the value of a field and its IRI in the requested shape: a list with one IRI per value, or a single value.
+ * A value can have no IRI, for instance after a CSV import: it is kept without one.
+ */
+function convertOntologyValue(prevField: ExtraFieldProperties, isMulti: boolean): Pick<ExtraFieldProperties, 'value'|'value_iri'> {
+  const values = Array.isArray(prevField.value) ? prevField.value : [prevField.value ?? ''];
+  const prevIris = Array.isArray(prevField.value_iri) ? prevField.value_iri : [prevField.value_iri ?? ''];
+  const iris = values.map((_, index) => prevIris[index] ?? '');
+  if (isMulti) {
+    return iris.some(iri => iri !== '') ? { value: values, value_iri: iris } : { value: values };
+  }
+  // like for the other types, only one value remains: the first one that is not empty
+  const index = Math.max(0, values.findIndex(value => String(value).trim() !== ''));
+  const value = values[index] ?? '';
+  return iris[index] ? { value, value_iri: iris[index] } : { value };
+}
+
 function deriveValueIri(field: Record<string, unknown>): string|string[]|null {
   const options = (field.options as string[]).map(normalizeChoice);
   const iris = field.option_iris as string[];
@@ -389,10 +409,8 @@ export function applyOntologyFieldBuilder(field: Record<string, unknown>, prevFi
     }
     field.value_ontology = valueOntology;
     // a value is kept only if it still comes from the same ontology branch
-    if (prevField?.value_iri && sameValueOntology(prevField.value_ontology, valueOntology)
-      && Array.isArray(prevField.value) === Array.isArray(field.value)) {
-      field.value = prevField.value;
-      field.value_iri = prevField.value_iri;
+    if (prevField && sameValueOntology(prevField.value_ontology, valueOntology)) {
+      Object.assign(field, convertOntologyValue(prevField, Array.isArray(field.value)));
     } else {
       field.value = Array.isArray(field.value) ? [''] : '';
     }

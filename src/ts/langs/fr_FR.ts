@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Actuellement en cours d'édition",
     "custom-fields": "Champs personnalisés",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Supprimer",
     "delete-success": "Supprimé avec succès",
     "displayed-custom-fields": "Champs personnalisés affichés",

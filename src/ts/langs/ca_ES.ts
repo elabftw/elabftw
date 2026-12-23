@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Editant actualment",
     "custom-fields": "Camps personalitzats",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Esborrar",
     "delete-success": "S'ha suprimit correctament",
     "displayed-custom-fields": "Displayed custom fields",

@@ -23,6 +23,7 @@ use Elabftw\Models\BodyRevisions;
 use Elabftw\Models\Comments;
 use Elabftw\Models\Config;
 use Elabftw\Models\Links\Containers2ItemsLinks;
+use Elabftw\Models\OntologyProviders;
 use Elabftw\Models\Scheduler;
 use Elabftw\Models\StorageUnits;
 use Elabftw\Models\Users\AnonymousUser;
@@ -498,10 +499,21 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
 
     public function testOntologyTermsInvalidOntology(): void
     {
-        // an invalid identifier is a bad request: no remote request is made
-        $Controller = new Apiv2Controller($this->getRandomUserInTeam(1), Request::create('/api/v2/ontology_terms?q=nucleus&ontology=../go'));
-        $res = $Controller->getResponse();
-        self::assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
+        // a provider is needed: none is configured by default
+        $sysadmin = new Users(1, 1);
+        $id = new OntologyProviders($sysadmin)->postAction(Action::Create, array('name' => 'Invalid ontology test', 'base_url' => 'https://ols.example.org'));
+        try {
+            // an invalid identifier is a bad request: no remote request is made
+            $Controller = new Apiv2Controller(
+                $this->getRandomUserInTeam(1),
+                Request::create(sprintf('/api/v2/ontology_terms?q=nucleus&ontology=../go&provider=%d', $id)),
+            );
+            $res = $Controller->getResponse();
+            self::assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
+            self::assertStringContainsString('../go', json_decode((string) $res->getContent(), true)['message']);
+        } finally {
+            new OntologyProviders($sysadmin, $id)->destroy();
+        }
     }
 
     public function testInvalidFormat(): void

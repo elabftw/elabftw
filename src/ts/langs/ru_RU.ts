@@ -69,6 +69,7 @@ const t = {
     "disabled-for-non-admin": "Disabled for non-admin users",
     "current-edit": "Редактируется",
     "custom-fields": "Пользовательские поля",
+    "custom-field-exists": "A custom field with this name already exists.",
     "delete": "Удалить",
     "delete-success": "Успешно удалено",
     "displayed-custom-fields": "Displayed custom fields",

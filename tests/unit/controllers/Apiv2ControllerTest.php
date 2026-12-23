@@ -17,19 +17,24 @@ use Elabftw\Elabftw\CreateUploadFromLocalFile;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
+use Elabftw\Enums\State;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Models\ApiKeys;
 use Elabftw\Models\BodyRevisions;
 use Elabftw\Models\Comments;
 use Elabftw\Models\Config;
+use Elabftw\Models\Experiments;
 use Elabftw\Models\Links\Containers2ItemsLinks;
 use Elabftw\Models\Scheduler;
 use Elabftw\Models\StorageUnits;
+use Elabftw\Models\Uploads;
 use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
+use Elabftw\Storage\Tmp;
 use Elabftw\Traits\TestsUtilsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -736,6 +741,55 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         $Controller = new Apiv2Controller($Item->Users, Request::create($uri, 'GET', array('eventOwner' => $Item->Users->userid + 1)));
         $ids = array_map('intval', array_column(json_decode((string) $Controller->getResponse()->getContent(), true), 'id'));
         self::assertNotContains($eventId, $ids);
+    }
+
+    // the action is optional: the openapi spec doesn't have it for this endpoint
+    #[TestWith(array(array(), State::Archived))]
+    #[TestWith(array(array('action' => 'replace'), State::Archived))]
+    #[TestWith(array(array('action' => 'create'), State::Normal))]
+    public function testPostFileToExistingUpload(array $params, State $expectedState): void
+    {
+        $Experiment = $this->getFreshExperiment();
+        $filePath = dirname(__DIR__, 2) . '/_data/example.png';
+        $oldId = new Uploads($Experiment)->create(new CreateUploadFromLocalFile('old.png', $filePath));
+
+        $newId = $this->postFile($Experiment, sprintf('/%d', $oldId), $params);
+
+        self::assertNotSame($oldId, $newId);
+        self::assertSame($expectedState->value, new Uploads($Experiment, $oldId)->uploadData['state']);
+        self::assertSame(State::Normal->value, new Uploads($Experiment, $newId)->uploadData['state']);
+    }
+
+    public function testPostFileWithoutUploadIdCreates(): void
+    {
+        $Experiment = $this->getFreshExperiment();
+        $firstId = $this->postFile($Experiment);
+        $secondId = $this->postFile($Experiment);
+
+        self::assertNotSame($firstId, $secondId);
+        self::assertSame(State::Normal->value, new Uploads($Experiment, $firstId)->uploadData['state']);
+        self::assertSame(State::Normal->value, new Uploads($Experiment, $secondId)->uploadData['state']);
+    }
+
+    private function postFile(Experiments $Experiment, string $uploadPath = '', array $params = array()): int
+    {
+        // uploaded files are read from the tmp folder
+        new Tmp()->getFs()->write('api-upload.txt', 'new content');
+        $file = new UploadedFile(Tmp::getFolder() . '/api-upload.txt', 'new.txt', test: true);
+        $Controller = new Apiv2Controller(
+            $Experiment->Users,
+            Request::create(
+                sprintf('/api/v2/experiments/%d/uploads%s', $Experiment->id, $uploadPath),
+                Request::METHOD_POST,
+                $params,
+                files: array('file' => $file),
+                server: array('CONTENT_TYPE' => 'multipart/form-data'),
+            ),
+        );
+        $Controller->canWrite = true;
+        $res = $Controller->getResponse();
+        self::assertSame(Response::HTTP_CREATED, $res->getStatusCode(), (string) $res->getContent());
+        return (int) basename((string) $res->headers->get('Location'));
     }
 
     private function getUserAs(Users $requester, int $userid): array

@@ -834,6 +834,14 @@ tr.upload-group-drop-target td {
   }
 }
 
+.upload-grid-card {
+  overflow: visible;
+
+  &.is-archived {
+    background-color: var(--superlight);
+  }
+}
+
 .thumb {
   font-size: 100px !important;
   height: 100px;

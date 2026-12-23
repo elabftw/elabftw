@@ -1,6 +1,6 @@
 {% set ext = upload.real_name|getExt %}
 <div class='col-md-4 col-sm-6 countable' id='uploadDiv_{{ upload.id }}'>
-  <div class='thumbnail box {{ upload.state == enum('Elabftw\\Enums\\State').Archived.value ? 'bg-light' }}' data-type='{{ Entity.entityType.value }}' data-id='{{ Entity.id }}' style='overflow: visible'>
+  <div class='thumbnail box upload-grid-card {{ upload.state == enum('Elabftw\\Enums\\State').Archived.value ? 'is-archived' }}' data-type='{{ Entity.entityType.value }}' data-id='{{ Entity.id }}'>
     {% if mode == 'edit' and uploadGroups is not empty %}
       <button type='button' class='btn btn-transparent draggable upload-sortable-handle' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'>
         <i class='fas fa-sort'></i>

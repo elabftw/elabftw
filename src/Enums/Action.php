@@ -34,12 +34,14 @@ enum Action: string
     case ForceLock = 'forcelock';
     case ForceUnlock = 'forceunlock';
     case Lock = 'lock';
+    case MoveSharedTag = 'movesharedtag';
     case MoveTag = 'movetag';
     case Notif = 'notif';
     case NotifDestroy = 'notifdestroy';
     case PatchUser2Team = 'patchuser2team';
     case Pin = 'pin';
     case RemoveExclusiveEditMode = 'removeexclusiveeditmode';
+    case RemoveSharedTag = 'removesharedtag';
     case Replace = 'replace';
     case Restore = 'restore';
     case Review = 'review';

@@ -58,9 +58,27 @@ patch:
                   type: integer
                   minimum: 0
                   description: Destination tag ID, or 0 for the top level.
+            - type: object
+              description: Add or move a folder in the current team's shared tree (team admin only).
+              required: [action, parent_id]
+              properties:
+                action:
+                  type: string
+                  enum: ['movesharedtag']
+                parent_id:
+                  type: integer
+                  minimum: 0
+                  description: Shared parent tag ID, or 0 for the top level.
+            - type: object
+              description: Remove a shared folder and promote its children to the root without deleting the tag (team admin only).
+              required: [action]
+              properties:
+                action:
+                  type: string
+                  enum: ['removesharedtag']
   responses:
     '200':
-      description: The list of team tags after a rename, or the new placement after a move.
+      description: The list of tags after a rename, or the updated folder placement.
       content:
         application/json:
           schema:
@@ -75,6 +93,10 @@ patch:
                     type: integer
                   parent_id:
                     type: integer
+                    nullable: true
+                    description: Null when removed from the shared tree.
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
     '400':
       $ref: '../components/responses/BadRequest.yaml'
     '401':

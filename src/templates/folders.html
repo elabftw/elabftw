@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 
 {% block body %}
+  {% set folderTree = folderTrees[activeTree] %}
   <div class='row'>
     <div class='col-md-4 col-xl-3 mb-3'>
       {% include 'tag-folders.html' %}
@@ -10,12 +11,15 @@
         <ol class='breadcrumb'>
           <li class='breadcrumb-item'><a href='dashboard.php'>{{ 'Dashboard'|trans }}</a></li>
           <li class='breadcrumb-item'><a href='dashboard.php?folder=0'>{{ 'Folders'|trans }}</a></li>
+          <li class='breadcrumb-item'>
+            <a href='dashboard.php?folder=0&amp;tree={{ activeTree }}'>{{ activeTree == 'shared' ? 'Shared folders'|trans : 'My folders'|trans }}</a>
+          </li>
           {% for id, name in folderTree.path %}
             <li class='breadcrumb-item breakable'>
               {% if loop.last %}
                 <span aria-current='page'>{{ name }}</span>
               {% else %}
-                <a href='dashboard.php?folder={{ id }}'>{{ name }}</a>
+                <a href='dashboard.php?folder={{ id }}&amp;tree={{ activeTree }}'>{{ name }}</a>
               {% endif %}
             </li>
           {% endfor %}
@@ -24,7 +28,7 @@
       <div class='list-group'>
         {% if offset == 0 %}
           {% for id, name in folderTree.children[folderId] %}
-            <a class='list-group-item list-group-item-action breakable' href='dashboard.php?folder={{ id }}' data-cy='subfolder'>
+            <a class='list-group-item list-group-item-action breakable' href='dashboard.php?folder={{ id }}&amp;tree={{ activeTree }}' data-cy='subfolder'>
               <i class='fas fa-folder fa-fw mr-2 folder-icon' aria-hidden='true'></i>{{ name }}
             </a>
           {% endfor %}
@@ -47,10 +51,10 @@
       {% if offset or hasNext %}
         <nav class='d-flex mt-3' aria-label='{{ 'Pagination'|trans }}'>
           {% if offset %}
-            <a class='btn btn-ghost' href='dashboard.php?folder={{ folderId }}&amp;offset={{ max(0, offset - pageSize) }}'>{{ 'Previous'|trans }}</a>
+            <a class='btn btn-ghost' href='dashboard.php?folder={{ folderId }}&amp;tree={{ activeTree }}&amp;offset={{ max(0, offset - pageSize) }}'>{{ 'Previous'|trans }}</a>
           {% endif %}
           {% if hasNext %}
-            <a class='btn btn-ghost ml-auto' href='dashboard.php?folder={{ folderId }}&amp;offset={{ offset + pageSize }}'>{{ 'Next'|trans }}</a>
+            <a class='btn btn-ghost ml-auto' href='dashboard.php?folder={{ folderId }}&amp;tree={{ activeTree }}&amp;offset={{ offset + pageSize }}'>{{ 'Next'|trans }}</a>
           {% endif %}
         </nav>
       {% endif %}

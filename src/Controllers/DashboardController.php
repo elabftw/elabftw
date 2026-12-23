@@ -63,12 +63,14 @@ final class DashboardController extends AbstractHtmlController
             $folders = new TagFolders($this->app->Users);
             $id = $query->getInt('folder');
             $offset = max(0, $query->getInt('offset'));
-            $tree = $folders->tree($id);
-            $entries = $id === 0 ? array() : $folders->entries($id, self::FOLDER_PAGE_SIZE + 1, $offset);
+            $shared = $query->get('tree') === 'shared';
+            $trees = $folders->trees($id, $shared);
+            $entries = $id === 0 ? array() : $folders->entries($id, self::FOLDER_PAGE_SIZE + 1, $offset, $shared);
             return array_merge(parent::getData(), array(
                 'entityTypes' => array_column(EntityType::cases(), null, 'value'),
                 'folderId' => $id,
-                'folderTree' => $tree,
+                'folderTrees' => $trees,
+                'activeTree' => $shared ? 'shared' : 'personal',
                 'entries' => array_slice($entries, 0, self::FOLDER_PAGE_SIZE),
                 'offset' => $offset,
                 'pageSize' => self::FOLDER_PAGE_SIZE,
@@ -107,7 +109,7 @@ final class DashboardController extends AbstractHtmlController
         return array_merge(
             parent::getData(),
             array(
-                'folderTree' => $this->app->isAnonymous() ? null : new TagFolders($this->app->Users)->tree(),
+                'folderTrees' => $this->app->isAnonymous() ? null : new TagFolders($this->app->Users)->trees(),
                 'bookingsArr' => $Scheduler->readAll(maskPending: false),
                 'itemsStatusArr' => $this->app->itemsStatusArr,
                 'experimentsArr' => $Experiments->readLatestForDashboard($DisplayParamsExp),

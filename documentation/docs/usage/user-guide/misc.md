@@ -43,13 +43,17 @@ Tags are a way to label your Experiments (and database objects) with defined key
 
 Now with the Experiments correctly tagged, finding them through different search angles becomes easy! You can search for one Tag or many Tags directly from the main page.
 
-### Personal folders
+### Shared and personal folders
 
 Open **Folders** on the Dashboard to browse your team's tags. Select a folder to see its subfolders and the active Experiments, Resources and templates you can read. Use the path above the list to go back up.
 
-Choose **Edit** and drag one tag onto another. You can also select the tag, then select its destination or **Move to top level**. The whole branch moves. Choose **Browse** to open folders again. Your layout is saved automatically and only affects your account.
+**Shared folders** shows the tags selected by the team administrators. Everyone in the team browses the same hierarchy. **My folders** includes all team tags and lets you arrange them independently. The same tag can have a different parent in each tree. Filtering by name searches both trees.
 
-For example, place **Western blot** inside **Project MR73**. An Experiment tagged with both appears in **Western blot**. If you also tag it with **HEK cells** in a separate branch, it appears there too. All three tags remain searchable.
+Next to **My folders**, choose **Edit** and drag one tag onto another. You can also select the tag, then select its destination or **Move to top level**. The whole branch moves. Choose **Browse** to open folders again. Your layout is saved automatically and only affects your account.
+
+Team administrators can choose **Edit** next to **Shared folders**. Pick a tag and choose **Add** to publish it at the top level, then move it as above. The minus button removes a folder from the shared tree and moves its immediate children to the top level. The tag and personal layouts are preserved. Changes are saved once for the team and visible when members next open or refresh the explorer.
+
+The explorer shows each entry in the deepest matching folder on each branch, independently in each tree. For example, place **Western blot** inside **Project MR73**. An Experiment tagged with both appears in **Western blot**. If you also tag it with **HEK cells** in a separate branch, it appears there too. All three tags remain searchable.
 
 ### Favorite Tags
 

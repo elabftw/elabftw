@@ -7,8 +7,9 @@
   }
 }
 
+.folder-title,
 .folder-icon {
-  color: var(--orange);
+  color: var(--medium);
 }
 
 .folder-children {
@@ -32,10 +33,6 @@
     font-weight: bold;
   }
 
-  [aria-expanded='true'] i {
-    transform: rotate(90deg);
-  }
-
   [draggable] {
     color: inherit;
     cursor: grab;
@@ -43,7 +40,23 @@
   }
 }
 
-#tag-folders {
+.folder-section {
+  & + & {
+    border-top: 1px solid var(--firstlevel);
+  }
+
+  [aria-expanded='true'] i {
+    transform: rotate(90deg);
+  }
+
+  .folder-toggle {
+    flex: 0 0 2rem;
+  }
+
+  .input-group > .form-control {
+    min-width: 0;
+  }
+
   &:not(.editing-folders) .folder-move,
   &.editing-folders .folder-browse {
     display: none;

@@ -173,11 +173,12 @@ final class TeamTags extends AbstractRest
     #[Override]
     public function patch(Action $action, array $params): array
     {
-        // Moving a folder changes only the requester's view of the team tags.
-        if ($action === Action::MoveTag) {
+        if ($action === Action::MoveTag || $action === Action::MoveSharedTag || $action === Action::RemoveSharedTag) {
             $id = $this->id ?? throw new ImproperActionException('Missing id for tag');
-            $parentId = Guard::getNonNegativeIntValueOfRequiredParam('parent_id', $params);
-            new TagFolders($this->Users)->move($id, $parentId);
+            $parentId = $action === Action::RemoveSharedTag
+                ? null
+                : Guard::getNonNegativeIntValueOfRequiredParam('parent_id', $params);
+            new TagFolders($this->Users)->move($id, $parentId, shared: $action !== Action::MoveTag);
             return array('id' => $id, 'parent_id' => $parentId);
         }
         if (!$this->Users->isAdmin) {

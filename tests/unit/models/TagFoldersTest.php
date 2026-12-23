@@ -13,6 +13,7 @@ use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
+use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Models\Users\Users;
@@ -63,18 +64,85 @@ final class TagFoldersTest extends TestCase
     public function testMoveSubtreeIsPersonal(): void
     {
         $colleague = new TagFolders($this->getRegularUserInTeam(1, array($this->user->getUserid())));
-        self::assertSame(array($this->c), array_keys($colleague->tree($this->c)['path']));
-        self::assertSame(array($this->a, $this->b, $this->c), array_keys($this->folders->tree($this->c)['path']));
+        self::assertSame(array($this->c), array_keys($colleague->trees($this->c)['personal']['path']));
+        self::assertSame(array($this->a, $this->b, $this->c), array_keys($this->folders->trees($this->c)['personal']['path']));
 
         new TeamTags($this->user, $this->b)->patch(Action::MoveTag, array('parent_id' => 0));
-        self::assertSame(array($this->b, $this->c), array_keys($this->folders->tree($this->c)['path']));
-        self::assertSame(array($this->c), array_keys($colleague->tree($this->c)['path']));
+        self::assertSame(array($this->b, $this->c), array_keys($this->folders->trees($this->c)['personal']['path']));
+        self::assertSame(array($this->c), array_keys($colleague->trees($this->c)['personal']['path']));
+    }
+
+    public function testSharedUpdatesAreIndependentOfPersonalFolders(): void
+    {
+        $admin = $this->getFreshAdminInTeam(1, array($this->user->getUserid()));
+        $adminFolders = new TagFolders($admin);
+        self::assertArrayHasKey($this->c, $adminFolders->trees()['shared']['available']);
+        new TeamTags($admin, $this->c)->patch(Action::MoveSharedTag, array('parent_id' => 0));
+        new TeamTags($admin, $this->a)->patch(Action::MoveSharedTag, array('parent_id' => $this->c));
+        $shared = $this->folders->trees($this->a, shared: true)['shared'];
+        self::assertSame(array($this->c, $this->a), array_keys($shared['path']));
+        self::assertArrayNotHasKey($this->c, $adminFolders->trees()['shared']['available']);
+        self::assertSame(array(), $shared['available']);
+        self::assertSame(array($this->a, $this->b, $this->c), array_keys($this->folders->trees($this->c)['personal']['path']));
+
+        $this->folders->move($this->b, 0);
+        self::assertSame($shared, $this->folders->trees($this->a, shared: true)['shared']);
+        new TeamTags($admin, $this->c)->patch(Action::RemoveSharedTag, array());
+        self::assertSame(array($this->a), array_keys($this->folders->trees($this->a, shared: true)['shared']['path']));
+        self::assertSame(array($this->b, $this->c), array_keys($this->folders->trees($this->c)['personal']['path']));
+        self::assertArrayHasKey($this->c, $adminFolders->trees()['shared']['available']);
+    }
+
+    #[TestWith(array(Action::MoveSharedTag))]
+    #[TestWith(array(Action::RemoveSharedTag))]
+    public function testMemberCannotChangeSharedTree(Action $action): void
+    {
+        $this->expectException(ForbiddenException::class);
+        new TeamTags($this->user, $this->a)->patch($action, array('parent_id' => 0));
+    }
+
+    public function testDemotedAdminCannotChangeSharedTree(): void
+    {
+        $admin = $this->getFreshAdminInTeam(1, array($this->user->getUserid()));
+        $this->setTeamMembership($admin->getUserid(), 1, isAdmin: 0);
+        $this->expectException(ForbiddenException::class);
+        new TagFolders($admin)->move($this->a, 0, shared: true);
+    }
+
+    public function testUnsharedFolderIsNotBrowsableInSharedTree(): void
+    {
+        $this->expectException(ResourceNotFoundException::class);
+        $this->folders->trees($this->c, shared: true);
+    }
+
+    public function testSharedCycleRejected(): void
+    {
+        $admin = new TagFolders($this->getFreshAdminInTeam(1, array($this->user->getUserid())));
+        $admin->move($this->a, 0, shared: true);
+        $admin->move($this->b, $this->a, shared: true);
+        $this->expectException(ImproperActionException::class);
+        $admin->move($this->a, $this->b, shared: true);
+    }
+
+    public function testUnsharedTagCannotBeASharedParent(): void
+    {
+        $admin = new TagFolders($this->getFreshAdminInTeam(1, array($this->user->getUserid())));
+        $this->expectException(ResourceNotFoundException::class);
+        $admin->move($this->b, $this->a, shared: true);
+    }
+
+    public function testCannotShareAnotherTeamsTag(): void
+    {
+        $admin = new TagFolders($this->getFreshAdminInTeam(1, array($this->user->getUserid())));
+        $foreign = new TeamTags($this->getUserInTeam(2, 1))->create(new TagParam('Other team'));
+        $this->expectException(ResourceNotFoundException::class);
+        $admin->move($foreign, 0, shared: true);
     }
 
     #[DataProvider('entityTypes')]
     public function testDeepestTagPerBranch(EntityType $type): void
     {
-        $tree = $this->folders->tree($this->c);
+        $tree = $this->folders->trees($this->c)['personal'];
         $entity = $this->getFreshEntityWithGivenUser($type, $this->user, BasePermissions::UserOnly);
         $tags = new Tags($entity);
         $tags->create(new TagParam($tree['path'][$this->a]), false);
@@ -90,6 +158,15 @@ final class TagFoldersTest extends TestCase
         $other = new TagFolders($this->getRegularUserInTeam(1, array($this->user->getUserid())));
         self::assertSame(array(), $other->entries($this->c, 10));
 
+        // The shared tree has C > A, the opposite of the personal tree. B is personal only.
+        $admin = new TagFolders($this->getFreshAdminInTeam(1, array($this->user->getUserid())));
+        $admin->move($this->c, 0, shared: true);
+        $admin->move($this->a, $this->c, shared: true);
+        self::assertSame(array(), $this->folders->entries($this->c, 10, shared: true));
+        self::assertSame(array(), $this->folders->entries($this->b, 10, shared: true));
+        self::assertSame($entries, $this->folders->entries($this->a, 10, shared: true));
+        self::assertSame(array(), $admin->entries($this->a, 10, shared: true));
+
         $this->folders->move($this->c, 0);
         self::assertSame(array(), $this->folders->entries($this->a, 10));
         self::assertCount(1, $this->folders->entries($this->b, 10));
@@ -101,7 +178,7 @@ final class TagFoldersTest extends TestCase
     {
         $admin = $this->getFreshAdminInTeam(1, array($this->user->getUserid()));
         new TeamTags($admin, $this->b)->destroy();
-        self::assertSame(array($this->c), array_keys($this->folders->tree($this->c)['path']));
+        self::assertSame(array($this->c), array_keys($this->folders->trees($this->c)['personal']['path']));
     }
 
     #[TestWith(array(true))]

@@ -111,6 +111,7 @@ final class MakeController extends AbstractController
                     includeLinkedEntities: $this->shouldIncludeLinkedEntities(),
                     includeChangelog: $this->shouldIncludeChangelog(),
                     includePermissions: $this->Request->query->getBoolean('permissions'),
+                    includeRevisions: $this->Request->query->getBoolean('revisions'),
                 ));
 
             case ExportFormat::ElnHtml:

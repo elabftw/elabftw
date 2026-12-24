@@ -66,6 +66,7 @@ final class MakeTeamEln extends AbstractMakeEln
             new Users2Rors($requester->getUserid(), false),
             CompoundsFactory::getCompounds($requester),
             includePermissions: true,
+            includeRevisions: true,
         );
         $Maker->bypassReadPermission = true;
         $Maker->getStreamZip();

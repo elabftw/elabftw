@@ -34,6 +34,7 @@ use Elabftw\Models\TeamGroups;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Teams2Rors;
 use Elabftw\Models\Users2Rors;
+use Elabftw\Models\Users\UltraAdmin;
 use Elabftw\Models\Users\Users;
 use Elabftw\Params\BaseQueryParams;
 use Elabftw\Services\UsersHelper;
@@ -81,6 +82,16 @@ class MakeEln extends AbstractMakeEln
     use TwigTrait;
 
     public const string PERMISSIONS_PROPERTY = 'https://www.elabftw.net/ns#permissions';
+
+    public const string IS_ARCHIVED_PROPERTY = 'https://www.elabftw.net/ns#isArchived';
+
+    public const string IS_ADMIN_PROPERTY = 'https://www.elabftw.net/ns#isAdmin';
+
+    public const string IS_OWNER_PROPERTY = 'https://www.elabftw.net/ns#isOwner';
+
+    public const string IS_RESTRICTED_PROPERTY = 'https://www.elabftw.net/ns#isRestricted';
+
+    public const string IS_EXPORTED_TEAM_PROPERTY = 'https://www.elabftw.net/ns#isExportedTeam';
 
     // permission columns holding a JSON list of teams, teamgroups and users. Their base is in the <column>_base column
     public const array PERMISSIONS_COLUMNS = array('canread', 'canwrite', 'canread_target', 'canwrite_target', 'canbook');
@@ -627,20 +638,35 @@ class MakeEln extends AbstractMakeEln
             (string) $author->userid . $author->userData['firstname'] . $author->userData['lastname'] . $author->userData['email'],
         );
         $id = sprintf('person://%s?hash_algo=%s', $hash, self::HASH_ALGO);
-        $node = array(
-            '@id' => $id,
-            '@type' => 'Person',
-            'givenName' => $author->userData['firstname'],
-            'familyName' => $author->userData['lastname'],
-            'email' => $author->userData['email'],
-            'affiliation' => $this->getUserRors($author),
-        );
-        // only add an identifier property if there is an orcid
-        if (!empty($author->userData['orcid'])) {
-            $node['identifier'] = 'https://orcid.org/' . $author->userData['orcid'];
-        }
         // only add it if it doesn't exist yet in our list of authors
         if (!in_array($id, array_column($this->authors, '@id'), true)) {
+            $node = array(
+                '@id' => $id,
+                '@type' => 'Person',
+                'givenName' => $author->userData['firstname'],
+                'familyName' => $author->userData['lastname'],
+                'email' => $author->userData['email'],
+                'affiliation' => $this->getUserRors($author),
+            );
+            // only add an identifier property if there is an orcid
+            if (!empty($author->userData['orcid'])) {
+                $node['identifier'] = 'https://orcid.org/' . $author->userData['orcid'];
+            }
+            // only the CLI team export (UltraAdmin) can expose the memberships of a user
+            if ($this->requester instanceof UltraAdmin) {
+                $node['memberOf'] = array_map(fn(array $team): array => array(
+                    '@type' => 'OrganizationRole',
+                    'memberOf' => array(
+                        '@type' => 'Organization',
+                        'name' => $team['name'],
+                    ),
+                    self::IS_ARCHIVED_PROPERTY => $team['is_archived'] === 1,
+                    self::IS_ADMIN_PROPERTY => $team['is_admin'] === 1,
+                    self::IS_OWNER_PROPERTY => $team['is_owner'] === 1,
+                    self::IS_RESTRICTED_PROPERTY => $team['is_restricted'] === 1,
+                    self::IS_EXPORTED_TEAM_PROPERTY => $team['id'] === $this->requester->team,
+                ), new UsersHelper($author->getUserid())->getTeamsFromUserid());
+            }
             $this->authors[] = $node;
         }
         return $id;

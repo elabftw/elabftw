@@ -66,11 +66,11 @@ class UsersHelper
 
     /**
      * Get the team id where the user belong
-     * @return array{array{id: int, name: string, is_owner: int, is_admin: int, is_archived: int}} | array
+     * @return array{array{id: int, name: string, is_owner: int, is_admin: int, is_archived: int, is_restricted: int}} | array
      */
     public function getTeamsFromUserid(): array
     {
-        $sql = 'SELECT DISTINCT teams.id, teams.name, users2teams.is_admin, users2teams.is_owner, users2teams.is_archived
+        $sql = 'SELECT DISTINCT teams.id, teams.name, users2teams.is_admin, users2teams.is_owner, users2teams.is_archived, users2teams.is_restricted
             FROM teams
             CROSS JOIN users2teams ON (users2teams.users_id = :userid AND users2teams.teams_id = teams.id)';
         $req = $this->Db->prepare($sql);
@@ -83,7 +83,7 @@ class UsersHelper
     /**
      * Get the teams where user is not archived
      *
-     * @return array<int, array{id: int, name: string, is_owner: int, is_admin: int, is_archived: int}>
+     * @return array<int, array{id: int, name: string, is_owner: int, is_admin: int, is_archived: int, is_restricted: int}>
      */
     public function getSelectableTeams(): array
     {

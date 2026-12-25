@@ -11,12 +11,19 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
+use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
+use Elabftw\Enums\EntityType;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Users\Users;
 use Elabftw\Traits\TestsUtilsTrait;
+use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
 
+use function array_column;
+use function array_diff;
+use function array_values;
 use function sprintf;
 
 class TagsTest extends \PHPUnit\Framework\TestCase
@@ -89,6 +96,38 @@ class TagsTest extends \PHPUnit\Framework\TestCase
         $Tags->patch(Action::Unreference, array());
         $this->expectException(ImproperActionException::class);
         $Tags->patch(Action::Timestamp, array());
+    }
+
+    #[DataProvider('entityTypes')]
+    public function testUnreferenceOnlyAffectsOwnEntityType(EntityType $type): void
+    {
+        $Entity = $this->getFreshEntityWithGivenUser($type, $this->Users);
+        $tagId = new Tags($Entity)->postAction(Action::Create, array('tag' => 'tag shared across types'));
+
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            // ids can't be chosen, so link the tag directly to the same id in every other entity type
+            $allTypes = array_column(EntityType::cases(), 'value');
+            $otherTypes = array_values(array_diff($allTypes, array($type->value)));
+            $req = $Db->prepare('INSERT IGNORE INTO tags2entity (item_id, item_type, tag_id) VALUES (:item_id, :item_type, :tag_id)');
+            foreach ($otherTypes as $otherType) {
+                $req->bindValue(':item_id', $Entity->id, PDO::PARAM_INT);
+                $req->bindValue(':item_type', $otherType);
+                $req->bindValue(':tag_id', $tagId, PDO::PARAM_INT);
+                $Db->execute($req);
+            }
+
+            new Tags($Entity, $tagId)->patch(Action::Unreference, array());
+
+            $req = $Db->prepare('SELECT item_type FROM tags2entity WHERE item_id = :item_id AND tag_id = :tag_id');
+            $req->bindValue(':item_id', $Entity->id, PDO::PARAM_INT);
+            $req->bindValue(':tag_id', $tagId, PDO::PARAM_INT);
+            $Db->execute($req);
+            $this->assertEqualsCanonicalizing($otherTypes, array_column($req->fetchAll(), 'item_type'));
+        } finally {
+            $Db->rollBack();
+        }
     }
 
     public function testDestroy(): void

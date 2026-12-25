@@ -1,0 +1,22 @@
+-- migration 01a25502-aad8-7b59-a52d-648b12a5fd23
+-- OLS4-compatible ontology providers, configured by Sysadmin
+CREATE TABLE IF NOT EXISTS `ontology_providers` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(255) NOT NULL,
+  `base_url` VARCHAR(1024) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `modified_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- instance-level cache of normalized ontology lookups: an optimization only, it can be emptied at any time
+CREATE TABLE IF NOT EXISTS `ontology_cache` (
+  `cache_key` CHAR(64) NOT NULL,
+  `provider_id` INT UNSIGNED NOT NULL,
+  `payload` MEDIUMTEXT NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `expires_at` DATETIME NOT NULL,
+  PRIMARY KEY (`cache_key`),
+  KEY `idx_ontology_cache_expires_at` (`expires_at`),
+  CONSTRAINT `fk_ontology_cache_provider_id` FOREIGN KEY (`provider_id`) REFERENCES `ontology_providers` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

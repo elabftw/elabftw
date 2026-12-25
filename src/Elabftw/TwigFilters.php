@@ -89,9 +89,10 @@ final class TwigFilters
 
     /**
      * Process the metadata json string into html, for extra fields view mode
+     * @param bool $printIris write the ontology IRIs as text instead of icons: in a pdf there is no icon font and no tooltip
      * @psalm-suppress PossiblyUnusedMethod this method is used in twig templates
      */
-    public static function formatMetadata(string $json): string
+    public static function formatMetadata(string $json, bool $printIris = false): string
     {
         try {
             $Metadata = new Metadata($json);
@@ -130,6 +131,11 @@ final class TwigFilters
                     $unit = ' ' . Tools::eLabHtmlspecialchars($field['unit']);
                 }
 
+                // ontology annotations: displayed from the stored metadata, without querying the ontology service
+                $valueIri = $field[OntologyMetadata::VALUE_IRI] ?? null;
+                $fieldTerm = $field[OntologyMetadata::FIELD_TERM] ?? null;
+                $fieldIcon = is_array($fieldTerm) ? self::ontologyMark($fieldTerm['iri'] ?? null, $printIris) : '';
+
                 if (is_array($value)) {
                     $html = '';
                     $valueLabels = $field['value_labels'] ?? array();
@@ -142,10 +148,11 @@ final class TwigFilters
                             );
                         }
                         $html .= sprintf(
-                            '<p>%s%s%s</p>',
+                            '<p>%s%s%s%s</p>',
                             $label,
                             self::formatMetadataValue($metadataType, $item, $newTab),
                             $unit,
+                            is_array($valueIri) ? self::ontologyMark($valueIri[$index] ?? null, $printIris) : '',
                         );
                     }
                     $value = $html;
@@ -153,11 +160,13 @@ final class TwigFilters
                     $unit = '';
                 } else {
                     $value = self::formatMetadataValue($metadataType, $value, $newTab);
+                    $unit .= self::ontologyMark($valueIri, $printIris);
                 }
 
                 $final .= sprintf(
-                    '<h5 class="mb-0">%s</h5>%s<h6>%s%s</h6>',
+                    '<h5 class="mb-0">%s%s</h5>%s<h6>%s%s</h6>',
                     Tools::eLabHtmlspecialchars($field['name']),
+                    $fieldIcon,
                     $description,
                     $value,
                     $unit,
@@ -208,6 +217,17 @@ final class TwigFilters
             return self::array2String($input);
         }
         return '';
+    }
+
+    private static function ontologyMark(mixed $iri, bool $printIris): string
+    {
+        if (!is_string($iri) || $iri === '') {
+            return '';
+        }
+        if ($printIris) {
+            return sprintf(' <span class="ontology-iri">(%s)</span>', Tools::eLabHtmlspecialchars($iri));
+        }
+        return sprintf('<i class="fas fa-diagram-project ml-1 smallgray" role="img" title="%1$s" aria-label="%1$s"></i>', Tools::eLabHtmlspecialchars(_('This term is linked to an ontology.') . "\n" . $iri));
     }
 
     private static function formatMetadataValue(string $metadataType, mixed $value, string $newTab): string

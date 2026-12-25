@@ -1,0 +1,36 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the ontology
+    required: true
+    schema:
+      type: string
+    example: go
+get:
+  tags: ['Ontologies']
+  summary: Read an ontology
+  description: The result comes from the first provider that has this ontology.
+  operationId: read-ontology
+  parameters:
+    - name: provider
+      in: query
+      description: ID of an ontology provider, to query only this one. All providers are queried by default.
+      schema:
+        type: integer
+  responses:
+    '200':
+      description: An ontology.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/ontology.yaml'
+    '400':
+      description: The ID is not valid, or no provider could return this ontology.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/Error.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

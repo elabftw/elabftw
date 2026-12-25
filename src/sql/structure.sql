@@ -3317,6 +3317,36 @@ CREATE TABLE `items_types_body_revisions` (
     ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
+--
+-- Table structure for table `ontology_providers`
+-- OLS4-compatible ontology services, configured by Sysadmin
+--
+
+CREATE TABLE `ontology_providers` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(255) NOT NULL,
+  `base_url` VARCHAR(1024) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `modified_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+--
+-- Table structure for table `ontology_cache`
+-- instance-level cache of normalized ontology lookups: an optimization only, it can be emptied at any time
+--
+
+CREATE TABLE `ontology_cache` (
+  `cache_key` CHAR(64) NOT NULL,
+  `provider_id` INT UNSIGNED NOT NULL,
+  `payload` MEDIUMTEXT NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `expires_at` DATETIME NOT NULL,
+  PRIMARY KEY (`cache_key`),
+  KEY `idx_ontology_cache_expires_at` (`expires_at`),
+  CONSTRAINT `fk_ontology_cache_provider_id` FOREIGN KEY (`provider_id`) REFERENCES `ontology_providers` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

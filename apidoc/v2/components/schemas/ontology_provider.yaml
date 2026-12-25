@@ -1,0 +1,17 @@
+type: object
+properties:
+  id:
+    type: integer
+  name:
+    type: string
+    maxLength: 255
+    example: EMBL-EBI OLS4
+  base_url:
+    type: string
+    maxLength: 1024
+    description: Base URL of the OLS4 instance, without trailing slash.
+    example: https://www.ebi.ac.uk/ols4
+  created_at:
+    type: string
+  modified_at:
+    type: string

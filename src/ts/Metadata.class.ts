@@ -14,6 +14,7 @@ import { ExtraFieldInputType } from './metadataInterfaces';
 import type { ExtraFieldProperties, ExtraFieldsGroup, ValidMetadata } from './metadataInterfaces';
 import { adjustHiddenState, makeSortableGreatAgain, reloadElements, replaceWithTitle } from './misc';
 import { notify } from './notify';
+import { attachTermAutocomplete, buildIriLink, isHttpIri, ontologyIcon, ontologyTitle } from './ontology';
 
 export function ResourceNotFoundException(message: string): void {
   this.message = message;
@@ -159,22 +160,33 @@ export class Metadata {
     return values;
   }
 
-  updateMetadataField(fieldName: string, value: string|number|Array<string|number>): Promise<Response> {
+  // payload is the bare value, or an object with the value and its labels or IRIs
+  private patchMetadataField(fieldName: string, payload: unknown): Promise<Response> {
     const params: Record<string, unknown> = {action: Action.UpdateMetadataField};
-    params[fieldName] = value;
+    params[fieldName] = payload;
     return ApiC.patch(`${this.entity.type}/${this.entity.id}`, params).then(response => {
       this.editor.loadMetadata();
       return response;
     });
   }
 
-  updateMultiValueMetadataField(fieldName: string, value: Array<string|number>, valueLabels: string[]|null): Promise<Response> {
-    const params: Record<string, unknown> = {action: Action.UpdateMetadataField};
-    params[fieldName] = {value, value_labels: valueLabels};
-    return ApiC.patch(`${this.entity.type}/${this.entity.id}`, params).then(response => {
-      this.editor.loadMetadata();
-      return response;
-    });
+  updateMetadataField(fieldName: string, value: string|number|Array<string|number>): Promise<Response> {
+    return this.patchMetadataField(fieldName, value);
+  }
+
+  updateMultiValueMetadataField(fieldName: string, value: Array<string|number>, valueLabels: string[]|null, valueIris: string[]|null = null): Promise<Response> {
+    const payload: Record<string, unknown> = {value, value_labels: valueLabels};
+    if (valueIris !== null) {
+      payload.value_iri = valueIris;
+    }
+    return this.patchMetadataField(fieldName, payload);
+  }
+
+  /**
+   * Save the label of an ontology term as value, together with its IRI
+   */
+  updateOntologyMetadataField(fieldName: string, value: string, iri: string|null): Promise<Response> {
+    return this.patchMetadataField(fieldName, {value, value_iri: iri});
   }
 
   updateUnit(event: Event): Promise<Response> {
@@ -391,6 +403,7 @@ export class Metadata {
     const valueInput = this.generateSingleInput(name, {
       ...properties,
       value,
+      value_iri: Array.isArray(properties.value_iri) ? properties.value_iri[index ?? -1] ?? '' : '',
       allow_multi_values: false,
     });
     // Reuse groups containing units, date/time buttons or autocomplete icons.
@@ -472,7 +485,12 @@ export class Metadata {
     // a full metadata read/replace can overwrite a concurrent field update.
     const labels = this.getMultiValueLabels(holder);
     const valueLabels = labels.some(label => label !== '') ? labels : null;
-    return this.updateMultiValueMetadataField(fieldName, values, valueLabels);
+    // ontology terms: each value keeps its IRI, at the same index
+    const iris = holder.querySelector('[data-ontology-value="1"]')
+      ? Array.from(holder.querySelectorAll<HTMLElement>('[data-purpose="multi-value-row"]'))
+        .map(row => row.querySelector<HTMLInputElement>('[data-ontology-value="1"]')?.dataset.iri ?? '')
+      : null;
+    return this.updateMultiValueMetadataField(fieldName, values, valueLabels, iris);
   }
 
   getRandomId(): string {
@@ -503,6 +521,9 @@ export class Metadata {
     const nameEl = document.createElement('strong');
     nameEl.innerText = name;
     nameCell.append(nameEl);
+    if (properties.field_name_ontology?.iri) {
+      nameCell.append(buildIriLink(properties.field_name_ontology.iri));
+    }
     nameCell.append(this.getDescription(properties));
 
     const valueCell = document.createElement('td');
@@ -524,6 +545,11 @@ export class Metadata {
           valueRow.append(labelBadge);
         }
         valueRow.append(this.generateViewableValue(properties, value));
+        // stored IRI of an ontology term: displayed without querying the ontology service
+        const iri = Array.isArray(properties.value_iri) ? properties.value_iri[index] : properties.value_iri;
+        if (iri && value !== '') {
+          valueRow.append(buildIriLink(iri));
+        }
         valueCell.append(valueRow);
       }
     }
@@ -620,6 +646,9 @@ export class Metadata {
     case ExtraFieldInputType.Radio:
       return this.buildRadio(name, properties);
     default:
+      if (properties.value_ontology?.ontology) {
+        return this.buildOntologyValueInput(name, properties, uniqid);
+      }
       element = this.buildTextArea(name, properties);
     }
 
@@ -747,6 +776,112 @@ export class Metadata {
   }
 
   /**
+   * Input for a value that must be a term of an ontology: the label is the value, its IRI is stored with it
+   * Typed text that is not a selected term is not saved.
+   */
+  buildOntologyValueInput(name: string, properties: ExtraFieldProperties, uniqid: string): HTMLElement {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.classList.add('form-control');
+    input.id = uniqid;
+    input.value = String(properties.value ?? '');
+    const iri = typeof properties.value_iri === 'string' ? properties.value_iri : '';
+    input.dataset.field = name;
+    input.dataset.metadataValue = 'true';
+    input.dataset.ontologyValue = '1';
+    input.dataset.iri = iri;
+    input.dataset.label = input.value;
+    input.placeholder = properties.value_ontology.root_label
+      ? i18next.t('ontology-search-in', { name: `${properties.value_ontology.root_label} (${properties.value_ontology.ontology})` })
+      : i18next.t('ontology-search-in', { name: properties.value_ontology.ontology });
+    input.required = properties.required === true;
+    input.readOnly = properties.readonly === true;
+
+    const group = document.createElement('div');
+    group.classList.add('input-group');
+    const prepend = document.createElement('div');
+    prepend.classList.add('input-group-prepend');
+    const iconWrapper = document.createElement('span');
+    iconWrapper.classList.add('input-group-text');
+    iconWrapper.append(ontologyIcon());
+    prepend.append(iconWrapper);
+
+    // link to the IRI of the selected term
+    const append = document.createElement('div');
+    append.classList.add('input-group-append');
+    const link = document.createElement('a');
+    link.classList.add('btn', 'btn-secondary');
+    link.target = '_blank';
+    link.rel = 'noopener';
+    const linkIcon = document.createElement('i');
+    linkIcon.classList.add('fas', 'fa-arrow-up-right-from-square');
+    link.append(linkIcon);
+    append.append(link);
+    const refreshLink = (): void => {
+      const current = input.dataset.iri ?? '';
+      iconWrapper.title = ontologyTitle(current);
+      link.title = iconWrapper.title;
+      link.setAttribute('aria-label', link.title);
+      link.hidden = !isHttpIri(current);
+      if (isHttpIri(current)) {
+        link.href = current;
+      } else {
+        link.removeAttribute('href');
+      }
+    };
+    refreshLink();
+    group.append(prepend, input, append);
+    group.id = uniqid;
+
+    const save = (): Promise<Response>|boolean => {
+      const holder = input.closest('[data-purpose="multi-value-holder"]') as HTMLElement|null;
+      if (holder) {
+        return this.saveMultiValueHolder(holder);
+      }
+      return this.updateOntologyMetadataField(name, input.dataset.label, input.dataset.iri || null);
+    };
+
+    if (properties.readonly !== true) {
+      // the autocomplete is only created when needed, a page can have many such fields
+      input.addEventListener('focus', () => {
+        attachTermAutocomplete(
+          input,
+          () => ({
+            ontology: properties.value_ontology.ontology,
+            root: properties.value_ontology.root_iri,
+            provider: String(properties.value_ontology.provider_id ?? ''),
+          }),
+          term => {
+            input.dataset.iri = term.iri;
+            input.dataset.label = term.label;
+            input.value = term.label;
+            refreshLink();
+            save();
+          },
+        );
+      }, { once: true });
+      input.addEventListener('blur', () => {
+        if (input.value === input.dataset.label) {
+          return;
+        }
+        // clearing the input removes the value and its IRI, unless a value is required
+        if (input.value.trim() === '' && !input.required) {
+          input.value = '';
+          input.dataset.iri = '';
+          input.dataset.label = '';
+          refreshLink();
+          save();
+          return;
+        }
+        // free text, or nothing in a required field, is not accepted: go back to the selected term
+        input.value = input.dataset.label;
+        notify.error('ontology-select-term');
+      });
+    }
+    return group;
+  }
+
+  /**
    * Main public function to call to display the metadata in view or edit mode
    */
   display(mode: string): Promise<void> {
@@ -842,6 +977,7 @@ export class Metadata {
       elements.push({
         name: name,
         description: properties.description,
+        field_name_ontology: properties.field_name_ontology,
         element: this.generateElement(mode, name, properties),
         position: position,
         group_id: properties.group_id || -1,
@@ -924,6 +1060,12 @@ export class Metadata {
             const label = document.createElement('label');
             label.htmlFor = element.element.id;
             label.innerText = element.name as string;
+            if (element.field_name_ontology?.iri) {
+              const icon = ontologyIcon('ml-1', 'smallgray');
+              icon.title = ontologyTitle(element.field_name_ontology.iri);
+              icon.setAttribute('aria-label', icon.title);
+              label.append(icon);
+            }
             if (element.required) {
               label.classList.add('required-label');
             }

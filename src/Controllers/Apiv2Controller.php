@@ -282,7 +282,9 @@ final class Apiv2Controller extends AbstractApiController
             $this->reqBody['canwrite'] = $this->Request->request->get('canwrite'); // can be null
             $this->reqBody['canbook_base'] = $this->Request->request->get('canbook_base'); // can be null
             $this->reqBody['canbook'] = $this->Request->request->get('canbook'); // can be null
-            $this->action = Action::tryFrom($this->Request->request->getString('action')) ?? Action::Create;
+            // posting a file to an existing upload replaces it: clients generated from the openapi spec don't send an action
+            $defaultAction = $this->Model instanceof Uploads && $this->subId !== null ? Action::Replace : Action::Create;
+            $this->action = Action::tryFrom($this->Request->request->getString('action', $defaultAction->value)) ?? Action::Create;
         }
 
         if (

@@ -18,6 +18,7 @@ use Elabftw\Auth\Cookie;
 use Elabftw\Auth\CookieLogin;
 use Elabftw\Auth\CookieToken;
 use Elabftw\Auth\LoginHelper;
+use Elabftw\Auth\SamlSession;
 use Elabftw\Auth\UserLoginValidator;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\Language;
@@ -110,6 +111,7 @@ try {
     );
     new SchemaVersionChecker((int) $Config->configArr['schema'], $Migrations)->checkSchema();
 
+    SamlSession::check($Session);
     $App = new App($Request, $Session, $Config, $Logger, new Users(), Env::asBool('DEV_MODE'), Env::asBool('DEMO_MODE'));
     //-*-*-*-*-*-*-**-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-//
     //     ____          _                            //
@@ -184,13 +186,12 @@ try {
                 Language::EnglishGB,
             );
         } else {
+            $cookie = new Cookie(
+                (int) $App->Config->configArr['cookie_validity_time'],
+                new CookieToken($Request->cookies->getString('token')),
+            );
             $context = new CookieLogin(
-                new Cookie(
-                    (int) $App->Config->configArr['cookie_validity_time'],
-                    new CookieToken(
-                        $Request->cookies->getString('token'),
-                    ),
-                ),
+                $cookie,
                 new UserLoginValidator(),
                 $Request->cookies->getInt('token_team'),
             )->getContext();
@@ -199,7 +200,7 @@ try {
                 $context,
                 $Session,
                 (int) $App->Config->configArr['cookie_validity_time'],
-            )->login();
+            )->login(samlSession: $cookie->getSamlSession());
         }
     }
 

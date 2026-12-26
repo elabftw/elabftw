@@ -14,7 +14,9 @@ namespace Elabftw\Elabftw;
 
 use CurlHandle;
 use DateTimeImmutable;
+use Elabftw\Auth\CookieToken;
 use Elabftw\Auth\Saml;
+use Elabftw\Auth\SamlSession;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Enums\BinaryValue;
@@ -25,6 +27,8 @@ use Elabftw\Models\IdpsCerts;
 use Elabftw\Models\IdpsEndpoints;
 use Elabftw\Models\Users\Users;
 use Elabftw\Traits\TestsUtilsTrait;
+use OpenSSLAsymmetricKey;
+use OpenSSLCertificateSigningRequest;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -53,11 +57,18 @@ use function gzdeflate;
 use function http_build_query;
 use function implode;
 use function mkdir;
+use function openssl_csr_new;
+use function openssl_csr_sign;
+use function openssl_pkey_new;
+use function openssl_sign;
+use function openssl_x509_export;
+use function preg_match;
 use function proc_open;
 use function proc_terminate;
 use function random_bytes;
 use function serialize;
 use function sprintf;
+use function str_replace;
 use function str_starts_with;
 use function strlen;
 use function stream_socket_get_name;
@@ -69,6 +80,9 @@ use function trim;
 use function unlink;
 use function urlencode;
 use function usleep;
+
+use const OPENSSL_ALGO_SHA256;
+use const OPENSSL_KEYTYPE_RSA;
 
 /**
  * Send real HTTP requests to logout.php, through init.inc.php, and look at the responses and at the session files
@@ -113,6 +127,11 @@ final class LogoutEndpointTest extends TestCase
 
     private static int $userid;
 
+    private static OpenSSLAsymmetricKey $idpKey;
+
+    /** @var list<string> */
+    private array $bindings = array();
+
     public static function setUpBeforeClass(): void
     {
         self::$workDir = sprintf('%s/elabftw-logout-test-%s', sys_get_temp_dir(), bin2hex(random_bytes(6)));
@@ -133,6 +152,7 @@ final class LogoutEndpointTest extends TestCase
         self::$server = proc_open(
             array(
                 PHP_BINARY,
+                '-d', 'session.save_handler=files',
                 '-d', 'session.save_path=' . self::$sessionDir,
                 '-d', 'session.use_strict_mode=1',
                 '-d', 'session.gc_probability=0',
@@ -183,6 +203,17 @@ final class LogoutEndpointTest extends TestCase
         foreach (glob(self::$sessionDir . '/*') ?: array() as $file) {
             unlink($file);
         }
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ($this->bindings as $id) {
+            $Db = Db::getConnection();
+            $req = $Db->prepare('DELETE FROM saml_sessions WHERE id = :id');
+            $req->bindValue(':id', $id);
+            $Db->execute($req);
+        }
+        parent::tearDown();
     }
 
     public function testUnsupportedSloPostIsRefusedWithoutCreatingSessions(): void
@@ -288,6 +319,140 @@ final class LogoutEndpointTest extends TestCase
         $this->assertSessionIsValid($sessionId);
     }
 
+    public function testSignedLogoutWithoutCookiesRevokesOnlyMatchingSessions(): void
+    {
+        $userid = $this->getUserid();
+        $target = $this->registerSession(self::$idpId, self::IDP_ENTITY_ID, self::NAME_ID, '_session-index');
+        $session = $this->createAuthenticatedSession($userid, $target);
+        $others = array(
+            $this->registerSession(self::$otherIdpId, self::OTHER_IDP_ENTITY_ID, self::NAME_ID, '_session-index'),
+            $this->registerSession(self::$idpId, self::IDP_ENTITY_ID, 'other@example.com', '_session-index'),
+            $this->registerSession(self::$idpId, self::IDP_ENTITY_ID, self::NAME_ID, '_another-index'),
+        );
+
+        $response = $this->request('GET', self::signedLogout());
+        $this->assertSame(302, $response['status'], $response['body']);
+        $location = $response['headers']['location'][0] ?? '';
+        $this->assertStringStartsWith(self::IDP_SLO_URL . '?SAMLResponse=', $location);
+        $this->assertStringContainsString('RelayState=state', $location);
+
+        $denied = $this->request('GET', '/experiments.php', array('PHPSESSID' => $session));
+        $this->assertSame(array('1'), $denied['headers']['x-elab-need-auth'] ?? null);
+        $this->assertFileDoesNotExist($this->getSessionFile($session));
+        foreach ($others as $binding) {
+            $this->assertSessionIsValid($this->createAuthenticatedSession($userid, $binding));
+        }
+    }
+
+    public function testSignedLogoutIgnoresUnrelatedBrowserCookies(): void
+    {
+        $userid = $this->getUserid();
+        $target = $this->registerSession(self::$idpId, self::IDP_ENTITY_ID, self::NAME_ID, '_session-index');
+        $other = $this->registerSession(self::$otherIdpId, self::OTHER_IDP_ENTITY_ID, self::NAME_ID, '_session-index');
+        $session = $this->createAuthenticatedSession($userid, $target);
+        $browser = $this->createAuthenticatedSession($userid, $other);
+        $response = $this->request('GET', self::signedLogout(), $this->getAuthCookies($browser, self::$otherIdpId));
+        $this->assertSame(302, $response['status']);
+        $this->assertCookieIsNotDeleted('saml_token', $response);
+        $this->assertSessionIsValid($browser);
+        $this->assertSame(401, $this->request('GET', '/app/controllers/HeartBeat.php', array('PHPSESSID' => $session))['status']);
+    }
+
+    public function testUnsignedOrTamperedRequestCannotRevokeAnotherSession(): void
+    {
+        $target = $this->registerSession(self::$idpId, self::IDP_ENTITY_ID, self::NAME_ID, '_session-index');
+        $session = $this->createAuthenticatedSession($this->getUserid(), $target);
+        $unsigned = '/app/logout.php?sls&SAMLRequest=' . urlencode(self::getLogoutRequest(self::IDP_ENTITY_ID));
+        $this->assertSame(403, $this->request('GET', $unsigned)['status']);
+        $tampered = str_replace('RelayState=state', 'RelayState=changed', self::signedLogout());
+        $this->assertSame(400, $this->request('GET', $tampered)['status']);
+        $this->assertSessionIsValid($session);
+    }
+
+    public function testCookieRestoredSessionAndRememberMeTokenAreRevoked(): void
+    {
+        $userid = $this->getUserid();
+        $target = $this->registerSession(self::$idpId, self::IDP_ENTITY_ID, self::NAME_ID, '_session-index');
+        $token = CookieToken::fromScratch();
+        $Db = Db::getConnection();
+        $req = $Db->prepare('SELECT token_hash, token_created_at FROM users WHERE userid = :id');
+        $req->bindValue(':id', $userid, PDO::PARAM_INT);
+        $Db->execute($req);
+        $before = $Db->fetch($req);
+        try {
+            SamlSession::remember($target, $userid, $token);
+            $cookies = array('token' => $token->getToken(), 'token_team' => '1');
+            $login = $this->request('GET', '/experiments.php', $cookies);
+            $this->assertSame(200, $login['status']);
+            if (preg_match('/PHPSESSID=([^;]+)/', implode(';', $login['headers']['set-cookie'] ?? array()), $matches) !== 1) {
+                $this->fail('Missing PHPSESSID cookie after login.');
+            }
+            $this->assertSessionIsValid($matches[1]);
+            $this->assertSame(302, $this->request('GET', self::signedLogout())['status']);
+            $heartbeat = $this->request('GET', '/app/controllers/HeartBeat.php', array('PHPSESSID' => $matches[1]));
+            $this->assertSame(401, $heartbeat['status']);
+            $retry = $this->request('GET', '/experiments.php', $cookies);
+            $this->assertSame(array('1'), $retry['headers']['x-elab-need-auth'] ?? null);
+        } finally {
+            $req = $Db->prepare('UPDATE users SET token_hash = :hash, token_created_at = :created WHERE userid = :id');
+            $req->bindValue(':hash', $before['token_hash'], PDO::PARAM_LOB);
+            $req->bindValue(':created', $before['token_created_at']);
+            $req->bindValue(':id', $userid, PDO::PARAM_INT);
+            $Db->execute($req);
+        }
+    }
+
+    public function testSignedRequestWithoutIndexIsLimitedToMatchingBrowser(): void
+    {
+        $binding = $this->registerSession(self::$idpId, self::IDP_ENTITY_ID, self::NAME_ID, '_session-index');
+        $other = $this->createAuthenticatedSession($this->getUserid(), $binding);
+        $this->assertSame(403, $this->request('GET', self::signedLogout(false))['status']);
+        $browser = $this->createAuthenticatedSession($this->getUserid());
+        $response = $this->request('GET', self::signedLogout(false), $this->getAuthCookies($browser, self::$idpId));
+        $this->assertSame(302, $response['status']);
+        $this->assertSessionIsDestroyed($browser, $response);
+        $this->assertSessionIsValid($other);
+    }
+
+    public function testMalformedCookieDoesNotPreventLocalLogout(): void
+    {
+        foreach (array('/app/logout.php', '/app/logout.php?keep_redirect=1') as $url) {
+            $id = $this->createAuthenticatedSession($this->getUserid());
+            $response = $this->request('GET', $url, array('PHPSESSID' => $id, 'saml_token[x]' => 'bad'));
+            $this->assertSame(302, $response['status']);
+            $this->assertSame(array('/login.php'), $response['headers']['location']);
+            $this->assertSessionIsDestroyed($id, $response);
+            $this->assertCookieIsDeleted('saml_token', $response);
+        }
+    }
+
+    public function testMalformedCookieOnUnsignedRequestDoesNotDestroySession(): void
+    {
+        $id = $this->createAuthenticatedSession($this->getUserid());
+        $response = $this->request(
+            'GET',
+            '/app/logout.php?sls&SAMLRequest=' . urlencode(self::getLogoutRequest(self::IDP_ENTITY_ID)),
+            array('PHPSESSID' => $id, 'saml_token[x]' => 'bad'),
+        );
+        $this->assertSame(400, $response['status']);
+        $this->assertArrayNotHasKey('location', $response['headers']);
+        $this->assertSessionIsValid($id);
+    }
+
+    public function testSignedLogoutClearsMatchingBrowserAndOtherCopies(): void
+    {
+        $userid = $this->getUserid();
+        $first = $this->registerSession(self::$idpId, self::IDP_ENTITY_ID, self::NAME_ID, '_session-index');
+        $second = $this->registerSession(self::$idpId, self::IDP_ENTITY_ID, self::NAME_ID, '_session-index');
+        $browser = $this->createAuthenticatedSession($userid, $first);
+        $other = $this->createAuthenticatedSession($userid, $second);
+        $response = $this->request('GET', self::signedLogout(), $this->getAuthCookies($browser, self::$idpId));
+        $this->assertSame(302, $response['status']);
+        $this->assertSessionIsDestroyed($browser, $response);
+        $this->assertCookieIsDeleted('saml_token', $response);
+        $this->assertSame(401, $this->request('GET', '/app/controllers/HeartBeat.php', array('PHPSESSID' => $other))['status']);
+    }
+
     public function testValidLogoutRequestLogsOutAndAnswersTheIdp(): void
     {
         $sessionId = $this->createAuthenticatedSession($this->getUserid());
@@ -391,6 +556,10 @@ final class LogoutEndpointTest extends TestCase
     {
         $Db = Db::getConnection();
         $userid = $this->getUserid();
+        $original = $Db->prepare('SELECT auth_service FROM users WHERE userid = :userid');
+        $original->bindValue(':userid', $userid, PDO::PARAM_INT);
+        $Db->execute($original);
+        $authService = $original->fetchColumn();
         $req = $Db->prepare('UPDATE users SET auth_service = :auth WHERE userid = :userid');
         $req->bindValue(':auth', AuthMethod::External->value, PDO::PARAM_INT);
         $req->bindValue(':userid', $userid, PDO::PARAM_INT);
@@ -403,7 +572,7 @@ final class LogoutEndpointTest extends TestCase
             $this->assertSame(array('https://sso.example.org/logout'), $response['headers']['location']);
             $this->assertSessionIsDestroyed($sessionId, $response);
         } finally {
-            $req->bindValue(':auth', AuthMethod::Local->value, PDO::PARAM_INT);
+            $req->bindValue(':auth', $authService, PDO::PARAM_INT);
             $Db->execute($req);
         }
     }
@@ -445,6 +614,25 @@ final class LogoutEndpointTest extends TestCase
         $this->assertSame(array(self::NEED_AUTH_LOCATION), $response['headers']['location']);
     }
 
+    private function registerSession(int $idpId, string $issuer, string $nameId, string $index): string
+    {
+        $id = SamlSession::register($idpId, $issuer, $nameId, $index);
+        self::assertNotNull($id);
+        $this->bindings[] = $id;
+        return $id;
+    }
+
+    private static function signedLogout(bool $withIndex = true): string
+    {
+        $query = http_build_query(array(
+            'SAMLRequest' => self::getLogoutRequest(self::IDP_ENTITY_ID, $withIndex),
+            'RelayState' => 'state',
+            'SigAlg' => 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256',
+        ));
+        self::assertTrue(openssl_sign($query, $signature, self::$idpKey, OPENSSL_ALGO_SHA256));
+        return '/app/logout.php?sls&' . $query . '&Signature=' . urlencode(base64_encode($signature));
+    }
+
     private static function configureSaml(): void
     {
         $Config = Config::getConfig();
@@ -470,7 +658,14 @@ final class LogoutEndpointTest extends TestCase
         $Db->q('UPDATE idps SET enabled = 0');
 
         $requester = new Users(1, 1);
-        $cert = (string) file_get_contents(dirname(__DIR__, 2) . '/_data/x509.crt');
+        $key = openssl_pkey_new(array('private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA));
+        self::assertNotFalse($key);
+        $csr = openssl_csr_new(array('commonName' => 'idp.logout-test.example.org'), $key, array('digest_alg' => 'sha256'));
+        self::assertInstanceOf(OpenSSLCertificateSigningRequest::class, $csr);
+        $certificate = openssl_csr_sign($csr, null, $key, 1, array('digest_alg' => 'sha256'));
+        self::assertNotFalse($certificate);
+        self::assertTrue(openssl_x509_export($certificate, $cert));
+        self::$idpKey = $key;
         self::$idpId = self::createIdp($requester, self::IDP_ENTITY_ID, $cert, self::IDP_SLO_URL);
         self::$otherIdpId = self::createIdp($requester, self::OTHER_IDP_ENTITY_ID, $cert, null);
     }
@@ -500,7 +695,7 @@ final class LogoutEndpointTest extends TestCase
         return self::$userid ??= $this->getUserInTeam(1)->userData['userid'];
     }
 
-    private static function getLogoutRequest(string $issuer): string
+    private static function getLogoutRequest(string $issuer, bool $withIndex = true): string
     {
         $xml = sprintf(
             '<samlp:LogoutRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_%s" Version="2.0" IssueInstant="%s"><saml:Issuer>%s</saml:Issuer><saml:NameID Format="%s">%s</saml:NameID><samlp:SessionIndex>_session-index</samlp:SessionIndex></samlp:LogoutRequest>',
@@ -510,6 +705,9 @@ final class LogoutEndpointTest extends TestCase
             self::NAME_ID_FORMAT,
             self::NAME_ID,
         );
+        if (!$withIndex) {
+            $xml = str_replace('<samlp:SessionIndex>_session-index</samlp:SessionIndex>', '', $xml);
+        }
         return base64_encode((string) gzdeflate($xml));
     }
 
@@ -549,10 +747,13 @@ final class LogoutEndpointTest extends TestCase
     /**
      * Write the session file of a logged in user, like LoginHelper would populate it
      */
-    private function createAuthenticatedSession(int $userid): string
+    private function createAuthenticatedSession(int $userid, ?string $binding = null): string
     {
         $sessionId = bin2hex(random_bytes(16));
         $attributes = array('csrf' => bin2hex(random_bytes(16)), 'is_auth' => 1, 'team' => 1, 'userid' => $userid);
+        if ($binding !== null) {
+            $attributes[SamlSession::ACTIVE] = $binding;
+        }
         $meta = array('u' => time(), 'c' => time(), 'l' => 0);
         file_put_contents(
             $this->getSessionFile($sessionId),

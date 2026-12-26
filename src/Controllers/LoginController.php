@@ -29,6 +29,7 @@ use Elabftw\Auth\PasswordRenewalRequired;
 use Elabftw\Auth\RememberMe;
 use Elabftw\Auth\Saml as SamlAuth;
 use Elabftw\Auth\SamlRequestState;
+use Elabftw\Auth\SamlSession;
 use Elabftw\Auth\TeamRequestRequired;
 use Elabftw\Auth\TeamSelectionRequired;
 use Elabftw\Auth\TosAcceptanceRequired;
@@ -186,8 +187,11 @@ final class LoginController implements ControllerInterface
         );
     }
 
-    private function clearPendingLoginState(): void
+    private function clearPendingLoginState(bool $keepSamlSession = false): void
     {
+        if (!$keepSamlSession) {
+            $this->Session->remove(SamlSession::PENDING);
+        }
         foreach (array(
             'auth_userid',
             'auth_method',
@@ -547,7 +551,7 @@ final class LoginController implements ControllerInterface
 
         // Never leave an authenticated continuation behind after submitting a
         // request. A validated request can continue with the local value below.
-        $this->clearPendingLoginState();
+        $this->clearPendingLoginState(keepSamlSession: !$requiresValidation);
         if ($requiresValidation) {
             $this->Session->getFlashBag()->add(
                 'ok',
@@ -651,8 +655,9 @@ final class LoginController implements ControllerInterface
         $idpId = $this->samlRequestState->getIdpId();
         $settings = $IdpsHelper->getSettings($idpId);
 
+        $saml = new SamlAuthLib($settings);
         $authenticator = new SamlAuth(
-            new SamlAuthLib($settings),
+            $saml,
             $this->config,
             $settings,
             App::getDefaultLogger(),
@@ -666,6 +671,12 @@ final class LoginController implements ControllerInterface
         if ($result instanceof InitialTeamSelectionRequired) {
             $this->storeInitialTeamSelection($result);
             return $this->samlRedirect('/login.php');
+        }
+
+        // Register at the ACS so logout can also cancel a pending team or MFA selection.
+        $binding = SamlSession::register($idpId, $settings['idp']['entityId'], $saml->getNameId(), $saml->getSessionIndex());
+        if ($binding !== null) {
+            $this->Session->set(SamlSession::PENDING, $binding);
         }
 
         $this->setSamlToken(

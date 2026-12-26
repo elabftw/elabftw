@@ -27,7 +27,14 @@ use function sprintf;
  */
 final class Cookie implements AuthenticatorInterface
 {
+    private ?string $samlSession = null;
+
     public function __construct(private int $validityMinutes, private CookieToken $Token) {}
+
+    public function getSamlSession(): ?string
+    {
+        return $this->samlSession;
+    }
 
     #[Override]
     public function authenticate(): Authentication
@@ -35,17 +42,20 @@ final class Cookie implements AuthenticatorInterface
         $Db = Db::getConnection();
         // compare the hash of the provided token with the hash saved in SQL database
         $sql = sprintf(
-            'SELECT userid
-            FROM users WHERE token_hash = :token_hash AND token_created_at > NOW() - INTERVAL %d MINUTE LIMIT 1',
+            'SELECT users.userid, s.id AS saml_session
+            FROM users LEFT JOIN saml_sessions AS s ON s.token_hash = users.token_hash
+            WHERE users.token_hash = :token_hash AND (s.id IS NULL OR s.revoked = 0)
+                AND users.token_created_at > NOW() - INTERVAL %d MINUTE LIMIT 1',
             $this->validityMinutes
         );
         $req = $Db->prepare($sql);
         $req->bindValue(':token_hash', $this->Token->getTokenHash(), PDO::PARAM_LOB);
         $Db->execute($req);
-        $userid = (int) $req->fetchColumn();
-        if ($userid === 0) {
+        $row = $req->fetch();
+        if ($row === false) {
             throw new UnauthorizedException();
         }
-        return new Authentication($userid, AuthMethod::Cookie);
+        $this->samlSession = $row['saml_session'];
+        return new Authentication((int) $row['userid'], AuthMethod::Cookie);
     }
 }

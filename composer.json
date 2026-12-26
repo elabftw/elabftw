@@ -22,7 +22,7 @@
     "ext-zstd": "*",
     "defuse/php-encryption": "^2.4.0",
     "mpdf/mpdf": "^8.1.0",
-    "onelogin/php-saml": "^4.0.0",
+    "onelogin/php-saml": "^4.5.0",
     "guzzlehttp/guzzle": "^7.4.5",
     "symfony/http-foundation": "^6.0",
     "twig/twig": "^3.21.1",

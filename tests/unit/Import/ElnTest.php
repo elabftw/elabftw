@@ -28,6 +28,7 @@ use Elabftw\Params\EntityParams;
 use Elabftw\Storage\Cache\ElabCache;
 use League\Flysystem\FilesystemOperator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
 use ReflectionMethod;
@@ -67,38 +68,18 @@ class ElnTest extends \PHPUnit\Framework\TestCase
         $this->logger = $this->createMock(LoggerInterface::class);
     }
 
-    public function testFailUploadedFile(): void
+    #[TestWith(array('single-experiment.eln', UPLOAD_ERR_INI_SIZE), 'too large')]
+    #[TestWith(array('universign.asn1', UPLOAD_ERR_OK), 'wrong MIME type')]
+    public function testRejectsInvalidUpload(string $fixture, int $error): void
     {
         $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/single-experiment.eln',
+            dirname(__DIR__, 2) . '/_data/' . $fixture,
             'importable.eln',
             null,
-            UPLOAD_ERR_INI_SIZE, // file is too big!
+            $error,
             true,
         );
 
-        $this->expectException(ImproperActionException::class);
-        new Eln(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->fs,
-            $this->logger,
-            CompoundsFactory::getCompounds(new Users(1, 1)),
-            EntityType::Items,
-            category: 1,
-        );
-    }
-
-    public function testWrongMime(): void
-    {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/universign.asn1',
-            'importable.eln',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
         $this->expectException(ImproperActionException::class);
         new Eln(
             new Users(1, 1),
@@ -169,28 +150,23 @@ class ElnTest extends \PHPUnit\Framework\TestCase
         );
     }
 
-    public function testImportExperiments(): void
+    #[DataProvider('importArchives')]
+    public function testImportArchive(string $fixture, string $filename, EntityType $type, ?int $category, int $expected): void
     {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/single-experiment.eln',
-            'importable.eln',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
+        $this->assertImportedCount($fixture, $filename, $type, $category, $expected);
+    }
 
-        $Import = new Eln(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->fs,
-            $this->logger,
-            CompoundsFactory::getCompounds(new Users(1, 1)),
-            EntityType::Experiments,
-            category: 1,
-        );
-        $Import->import();
-        $this->assertEquals(1, $Import->getInserted());
+    public static function importArchives(): iterable
+    {
+        yield 'single experiment' => array('single-experiment.eln', 'importable.eln', EntityType::Experiments, 1, 1);
+        yield 'version 104' => array('version-104.eln', 'importable.eln', EntityType::Experiments, null, 1);
+        yield 'version 106 with linked resource' => array('version-106.eln', 'importable.eln', EntityType::Experiments, null, 2);
+        yield 'multiple experiments as items' => array('multiple-experiments.eln', 'importable-multi.eln', EntityType::Items, 1, 9);
+        yield 'single experiment as item' => array('single-experiment.eln', 'importable.items.eln', EntityType::Items, 1, 1);
+        yield 'pre-v5 special characters' => array('4.9.0_special_chars.eln', '4.9.0_special_chars.eln', EntityType::Items, 1, 2);
+        yield 'PASTA' => array('PASTA.eln', 'PASTA.eln', EntityType::Items, 1, 9);
+        yield 'SampleDB' => array('sampledb.eln', 'sampledb.eln', EntityType::Items, 1, 2);
+        yield 'compounds' => array('with-compounds.eln', 'compounds.eln', EntityType::Items, 1, 1);
     }
 
     public function testSanitizeImportedChangelogHtml(): void
@@ -238,93 +214,9 @@ class ElnTest extends \PHPUnit\Framework\TestCase
 
     public function testImportV103(): void
     {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/version-103.eln',
-            'importable.eln',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Eln(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->fs,
-            $this->logger,
-            CompoundsFactory::getCompounds(new Users(1, 1)),
-            EntityType::Experiments,
-        );
-        $Import->import();
-        $this->assertEquals(1, $Import->getInserted());
-
-        // run it a second time so we trigger the custom_id exception
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/version-103.eln',
-            'importable.eln',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Eln(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->fs,
-            $this->logger,
-            CompoundsFactory::getCompounds(new Users(1, 1)),
-            EntityType::Experiments,
-        );
-        $Import->import();
-        $this->assertEquals(1, $Import->getInserted());
-    }
-
-    public function testImportV104(): void
-    {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/version-104.eln',
-            'importable.eln',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Eln(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->fs,
-            $this->logger,
-            CompoundsFactory::getCompounds(new Users(1, 1)),
-            EntityType::Experiments,
-        );
-        $Import->import();
-        $this->assertEquals(1, $Import->getInserted());
-    }
-
-    public function testImportV106(): void
-    {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/version-106.eln',
-            'importable.eln',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Eln(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->fs,
-            $this->logger,
-            CompoundsFactory::getCompounds(new Users(1, 1)),
-            EntityType::Experiments,
-        );
-        $Import->import();
-        // it contains a linked resource
-        $this->assertEquals(2, $Import->getInserted());
+        $this->assertImportedCount('version-103.eln', 'importable.eln', EntityType::Experiments, null, 1);
+        // Import again to exercise the custom_id conflict.
+        $this->assertImportedCount('version-103.eln', 'importable.eln', EntityType::Experiments, null, 1);
     }
 
     public function testImportTrusted(): void
@@ -510,54 +402,6 @@ class ElnTest extends \PHPUnit\Framework\TestCase
         $this->assertTrue($HasMetadataReferences->invoke($Import));
     }
 
-    public function testImportExperimentsMulti(): void
-    {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/multiple-experiments.eln',
-            'importable-multi.eln',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Eln(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->fs,
-            $this->logger,
-            CompoundsFactory::getCompounds(new Users(1, 1)),
-            EntityType::Items,
-            category: 1,
-        );
-        $Import->import();
-        $this->assertEquals(9, $Import->getInserted());
-    }
-
-    public function testImportItems(): void
-    {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/single-experiment.eln',
-            'importable.items.eln',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Eln(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->fs,
-            $this->logger,
-            CompoundsFactory::getCompounds(new Users(1, 1)),
-            EntityType::Items,
-            category: 1,
-        );
-        $Import->import();
-        $this->assertEquals(1, $Import->getInserted());
-    }
-
     public function testImportNoJson(): void
     {
         $uploadedFile = new UploadedFile(
@@ -610,78 +454,6 @@ class ElnTest extends \PHPUnit\Framework\TestCase
         $Import->import();
         // the file is still imported, but the mismatch is logged
         $this->assertNotEmpty(array_filter($errors, static fn(string $error): bool => str_contains($error, 'has incorrect sha256 sum')));
-    }
-
-    public function testImportBeforeV5(): void
-    {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/4.9.0_special_chars.eln',
-            '4.9.0_special_chars.eln',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Eln(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->fs,
-            $this->logger,
-            CompoundsFactory::getCompounds(new Users(1, 1)),
-            EntityType::Items,
-            category: 1,
-        );
-        $Import->import();
-        $this->assertEquals(2, $Import->getInserted());
-    }
-
-    public function testImportPasta(): void
-    {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/PASTA.eln',
-            'PASTA.eln',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Eln(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->fs,
-            $this->logger,
-            CompoundsFactory::getCompounds(new Users(1, 1)),
-            EntityType::Items,
-            category: 1,
-        );
-        $Import->import();
-        $this->assertEquals(9, $Import->getInserted());
-    }
-
-    public function testImportSampledb(): void
-    {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/sampledb.eln',
-            'sampledb.eln',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Eln(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->fs,
-            $this->logger,
-            CompoundsFactory::getCompounds(new Users(1, 1)),
-            EntityType::Items,
-            category: 1,
-        );
-        $Import->import();
-        $this->assertEquals(2, $Import->getInserted());
     }
 
     public function testImportBenchLineage(): void
@@ -930,30 +702,6 @@ class ElnTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(State::Deleted->value, $Deleted->entityData['state']);
     }
 
-    public function testImportCompounds(): void
-    {
-        $uploadedFile = new UploadedFile(
-            dirname(__DIR__, 2) . '/_data/with-compounds.eln',
-            'compounds.eln',
-            null,
-            UPLOAD_ERR_OK,
-            true,
-        );
-
-        $Import = new Eln(
-            new Users(1, 1),
-            new Users(1, 1),
-            $uploadedFile,
-            $this->fs,
-            $this->logger,
-            CompoundsFactory::getCompounds(new Users(1, 1)),
-            EntityType::Items,
-            category: 1,
-        );
-        $Import->import();
-        $this->assertEquals(1, $Import->getInserted());
-    }
-
     public function testCompoundGhsRoundTrip(): void
     {
         // what MakeEln writes for a compound
@@ -986,6 +734,23 @@ class ElnTest extends \PHPUnit\Framework\TestCase
             new ReflectionClass(MakeEln::class)->newInstanceWithoutConstructor(),
             array('ghs_signal_word' => null),
         ));
+    }
+
+    private function assertImportedCount(string $fixture, string $filename, EntityType $type, ?int $category, int $expected): void
+    {
+        $uploadedFile = new UploadedFile(dirname(__DIR__, 2) . '/_data/' . $fixture, $filename, null, UPLOAD_ERR_OK, true);
+        $Import = new Eln(
+            new Users(1, 1),
+            new Users(1, 1),
+            $uploadedFile,
+            $this->fs,
+            $this->logger,
+            CompoundsFactory::getCompounds(new Users(1, 1)),
+            $type,
+            category: $category,
+        );
+        $Import->import();
+        $this->assertEquals($expected, $Import->getInserted());
     }
 
     private function getExperimentFromTitle(string $title): Experiments

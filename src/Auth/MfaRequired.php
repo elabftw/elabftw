@@ -19,5 +19,7 @@ final readonly class MfaRequired implements LoginStepInterface
 {
     public function __construct(
         public Authentication $authentication,
+        // only a security key is accepted as second factor
+        public bool $webAuthnRequired = false,
     ) {}
 }

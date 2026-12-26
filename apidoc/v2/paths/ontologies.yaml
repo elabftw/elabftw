@@ -1,0 +1,40 @@
+get:
+  tags: ['Ontologies']
+  summary: Read the ontologies of the configured providers
+  description: |
+    Results of all providers are merged, without duplicate IDs. A provider that cannot answer is skipped, unless none of them answers.
+    The list is empty if no provider is configured.
+  operationId: read-ontologies
+  parameters:
+    - name: q
+      in: query
+      description: Filter on the ID, prefix and title of the ontology, ignoring case.
+      schema:
+        type: string
+      example: gene
+    - name: limit
+      in: query
+      description: Maximum number of results. Use 0 for no limit.
+      schema:
+        type: integer
+        default: 0
+    - name: provider
+      in: query
+      description: ID of an ontology provider, to query only this one. All providers are queried by default.
+      schema:
+        type: integer
+  responses:
+    '200':
+      description: A list of ontologies.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/ontology.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

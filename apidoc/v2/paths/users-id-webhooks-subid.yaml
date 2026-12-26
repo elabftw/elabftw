@@ -1,0 +1,71 @@
+summary: Read, modify or delete one webhook of the user.
+parameters:
+  - name: id
+    in: path
+    description: ID of the user, or "me" for the requester.
+    required: true
+    schema:
+      type: string
+      example: me
+  - name: subid
+    in: path
+    description: ID of the webhook.
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Webhooks']
+  summary: Read a webhook of the user, including its secret.
+  operationId: read-user_webhook
+  responses:
+    '200':
+      description: A webhook.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/webhook.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Webhooks']
+  summary: Modify a webhook of the user.
+  operationId: patch-user_webhook
+  requestBody:
+    description: Parameters for modifying a webhook.
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/webhook_patch_request.yaml'
+  responses:
+    '200':
+      description: The modified webhook.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/webhook.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Webhooks']
+  summary: Delete a webhook of the user.
+  operationId: delete-user_webhook
+  responses:
+    '204':
+      description: The webhook was removed.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

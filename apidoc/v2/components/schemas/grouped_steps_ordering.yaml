@@ -1,0 +1,28 @@
+type: object
+required: ['grouped_ordering']
+properties:
+  grouped_ordering:
+    type: array
+    description: |
+      Assign and reorder steps within groups. Named groups must belong to this entity;
+      use null for Default group. Each step ID must belong to this entity and may appear
+      only once in the request. Omitted steps are unchanged. Immutable steps in experiments
+      and resources cannot be moved or reordered. Group order is updated separately through step_groups.
+    items:
+      type: object
+      required: ['step_ids']
+      properties:
+        group_id:
+          type: integer
+          nullable: true
+          default: null
+        step_ids:
+          type: array
+          description: Step IDs in their desired order within this group.
+          items:
+            type: integer
+    example:
+      - group_id: null
+        step_ids: [1]
+      - group_id: 2
+        step_ids: [4, 3]

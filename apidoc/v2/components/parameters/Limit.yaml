@@ -1,0 +1,11 @@
+name: limit
+in: query
+schema:
+  type: integer
+  default: 15
+description: |
+  Limit the number of results.
+examples:
+  first:
+    summary: Limit number of results to 5.
+    value: 5

@@ -1,0 +1,16 @@
+type: object
+properties:
+  id:
+    type: integer
+  entity_id:
+    type: integer
+    description: ID of the entity containing this group.
+  entity_type:
+    type: integer
+    enum: [1, 2, 3, 4]
+    description: 'Entity type: 1 (Experiment), 2 (Resource), 3 (Experiment template), 4 (Resource template).'
+  title:
+    type: string
+  ordering:
+    type: integer
+    description: Position among the entity's named attachment groups.

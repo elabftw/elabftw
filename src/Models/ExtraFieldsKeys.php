@@ -80,7 +80,8 @@ final class ExtraFieldsKeys extends AbstractRest
                     %s
                     GROUP BY `extra_fields_key`',
                 $entityType->value,
-                (new EntitySqlBuilder($entityType->toInstance($this->Users)))->getCanFilter('canread'),
+                // deleted entries are already excluded by the state condition
+                (new EntitySqlBuilder($entityType->toInstance($this->Users)))->getCanFilter('canread', false),
             );
         }
 

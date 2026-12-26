@@ -1,0 +1,170 @@
+summary: Actions on a specific item
+parameters:
+  - name: id
+    in: path
+    description: ID of the item
+    required: true
+    schema:
+      type: integer
+post:
+  tags: ['Items']
+  summary: Duplicate an item with its ID
+  operationId: post-item-by-id
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The unique identifier of the item to duplicate.
+      schema:
+        type: integer
+  requestBody:
+    description: Parameters for duplicating an item
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/entity_duplicate.yaml'
+  responses:
+    '201':
+      description: The item has been duplicated.
+      headers:
+        location:
+          description: A URL to the item that was duplicated.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+get:
+  tags: ['Items']
+  summary: Read an item
+  operationId: get-item
+  parameters:
+  # Start copy paste from experiments/id
+    - name: format
+      in: query
+      schema:
+        type: string
+        enum: ['csv', 'eln', 'elnhtml', 'json', 'qrpdf', 'qrpng', 'qrsvg', 'pdf', 'pdfa', 'zip', 'zipa']
+        default: json
+      description: |
+        Get the entity in a different format like csv, pdf, eln or zip. "pdfa" means archive pdf (PDF/A), same with "zipa".
+      examples:
+        first:
+          summary: Generate a pdf
+          value: pdf
+        second:
+          summary: Generate a csv
+          value: csv
+    - name: json
+      in: query
+      schema:
+        type: boolean
+        default: false
+      description: |
+        Include a full JSON export in the ZIP archive. Only applicable if format is zip(a).
+      examples:
+        includeJson:
+          summary: Include JSON in ZIP
+          value: true
+        excludeJson:
+          summary: Exclude JSON in ZIP
+          value: false
+    - name: withTitle
+      in: query
+      schema:
+        type: boolean
+        default: true
+      description: |
+        Include the title in the QR code. Only applicable if format is qrpng or qrsvg.
+      examples:
+        includeTitle:
+          summary: Include title in QR code
+          value: true
+        excludeTitle:
+          summary: Exclude title in QR code
+          value: false
+    - name: size
+      in: query
+      schema:
+        type: integer
+        default: 250
+      description: |
+        Specify the size of the QR code in pixels. Only applicable if format is qrpng or qrsvg.
+      examples:
+        mediumSize:
+          summary: Small QR code
+          value: 50
+    - name: titleFontSize
+      in: query
+      schema:
+        type: integer
+        default: 16
+      description: |
+        Title font size in pixels. Only applicable if format is qrsvg and withTitle is true. Non-positive values use the default.
+    - name: changelog
+      in: query
+      schema:
+        type: boolean
+        default: false
+      description: |
+        Toggles if the changelog should be included in PDF exports (pdf, pdfa, zip, zipa). Changelog is by default included if the export provides PDF/A, otherwise not.
+      examples:
+        first:
+          summary: Generate PDF exports that always includes the changelog
+          value: true
+        second:
+          summary: Generate PDF exports that do not include the changelog.
+          value: false
+    - name: permissions
+      in: query
+      schema:
+        type: boolean
+        default: false
+      description: |
+        Toggles if the permissions (read, write, booking and the access given to teams, groups and users) should be included in .eln exports.
+  # End copy paste from experiments/id
+  responses:
+    '200':
+      description: An item
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/item.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Items']
+  summary: Modify an item
+  operationId: patch-item
+  requestBody:
+    $ref: '../components/requestBodies/PatchItem.yaml'
+  responses:
+    '200':
+      description: The patched item
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/item.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '422':
+      $ref: '../components/responses/Unprocessable.yaml'
+delete:
+  tags: ['Items']
+  summary: Delete an item.
+  description: The item gets soft-deleted.
+  operationId: delete-item
+  responses:
+    '204':
+      description: The key was deleted
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

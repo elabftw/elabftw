@@ -1,0 +1,97 @@
+parameters:
+- name: entity_type
+  in: path
+  required: true
+  schema:
+    type: string
+    enum:
+    - experiments
+    - items
+    - experiments_templates
+    - items_types
+- name: id
+  in: path
+  required: true
+  schema:
+    type: integer
+- name: subid
+  in: path
+  required: true
+  schema:
+    type: integer
+get:
+  tags:
+  - Reactions
+  operationId: read-reaction
+  summary: Read a reaction belonging to this entry.
+  parameters:
+  - name: format
+    in: query
+    schema:
+      type: string
+      enum:
+      - binary
+    description: Get the preview image instead of the record (404 if the reaction has none).
+  responses:
+    '200':
+      description: Reaction record, or its preview with format=binary.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/reaction.yaml'
+        image/png:
+          schema:
+            type: string
+            format: binary
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags:
+  - Reactions
+  operationId: update-reaction
+  summary: Update a reaction using its last read version.
+  description: Omitted fields are retained. A supplied components array replaces the component list atomically.
+    A stale version returns 400. A revision snapshot is retained.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/reaction.yaml'
+  responses:
+    '200':
+      description: Updated reaction record.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/reaction.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags:
+  - Reactions
+  operationId: delete-reaction
+  summary: Soft delete a reaction, retaining its revision snapshots.
+  responses:
+    '204':
+      description: Deleted.
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

@@ -1,0 +1,45 @@
+type: object
+description: X.509 certificate associated with a SAML IdP
+properties:
+  id:
+    type: integer
+    example: 42
+  x509:
+    type: string
+    description: >
+      Base64 encoded DER representation of the X.509 certificate
+      (as stored in the database).
+    example: MIIGRzCCBC+gAwIBAgIUMeJZCXrKxA9Mc9Yam8Ni6OrvwQQwDQYJKoZIhvcNAQELBQAw...
+  sha256:
+    type: string
+    description: Hex encoded SHA 256 fingerprint of the certificate.
+    pattern: '^[0-9a-f]{64}$'
+    example: d789916e2e44323c91119bf4676e9d8bba3609d4ee50d8cb6367591dd4276c7e
+  purpose:
+    type: integer
+    description: >
+      Usage of the certificate. 0 for signing, 1 for encryption.
+    example: 0
+  not_before:
+    type: string
+    description: Validity starting date for certificate
+    example: '2019-04-15 18:18:00.000000'
+  not_after:
+    type: string
+    description: Validity end date for certificate
+    example: '2038-01-19 03:47:07.000000'
+  created_at:
+    type: string
+    description: Timestamp when the certificate was created.
+    example: '2025-11-16 21:00:23.000000'
+  modified_at:
+    type: string
+    description: Timestamp when the certificate was last modified.
+    example: '2025-11-16 21:00:23.000000'
+required:
+  - id
+  - x509
+  - sha256
+  - purpose
+  - created_at
+  - modified_at

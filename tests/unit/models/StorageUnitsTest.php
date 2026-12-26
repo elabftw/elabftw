@@ -29,6 +29,7 @@ use Elabftw\Services\HttpGetter;
 use Elabftw\Services\NullFingerprinter;
 use Elabftw\Traits\TestsUtilsTrait;
 use GuzzleHttp\Client;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\InputBag;
 
 use function array_column;
@@ -239,6 +240,26 @@ class StorageUnitsTest extends \PHPUnit\Framework\TestCase
         $this->assertIsArray($this->StorageUnits->readAllFromStorage($leafId));
     }
 
+    public function testPatchAndMoveJoinTheCallersTransaction(): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $shelf = $this->StorageUnits->create('Temporary shelf');
+            $box = $this->StorageUnits->create('Temporary box');
+            $this->StorageUnits->setId($box);
+            $this->StorageUnits->patch(Action::Update, array('name' => 'Renamed box'));
+            $this->assertTrue($this->StorageUnits->move($shelf));
+            $this->assertSame('Temporary shelf > Renamed box', $this->StorageUnits->readOne()['full_path']);
+            $this->assertTrue($Db->inTransaction());
+        } finally {
+            if ($Db->inTransaction()) {
+                $Db->rollBack();
+            }
+        }
+        $this->assertSame(array(), $this->StorageUnits->readFullPaths(array($shelf, $box)));
+    }
+
     public function testMoveToAnotherParent(): void
     {
         $shelfA = $this->StorageUnits->create('Shelf A');
@@ -314,20 +335,16 @@ class StorageUnitsTest extends \PHPUnit\Framework\TestCase
         $StorageUnitsAsAnonymous->canWriteOrExplode();
     }
 
-    public function testPatchWithNoTargetIsRejected(): void
+    #[TestWith(array(array()), 'no target')]
+    #[TestWith(array(array('parent_id' => 'bogus')), 'non-numeric parent id')]
+    #[TestWith(array(array('capacity' => -1)), 'negative capacity')]
+    #[TestWith(array(array('capacity' => 'lots')), 'non-numeric capacity')]
+    public function testInvalidPatchIsRejected(array $params): void
     {
-        $unitId = $this->StorageUnits->create('Patch nothing');
+        $unitId = $this->StorageUnits->create('Invalid patch test');
         $this->StorageUnits->setId($unitId);
         $this->expectException(ImproperActionException::class);
-        $this->StorageUnits->patch(Action::Update, array());
-    }
-
-    public function testPatchWithNonNumericParentIdIsRejected(): void
-    {
-        $unitId = $this->StorageUnits->create('Bogus parent test');
-        $this->StorageUnits->setId($unitId);
-        $this->expectException(ImproperActionException::class);
-        $this->StorageUnits->patch(Action::Update, array('parent_id' => 'bogus'));
+        $this->StorageUnits->patch(Action::Update, $params);
     }
 
     public function testCapacityDefaultsToUnlimited(): void
@@ -357,22 +374,6 @@ class StorageUnitsTest extends \PHPUnit\Framework\TestCase
         $this->assertNull($this->StorageUnits->patch(Action::Update, array('capacity' => null))['capacity']);
         $this->assertEquals(0, $this->StorageUnits->patch(Action::Update, array('capacity' => '0'))['capacity']);
         $this->assertNull($this->StorageUnits->patch(Action::Update, array('capacity' => ''))['capacity']);
-    }
-
-    public function testPatchWithNegativeCapacityIsRejected(): void
-    {
-        $unitId = $this->StorageUnits->create('Negative capacity test');
-        $this->StorageUnits->setId($unitId);
-        $this->expectException(ImproperActionException::class);
-        $this->StorageUnits->patch(Action::Update, array('capacity' => -1));
-    }
-
-    public function testPatchWithNonNumericCapacityIsRejected(): void
-    {
-        $unitId = $this->StorageUnits->create('Bogus capacity test');
-        $this->StorageUnits->setId($unitId);
-        $this->expectException(ImproperActionException::class);
-        $this->StorageUnits->patch(Action::Update, array('capacity' => 'lots'));
     }
 
     public function testCapacityIsCappedAtTheColumnMaximum(): void

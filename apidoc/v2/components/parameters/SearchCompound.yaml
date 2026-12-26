@@ -1,0 +1,10 @@
+name: compound
+in: query
+schema:
+  type: integer
+description: |
+  Look only for entries linked to this compound id.
+examples:
+  first:
+    summary: Look for entries linked to compound with id 42.
+    value: 42

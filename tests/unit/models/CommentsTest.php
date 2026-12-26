@@ -12,8 +12,10 @@ declare(strict_types=1);
 namespace Elabftw\Models;
 
 use Elabftw\Enums\Action;
+use Elabftw\Enums\BasePermissions;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
+use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Params\CommentParam;
 use Elabftw\Traits\TestsUtilsTrait;
 
@@ -49,6 +51,18 @@ class CommentsTest extends \PHPUnit\Framework\TestCase
         $this->Comments->setId($id);
         $one = $this->Comments->readOne();
         $this->assertEquals($comment, $one['comment']);
+    }
+
+    public function testAnonymousUserDoesNotSeeComments(): void
+    {
+        $this->Entity->patch(Action::Update, array('canread_base' => BasePermissions::Full->value));
+        $id = $this->Comments->postAction(Action::Create, array('comment' => 'Team only discussion'));
+        // an anonymous user can read the public entry, but not the comments on it
+        $AnonEntity = new Experiments(new AnonymousUser(1), $this->Entity->id);
+        $this->assertSame(array(), $AnonEntity->readOne()['comments']);
+        $this->assertSame(array(), new Comments($AnonEntity)->readAll());
+        $this->expectException(ForbiddenException::class);
+        new Comments($AnonEntity, $id)->readOne();
     }
 
     public function testUpdate(): void

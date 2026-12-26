@@ -1,0 +1,39 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: The storage unit ID
+    example: 1
+  name:
+    type: string
+    description: Name of the storage unit
+    example: "Freezer A"
+  parent_id:
+    type: integer
+    nullable: true
+    description: ID of the parent storage unit (null for root level)
+    example: null
+  full_path:
+    type: string
+    description: Full hierarchical path from root to this unit
+    example: "Building A > Room 101 > Freezer A"
+  capacity:
+    type: integer
+    nullable: true
+    description: |
+      Maximum number of containers this unit should hold. Null means unlimited;
+      0 means nothing may be stored directly in this unit, which suits a unit that
+      exists to hold other units, such as a building or a room.
+    example: 96
+  occupancy:
+    type: integer
+    description: |
+      Number of containers stored directly in this unit, never counting the contents
+      of units nested inside it. Deliberately unfiltered: a container occupies its
+      slot whether or not you can read the entity it belongs to, and whether or not
+      that entity is in the bin. This is the number compared against `capacity`.
+    example: 12
+  level_depth:
+    type: integer
+    description: Depth level in the hierarchy (0 for root)
+    example: 2

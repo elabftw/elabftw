@@ -1,0 +1,6 @@
+name: reaction_item
+in: query
+schema:
+  type: integer
+description: |
+  Only entries with a reaction component linked to this resource (bottle, batch or sample).

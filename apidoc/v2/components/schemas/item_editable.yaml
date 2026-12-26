@@ -1,0 +1,67 @@
+type: object
+properties:
+  is_bookable:
+    type: integer
+  requires_booking_approval:
+    type: integer
+    enum: [0, 1]
+    description: Require approval for new bookings. Include approvers when updating; disabling approval does not change pending requests or remove configured approvers.
+  approvers:
+    type: array
+    uniqueItems: true
+    description: Approver user IDs. Users may belong to any team or be archived or unvalidated.
+    items:
+      type: integer
+      minimum: 1
+  canbook_base:
+    type: number
+    description: |
+      Base permission for booking access:
+        - 10: Owner only
+        - 20: Owner + Admins
+        - 30: Team members
+        - 40: Everyone with an account
+        - 50: Everyone including anonymous users
+    example: 20
+    enum: [10, 20, 30, 40, 50]
+  canbook:
+    type: string
+  book_max_minutes:
+    type: integer
+  book_max_slots:
+    type: integer
+  book_can_overlap:
+    type: integer
+  book_users_can_in_past:
+    type: integer
+  book_is_cancellable:
+    type: integer
+  book_cancel_minutes:
+    type: integer
+  booking_window_days:
+    type: integer
+    description: How many days in advance users can book an item. 0 means no limit.
+  booking_hourly_rate_notax:
+    type: number
+    description: The hourly rate of booked resource, without taxes.
+    minimum: 0
+  booking_hourly_rate_tax:
+    type: number
+    description: The hourly rate of booked resource, with taxes.
+    minimum: 0
+  booking_hourly_rate_currency:
+    type: integer
+    description: |
+      The currency of the hourly rate:
+        - 0: CAD
+        - 1: CHF
+        - 2: CNY
+        - 3: DKK
+        - 4: EUR
+        - 5: GBP
+        - 6: JPY
+        - 7: USD
+        - 8: SEK
+        - 9: NOK
+    example: 0
+    enum: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]

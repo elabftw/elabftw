@@ -1,0 +1,40 @@
+type: object
+properties:
+  id:
+    type: integer
+  real_name:
+    type: string
+  long_name:
+    type: string
+  comment:
+    type: string
+  item_id:
+    type: integer
+  group_id:
+    type: integer
+    nullable: true
+    description: ID of an attachment group belonging to this entity. Null means Default group.
+  ordering:
+    type: integer
+    nullable: true
+    description: Position within the attachment's group. Can be null for uploads created before grouping was introduced.
+  userid:
+    type: integer
+  type:
+    type: string
+  created_at:
+    type: string
+  hash:
+    type: string
+  hash_algorithm:
+    type: string
+  storage:
+    type: integer
+  filesize:
+    type: integer
+  state:
+    type: integer
+  immutable:
+    type: integer
+  fullname:
+    type: string

@@ -1,0 +1,12 @@
+type: object
+properties:
+  id:
+    type: integer
+  item_count:
+    type: integer
+  is_favorite:
+    type: integer
+  tag:
+    type: string
+  team:
+    type: integer

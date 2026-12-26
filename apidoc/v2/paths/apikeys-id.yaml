@@ -1,0 +1,20 @@
+summary: Actions on an api key
+parameters:
+  - name: id
+    in: path
+    description: ID of the API key
+    required: true
+    schema:
+      type: integer
+delete:
+  tags: ['Api keys']
+  summary: Delete an API key.
+  description: Delete an API key
+  operationId: delete-apikey
+  responses:
+    '204':
+      description: The key was deleted
+    '401':
+       $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+       $ref: '../components/responses/Forbidden.yaml'

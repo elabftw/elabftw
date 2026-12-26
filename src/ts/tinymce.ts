@@ -232,6 +232,8 @@ export function getTinymceBaseConfig(page: string): object {
 
   return {
     selector: '.mceditable',
+    // content written in sysconfig (e.g. mass email) is displayed outside of this instance: keep absolute urls
+    ...(page === 'sysconfig' ? { relative_urls: false, remove_script_host: false } : {}),
     table_default_styles: {
       'min-width':'25%',
     },

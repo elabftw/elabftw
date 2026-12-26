@@ -1,0 +1,72 @@
+summary: Manage a team.
+parameters:
+  - name: id
+    in: path
+    description: ID of the team or `current`.
+    required: true
+    schema:
+      oneOf:
+        - type: integer
+        - type: string
+          enum: ['current']
+    examples:
+      first:
+        summary: Access the current team.
+        value: 'current'
+      second:
+        summary: Access team with ID 3.
+        value: 3
+get:
+  tags: ['Teams']
+  summary: Read a team. Requires Admin permissions.
+  operationId: read-team
+  responses:
+    '200':
+      description: A team.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/team.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+       $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Teams']
+  summary: |
+    Actions on a team.
+  operationId: patch-team
+  requestBody:
+    description: Parameters for modifying a team.
+    content:
+      application/json:
+        schema:
+          oneOf:
+            - $ref: '../components/schemas/team.yaml'
+            - type: object
+              description: (Re)send the onboarding email to all users specified in the userids property. Only admins can send emails to their team members.
+              properties:
+                  action:
+                    enum: ['sendonboardingemails']
+                    type: string
+                  userids:
+                    description: A list of user ids for which the onboarding email shall be sent.
+                    type: array
+                    items:
+                      type: integer
+                    example: [5, 11, 7, 31]
+  responses:
+    '200':
+      description: The updated team.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/team.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

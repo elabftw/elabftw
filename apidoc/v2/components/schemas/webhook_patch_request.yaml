@@ -1,0 +1,30 @@
+type: object
+description: |
+  Only these four columns can be changed. The secret and the scope cannot: create a
+  new webhook instead. An unknown key is refused rather than ignored.
+properties:
+  action:
+    type: string
+    enum: ['update']
+    description: Optional, this is the default action for a PATCH.
+    default: update
+  name:
+    type: string
+    example: LIMS handover
+  url:
+    type: string
+    description: Checked the same way as on creation.
+    example: https://lims.example.org/elabftw-hook
+  events:
+    type: array
+    items:
+      $ref: './webhook_event.yaml'
+    example: ['experiment.updated', 'item.updated']
+  enabled:
+    type: integer
+    description: |
+      Set to 0 to stop delivering without deleting the webhook. Setting it back to 1
+      is also how an admin acknowledges the failures that disabled it: the failure
+      counter, the last error and the disabling timestamp are cleared.
+    enum: [0, 1]
+    example: 1

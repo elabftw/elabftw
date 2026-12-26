@@ -1,0 +1,37 @@
+summary: An export request
+parameters:
+  - name: id
+    in: path
+    description: ID of the export request
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Exports']
+  summary: Get export
+  operationId: read-export
+  responses:
+    '200':
+      description: An export request
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/export.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Exports']
+  summary: Remove an export request and its associated file
+  description: This method will remove the file from the server temporary storage and clear the export request.
+  operationId: delete-export
+  responses:
+    '204':
+      description: The file was deleted
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

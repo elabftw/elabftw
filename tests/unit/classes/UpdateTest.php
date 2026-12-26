@@ -16,6 +16,7 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\InvalidSchemaException;
 use League\Flysystem\Filesystem as Fs;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Console\Output\NullOutput;
 
 use function sprintf;
@@ -63,16 +64,11 @@ class UpdateTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    public function testOldAfInstance(): void
+    #[TestWith(array(36), 'schema 36')]
+    #[TestWith(array(40), 'schema 40')]
+    public function testUpdateRejectsOldSchema(int $version): void
     {
-        $Update = new Update(36, $this->Sql, new Migrations($this->Fs, useBuildInfo: false));
-        $this->expectException(ImproperActionException::class);
-        $Update->runUpdateScript();
-    }
-
-    public function testVersion2(): void
-    {
-        $Update = new Update(40, $this->Sql, new Migrations($this->Fs, useBuildInfo: false));
+        $Update = new Update($version, $this->Sql, new Migrations($this->Fs, useBuildInfo: false));
         $this->expectException(ImproperActionException::class);
         $Update->runUpdateScript();
     }

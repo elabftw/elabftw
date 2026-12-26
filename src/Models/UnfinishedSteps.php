@@ -67,7 +67,8 @@ final class UnfinishedSteps extends AbstractRest
 
         $sql .= ' JOIN users2teams ON (users2teams.users_id = entity.userid AND users2teams.teams_id = :teamid)';
         $sql .= ' WHERE ' . ($this->teamScoped ? '1 = 1' : 'entity.userid = :userid');
-        $sql .= new EntitySqlBuilder($model->toInstance($this->Users))->getCanFilter('canread');
+        // only normal entries are read below, so the conditions on deleted entries are not needed
+        $sql .= new EntitySqlBuilder($model->toInstance($this->Users))->getCanFilter('canread', false);
         if ($this->teamScoped) {
             $sql .= ' AND entity.team = :teamid';
         }

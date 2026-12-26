@@ -127,10 +127,10 @@ jobs:
               docker exec elabtmp yarn csslint
             fi
       - run:
-          name: Run Javascript linter
+          name: Run JavaScript linter and TypeScript type check
           command: |
             if [ "$CIRCLE_NODE_INDEX" -eq "1" ]; then
-              docker exec elabtmp yarn jslint
+              docker exec elabtmp yarn jslint && docker exec elabtmp yarn typecheck
             fi
       - run:
           name: Run PHP-CS-Fixer

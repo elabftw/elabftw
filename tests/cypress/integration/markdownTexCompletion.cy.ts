@@ -1,0 +1,56 @@
+const body = '[data-cy="markdown-body"]';
+const menu = '[data-cy="tex-completion"]';
+
+describe('Complete TeX commands in Markdown', () => {
+  beforeEach(() => {
+    cy.login();
+    cy.request('POST', '/api/v2/experiments', { title: 'TeX completion', content_type: 2 })
+      .then(response => cy.extractIdFromLocation(response))
+      .then(id => cy.visit('/experiments.php?mode=edit&id=' + id));
+  });
+
+  it('inserts a fraction at the cursor and moves inside its first argument', () => {
+    cy.get(body).type('結果 $x=$' + '{leftarrow}\\fr');
+    cy.get(menu).should('be.visible').and('contain.text', '\\frac{}{}');
+    cy.get(body).type('{enter}1').should('have.value', '結果 $x=\\frac{1}{}$');
+    cy.get(menu).should('not.exist');
+  });
+
+  it('navigates suggestions and accepts a command with Tab', () => {
+    cy.get(body).type('$$\\s{downarrow}');
+    cy.get(menu).find('[aria-selected="true"]').should('have.text', '\\sum_{}^{}');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.get(body).type('i');
+    cy.get(body).should('have.value', '$$\\sum_{i}^{}');
+  });
+
+  it('supports bracket delimiters, mouse selection and multiline environments', () => {
+    cy.get(body).type('\\[\\beg');
+    cy.contains(menu + ' li', '\\begin{matrix}').click();
+    cy.get(body).type('x').should('have.value', '\\[\\begin{matrix}\nx\n\\end{matrix}');
+  });
+
+  it('dismisses on Escape, caret movement and input composition', () => {
+    cy.get(body).type('\\(\\a');
+    cy.get(menu).should('be.visible');
+    cy.get(body).type('{esc}');
+    cy.get(menu).should('not.exist');
+    cy.get(body).type('l');
+    cy.get(menu).should('be.visible');
+    cy.get(body).then(([el]) => el.dispatchEvent(new CompositionEvent('compositionstart')));
+    cy.get(menu).should('not.exist');
+    cy.get(body).then(([el]) => el.dispatchEvent(new CompositionEvent('compositionend')));
+    cy.get(body).type('p');
+    cy.get(menu).should('be.visible');
+    cy.get(body).type('{leftarrow}');
+    cy.get(menu).should('not.exist');
+    cy.get(body).should('have.value', '\\(\\alp');
+  });
+
+  it('ignores prose, closed math, escaped delimiters and Markdown code', () => {
+    for (const text of ['plain \\fr', '$x$ \\fr', '\\$\\fr', '$\\\\fr', '`$\\fr', '```tex\n$$\\fr', '~~~\n$\\fr']) {
+      cy.get(body).clear().type(text);
+      cy.get(menu).should('not.exist');
+    }
+  });
+});

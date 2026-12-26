@@ -15,6 +15,7 @@ import { Target } from './interfaces';
 import type { Entity } from './interfaces';
 import { ApiC } from './api';
 import { displayMathExtension } from './markedDisplayMath';
+import { enableMarkdownTexCompletion } from './markdownTexCompletion';
 declare const MathJax: MathJaxObject;
 
 const markdown = new Marked(displayMathExtension);
@@ -66,9 +67,10 @@ export class MdEditor extends Editor implements EditorInterface {
     this.typeAsInt = 2;
   }
   init(): void {
+    const textarea = document.getElementById('body_area') as HTMLTextAreaElement;
+    if (!textarea) return;
     const watermark = getEditorWatermark();
     if (watermark) {
-      const textarea = document.getElementById('body_area') as HTMLTextAreaElement;
       textarea.style.backgroundImage = watermark;
       textarea.style.backgroundRepeat = 'repeat';
     }
@@ -86,6 +88,7 @@ export class MdEditor extends Editor implements EditorInterface {
         return html;
       },
     });
+    enableMarkdownTexCompletion(textarea);
   }
   getContent(): string {
     return (document.getElementById('body_area') as HTMLTextAreaElement).value;

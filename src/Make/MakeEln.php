@@ -82,6 +82,13 @@ class MakeEln extends AbstractMakeEln
 
     public const string PERMISSIONS_PROPERTY = 'https://www.elabftw.net/ns#permissions';
 
+    public const string TIMESTAMP_PROPERTY = 'https://www.elabftw.net/ns#timestamp';
+
+    public const string SIGNATURE_PROPERTY = 'https://www.elabftw.net/ns#signature';
+
+    // on File and Comment nodes: true for timestamp and signature archives and for signature comments
+    public const string IS_IMMUTABLE_PROPERTY = 'https://www.elabftw.net/ns#isImmutable';
+
     // permission columns holding a JSON list of teams, teamgroups and users. Their base is in the <column>_base column
     public const array PERMISSIONS_COLUMNS = array('canread', 'canwrite', 'canread_target', 'canwrite_target', 'canbook');
 
@@ -228,13 +235,17 @@ class MakeEln extends AbstractMakeEln
             // we add the reference to the comment in hasPart
             $comments[] = array('@id' => $id);
             // now we build a root node for the comment, with the same id as the one referenced in the main entity
-            $this->dataEntities[] = array(
+            $commentNode = array(
                 '@id' => $id,
                 '@type' => 'Comment',
                 'dateCreated' => (new DateTimeImmutable($comment['created_at']))->format(DateTimeImmutable::ATOM),
                 'text' => $comment['comment'],
                 'author' => array('@id' => $this->getAuthorId(new Users((int) $comment['userid']))),
             );
+            if ($comment['immutable'] === 1) {
+                $commentNode[self::IS_IMMUTABLE_PROPERTY] = true;
+            }
+            $this->dataEntities[] = $commentNode;
         }
 
         // extra fields pointing to other entries, by type and database id
@@ -296,6 +307,9 @@ class MakeEln extends AbstractMakeEln
                 // add the file comment as description but only if it's present
                 if (!empty($file['comment'])) {
                     $fileNode['description'] = $file['comment'];
+                }
+                if ($file['immutable'] === 1) {
+                    $fileNode[self::IS_IMMUTABLE_PROPERTY] = true;
                 }
                 $this->dataEntities[] = $fileNode;
             }
@@ -395,6 +409,21 @@ class MakeEln extends AbstractMakeEln
             }
             $datasetNode['hasPart'] = array_merge($datasetNode['hasPart'] ?? array(), $processedSteps['group_ids']);
             array_push($this->dataEntities, ...$processedSteps['nodes']);
+        }
+
+        // TIMESTAMP and SIGNATURES: exported whatever the permissions option, the archives are already in the files
+        if ($e['timestamped'] === 1) {
+            $datasetNode[self::TIMESTAMP_PROPERTY] = array('@type' => '@json', '@value' => array(
+                'timestamped_at' => self::toAtom($e['timestamped_at']),
+                'timestamped_by' => $this->userToJsonLd((int) $e['timestampedby'], 'timestamp author'),
+            ));
+        }
+        if ($e['signature_count'] > 0) {
+            $datasetNode[self::SIGNATURE_PROPERTY] = array('@type' => '@json', '@value' => array(
+                'signature_count' => $e['signature_count'],
+                'last_signed_at' => self::toAtom($e['last_signed_at']),
+                'last_signed_by' => $this->userToJsonLd((int) $e['last_signed_by'], 'last signer'),
+            ));
         }
 
         // PERMISSIONS
@@ -644,6 +673,11 @@ class MakeEln extends AbstractMakeEln
             $this->authors[] = $node;
         }
         return $id;
+    }
+
+    private static function toAtom(?string $date): ?string
+    {
+        return $date === null ? null : (new DateTimeImmutable($date))->format(DateTimeImmutable::ATOM);
     }
 
     private function processMetadataReferences(string $strMetadata, array $references): array

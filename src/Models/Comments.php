@@ -151,6 +151,25 @@ class Comments extends AbstractRest
         return $id;
     }
 
+    /**
+     * Restore a comment from an import with its original author and date, without notifying anyone of an old event
+     */
+    public function createForImport(CommentParam $params, int $userid, string $createdAt): int
+    {
+        $sql = 'INSERT INTO ' . $this->Entity->entityType->value . '_comments(item_id, comment, userid, immutable, created_at, modified_at)
+            VALUES(:item_id, :content, :userid, :immutable, :created_at, :modified_at)';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':item_id', $this->Entity->id, PDO::PARAM_INT);
+        $req->bindValue(':content', $params->getContent());
+        $req->bindParam(':userid', $userid, PDO::PARAM_INT);
+        $req->bindParam(':immutable', $this->immutable, PDO::PARAM_INT);
+        $req->bindParam(':created_at', $createdAt);
+        $req->bindParam(':modified_at', $createdAt);
+        $this->Db->execute($req);
+
+        return $this->Db->lastInsertId();
+    }
+
     protected function canWriteOrExplode(): void
     {
         $comment = $this->readOne();

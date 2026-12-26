@@ -24,6 +24,7 @@ import { getRecoveryData, removeRecoveryData } from './recovery';
 import { entity } from './getEntity';
 import { on } from './handlers';
 import { enableMarkdownImagePaste } from './pasteImage';
+import { enableMarkdownTablePaste } from './markdownTablePaste';
 
 initReactionsList();
 
@@ -61,6 +62,7 @@ if (editor.type === 'md') {
   });
   if (bodyArea) {
     enableMarkdownImagePaste(bodyArea);
+    enableMarkdownTablePaste(bodyArea);
   }
 }
 

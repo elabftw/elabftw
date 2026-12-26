@@ -7,6 +7,11 @@ FROM ${ELABIMG_BASE}
 # COREPACK/YARN
 ENV COREPACK_HOME=/var/cache/elabftw/corepack
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+ENV YARN_CACHE_FOLDER=/var/cache/elabftw/yarn/cache \
+    YARN_GLOBAL_FOLDER=/var/cache/elabftw/yarn/global \
+    YARN_INSTALL_STATE_PATH=/var/cache/elabftw/yarn/install-state.gz \
+    YARN_PNP_UNPLUGGED_FOLDER=/var/cache/elabftw/yarn/unplugged \
+    YARN_VIRTUAL_FOLDER=/var/cache/elabftw/yarn/__virtual__
 
 # npm is to install corepack (which enables yarn)
 # php84-phar, unzip is for composer

@@ -69,6 +69,13 @@ export function enableMarkdownTablePaste(textarea: HTMLTextAreaElement): void {
     const after = textarea.value.slice(textarea.selectionEnd);
     const prefix = before && !before.endsWith('\n') ? '\n\n' : '';
     const suffix = after && !after.startsWith('\n') ? '\n\n' : '';
+    // Chromium can group insertText with the preceding keystrokes.
+    // Moving a collapsed caret and restoring it ends that typing group.
+    const cursor = textarea.selectionStart;
+    if (cursor > 0 && cursor === textarea.selectionEnd) {
+      textarea.setSelectionRange(0, 0);
+      textarea.setSelectionRange(cursor, cursor);
+    }
     // Keep the replacement a single native undo step. If the browser does
     // not support insertText, let its regular paste proceed.
     if (document.execCommand('insertText', false, prefix + lines.join('\n') + suffix)) {

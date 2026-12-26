@@ -31,6 +31,14 @@ describe('Paste spreadsheet cells in Markdown', () => {
     cy.get(body).should('have.value', '| Name | Note |\n| --- | --- |\n| A | one<br>two&#9;"three" |');
   });
 
+  it('undoes just the table when pasted immediately after typing', () => {
+    cy.get(body).type('Context');
+    paste('A\tB\n1\t2');
+    cy.get(body).should('have.value', 'Context\n\n| A | B |\n| --- | --- |\n| 1 | 2 |');
+    cy.document().then(doc => doc.execCommand('undo'));
+    cy.get(body).should('have.value', 'Context');
+  });
+
   it('leaves plain text, single rows, uneven rows and incomplete quotes to the browser', () => {
     paste('a\tb\nc\td', '', false);
     paste('a\tb', undefined, false);

@@ -97,6 +97,9 @@
     "phpstan": "@php ./vendor/bin/phpstan analyse --no-progress --memory-limit 4G -c src/tools/phpstan.neon"
   },
   "config": {
+    "platform": {
+      "php": "8.4.29"
+    },
     "allow-plugins": {
       "pyrech/composer-changelogs": true
     }

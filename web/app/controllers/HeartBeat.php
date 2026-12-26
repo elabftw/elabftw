@@ -26,7 +26,7 @@ require_once dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 $Session = new Session();
 $Session->start();
-SamlSession::check($Session);
+SamlSession::invalidateIfRevoked($Session);
 
 if (!$Session->get('is_auth')) {
     new JsonResponse(

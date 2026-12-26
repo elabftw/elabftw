@@ -52,8 +52,7 @@ final class LoginHelper
         $this->Session->remove(SamlSession::ACTIVE);
         if ($samlSession !== null) {
             $this->Session->set(SamlSession::ACTIVE, $samlSession);
-            SamlSession::check($this->Session);
-            if (!$this->Session->has(SamlSession::ACTIVE)) {
+            if (SamlSession::invalidateIfRevoked($this->Session)) {
                 throw new UnauthorizedException();
             }
         }

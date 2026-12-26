@@ -62,7 +62,7 @@ require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 $Request = Request::createFromGlobals();
 // refuse SAML logout requests that can never be processed before a session is created for them
-$Rejection = new SamlSloRequestGuard()->getRejection($Request);
+$Rejection = SamlSloRequestGuard::getRejection($Request);
 if ($Rejection !== null) {
     $Rejection->send();
     exit;
@@ -111,7 +111,7 @@ try {
     );
     new SchemaVersionChecker((int) $Config->configArr['schema'], $Migrations)->checkSchema();
 
-    SamlSession::check($Session);
+    SamlSession::invalidateIfRevoked($Session);
     $App = new App($Request, $Session, $Config, $Logger, new Users(), Env::asBool('DEV_MODE'), Env::asBool('DEMO_MODE'));
     //-*-*-*-*-*-*-**-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-//
     //     ____          _                            //
@@ -223,7 +223,7 @@ try {
 
     // a SAML logout message is answered here: going to the logout page could start a new logout with the IdP, and loop
     if (SamlSloRequestGuard::isSloRequest($Request)) {
-        new SamlSloRequestGuard()->getErrorResponse('SAML Single Logout request refused.', Response::HTTP_FORBIDDEN)->send();
+        SamlSloRequestGuard::getErrorResponse('SAML Single Logout request refused.', Response::HTTP_FORBIDDEN)->send();
         exit;
     }
 

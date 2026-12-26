@@ -12,22 +12,17 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
+use Elabftw\Traits\SamlTestsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use ReflectionProperty;
 
 use function parse_str;
 
 final class SamlSloRequestGuardTest extends TestCase
 {
-    private SamlSloRequestGuard $Guard;
-
-    protected function setUp(): void
-    {
-        $this->Guard = new SamlSloRequestGuard();
-    }
+    use SamlTestsTrait;
 
     public static function unsupportedMethods(): array
     {
@@ -46,7 +41,7 @@ final class SamlSloRequestGuardTest extends TestCase
     {
         // a POST binding message: the SAMLRequest is in the body
         $Request = self::getRequest('sls', $method, array('SAMLRequest' => 'abc'));
-        $Response = $this->Guard->getRejection($Request);
+        $Response = SamlSloRequestGuard::getRejection($Request);
         $this->assertInstanceOf(Response::class, $Response);
         $this->assertSame(Response::HTTP_METHOD_NOT_ALLOWED, $Response->getStatusCode());
         $this->assertSame('GET', $Response->headers->get('Allow'));
@@ -57,36 +52,16 @@ final class SamlSloRequestGuardTest extends TestCase
 
     public function testMethodOverrideCannotMakeAPostLookLikeAGet(): void
     {
-        Request::enableHttpMethodParameterOverride();
-        try {
-            $Request = self::getRequest('sls&SAMLRequest=abc', Request::METHOD_POST, array('_method' => 'GET'));
-            $Request->headers->set('X-HTTP-Method-Override', 'GET');
-            $Response = $this->Guard->getRejection($Request);
-            $this->assertSame(Response::HTTP_METHOD_NOT_ALLOWED, $Response?->getStatusCode());
-        } finally {
-            // the flag is static: don't leak it into other tests
-            new ReflectionProperty(Request::class, 'httpMethodParameterOverride')->setValue(null, false);
-        }
-    }
-
-    public static function malformedQueries(): array
-    {
-        return array(
-            'no message' => array('sls'),
-            'sls with a value and no message' => array('sls=1'),
-            'both messages' => array('sls&SAMLRequest=abc&SAMLResponse=def'),
-            'empty request' => array('sls&SAMLRequest='),
-            'empty response' => array('sls&SAMLResponse'),
-            'array request' => array('sls&SAMLRequest[]=abc'),
-            'array response' => array('sls&SAMLResponse[a]=abc'),
-            'lowercase name' => array('sls&samlrequest=abc'),
-        );
+        $request = self::getRequest('sls&SAMLRequest=abc', Request::METHOD_POST, array('_method' => 'GET'));
+        $request->headers->set('X-HTTP-Method-Override', 'GET');
+        $this->assertSame(Request::METHOD_GET, $request->getMethod());
+        $this->assertSame(Response::HTTP_METHOD_NOT_ALLOWED, SamlSloRequestGuard::getRejection($request)?->getStatusCode());
     }
 
     #[DataProvider('malformedQueries')]
     public function testMalformedMessageIsRefused(string $query): void
     {
-        $Response = $this->Guard->getRejection(self::getRequest($query));
+        $Response = SamlSloRequestGuard::getRejection(self::getRequest($query));
         $this->assertInstanceOf(Response::class, $Response);
         $this->assertSame(Response::HTTP_BAD_REQUEST, $Response->getStatusCode());
         $this->assertFalse($Response->headers->has('Location'));
@@ -106,7 +81,7 @@ final class SamlSloRequestGuardTest extends TestCase
     #[DataProvider('acceptedQueries')]
     public function testWellFormedMessageGoesThrough(string $query): void
     {
-        $this->assertNull($this->Guard->getRejection(self::getRequest($query)));
+        $this->assertNull(SamlSloRequestGuard::getRejection(self::getRequest($query)));
     }
 
     public static function otherRequests(): array
@@ -125,7 +100,7 @@ final class SamlSloRequestGuardTest extends TestCase
     {
         $Request = self::getRequest($query, $method, array(), $script);
         $this->assertFalse(SamlSloRequestGuard::isSloRequest($Request));
-        $this->assertNull($this->Guard->getRejection($Request));
+        $this->assertNull(SamlSloRequestGuard::getRejection($Request));
     }
 
     private static function getRequest(
@@ -135,19 +110,6 @@ final class SamlSloRequestGuardTest extends TestCase
         string $script = '/app/logout.php',
     ): Request {
         parse_str($query, $queryParams);
-        return new Request(
-            $queryParams,
-            $body,
-            array(),
-            array(),
-            array(),
-            array(
-                'REQUEST_METHOD' => $method,
-                'SCRIPT_NAME' => $script,
-                'SCRIPT_FILENAME' => '/elabftw/web' . $script,
-                'REQUEST_URI' => $script . ($query === '' ? '' : '?' . $query),
-                'QUERY_STRING' => $query,
-            ),
-        );
+        return new Request($queryParams, $body, server: array('REQUEST_METHOD' => $method, 'SCRIPT_NAME' => $script));
     }
 }

@@ -12,8 +12,6 @@ namespace Elabftw\Auth;
 use Elabftw\Elabftw\Db;
 use Elabftw\Elabftw\Env;
 use Elabftw\Exceptions\UnauthorizedException;
-use OneLogin\Saml2\Auth;
-use OneLogin\Saml2\LogoutRequest;
 use PDO;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -71,37 +69,21 @@ final class SamlSession
     }
 
     // Both session entry points check the shared record before trusting is_auth.
-    public static function check(SessionInterface $session): void
-    {
-        if (self::isRevoked($session)) {
-            $session->invalidate();
-        }
-    }
-
-    public static function isRevoked(SessionInterface $session): bool
+    public static function invalidateIfRevoked(SessionInterface $session): bool
     {
         foreach (array(self::ACTIVE, self::PENDING) as $key) {
             $id = $session->get($key);
             if ($id !== null && !self::isActive($id)) {
+                $session->invalidate();
                 return true;
             }
         }
         return false;
     }
 
-    public static function matches(Auth $auth, ?string $nameId, ?string $index): bool
+    /** @param string[] $indexes */
+    public static function revoke(int $idpId, string $issuer, string $nameId, array $indexes): void
     {
-        $xml = $auth->getLastRequestXML() ?? throw new UnauthorizedException();
-        $indexes = LogoutRequest::getSessionIndexes($xml);
-        return $nameId === self::nameId($auth, $xml) && (!$indexes || in_array($index, $indexes, true));
-    }
-
-    // Only called by php-saml after strict validation of a signed LogoutRequest.
-    public static function revoke(Auth $auth, int $idpId, string $issuer): void
-    {
-        $xml = $auth->getLastRequestXML() ?? throw new UnauthorizedException();
-        $nameId = self::nameId($auth, $xml);
-        $indexes = LogoutRequest::getSessionIndexes($xml);
         if ($nameId === '' || !$indexes || in_array('', $indexes, true)) {
             throw new UnauthorizedException('SAML logout requires NameID and SessionIndex.');
         }
@@ -133,13 +115,6 @@ final class SamlSession
             $Db->execute($req);
         }
         return true;
-    }
-
-    private static function nameId(Auth $auth, string $xml): string
-    {
-        $settings = $auth->getSettings();
-        $security = $settings->getSecurityData();
-        return LogoutRequest::getNameId($xml, $settings->getSPkey(), $security['allowRSA15KeyTransport'], $security['allowCBCEncryption']);
     }
 
     private static function binding(int $idpId, string $issuer, string $nameId, string $index): string

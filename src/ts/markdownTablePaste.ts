@@ -43,10 +43,21 @@ function parseRows(text: string): string[][] | null {
 }
 
 function escapeCell(cell: string): string {
-  return cell
+  // Raw <br> is stripped by the saved-body renderer.
+  const text = cell.replaceAll('\n', ' ');
+  // Both Markdown renderers emit code spans that MathJax leaves alone.
+  // Use a longer delimiter than any backtick run in the cell.
+  if (text.indexOf('$') !== text.lastIndexOf('$') || /\\[[(]/.test(text)) {
+    let delimiter = '`';
+    for (const [run] of text.matchAll(/`+/g)) {
+      if (run.length >= delimiter.length) delimiter = run + '`';
+    }
+    return delimiter + ' ' + text.replaceAll('|', '\\|') + ' ' + delimiter;
+  }
+  return text
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/[\\|*_~\x60[\]]/g, '\\$&')
-    .replace(/\n/g, '<br>').replace(/\t/g, '&#9;');
+    .replace(/\t/g, '&#9;');
 }
 
 export function enableMarkdownTablePaste(textarea: HTMLTextAreaElement): void {
@@ -67,8 +78,9 @@ export function enableMarkdownTablePaste(textarea: HTMLTextAreaElement): void {
 
     const before = textarea.value.slice(0, textarea.selectionStart);
     const after = textarea.value.slice(textarea.selectionEnd);
-    const prefix = before && !before.endsWith('\n') ? '\n\n' : '';
-    const suffix = after && !after.startsWith('\n') ? '\n\n' : '';
+    // A single line break lets neighboring rows merge into the new table.
+    const prefix = before && !before.endsWith('\n\n') ? (before.endsWith('\n') ? '\n' : '\n\n') : '';
+    const suffix = after && !after.startsWith('\n\n') ? (after.startsWith('\n') ? '\n' : '\n\n') : '';
     // Chromium can group insertText with the preceding keystrokes.
     // Moving a collapsed caret and restoring it ends that typing group.
     const cursor = textarea.selectionStart;

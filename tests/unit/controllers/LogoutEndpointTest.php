@@ -17,6 +17,7 @@ use Elabftw\Auth\CookieToken;
 use Elabftw\Auth\Saml;
 use Elabftw\Auth\SamlSession;
 use Elabftw\Enums\Action;
+use Elabftw\Enums\AuditCategory;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Enums\BinaryValue;
 use Elabftw\Enums\SamlBinding;
@@ -401,11 +402,7 @@ final class LogoutEndpointTest extends TestCase
             $retry = $this->request('GET', '/experiments.php', $cookies);
             $this->assertSame(array('1'), $retry['headers']['x-elab-need-auth'] ?? null);
         } finally {
-            $req = $Db->prepare('UPDATE users SET token_hash = :hash, token_created_at = :created WHERE userid = :id');
-            $req->bindValue(':hash', $before['token_hash'], PDO::PARAM_LOB);
-            $req->bindValue(':created', $before['token_created_at']);
-            $req->bindValue(':id', $userid, PDO::PARAM_INT);
-            $Db->execute($req);
+            $this->restoreToken($userid, $before);
         }
     }
 
@@ -442,6 +439,63 @@ final class LogoutEndpointTest extends TestCase
         $this->assertSame(400, $response['status']);
         $this->assertArrayNotHasKey('location', $response['headers']);
         $this->assertSessionIsValid($id);
+    }
+
+    public function testLoginPageIssuesUsableCsrfTokenAfterRemoteLogout(): void
+    {
+        $old = bin2hex(random_bytes(16));
+        $session = $this->createAuthenticatedSession($this->registerSession(), $old);
+        $this->assertIdpResponse($this->request('GET', self::signedLogout()));
+
+        $login = $this->request('GET', '/login.php', array('PHPSESSID' => $session), null, array('X-Forwarded-Proto' => 'https'));
+        $this->assertSame(200, $login['status'], $login['body']);
+        if (preg_match("/name='csrf-token' content='([^']+)'/", $login['body'], $matches) !== 1) {
+            $this->fail('Missing CSRF token on the login page.');
+        }
+        $this->assertNotSame($old, $matches[1]);
+        $fresh = $this->getSessionId($login);
+        $this->assertNotSame($session, $fresh);
+        $response = $this->request('POST', '/app/logout.php', array('PHPSESSID' => $fresh), array('csrf' => $matches[1]));
+        $this->assertLocalLogout($fresh, $response);
+    }
+
+    #[TestWith(array(false))]
+    #[TestWith(array(true))]
+    public function testSignedLogoutAuditsActorAndPreservesNewerToken(bool $impersonating): void
+    {
+        $Db = Db::getConnection();
+        $actor = $impersonating ? 1 : $this->getUserid();
+        $binding = $this->registerSession();
+        $browser = $this->createAuthenticatedSession($binding, impersonator: $impersonating ? $actor : null);
+        $before = $Db->fetch($Db->q(sprintf('SELECT token_hash, token_created_at FROM users WHERE userid = %d', $actor)));
+        try {
+            SamlSession::remember($binding, $actor, CookieToken::fromScratch());
+            $newer = CookieToken::fromScratch();
+            SamlSession::remember($this->registerSession(index: '_newer'), $actor, $newer);
+            $last = (int) $Db->q('SELECT MAX(id) FROM audit_logs')->fetchColumn();
+
+            $response = $this->request('GET', self::signedLogout(), array('PHPSESSID' => $browser));
+            $this->assertIdpResponse($response);
+            $this->assertSessionIsDestroyed($browser, $response);
+            $this->assertSame($newer->getTokenHash(), $Db->q(sprintf('SELECT token_hash FROM users WHERE userid = %d', $actor))->fetchColumn());
+
+            $events = $Db->q(sprintf(
+                'SELECT category, requester_userid, target_userid FROM audit_logs
+                WHERE id > %d AND requester_userid = %d AND category IN (%d, %d) ORDER BY id',
+                $last,
+                $actor,
+                AuditCategory::Logout->value,
+                AuditCategory::ImpersonationStopped->value
+            ))->fetchAll(PDO::FETCH_NUM);
+            $expected = array();
+            if ($impersonating) {
+                $expected[] = array(AuditCategory::ImpersonationStopped->value, $actor, $this->getUserid());
+            }
+            $expected[] = array(AuditCategory::Logout->value, $actor, $actor);
+            $this->assertSame($expected, $events);
+        } finally {
+            $this->restoreToken($actor, $before);
+        }
     }
 
     public function testSignedLogoutClearsMatchingBrowserAndOtherCopies(): void
@@ -601,6 +655,16 @@ final class LogoutEndpointTest extends TestCase
         $this->assertSame(array(self::NEED_AUTH_LOCATION), $response['headers']['location']);
     }
 
+    private function restoreToken(int $userid, array $before): void
+    {
+        $Db = Db::getConnection();
+        $req = $Db->prepare('UPDATE users SET token_hash = :hash, token_created_at = :created WHERE userid = :id');
+        $req->bindValue(':hash', $before['token_hash'], PDO::PARAM_LOB);
+        $req->bindValue(':created', $before['token_created_at']);
+        $req->bindValue(':id', $userid, PDO::PARAM_INT);
+        $Db->execute($req);
+    }
+
     private function registerSession(
         ?int $idpId = null,
         string $issuer = self::IDP_ENTITY_ID,
@@ -731,12 +795,16 @@ final class LogoutEndpointTest extends TestCase
     /**
      * Write the session file of a logged in user, like LoginHelper would populate it
      */
-    private function createAuthenticatedSession(?string $binding = null, ?string $csrf = null): string
+    private function createAuthenticatedSession(?string $binding = null, ?string $csrf = null, ?int $impersonator = null): string
     {
         $sessionId = bin2hex(random_bytes(16));
         $attributes = array('csrf' => $csrf ?? bin2hex(random_bytes(16)), 'is_auth' => 1, 'team' => 1, 'userid' => $this->getUserid());
         if ($binding !== null) {
             $attributes[SamlSession::ACTIVE] = $binding;
+        }
+        if ($impersonator !== null) {
+            $attributes['impersonator_userid'] = $impersonator;
+            $attributes['impersonator_team'] = 1;
         }
         $meta = array('u' => time(), 'c' => time(), 'l' => 0);
         file_put_contents(

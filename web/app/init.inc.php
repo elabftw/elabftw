@@ -84,6 +84,16 @@ try {
         throw new ImproperActionException('<html><body style="padding:8vmin;background-color: #dbdbdb;color: #343434;font-family: sans-serif"><h1>Error connecting to MySQL server</h1><h2>Possible solutions:</h2><ul style="line-height:150%"><li>Make sure the database is initialized with <code style="background-color: black;color:white;padding:5px;border-radius: 5px;font-weight: bold">docker exec elabftw bin/init db:install</code></li><li>Make sure hostname and credentials for MySQL are correctly configured through environment variables</li><li>Make sure the database is operational and reachable (firewalls)</li></ul></body></html>');
     }
 
+    // Show helpful screen if database schema needs update
+    // throws InvalidSchemaException if schema is incorrect
+    $Migrations = new Migrations(
+        FsTools::getFs(dirname(__DIR__, 2) . '/src/sql'),
+        useBuildInfo: !Env::asBool('DEV_MODE'),
+    );
+    new SchemaVersionChecker((int) $Config->configArr['schema'], $Migrations)->checkSchema();
+
+    SamlSession::invalidateIfRevoked($Session);
+
     // CSRF
     $Csrf = new Csrf($Request);
     if ($Session->has('csrf')) {
@@ -103,15 +113,6 @@ try {
     }
     // END CSRF
 
-    // Show helpful screen if database schema needs update
-    // throws InvalidSchemaException if schema is incorrect
-    $Migrations = new Migrations(
-        FsTools::getFs(dirname(__DIR__, 2) . '/src/sql'),
-        useBuildInfo: !Env::asBool('DEV_MODE'),
-    );
-    new SchemaVersionChecker((int) $Config->configArr['schema'], $Migrations)->checkSchema();
-
-    SamlSession::invalidateIfRevoked($Session);
     $App = new App($Request, $Session, $Config, $Logger, new Users(), Env::asBool('DEV_MODE'), Env::asBool('DEMO_MODE'));
     //-*-*-*-*-*-*-**-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-//
     //     ____          _                            //

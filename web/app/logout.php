@@ -42,12 +42,11 @@ if ($App->Users instanceof AuthenticatedUser && $App->Users->impersonatorId !== 
     $loggedInUser = new AuthenticatedUser($App->Users->impersonatorId);
 }
 
-$persistLogout = static function () use ($loggedInUser, $impersonatedId): void {
+$auditLogout = static function () use ($loggedInUser, $impersonatedId): void {
     if ($loggedInUser instanceof AuthenticatedUser) {
         if ($impersonatedId !== null) {
             AuditLogs::create(new ImpersonationStopped($loggedInUser->userData['userid'], $impersonatedId));
         }
-        $loggedInUser->invalidateToken();
         // create an event in the audit log (only for authenticated users)
         AuditLogs::create(new UserLogout($loggedInUser->userData['userid'], $loggedInUser->userData['userid']));
     }
@@ -56,7 +55,11 @@ $clearLocal = static function () use ($App): void {
     $App->Session->invalidate();
     LogoutCleanup::clearCookies($App->Request);
 };
-$destroySession = new LogoutCleanup($persistLogout, $clearLocal);
+$destroySession = new LogoutCleanup(
+    $auditLogout,
+    $clearLocal,
+    $loggedInUser instanceof AuthenticatedUser ? $loggedInUser->invalidateToken(...) : null,
+);
 
 // now if we are logged in through external auth, hit the external auth url
 if ((int) ($loggedInUser->userData['auth_service'] ?? 0) === AuthMethod::External->value) {

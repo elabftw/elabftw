@@ -122,10 +122,11 @@ final class SamlLogout
         $indexes = LogoutRequest::getSessionIndexes($xml);
         if ($remote) {
             SamlSession::revoke($idpId, $settings->getIdPData()['entityId'], $name, $indexes);
-            $session = $request->getSession();
-            if ($session->has(SamlSession::ACTIVE)) {
-                if (SamlSession::invalidateIfRevoked($session)) {
-                    LogoutCleanup::clearCookies($request);
+            $binding = $request->getSession()->get(SamlSession::ACTIVE);
+            if ($binding !== null) {
+                if (!SamlSession::isActive($binding)) {
+                    // revoke() already cleared the matching token. A newer login may own the current one.
+                    $logout(tokenAlreadyRevoked: true);
                 }
                 return;
             }

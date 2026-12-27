@@ -99,7 +99,7 @@ final class SamlSession
         }
     }
 
-    private static function isActive(string $id): bool
+    public static function isActive(string $id): bool
     {
         $Db = Db::getConnection();
         $req = $Db->prepare('SELECT last_seen < NOW() - INTERVAL 1 DAY FROM saml_sessions WHERE id = :id AND revoked = 0');

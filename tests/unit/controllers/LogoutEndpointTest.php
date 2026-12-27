@@ -14,13 +14,17 @@ namespace Elabftw\Elabftw;
 
 use DateTimeImmutable;
 use Elabftw\Auth\CookieToken;
+use Elabftw\Auth\LogoutCleanup;
 use Elabftw\Auth\Saml;
+use Elabftw\Auth\SamlLogout;
 use Elabftw\Auth\SamlSession;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\AuditCategory;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Enums\BinaryValue;
 use Elabftw\Enums\SamlBinding;
+use Elabftw\Exceptions\ImproperActionException;
+use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\Config;
 use Elabftw\Models\Idps;
 use Elabftw\Models\IdpsCerts;
@@ -29,6 +33,7 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Traits\SamlTestsTrait;
 use Elabftw\Traits\TestsUtilsTrait;
 use GuzzleHttp\Client;
+use OneLogin\Saml2\Utils;
 use OpenSSLAsymmetricKey;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -36,6 +41,9 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use ReflectionClassConstant;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 use function array_change_key_case;
 use function base64_encode;
@@ -286,6 +294,63 @@ final class LogoutEndpointTest extends TestCase
         $this->assertSame(403, $response['status']);
         $this->assertArrayNotHasKey('location', $response['headers']);
         $this->assertSessionIsValid($sessionId);
+    }
+
+    // Exercise php-saml in this process so we can also assert which cleanup callbacks ran.
+    #[TestWith(array(true))]
+    #[TestWith(array(false))]
+    public function testSignedLogoutOnlyCleansUpTheMatchingBrowser(bool $matches): void
+    {
+        $target = $this->registerSession();
+        $browser = $matches ? $target : $this->registerSession(index: '_other');
+        $session = new Session(new MockArraySessionStorage());
+        $session->set(SamlSession::ACTIVE, $browser);
+        $url = $this->handleLogout(self::signedLogout(), $session, $matches ? array('audit', 'clear') : array());
+        $this->assertStringStartsWith(self::IDP_SLO_URL . '?SAMLResponse=', $url ?? '');
+        $this->assertFalse(SamlSession::isActive($target));
+        $this->assertSame(!$matches, $session->has(SamlSession::ACTIVE));
+    }
+
+    #[TestWith(array(true))]
+    #[TestWith(array(false))]
+    public function testSignedLogoutOfLegacyBrowser(bool $sameIdp): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('is_auth', 1);
+        $cookies = $this->getAuthCookies($session->getId(), $sameIdp ? self::$idpId : self::$otherIdpId);
+        $this->handleLogout(self::signedLogout(), $session, $sameIdp ? array('token', 'audit', 'clear') : array(), $cookies);
+        $this->assertSame(!$sameIdp, $session->has('is_auth'));
+    }
+
+    #[DataProvider('logoutResponseStatuses')]
+    public function testLogoutResponseCleansUpExactlyOnce(string $status): void
+    {
+        $uri = '/app/logout.php?sls&SAMLResponse=' . urlencode(self::getLogoutResponse(self::IDP_ENTITY_ID, $status));
+        $session = new Session(new MockArraySessionStorage());
+        $this->assertNull($this->handleLogout($uri, $session, array('token', 'audit', 'clear')));
+    }
+
+    public function testTamperedLogoutDoesNotRunCleanup(): void
+    {
+        $uri = str_replace('RelayState=state', 'RelayState=changed', self::signedLogout());
+        $this->expectException(ImproperActionException::class);
+        $this->handleLogout($uri, new Session(new MockArraySessionStorage()), array());
+    }
+
+    public function testUnsignedLogoutCannotEndAnotherSessionAtTheSameIdp(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('is_auth', 1);
+        $cookies = $this->getAuthCookies($session->getId(), self::$idpId, '_other');
+        $uri = '/app/logout.php?sls&SAMLRequest=' . urlencode(self::getLogoutRequest(self::IDP_ENTITY_ID));
+        $this->expectException(UnauthorizedException::class);
+        $this->handleLogout($uri, $session, array(), $cookies);
+    }
+
+    public function testUnindexedLogoutRequiresBrowserIdentity(): void
+    {
+        $this->expectException(UnauthorizedException::class);
+        $this->handleLogout(self::signedLogout(false), new Session(new MockArraySessionStorage()), array());
     }
 
     public function testSignedLogoutWithoutCookiesRevokesOnlyMatchingSessions(): void
@@ -655,6 +720,45 @@ final class LogoutEndpointTest extends TestCase
         $this->assertSame(array(self::NEED_AUTH_LOCATION), $response['headers']['location']);
     }
 
+    /**
+     * @param list<string> $expected
+     * @param array<string, string> $cookies
+     */
+    private function handleLogout(string $uri, Session $session, array $expected, array $cookies = array()): ?string
+    {
+        $request = Request::create(self::$baseUrl . $uri, 'GET', array(), $cookies);
+        $request->setSession($session);
+        $calls = array();
+        $cleanup = new LogoutCleanup(
+            static function () use (&$calls): void {
+                $calls[] = 'audit';
+            },
+            static function () use (&$calls, $request, $session): void {
+                $calls[] = 'clear';
+                $session->invalidate();
+                LogoutCleanup::clearCookies($request);
+            },
+            static function () use (&$calls): void {
+                $calls[] = 'token';
+            },
+        );
+
+        // php-saml validates the original query bytes, including their percent encoding.
+        $get = $_GET;
+        $server = $_SERVER;
+        try {
+            $_GET = $request->query->all();
+            $_SERVER = $request->server->all() + $_SERVER;
+            $_SERVER['SCRIPT_NAME'] = $_SERVER['PHP_SELF'] = '/app/logout.php';
+            return SamlLogout::handle($request, new IdpsHelper(Config::getConfig(), new Idps(new Users(1, 1))), $cleanup);
+        } finally {
+            $_GET = $get;
+            $_SERVER = $server;
+            Utils::setBaseURL('');
+            $this->assertSame($expected, $calls);
+        }
+    }
+
     private function restoreToken(int $userid, array $before): void
     {
         $Db = Db::getConnection();
@@ -774,7 +878,7 @@ final class LogoutEndpointTest extends TestCase
     /**
      * The cookies of a user logged in through SAML
      */
-    private function getAuthCookies(string $sessionId, int $idpId): array
+    private function getAuthCookies(string $sessionId, int $idpId, string $index = '_session-index'): array
     {
         $config = Saml::getJWTConfig();
         $now = new DateTimeImmutable();
@@ -784,7 +888,7 @@ final class LogoutEndpointTest extends TestCase
             ->permittedFor($audience)
             ->issuedAt($now)
             ->expiresAt($now->modify('+1 hour'))
-            ->withClaim('sid', '_session-index')
+            ->withClaim('sid', $index)
             ->withClaim('idp_id', $idpId)
             ->withClaim('nameid', self::NAME_ID)
             ->withClaim('nameid_format', self::NAME_ID_FORMAT)

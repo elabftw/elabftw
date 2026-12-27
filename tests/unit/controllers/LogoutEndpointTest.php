@@ -31,6 +31,7 @@ use GuzzleHttp\Client;
 use OpenSSLAsymmetricKey;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use ReflectionClassConstant;
 use RuntimeException;
@@ -329,6 +330,54 @@ final class LogoutEndpointTest extends TestCase
         $this->assertSessionIsValid($session);
     }
 
+    #[TestWith(array(AuthMethod::Saml))]
+    #[TestWith(array(AuthMethod::Local))] // A later password login in another browser.
+    public function testSignedLogoutWithoutCookiesAfterTeamSwitch(AuthMethod $lastLogin): void
+    {
+        $Db = Db::getConnection();
+        $userid = $this->getUserid();
+        $before = $Db->fetch($Db->q(sprintf('SELECT u.auth_service, u.last_login, u.last_seen_version, ut.is_admin, ut.is_archived
+            FROM users u LEFT JOIN users2teams ut ON ut.users_id = u.userid AND ut.teams_id = 2
+            WHERE u.userid = %d', $userid)));
+        try {
+            $this->setTeamMembership($userid, 2);
+            $Db->q(sprintf('UPDATE users SET auth_service = %d WHERE userid = %d', $lastLogin->value, $userid));
+            $csrf = bin2hex(random_bytes(16));
+            $session = $this->createAuthenticatedSession($this->registerSession(), $csrf);
+            $cookies = array('PHPSESSID' => $session);
+            $headers = array('X-Forwarded-Proto' => 'https');
+            $switch = $this->request('GET', '/login.php?switch_team=1', $cookies, null, $headers);
+            $this->assertSame(200, $switch['status'], $switch['body']);
+
+            $login = $this->request('POST', '/app/controllers/LoginController.php', $cookies, array(
+                'auth_type' => 'team',
+                'selected_team' => '2',
+                'csrf' => $csrf,
+            ), $headers);
+            $this->assertSame(array('/index.php'), $login['headers']['location'] ?? null, $login['body']);
+            $rotated = $this->getSessionId($login);
+            $this->assertNotSame($session, $rotated);
+            $this->assertSessionIsValid($rotated);
+            $this->assertStringContainsString('s:4:"team";i:2;', (string) file_get_contents($this->getSessionFile($rotated)));
+
+            $this->assertIdpResponse($this->request('GET', self::signedLogout()));
+            $heartbeat = $this->request('GET', '/app/controllers/HeartBeat.php', array('PHPSESSID' => $rotated));
+            $this->assertSame(401, $heartbeat['status']);
+        } finally {
+            if ($before['is_admin'] === null) {
+                $Db->q(sprintf('DELETE FROM users2teams WHERE users_id = %d AND teams_id = 2', $userid));
+            } else {
+                $this->setTeamMembership($userid, 2, (int) $before['is_admin'], (int) $before['is_archived']);
+            }
+            $req = $Db->prepare('UPDATE users SET auth_service = :auth, last_login = :last, last_seen_version = :version WHERE userid = :id');
+            $req->bindValue(':auth', $before['auth_service']);
+            $req->bindValue(':last', $before['last_login']);
+            $req->bindValue(':version', $before['last_seen_version']);
+            $req->bindValue(':id', $userid, PDO::PARAM_INT);
+            $Db->execute($req);
+        }
+    }
+
     public function testCookieRestoredSessionAndRememberMeTokenAreRevoked(): void
     {
         $userid = $this->getUserid();
@@ -344,12 +393,10 @@ final class LogoutEndpointTest extends TestCase
             $cookies = array('token' => $token->getToken(), 'token_team' => '1');
             $login = $this->request('GET', '/experiments.php', $cookies);
             $this->assertSame(200, $login['status']);
-            if (preg_match('/PHPSESSID=([^;]+)/', implode(';', $login['headers']['set-cookie'] ?? array()), $matches) !== 1) {
-                $this->fail('Missing PHPSESSID cookie after login.');
-            }
-            $this->assertSessionIsValid($matches[1]);
+            $sessionId = $this->getSessionId($login);
+            $this->assertSessionIsValid($sessionId);
             $this->assertSame(302, $this->request('GET', self::signedLogout())['status']);
-            $heartbeat = $this->request('GET', '/app/controllers/HeartBeat.php', array('PHPSESSID' => $matches[1]));
+            $heartbeat = $this->request('GET', '/app/controllers/HeartBeat.php', array('PHPSESSID' => $sessionId));
             $this->assertSame(401, $heartbeat['status']);
             $retry = $this->request('GET', '/experiments.php', $cookies);
             $this->assertSame(array('1'), $retry['headers']['x-elab-need-auth'] ?? null);
@@ -684,10 +731,10 @@ final class LogoutEndpointTest extends TestCase
     /**
      * Write the session file of a logged in user, like LoginHelper would populate it
      */
-    private function createAuthenticatedSession(?string $binding = null): string
+    private function createAuthenticatedSession(?string $binding = null, ?string $csrf = null): string
     {
         $sessionId = bin2hex(random_bytes(16));
-        $attributes = array('csrf' => bin2hex(random_bytes(16)), 'is_auth' => 1, 'team' => 1, 'userid' => $this->getUserid());
+        $attributes = array('csrf' => $csrf ?? bin2hex(random_bytes(16)), 'is_auth' => 1, 'team' => 1, 'userid' => $this->getUserid());
         if ($binding !== null) {
             $attributes[SamlSession::ACTIVE] = $binding;
         }
@@ -697,6 +744,14 @@ final class LogoutEndpointTest extends TestCase
             '_sf2_attributes|' . serialize($attributes) . '_sf2_meta|' . serialize($meta),
         );
         return $sessionId;
+    }
+
+    private function getSessionId(array $response): string
+    {
+        if (preg_match('/PHPSESSID=([^;]+)/', implode(';', $response['headers']['set-cookie'] ?? array()), $matches) !== 1) {
+            $this->fail('Missing PHPSESSID cookie after login.');
+        }
+        return $matches[1];
     }
 
     private function getSessionFile(string $sessionId): string

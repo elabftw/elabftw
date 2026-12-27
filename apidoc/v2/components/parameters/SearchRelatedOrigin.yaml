@@ -1,0 +1,14 @@
+name: related_origin
+in: query
+schema:
+  type: string
+  enum: ['experiments', 'items']
+description: |
+  When using the "related" query parameter, select the type of the related ID (experiments or items)
+examples:
+  items:
+    summary: The related entry is a resource.
+    value: items
+  experiments:
+    summary: The related entry is an experiment.
+    value: experiments

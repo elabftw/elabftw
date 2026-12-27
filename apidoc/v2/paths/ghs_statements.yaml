@@ -1,0 +1,17 @@
+summary: The reference list of the GHS hazard and precautionary statements
+get:
+  tags: ['Compounds']
+  summary: Read all the GHS statements that can be added to a compound
+  description: English texts of the EU CLP regulation, and of the UN GHS for the codes CLP does not have.
+  operationId: get-ghs-statements
+  responses:
+    '200':
+      description: The statements, hazard (H and EUH) first
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/ghs_statement.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

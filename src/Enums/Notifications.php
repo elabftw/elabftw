@@ -30,4 +30,5 @@ enum Notifications: int
     case OnboardingEmail = 80;
     case ActionRequested = 90;
     case WebhookDisabled = 100;
+    case SecurityKeyChanged = 110;
 }

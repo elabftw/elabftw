@@ -1,0 +1,8 @@
+description: Parameters for patching an item.
+required: true
+content:
+  application/json:
+    schema:
+      anyOf:
+        - $ref: "../schemas/PatchAction.yaml"
+        - $ref: "../schemas/EntityAndItemEditable.yaml"

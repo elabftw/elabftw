@@ -25,6 +25,8 @@ final class ReactionIdentityTest extends TestCase
             // not usable in a reaction SMILES
             $this->component('catalyst', ''),
             $this->component('reagent', 'CCO>>CC=O'),
+            // neither a starting material, an agent nor a final product
+            $this->component('intermediate', 'COc1ccccc1O'),
         );
         $this->assertSame('Oc1ccccc1>CC(C)=O.CI>COc1ccccc1', ReactionIdentity::smiles($components));
         $this->assertSame('>>', ReactionIdentity::smiles(array()));
@@ -44,6 +46,7 @@ final class ReactionIdentityTest extends TestCase
             $this->component('solvent', 'CC(C)=O', 'CSCPPACGZOOCGX-UHFFFAOYSA-N'),
             $this->component('reactant', 'Oc1ccccc1', self::PHENOL),
             $this->component('reactant', 'Oc1ccccc1', self::PHENOL),
+            $this->component('intermediate', 'COc1ccccc1O'),
         )));
         // the reverse reaction is another transformation
         $this->assertNotSame($key, ReactionIdentity::key(array(

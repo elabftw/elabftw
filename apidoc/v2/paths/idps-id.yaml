@@ -1,0 +1,62 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the idp
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Idps']
+  summary: Read an idp.
+  operationId: read-idp
+  responses:
+    '200':
+      description: An idp.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/idp.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Idps']
+  summary: Actions on an idp.
+  operationId: patch-idp
+  requestBody:
+    description: Parameters for modifying an idp.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: ['action']
+          properties:
+            action:
+              type: string
+              enum: ['update']
+  responses:
+    '200':
+      description: The updated idp.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/idp.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Idps']
+  summary: Delete an idp.
+  description: The idp gets deleted.
+  operationId: delete-idp
+  responses:
+    '204':
+      description: The idp was deleted.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

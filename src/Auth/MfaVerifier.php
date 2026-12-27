@@ -15,7 +15,6 @@ namespace Elabftw\Auth;
 use Elabftw\Exceptions\InvalidMfaCodeException;
 use Elabftw\Interfaces\MfaVerifierInterface;
 use Elabftw\Models\Users\Users;
-use Elabftw\Params\UserParams;
 use Elabftw\Services\MfaHelper;
 use Override;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
@@ -29,25 +28,22 @@ final readonly class MfaVerifier implements MfaVerifierInterface
     ) {}
 
     #[Override]
-    public function verify(int $userid, string $code): void
+    public function verify(int $userid, string $response): void
     {
-        $user = new Users($userid);
-
-        $secret = $user->userData['mfa_secret'] ?? $this->Session->get('mfa_secret');
-
-        if (
-            !is_string($secret)
-            || $secret === ''
-            || !new MfaHelper($secret)->verifyCode($code)
-        ) {
+        $stored = new Users($userid)->userData['mfa_secret'] ?? null;
+        $enrolling = !is_string($stored) || $stored === '';
+        $secret = $enrolling ? $this->Session->get('mfa_secret') : $stored;
+        if (!is_string($secret) || $secret === '' || !new MfaHelper($secret)->verifyCode($response)) {
             throw new InvalidMfaCodeException();
         }
 
-        // First MFA verification also confirms enrollment.
-        if ($user->userData['mfa_secret'] === null) {
-            $user->update(new UserParams('mfa_secret', $secret));
+        // Consume a valid pending secret even if another session enrolled a factor first.
+        try {
+            if ($enrolling) {
+                new MfaEnrollment($userid)->enrollTotpAtLogin($secret);
+            }
+        } finally {
+            $this->Session->remove('mfa_secret');
         }
-
-        $this->Session->remove('mfa_secret');
     }
 }

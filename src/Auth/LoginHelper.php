@@ -158,6 +158,8 @@ final class LoginHelper
         // a real login always discards a previous impersonation state
         new Impersonation($this->Session, false)->clear();
 
+        $this->Session->remove(KeyChangeProof::SESSION_KEY);
+
         // Main switch to know if we are logged in
         $this->Session->set('is_auth', 1);
 

@@ -1,0 +1,14 @@
+name: order
+in: query
+schema:
+  type: string
+  enum: ["cat", "comment", "customid", "date", "id", "lastchange", "rating", "status", "title", "user"]
+description: |
+  Change the ordering of the results.
+examples:
+  first:
+    summary: Order by category
+    value: cat
+  second:
+    summary: Order by custom ID
+    value: customid

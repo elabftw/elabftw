@@ -6896,3 +6896,7 @@ msgstr "Cheio"
 #: src/templates/storage-list.html:50
 msgid "Capacity"
 msgstr "Capacidade"
+
+#: src/Elabftw/i18n4Js.php:244
+msgid "Restore default theme colors"
+msgstr "Restaurar as cores padrão do tema"

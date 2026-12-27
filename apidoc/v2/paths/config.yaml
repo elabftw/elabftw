@@ -1,0 +1,46 @@
+summary: The general instance configuration settings
+get:
+  tags: ['Config']
+  summary: Read the config
+  operationId: get-config
+  responses:
+    '200':
+      description: The config settings
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/config.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+patch:
+  tags: ['Config']
+  summary: Modify the config
+  operationId: patch-config
+  requestBody:
+    description: The config values to change.
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/config.yaml'
+  responses:
+    '200':
+      description: The config was modified.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/config.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '422':
+      $ref: '../components/responses/Unprocessable.yaml'
+delete:
+  tags: ['Config']
+  summary: Reset the config to default values
+  operationId: delete-config
+  responses:
+    '204':
+      description: The config was reset.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

@@ -1,0 +1,12 @@
+type: object
+properties:
+  id:
+    type: integer
+  entity_id:
+    type: integer
+    description: ID of the entity containing this group.
+  title:
+    type: string
+  ordering:
+    type: integer
+    description: Position among the entity's named step groups.

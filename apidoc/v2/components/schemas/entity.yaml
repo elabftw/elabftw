@@ -1,0 +1,152 @@
+# ENTITY COMPONENT: EXTENDS ENTITY_EDITABLE
+description: The complete representation of an entity
+allOf:
+  - $ref: './entity_editable.yaml'
+  - type: object
+    properties:
+      access_key:
+        type: string
+        nullable: true
+      body_html:
+        type: string
+        nullable: true
+      category_color:
+        type: string
+        nullable: true
+      category_title:
+        type: string
+        nullable: true
+      changelog:
+        type: array
+        items:
+          $ref: './changelog.yaml'
+      comments:
+        type: array
+        items:
+          $ref: './comment.yaml'
+      compounds_links:
+        type: array
+        items:
+          $ref: './compound.yaml'
+      created_at:
+        type: string
+      created_from_id:
+        type: integer
+        description: Id of the template used to create this entry.
+        default: null
+        nullable: true
+      created_from_type:
+        type: integer
+        description: |
+          Type of the entity used to create this entry: template or concrete type if duplicate
+        default: null
+        nullable: true
+      created_from_type_human:
+        type: string
+        description: Human readable version of created_from_type integer.
+        default: null
+        nullable: true
+      elabid:
+        type: string
+      exclusive_edit_mode:
+        $ref: './exclusive_edit_mode.yaml'
+      experiments_links:
+        type: array
+        items:
+          $ref: './link.yaml'
+      firstname:
+        type: string
+      fullname:
+        type: string
+      has_write_access:
+        type: integer
+        enum: [ 0, 1 ]
+        description: Only present when listing entries. Set to 1 if the requester can modify the entry, 0 otherwise.
+      hide_main_text:
+        type: integer
+        enum: [ 0, 1 ]
+        description: Hide the main text of an entry. When applied to templates, this setting also applies to derived entries.
+      id:
+        type: integer
+      items_links:
+        type: array
+        items:
+          $ref: './link.yaml'
+      lastchangeby:
+        type: integer
+        nullable: true
+      lastname:
+        type: string
+      locked:
+        type: integer
+      lockedby:
+        type: integer
+        nullable: true
+      locked_at:
+        type: string
+        nullable: true
+      modified_at:
+        type: string
+      next_step:
+        type: string
+        nullable: true
+      orcid:
+        type: string
+        nullable: true
+      page:
+        type: string
+      recent_comment:
+        type: string
+        nullable: true
+      related_experiments_links:
+        type: array
+        items:
+          $ref: './link.yaml'
+      related_items_links:
+        type: array
+        items:
+          $ref: './link.yaml'
+      sharelink:
+        type: string
+      status_color:
+        type: string
+        nullable: true
+      status_title:
+        type: string
+        nullable: true
+      step_groups:
+        type: array
+        description: Named step groups, ordered by their ordering value and ID. The implicit Default group is not included.
+        items:
+          $ref: './step_group.yaml'
+      steps:
+        type: array
+        items:
+          $ref: './step.yaml'
+      tags:
+        type: string
+        nullable: true
+      tags_id:
+        type: string
+        nullable: true
+      team:
+        type: integer
+      timestamped:
+        type: integer
+      timestampedby:
+        type: integer
+        nullable: true
+      timestamped_at:
+        type: string
+        nullable: true
+      type:
+        type: string
+      upload_groups:
+        type: array
+        description: Named attachment groups, ordered by their ordering value and ID. The implicit Default group is not included.
+        items:
+          $ref: './upload_group.yaml'
+      uploads:
+        type: array
+        items:
+          $ref: './upload.yaml'

@@ -1,0 +1,10 @@
+name: q
+in: query
+schema:
+  type: string
+description: |
+  Search for a term in title, body or elabid.
+examples:
+  first:
+    summary: Search for all results with the word "test".
+    value: test

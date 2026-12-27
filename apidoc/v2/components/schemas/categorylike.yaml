@@ -1,0 +1,11 @@
+# experiments_categories and resources_categories are categorylike
+allOf:
+  - $ref: './statuslike.yaml'
+  - type: object
+    properties:
+      color_fg:
+        type: string
+        description: |
+          Hex text color without leading #.
+        default: 'ffffff'
+        example: 'ffffff'

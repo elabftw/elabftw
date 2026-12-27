@@ -1,0 +1,11 @@
+type: string
+description: |
+  An event a webhook can subscribe to. Only concrete entities emit events: templates
+  and resource types do not.
+enum:
+  - experiment.created
+  - experiment.updated
+  - experiment.status_changed
+  - item.created
+  - item.updated
+  - item.status_changed

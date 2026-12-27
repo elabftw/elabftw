@@ -427,3 +427,21 @@ You'll also want to make sure the eLabFTW container can connect to `chem-plugin`
 That's the only external endpoints that the service needs to access. Otherwise, it runs completely isolated from the external world.
 
 For OpenCloning, the backend needs to access a few services, depending on the ones that you allow, see OpenCloning configuration: https://github.com/manulera/OpenCloning/blob/c6ab6e07477853369f042166f59803a81b7b7d96/docker-compose.yml#L38-L39.
+
+### Webhooks to internal targets
+
+Outgoing webhooks refuse any target that resolves to a private or reserved address, so that a webhook cannot be used to make the server send requests into your internal network. The check runs when a webhook is saved and again before every delivery.
+
+If the systems that should receive the events (LIMS, internal applications, automation services) live in your private network, you can allow them with the `WEBHOOK_ALLOWED_PRIVATE_TARGETS` environment variable of the eLabFTW container. Its value is a comma separated list of hostnames and/or address ranges in CIDR notation:
+
+```yaml
+- WEBHOOK_ALLOWED_PRIVATE_TARGETS=apps.internal.example,10.20.30.0/24
+```
+
+- A hostname is matched exactly against the host of the webhook URL (no wildcards). A range is matched against every address the host resolves to. A single address, without `/`, is allowed on its own.
+- Only private ranges can be opened this way: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `100.64.0.0/10` and `fc00::/7`. Loopback, link-local (including `169.254.169.254`) and other reserved addresses stay blocked, even if they are listed.
+- Allowed private targets apply to instance and team webhooks only. Webhooks created by regular users in their profile can still only reach public addresses.
+- HTTPS is still required.
+- Removing an entry takes effect at the next delivery: queued events for that target are refused, and the webhook is disabled after repeated failures.
+
+The variable is empty by default, which keeps every private address blocked. A malformed entry is reported as an error when a webhook is saved or delivered, rather than ignored.

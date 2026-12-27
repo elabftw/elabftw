@@ -1,0 +1,14 @@
+name: state
+in: query
+schema:
+  type: string
+  default: "1"
+examples:
+  first:
+    summary: Display only archived entries
+    value: "2"
+  second:
+    summary: Display archived and deleted entries
+    value: "2,3"
+description: |
+  Filter results based on their state: 1 (Normal), 2 (Archived), 3 (Deleted). Supports comma separated values.

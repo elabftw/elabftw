@@ -1,0 +1,54 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the team.
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Resource status']
+  summary: Read resource status of a team.
+  operationId: read-team-items-status
+  responses:
+    '200':
+      description: A list of resource status for the team.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/statuslike.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+post:
+  tags: ['Resource status']
+  operationId: post-team-one-resstat
+  summary: Create a new status for resources.
+  requestBody:
+    description: Parameters for creating a resource status.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
+              description: Status name
+            color:
+              type: string
+              description: |
+                Hex color without leading #.
+  responses:
+    '201':
+      description: New resource status created.
+      headers:
+        location:
+          description: A URL to the resource status that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

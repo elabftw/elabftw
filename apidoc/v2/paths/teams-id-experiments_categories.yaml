@@ -1,0 +1,62 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the team.
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Experiment categories']
+  summary: Read experiment categories of a team.
+  operationId: read-team-experiments-categories
+  responses:
+    '200':
+      description: A list of experiment categories for the team.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/categorylike.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+post:
+  tags: ['Experiment categories']
+  operationId: post-team-one-expcat
+  summary: Create a new category for experiments.
+  requestBody:
+    description: Parameters for creating a category.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
+              description: Category name
+            color:
+              type: string
+              description: |
+                Hex color without leading #.
+            color_fg:
+              type: string
+              description: |
+                Hex text color without leading #.
+              default: 'ffffff'
+              example: 'ffffff'
+  responses:
+    '201':
+      description: Create a category.
+      headers:
+        location:
+          description: A URL to the category that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

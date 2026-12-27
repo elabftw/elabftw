@@ -1,0 +1,53 @@
+get:
+  tags: ['Ontologies']
+  summary: Read all ontology providers
+  description: The OLS4 (Ontology Lookup Service) instances used to search ontology terms. None is configured by default.
+  operationId: read-ontology-providers
+  responses:
+    '200':
+      description: A list of ontology providers.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/ontology_provider.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+post:
+  tags: ['Ontologies']
+  summary: Create an ontology provider
+  description: Only a Sysadmin can do it.
+  operationId: post-ontology-provider
+  requestBody:
+    description: Parameters for creating an ontology provider.
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: ['name', 'base_url']
+          properties:
+            name:
+              type: string
+              maxLength: 255
+              example: EMBL-EBI OLS4
+            base_url:
+              type: string
+              maxLength: 1024
+              description: An http(s) URL without credentials, query string or fragment.
+              example: https://www.ebi.ac.uk/ols4
+  responses:
+    '201':
+      description: The ontology provider has been created.
+      headers:
+        location:
+          description: A URL to the ontology provider that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'

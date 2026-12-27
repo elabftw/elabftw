@@ -19,6 +19,7 @@ import { on } from './handlers';
 import { showModalAndFocusFirstInput } from './common';
 import TomSelect from 'tom-select/base';
 
+
 function updateTsFieldsVisibility(select: HTMLSelectElement) {
   const noAccountTsa = ['dfn', 'digicert', 'sectigo', 'globalsign'];
   const accountTsa = ['universign', 'dgn', 'evidency', 'deltablot', 'scimatic'];
@@ -319,6 +320,8 @@ if (window.location.pathname === '/sysconfig.php') {
     event.preventDefault();
     const form = document.getElementById('massEmailForm') as HTMLFormElement;
     const params = collectForm(form);
+    // body is in the tinymce editor, not in the textarea
+    params['body'] = tinymce.get('massBody').getContent();
     const button = (el as HTMLButtonElement);
     button.disabled = true;
     const buttonText = button.innerText;
@@ -326,6 +329,7 @@ if (window.location.pathname === '/sysconfig.php') {
     ApiC.post('instance', params).then(() => {
       button.innerText = buttonText;
       form.reset();
+      tinymce.get('massBody').setContent('');
     }).catch(() => {
       button.innerText = i18next.t('error');
       // TODO don't hardcode colors
@@ -533,6 +537,31 @@ if (window.location.pathname === '/sysconfig.php') {
 
   on('disable-idps-with-source', (el: HTMLElement) => {
     ApiC.patch(`${Model.IdpsSources}/${el.dataset.id}`, {action: Action.Finish}).then(() => reloadElements(['idpsSourcesDiv', 'idpsDiv']));
+  });
+
+  on('create-ontology-provider', () => {
+    const nameInput = document.getElementById('newOntologyProviderName') as HTMLInputElement;
+    const urlInput = document.getElementById('newOntologyProviderUrl') as HTMLInputElement;
+    ApiC.post(Model.OntologyProviders, {name: nameInput.value.trim(), base_url: urlInput.value.trim()})
+      .then(() => reloadElements(['ontologyProvidersDiv']));
+  });
+
+  on('test-ontology-provider', (el: HTMLElement) => {
+    const button = el as HTMLButtonElement;
+    button.disabled = true;
+    ApiC.patch(`${Model.OntologyProviders}/${el.dataset.id}`, {action: Action.Test})
+      .finally(() => button.disabled = false);
+  });
+
+  on('clear-ontology-provider-cache', (el: HTMLElement) => {
+    ApiC.patch(`${Model.OntologyProviders}/${el.dataset.id}`, {action: Action.Replace});
+  });
+
+  on('destroy-ontology-provider', (el: HTMLElement) => {
+    if (!confirm(i18next.t('generic-delete-warning'))) {
+      return;
+    }
+    ApiC.delete(`${Model.OntologyProviders}/${el.dataset.id}`).then(() => reloadElements(['ontologyProvidersDiv']));
   });
 
   on('delete-idps-source', (el: HTMLElement) => {

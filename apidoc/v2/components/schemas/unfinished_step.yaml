@@ -1,0 +1,10 @@
+type: object
+properties:
+  id:
+    type: integer
+  title:
+    type: string
+  steps:
+    type: array
+    items:
+      type: string

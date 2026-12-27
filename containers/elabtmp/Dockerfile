@@ -3,6 +3,7 @@
 ARG ELABIMG_TAG=ci
 FROM elabftw/elabdev:${ELABIMG_TAG}
 
-# Install xdebug for coverage
-RUN apk add --update php84-pecl-xdebug
-RUN printf "zend_extension=xdebug.so\nxdebug.mode=coverage" > /etc/php84/conf.d/50_xdebug.ini
+# Install pcov for coverage: it only does line coverage, which is all we report, and is much faster than xdebug
+# the package loads the extension, pcov.directory limits instrumentation to the code we report on
+RUN apk add --update php84-pecl-pcov
+RUN printf "pcov.enabled=1\npcov.directory=/elabftw/src\n" > /etc/php84/conf.d/50_pcov.ini

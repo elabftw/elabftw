@@ -33,7 +33,6 @@ use Elabftw\Services\TeamsHelper;
 use Elabftw\Traits\EntityTrait;
 use Override;
 use PDO;
-use Throwable;
 
 use function preg_replace;
 use function ksort;
@@ -172,8 +171,14 @@ final class Scheduler extends AbstractRest
             }
         }
         // Validate the complete set before inserting anything so recurring creation is all-or-nothing
-        $this->Db->beginTransaction();
-        try {
+        return $this->Db->transaction(function () use (
+            $reqBody,
+            $occurrences,
+            $recurrenceId,
+            $recurrenceFrequency,
+            $recurrenceInterval,
+            $recurrenceRule,
+        ): int {
             // Serialize concurrent booking attempts for the same resource.
             $this->lockItemForBooking();
             foreach ($occurrences as $occurrence) {
@@ -220,12 +225,8 @@ final class Scheduler extends AbstractRest
                 $recurrenceId,
                 $status,
             );
-            $this->Db->commit();
             return $eventId;
-        } catch (Throwable $e) {
-            $this->Db->rollback();
-            throw $e;
-        }
+        });
     }
 
     /**
@@ -419,17 +420,12 @@ final class Scheduler extends AbstractRest
         $this->canWriteOrExplode();
         $event = $this->readOne();
         $this->assertCanDestroy($event);
-        $this->Db->beginTransaction();
-        try {
+        return $this->Db->transaction(function () use ($event): bool {
             $result = $this->deleteEvent($event);
             $this->notifyApproversOfCancellation($event);
             $this->notifyAdminsOfDeletion($event);
-            $this->Db->commit();
             return $result;
-        } catch (Throwable $e) {
-            $this->Db->rollback();
-            throw $e;
-        }
+        });
     }
 
     // Ensure the current user is allowed to delete this booking
@@ -636,13 +632,14 @@ final class Scheduler extends AbstractRest
 
     private function update(array $params): void
     {
-        $this->Db->beginTransaction();
-        try {
+        $this->Db->transaction(function () use ($params): void {
             $this->lockItemForBooking();
+            // read once under the lock, so both checks see the same state
+            $event = $this->readOne();
             $updates = array();
             $bindings = array();
-            $this->updateTitle($params, $updates, $bindings);
-            $this->updateDateTime($params, $updates, $bindings);
+            $this->updateTitle($event, $params, $updates, $bindings);
+            $this->updateDateTime($event, $params, $updates, $bindings);
             if (!empty($updates)) {
                 $sql = 'UPDATE team_events SET ' . implode(', ', $updates) . ' WHERE team = :team AND id = :id';
                 $req = $this->Db->prepare($sql);
@@ -653,33 +650,30 @@ final class Scheduler extends AbstractRest
                 $req->bindParam(':id', $this->id, PDO::PARAM_INT);
                 $this->Db->execute($req);
             }
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+        });
     }
 
-    private function updateTitle(array $params, array &$updates, array &$bindings): void
+    private function updateTitle(array $event, array $params, array &$updates, array &$bindings): void
     {
         if (array_key_exists('title', $params)) {
+            if ((int) $event['approval_status'] === BookingApprovalStatus::Pending->value) {
+                throw new ImproperActionException('Cannot modify the comment of a pending booking.');
+            }
             $updates[] = 'title = :title';
             $bindings[':title'] = $this->filterTitle((string) $params['title']);
         }
     }
 
-    private function updateDateTime(array $params, array &$updates, array &$bindings): void
+    private function updateDateTime(array $event, array $params, array &$updates, array &$bindings): void
     {
         if (array_key_exists('start', $params) || array_key_exists('end', $params)) {
             if (!isset($params['start'], $params['end'])) {
                 throw new ImproperActionException('Start and end must both be provided.');
             }
             // the current slot must be checked too, or a past booking could be moved to the future and then deleted
-            $event = $this->readOne();
             $this->isEditableOrExplode(new DateTimeImmutable($event['created_at']), new DateTimeImmutable($event['start']));
             $start = $this->normalizeDate($params['start']);
             $end = $this->normalizeDate($params['end'], true);
-            $event = $this->readOne();
             // Changing dates would bypass the approval granted for the original slot.
             if ((int) $event['approval_status'] !== BookingApprovalStatus::NoApproval->value
                 && ($start !== $event['start'] || $end !== $event['end'])) {
@@ -862,8 +856,7 @@ final class Scheduler extends AbstractRest
 
         // Validate the reservation against the new resource before moving it
         $this->Items = $TargetItems;
-        $this->Db->beginTransaction();
-        try {
+        $this->Db->transaction(function () use ($event, $itemId): void {
             $this->lockItemForBooking();
             $this->checkConstraints($event['start'], $event['end']);
             if ($this->formatDate($event['start']) > new DateTimeImmutable()) {
@@ -885,11 +878,7 @@ final class Scheduler extends AbstractRest
             $req->bindValue(':team', $event['team'], PDO::PARAM_INT);
             $req->bindValue(':id', $event['id'], PDO::PARAM_INT);
             $this->Db->execute($req);
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollback();
-            throw $e;
-        }
+        });
     }
 
     private function checkSlotTime(string $start, string $end): void

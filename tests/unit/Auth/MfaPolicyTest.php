@@ -16,133 +16,90 @@ use Elabftw\Elabftw\Db;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Enums\EnforceMfa;
 use Elabftw\Models\Users\Users;
-use PDO;
+use Elabftw\Models\WebAuthnCredentials;
+use Elabftw\Traits\TestsUtilsTrait;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+
+use function random_bytes;
 
 final class MfaPolicyTest extends TestCase
 {
-    private Db $Db;
+    use TestsUtilsTrait;
+
+    private Users $user;
 
     protected function setUp(): void
     {
-        $this->Db = Db::getConnection();
-        $this->Db->beginTransaction();
-        $this->setMfaSecret(null);
+        Db::getConnection()->beginTransaction();
+        $this->user = $this->getUserWithoutSecondFactor(1);
     }
 
     protected function tearDown(): void
     {
-        $this->Db->rollBack();
+        Db::getConnection()->rollBack();
     }
 
-    public function testExistingSecretAlwaysRequiresMfa(): void
+    #[TestWith(array(EnforceMfa::Disabled, AuthMethod::Local, false, false))]
+    #[TestWith(array(EnforceMfa::Everyone, AuthMethod::Local, false, true))]
+    #[TestWith(array(EnforceMfa::Everyone, AuthMethod::Saml, false, true))]
+    #[TestWith(array(EnforceMfa::Everyone, AuthMethod::Local, true, true))]
+    #[TestWith(array(EnforceMfa::Everyone, AuthMethod::Saml, true, false))]
+    #[TestWith(array(EnforceMfa::Everyone, AuthMethod::Ldap, true, false))]
+    #[TestWith(array(EnforceMfa::Everyone, AuthMethod::External, true, false))]
+    public function testEnforcementWithoutFactors(EnforceMfa $policy, AuthMethod $method, bool $localOnly, bool $required): void
     {
-        $this->setMfaSecret('configured-secret');
-
-        self::assertTrue(
-            new MfaPolicy(EnforceMfa::Disabled)->isRequired(new Users(1), AuthMethod::Local),
-        );
+        self::assertSame($required, new MfaPolicy($policy, $localOnly)->isRequired($this->user, $method));
     }
 
-    public function testEveryoneRequiresMfa(): void
+    #[TestWith(array(EnforceMfa::Admins))]
+    #[TestWith(array(EnforceMfa::SysAdmins))]
+    public function testEnforcementFollowsRoles(EnforceMfa $role): void
     {
-        self::assertTrue(
-            new MfaPolicy(EnforceMfa::Everyone)->isRequired(new Users(1), AuthMethod::Local),
-        );
+        $userid = $this->user->getUserid();
+        $mfa = new MfaPolicy($role);
+        $keys = new MfaPolicy(EnforceMfa::Disabled, false, $role);
+        // Membership in another team can also confer admin rights.
+        $db = Db::getConnection();
+        $req = $db->prepare('UPDATE users2teams SET is_admin = 0 WHERE users_id = :userid');
+        $req->bindValue(':userid', $userid);
+        $db->execute($req);
+        self::assertFalse($mfa->isRequired($this->user, AuthMethod::Local));
+        self::assertFalse($keys->isWebAuthnRequired($this->user));
+        self::assertFalse($keys->isRequired($this->user, AuthMethod::Ldap));
+
+        $admin = $role === EnforceMfa::Admins ? $this->getFreshAdminInTeam(1) : $this->getFreshSysadminInTeam(1);
+        self::assertTrue($mfa->isRequired($admin, AuthMethod::Local));
+        self::assertTrue($keys->isWebAuthnRequired($admin));
+        self::assertTrue($keys->isRequired($admin, AuthMethod::Ldap));
     }
 
-    public function testSysadminPolicyUsesSysadminFlag(): void
+    #[TestWith(array(EnforceMfa::Disabled, AuthMethod::Local, false))]
+    #[TestWith(array(EnforceMfa::Everyone, AuthMethod::Saml, true))]
+    public function testExistingTotpAlwaysRequiresMfa(EnforceMfa $policy, AuthMethod $method, bool $localOnly): void
     {
-        $this->setSysadmin(1);
-        self::assertTrue(
-            new MfaPolicy(EnforceMfa::SysAdmins)->isRequired(new Users(1), AuthMethod::Local),
-        );
-
-        $this->setSysadmin(0);
-        self::assertFalse(
-            new MfaPolicy(EnforceMfa::SysAdmins)->isRequired(new Users(1), AuthMethod::Local),
-        );
+        $userid = $this->user->getUserid();
+        new MfaEnrollment($userid)->enrollTotpAtLogin('configured-secret');
+        self::assertTrue(new MfaPolicy($policy, $localOnly)->isRequired(new Users($userid), $method));
     }
 
-    public function testAdminPolicyUsesTeamAdministration(): void
+    public function testRegisteredSecurityKeyAlwaysRequiresMfa(): void
     {
-        $this->setTeamAdmin(1);
-        self::assertTrue(
-            new MfaPolicy(EnforceMfa::Admins)->isRequired(new Users(1), AuthMethod::Local),
-        );
-
-        $this->setTeamAdmin(0);
-        self::assertFalse(
-            new MfaPolicy(EnforceMfa::Admins)->isRequired(new Users(1), AuthMethod::Local),
-        );
+        $userid = $this->user->getUserid();
+        new WebAuthnCredentials($userid)->create(random_bytes(16), 'pem', null, 'test key');
+        $user = new Users($userid);
+        $policy = new MfaPolicy(EnforceMfa::Disabled, true);
+        self::assertTrue($policy->isRequired($user, AuthMethod::Local));
+        self::assertTrue($policy->isRequired($user, AuthMethod::Saml));
+        self::assertFalse($policy->isWebAuthnRequired($user));
     }
 
-    public function testDisabledPolicyDoesNotRequireMfa(): void
+    public function testEnforcedSecurityKeyAppliesToAllAuthMethods(): void
     {
-        self::assertFalse(
-            new MfaPolicy(EnforceMfa::Disabled)->isRequired(new Users(1), AuthMethod::Local),
-        );
-    }
-
-    public function testLocalOnlyPolicyEnforcesMfaForLocalAuth(): void
-    {
-        self::assertTrue(
-            new MfaPolicy(EnforceMfa::Everyone, true)->isRequired(new Users(1), AuthMethod::Local),
-        );
-    }
-
-    public function testLocalOnlyPolicySkipsMfaForOtherAuthMethods(): void
-    {
-        $Policy = new MfaPolicy(EnforceMfa::Everyone, true);
-        self::assertFalse($Policy->isRequired(new Users(1), AuthMethod::Saml));
-        self::assertFalse($Policy->isRequired(new Users(1), AuthMethod::Ldap));
-        self::assertFalse($Policy->isRequired(new Users(1), AuthMethod::External));
-    }
-
-    public function testLocalOnlyPolicyStillRequiresMfaWithExistingSecret(): void
-    {
-        $this->setMfaSecret('configured-secret');
-
-        self::assertTrue(
-            new MfaPolicy(EnforceMfa::Everyone, true)->isRequired(new Users(1), AuthMethod::Saml),
-        );
-    }
-
-    public function testEnforcementAppliesToAllAuthMethodsByDefault(): void
-    {
-        self::assertTrue(
-            new MfaPolicy(EnforceMfa::Everyone)->isRequired(new Users(1), AuthMethod::Saml),
-        );
-    }
-
-    private function setMfaSecret(?string $secret): void
-    {
-        $req = $this->Db->prepare(
-            'UPDATE users SET mfa_secret = :secret WHERE userid = 1',
-        );
-        $req->bindValue(
-            ':secret',
-            $secret,
-            $secret === null ? PDO::PARAM_NULL : PDO::PARAM_STR,
-        );
-        $this->Db->execute($req);
-    }
-
-    private function setSysadmin(int $isSysadmin): void
-    {
-        $req = $this->Db->prepare(
-            'UPDATE users SET is_sysadmin = :is_sysadmin WHERE userid = 1',
-        );
-        $req->bindValue(':is_sysadmin', $isSysadmin, PDO::PARAM_INT);
-        $this->Db->execute($req);
-    }
-
-    private function setTeamAdmin(int $isAdmin): void
-    {
-        $req = $this->Db->prepare(
-            'UPDATE users2teams SET is_admin = :is_admin WHERE users_id = 1',
-        );
-        $req->bindValue(':is_admin', $isAdmin, PDO::PARAM_INT);
-        $this->Db->execute($req);
+        $policy = new MfaPolicy(EnforceMfa::Disabled, true, EnforceMfa::Everyone);
+        foreach (AuthMethod::cases() as $method) {
+            self::assertTrue($policy->isRequired($this->user, $method));
+        }
+        self::assertTrue($policy->isWebAuthnRequired($this->user));
     }
 }

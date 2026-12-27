@@ -1,0 +1,59 @@
+type: object
+properties:
+  id:
+    type: integer
+    readOnly: true
+  version:
+    type: integer
+    description: The last read version is required for PATCH.
+  title:
+    type: string
+    maxLength: 255
+  scheme:
+    type: object
+    nullable: true
+    description: Ketcher KET document.
+  rxn:
+    type: string
+    description: RXN representation of the drawing.
+  reaction_smiles:
+    type: string
+    readOnly: true
+    description: Reaction SMILES (reactants>agents>products) derived from the components on save.
+  reaction_key:
+    type: string
+    nullable: true
+    readOnly: true
+    description: SHA-256 of the sorted InChIKeys of the reactants and products, to find the same transformation (reaction_key query parameter). Null when a reactant or product has no InChIKey.
+  preview_png:
+    type: string
+    description: Base64 PNG, without a data URL prefix; maximum 1 MB encoded and 4000 pixels per dimension.
+  temperature_c:
+    type: string
+    nullable: true
+    description: Decimal value in the documented internal unit; JSON numbers are also accepted.
+  duration_s:
+    type: string
+    nullable: true
+    description: Decimal value in the documented internal unit; JSON numbers are also accepted.
+  pressure_pa:
+    type: string
+    nullable: true
+    description: Decimal value in the documented internal unit; JSON numbers are also accepted.
+  atmosphere:
+    type: string
+  conditions_notes:
+    type: string
+  reference_component_key:
+    type: string
+    format: uuid
+    nullable: true
+  yield_basis_component_key:
+    type: string
+    format: uuid
+    nullable: true
+  components:
+    type: array
+    maxItems: 128
+    items:
+      $ref: './reaction_component.yaml'

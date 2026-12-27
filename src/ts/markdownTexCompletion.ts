@@ -20,21 +20,35 @@ const commands = [
 // code and fenced blocks, where examples should stay literal.
 function inMath(text: string): boolean {
   let fence = '';
+  let fenceDepth = 0;
   let code = '';
   let closing = '';
   for (const line of text.split('\n')) {
     if (closing === '$') closing = '';
-    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    // Fences may start inside nested blockquotes and list items.
+    let content = line;
+    let depth = 0;
+    let prefix: RegExpExecArray | null;
+    while ((prefix = /^ {0,3}(>|(?:[-+*]|\d{1,9}[.)])[ \t])[ \t]?/.exec(content))) {
+      if (prefix[1] === '>') depth++;
+      content = content.slice(prefix[0].length);
+    }
+    if (depth < fenceDepth) fence = '';
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(content)?.[1];
     if (fence) {
-      if (marker?.startsWith(fence) && line.trim() === marker) fence = '';
+      if (depth === fenceDepth && marker?.startsWith(fence) && content.trim() === marker) fence = '';
       continue;
     }
     if (marker) {
       fence = marker;
+      fenceDepth = depth;
       closing = code = '';
       continue;
     }
-    if (!line.trim()) code = closing = '';
+    if (!line.trim()) {
+      code = '';
+      if (closing === '\\)') closing = '';
+    }
     for (const [token] of line.matchAll(/`+|\\.|\\$|\${1,2}/g)) {
       if (code) {
         if (token === code) code = '';
@@ -88,6 +102,7 @@ export function enableMarkdownTexCompletion(textarea: HTMLTextAreaElement): void
   let end = 0;
   let active = 0;
   let matches: string[] = [];
+  let acceptedWithTab = false;
 
   function close(): void {
     menu.remove();
@@ -107,7 +122,7 @@ export function enableMarkdownTexCompletion(textarea: HTMLTextAreaElement): void
     close();
     const command = matches[index];
     const marker = command.indexOf('|');
-    const replacement = command.replace('|', '') + (marker === -1 ? ' ' : '');
+    const replacement = command.replaceAll('|', '') + (marker === -1 ? ' ' : '');
     textarea.setSelectionRange(start, end);
     // Preserve the browser undo history when native replacement is supported.
     if (!document.execCommand('insertText', false, replacement)) {
@@ -122,10 +137,14 @@ export function enableMarkdownTexCompletion(textarea: HTMLTextAreaElement): void
     if (event.isComposing || !event.data || textarea.selectionStart !== textarea.selectionEnd) return;
     end = textarea.selectionStart;
     const before = textarea.value.slice(0, end);
-    const query = /(?:^|[^\\])\\([a-zA-Z]+)$/.exec(before)?.[1];
+    const query = /\\([a-zA-Z]+)$/.exec(before)?.[1];
     if (!query || commands.includes(query)) return;
-    matches = commands.filter(command => command.startsWith(query)).slice(0, 6);
     start = end - query.length;
+    // Pairs of backslashes are TeX row breaks. Only an odd run starts a command.
+    let runStart = start - 1;
+    while (before[runStart - 1] === '\\') runStart--;
+    if ((start - runStart) % 2 === 0) return;
+    matches = commands.filter(command => command.startsWith(query)).slice(0, 6);
     if (!matches.length || !inMath(before.slice(0, start - 1))) return;
 
     menu.replaceChildren(...matches.map((command, index) => {
@@ -133,7 +152,7 @@ export function enableMarkdownTexCompletion(textarea: HTMLTextAreaElement): void
       option.className = 'elab-autocomplete-option';
       option.id = menu.id + '-' + index;
       option.setAttribute('role', 'option');
-      option.textContent = '\\' + command.split('\n')[0].replace('|', '');
+      option.textContent = '\\' + command.split('\n')[0].replaceAll('|', '');
       option.addEventListener('mousedown', event => {
         event.preventDefault();
         choose(index);
@@ -148,7 +167,10 @@ export function enableMarkdownTexCompletion(textarea: HTMLTextAreaElement): void
     window.addEventListener('resize', close);
   });
 
-  textarea.addEventListener('blur', close);
+  textarea.addEventListener('blur', () => {
+    acceptedWithTab = false;
+    close();
+  });
   textarea.addEventListener('compositionstart', close);
   textarea.addEventListener('selectionchange', () => {
     if (textarea.selectionStart !== end || textarea.selectionEnd !== end) close();
@@ -161,10 +183,20 @@ export function enableMarkdownTexCompletion(textarea: HTMLTextAreaElement): void
     case 'ArrowUp': highlight(active - 1); break;
     case 'Escape': close(); break;
     case 'Enter':
-    case 'Tab': choose(active); break;
+    case 'Tab':
+      acceptedWithTab = event.key === 'Tab';
+      choose(active);
+      break;
     default: return;
     }
     event.preventDefault();
     event.stopImmediatePropagation();
+  }, true);
+  // The Markdown editor also handles Tab on keyup and moves the caret to the end.
+  textarea.addEventListener('keyup', event => {
+    if (event.key === 'Tab' && acceptedWithTab) {
+      acceptedWithTab = false;
+      event.stopImmediatePropagation();
+    }
   }, true);
 }

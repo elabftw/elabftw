@@ -30,6 +30,33 @@ describe('Complete TeX commands in Markdown', () => {
     cy.get(body).type('x').should('have.value', '\\[\\begin{matrix}\nx\n\\end{matrix}');
   });
 
+  it('completes commands at the start of display math lines, even after blank lines', () => {
+    for (const opening of ['$$\n', '\\[\n\n']) {
+      cy.get(body).clear().type(opening + '\\fr{enter}1');
+      cy.get(body).should('have.value', opening + '\\frac{1}{}');
+    }
+    cy.get(body).clear().type('$$\n\n$$\n\\fr');
+    cy.get(menu).should('not.exist');
+  });
+
+  it('accepts a command after a row break but ignores escaped commands', () => {
+    const row = '$$a&b' + '\\'.repeat(2);
+    cy.get(body).type(row + '\\fr{enter}1').should('have.value', row + '\\frac{1}{}');
+    cy.get(body).clear().type(row + '\\\\fr');
+    cy.get(menu).should('not.exist');
+  });
+
+  it('respects quoted and list fences until a matching fence closes', () => {
+    cy.get(body).type('> ~~~~tex\n> ~~~\n> ```\n> $\\fr');
+    cy.get(menu).should('not.exist');
+    cy.get(body).type('\n> ~~~~~\n> $\\fr');
+    cy.get(menu).should('be.visible');
+    cy.get(body).clear().type('1. > ~~~tex\n   > $\\fr');
+    cy.get(menu).should('not.exist');
+    cy.get(body).type('\n\n$\\fr');
+    cy.get(menu).should('be.visible');
+  });
+
   it('dismisses on Escape, caret movement and input composition', () => {
     cy.get(body).type('\\(\\a');
     cy.get(menu).should('be.visible');

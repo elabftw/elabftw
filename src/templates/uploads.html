@@ -1,8 +1,8 @@
 {% set accessKey = App.Request.query.getString('access_key') %}
 {% set uploadGroups = Entity.entityData.upload_groups|default([]) %}
 {% set defaultUploads = Entity.entityData.uploads|filter(u => u.group_id is null) %}
-{# the zip download goes through the API, so it is not offered to anonymous visitors #}
-{% set uploadGroupsZipPath = App.isAnonymous() ? '' : 'api/v2/' ~ Entity.entityType.value ~ '/' ~ Entity.id ~ '/upload_groups/' %}
+{# The ZIP endpoint requires ordinary API read access, even when the page was opened with an access key. #}
+{% set uploadGroupsZipPath = (App.isAnonymous() or Entity.bypassReadPermission) ? '' : 'api/v2/' ~ Entity.entityType.value ~ '/' ~ Entity.id ~ '/upload_groups/' %}
 
 {% macro groupHeader(groupId, suffix, title, count, mode, zipPath) %}
   <div class='step-group-header d-flex align-items-center px-2 py-2'>
@@ -13,7 +13,7 @@
     <span class='text-muted ml-2'>{{ count }} {{ 'Attached files'|trans|lower }}</span>
     <div class='ml-auto d-flex align-items-center'>
       {% if zipPath and count > 0 %}
-        <a class='btn btn-transparent mr-2' href='{{ zipPath }}{{ groupId is not null ? groupId : 'default' }}?format=zip' download title='{{ 'Download all'|trans }}' aria-label='{{ 'Download all'|trans }}'>
+        <a class='btn btn-transparent mr-2' href='{{ zipPath }}{{ groupId ?? 0 }}?format=zip' download title='{{ 'Download all'|trans }}' aria-label='{{ 'Download all'|trans }}'>
           <i class='fas fa-download fa-fw mr-1'></i>{{ 'Download all'|trans }}
         </a>
       {% endif %}

@@ -233,6 +233,12 @@ final class Apiv2Controller extends AbstractApiController
                     sprintf('Incorrect value for format parameter. Available values are: %s.', ExportFormat::toCsList())
                 );
             }
+            if ($this->Model instanceof UploadGroups && $this->format === ExportFormat::Zip && $this->Request->isMethod(Request::METHOD_GET)) {
+                // Only an explicit 0 selects ungrouped uploads. The normalized subIdString loses '0'.
+                if ($subIdString !== (string) ($this->subId ?? 0) || isset($req[7])) {
+                    throw new ImproperActionException('Expected a non-negative upload group id.');
+                }
+            }
             // fit the request with what makecontroller expects
             if ($this->Model instanceof AbstractEntity) {
                 $this->Request->query->set('type', $this->Model->entityType->value);
@@ -357,7 +363,7 @@ final class Apiv2Controller extends AbstractApiController
             ExportFormat::QrSvg,
             ExportFormat::PdfA,
             ExportFormat::ZipA => (new MakeController($this->requester, $this->Request))->getResponse(),
-            // GET {entity}/{id}/upload_groups/{groupId|default}?format=zip: all files of one group
+            // GET {entity}/{id}/upload_groups/{groupId}?format=zip: all files of one group
             ExportFormat::Zip => $this->Model instanceof UploadGroups
                 ? new MakeUploadGroupZip(new ZipStream(sendHttpHeaders: false), $this->Model)->getResponse()
                 : (new MakeController($this->requester, $this->Request))->getResponse(),

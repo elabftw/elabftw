@@ -46,14 +46,14 @@ final class ValidatedUser extends ExistingUser
 
     // create a user from the information provided in a node of type Person (.eln)
     // skip domain validation here to prevent running into an error while importing trusted eln
-    public static function createFromPerson(array $person, int $team): Users
+    public static function createFromPerson(array $person, int $team, Usergroup $usergroup = Usergroup::User): Users
     {
         return self::fromAdmin(
             $person['email'] ?? throw new ImproperActionException('Could not find an email to create the user!'),
             array($team),
             $person['givenName'] ?? 'Unknown',
             $person['familyName'] ?? 'Unknown',
-            Usergroup::User,
+            $usergroup,
             skipDomainValidation: true,
         );
     }

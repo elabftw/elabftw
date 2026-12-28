@@ -1,0 +1,64 @@
+summary: Actions on experiments_templates
+post:
+  tags: ['Experiments templates']
+  summary: Create an experiment template
+  operationId: post-experiment_template
+  requestBody:
+    description: Parameters for creating an experiment template
+    content:
+      application/json:
+        schema:
+          $ref: '../components/schemas/entity_template_editable.yaml'
+  responses:
+    '201':
+      description: The experiment template has been created.
+      headers:
+        location:
+          description: A URL to the experiment template that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+get:
+  tags: ['Experiments templates']
+  summary: Read all experiments_templates that are accessible
+  operationId: read-experiments_templates
+  parameters:
+    - $ref: "../components/parameters/SearchQ.yaml"
+    - $ref: "../components/parameters/SearchExtended.yaml"
+    - $ref: '../components/parameters/SearchRelated.yaml'
+    - $ref: '../components/parameters/SearchRelatedOrigin.yaml'
+    - $ref: '../components/parameters/SearchCompound.yaml'
+    - $ref: '../components/parameters/Category.yaml'
+    - $ref: '../components/parameters/Status.yaml'
+    - $ref: '../components/parameters/Tags.yaml'
+    - $ref: '../components/parameters/ExtraFields.yaml'
+    - $ref: '../components/parameters/Limit.yaml'
+    - $ref: '../components/parameters/Offset.yaml'
+    - $ref: '../components/parameters/Owner.yaml'
+    - $ref: '../components/parameters/Scope.yaml'
+    - $ref: '../components/parameters/Order.yaml'
+    - $ref: '../components/parameters/Sort.yaml'
+    - $ref: '../components/parameters/State.yaml'
+    - $ref: '../components/parameters/Full.yaml'
+    - $ref: '../components/parameters/ReactionQ.yaml'
+    - $ref: '../components/parameters/ReactionStructure.yaml'
+    - $ref: '../components/parameters/ReactionStructureType.yaml'
+    - $ref: '../components/parameters/ReactionExact.yaml'
+    - $ref: '../components/parameters/ReactionRole.yaml'
+    - $ref: '../components/parameters/ReactionCompound.yaml'
+    - $ref: '../components/parameters/ReactionItem.yaml'
+    - $ref: '../components/parameters/ReactionKey.yaml'
+  responses:
+    '200':
+      description: A list of experiments_templates
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/entity_template.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'

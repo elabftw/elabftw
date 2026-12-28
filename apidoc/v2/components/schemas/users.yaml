@@ -1,0 +1,23 @@
+# users seen as a user, with limited columns
+description: Response for when requester is a regular user.
+type: object
+properties:
+  userid:
+    type: integer
+  firstname:
+    type: string
+  lastname:
+    type: string
+  initials:
+    type: string
+  email:
+    type: string
+  fullname:
+    type: string
+  orcid:
+    type: string
+    nullable: true
+  sig_pubkey:
+    type: string
+    description: Public signature key (minisign format)
+    nullable: true

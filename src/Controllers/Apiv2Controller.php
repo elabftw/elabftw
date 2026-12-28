@@ -29,10 +29,12 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\InvalidApiSubModelException;
 use Elabftw\Factories\LinksFactory;
 use Elabftw\Import\Handler as ImportHandler;
+use Elabftw\Interfaces\OntologyLookupInterface;
 use Elabftw\Interfaces\RestInterface;
 use Elabftw\Make\ReportsHandler;
 use Elabftw\Make\Exports;
 use Elabftw\Make\MakeStorageHazardsPdf;
+use Elabftw\Make\MakeUploadGroupZip;
 use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\ApiKeys;
 use Elabftw\Models\AuditLogs;
@@ -63,6 +65,9 @@ use Elabftw\Models\ItemsStatus;
 use Elabftw\Models\Links\AbstractContainersLinks;
 use Elabftw\Models\Notifications\EventDeleted;
 use Elabftw\Models\Notifications\UserNotifications;
+use Elabftw\Models\Ontologies;
+use Elabftw\Models\OntologyProviders;
+use Elabftw\Models\OntologyTerms;
 use Elabftw\Models\ProcurementRequests;
 use Elabftw\Models\RequestActions;
 use Elabftw\Models\Reactions;
@@ -91,6 +96,7 @@ use Elabftw\Models\UserUploads;
 use Elabftw\Services\Email;
 use Elabftw\Services\HttpGetter;
 use Elabftw\Services\MpdfProvider;
+use Elabftw\Services\Ols4Client;
 use Elabftw\Services\OpenBabelFingerprinter;
 use Elabftw\Services\UnifiedLinks;
 use Exception;
@@ -103,12 +109,17 @@ use ValueError;
 use Override;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
+use ZipStream\ZipStream;
 
+use function array_filter;
 use function array_map;
+use function array_values;
 use function dirname;
+use function explode;
 use function implode;
 use function in_array;
 use function json_decode;
+use function rtrim;
 use function sprintf;
 use function str_starts_with;
 use function trim;
@@ -118,6 +129,19 @@ use function trim;
  */
 final class Apiv2Controller extends AbstractApiController
 {
+    /** Submodels of an entry that anonymous users can read: the ones the entry page shows them */
+    public const array ANONYMOUS_ENTITY_SUBMODELS = array(
+        ApiSubModels::CompoundsLinks,
+        ApiSubModels::ExperimentsLinks,
+        ApiSubModels::ItemsLinks,
+        ApiSubModels::Reactions,
+        ApiSubModels::StepGroups,
+        ApiSubModels::Steps,
+        ApiSubModels::Tags,
+        ApiSubModels::UploadGroups,
+        ApiSubModels::Uploads,
+    );
+
     private array $allowedMethods = array('GET', 'POST', 'DELETE', 'PATCH');
 
     private RestInterface $Model;
@@ -194,7 +218,10 @@ final class Apiv2Controller extends AbstractApiController
             $subId = (int) $subIdString;
             $this->subIdString = !empty($subIdString) ? $subIdString : null;
             $this->subId = $subId > 0 ? $subId : null;
-            $this->Model = $this->getSubModel(ApiSubModels::tryFrom($submodel));
+            $apiSubModel = ApiSubModels::tryFrom($submodel);
+            // before getSubModel(): it reads the whole entry and builds the submodel, which is wasted on a request we refuse
+            $this->applyAnonymousSubModelRestrictions($apiSubModel);
+            $this->Model = $this->getSubModel($apiSubModel);
             $this->hasSubmodel = true;
         }
 
@@ -206,6 +233,12 @@ final class Apiv2Controller extends AbstractApiController
                 throw new ImproperActionException(
                     sprintf('Incorrect value for format parameter. Available values are: %s.', ExportFormat::toCsList())
                 );
+            }
+            if ($this->Model instanceof UploadGroups && $this->format === ExportFormat::Zip && $this->Request->isMethod(Request::METHOD_GET)) {
+                // Only an explicit 0 selects ungrouped uploads. The normalized subIdString loses '0'.
+                if ($subIdString !== (string) ($this->subId ?? 0) || isset($req[7])) {
+                    throw new ImproperActionException('Expected a non-negative upload group id.');
+                }
             }
             // fit the request with what makecontroller expects
             if ($this->Model instanceof AbstractEntity) {
@@ -283,6 +316,10 @@ final class Apiv2Controller extends AbstractApiController
 
     private function getArray(): array
     {
+        // queried on the ontology providers, which can fail independently
+        if ($this->Model instanceof OntologyLookupInterface) {
+            return new OntologyLookupController($this->requester, $this->Request, $this->Model)->getResults();
+        }
         if (($this->id !== null && !$this->hasSubmodel) || ($this->subId !== null && $this->hasSubmodel)) {
             $data = $this->Model->readOne();
             // done here and not in readOne(): it is only for API consumers, the rest of the app reads the entity too
@@ -331,8 +368,11 @@ final class Apiv2Controller extends AbstractApiController
             ExportFormat::QrPng,
             ExportFormat::QrSvg,
             ExportFormat::PdfA,
-            ExportFormat::ZipA,
-            ExportFormat::Zip => (new MakeController($this->requester, $this->Request))->getResponse(),
+            ExportFormat::ZipA => (new MakeController($this->requester, $this->Request))->getResponse(),
+            // GET {entity}/{id}/upload_groups/{groupId}?format=zip: all files of one group
+            ExportFormat::Zip => $this->Model instanceof UploadGroups
+                ? new MakeUploadGroupZip(new ZipStream(sendHttpHeaders: false), $this->Model)->getResponse()
+                : (new MakeController($this->requester, $this->Request))->getResponse(),
             default => new JsonResponse($this->getArray()),
         };
     }
@@ -343,6 +383,11 @@ final class Apiv2Controller extends AbstractApiController
         if ($this->action === Action::Create) {
             // set default action for patch
             $this->action = Action::Update;
+        }
+
+        // this waits for the answer of an external service
+        if ($this->Model instanceof OntologyProviders && $this->action === Action::Test) {
+            $this->releaseSession();
         }
 
         return $this->Model->patch($this->action, $this->reqBody);
@@ -413,6 +458,23 @@ final class Apiv2Controller extends AbstractApiController
             ),
             ApiEndpoint::FavTags => new FavTags($this->requester, $this->id),
             ApiEndpoint::GhsStatements => new GhsStatements(),
+            ApiEndpoint::Ontologies => new Ontologies(
+                $this->requester,
+                $this->getPathSegment(4),
+                trim($this->Request->query->getString('q')),
+                $this->Request->query->getInt('limit'),
+                $this->getOntologyProviderId(),
+            ),
+            ApiEndpoint::OntologyProviders => new OntologyProviders($this->requester, $this->id),
+            ApiEndpoint::OntologyTerms => new OntologyTerms(
+                $this->requester,
+                trim($this->Request->query->getString('q')),
+                $this->getOntologyIds(),
+                $this->getNullableQueryString('root'),
+                $this->getNullableQueryString('iri'),
+                $this->Request->query->getInt('limit', Ols4Client::DEFAULT_LIMIT),
+                $this->getOntologyProviderId(),
+            ),
             ApiEndpoint::Reports => new ReportsHandler($this->requester),
             ApiEndpoint::StorageUnits => new StorageUnits($this->requester, Config::getConfig()->configArr['inventory_require_edit_rights'] === '1', $this->id),
             // Temporary informational endpoint, can be removed in 5.2
@@ -444,6 +506,40 @@ final class Apiv2Controller extends AbstractApiController
                 implode(', ', array_map(static fn(EntityType $case): string => $case->value, EntityType::cases())),
             ),
         );
+    }
+
+    /**
+     * Ontology ids are strings, so they are not parsed as the integer id of the request
+     */
+    private function getPathSegment(int $index): ?string
+    {
+        $segment = explode('/', rtrim($this->Request->getPathInfo(), '/'))[$index] ?? '';
+        return $segment === '' ? null : $segment;
+    }
+
+    private function getNullableQueryString(string $key): ?string
+    {
+        $value = trim($this->Request->query->getString($key));
+        return $value === '' ? null : $value;
+    }
+
+    /**
+     * The ontology parameter accepts a comma separated list, such as ontology=go,so
+     * @return string[]
+     */
+    private function getOntologyIds(): array
+    {
+        $ontology = $this->getNullableQueryString('ontology');
+        if ($ontology === null) {
+            return array();
+        }
+        return array_values(array_filter(array_map(trim(...), explode(',', $ontology)), static fn(string $id): bool => $id !== ''));
+    }
+
+    private function getOntologyProviderId(): ?int
+    {
+        $provider = $this->Request->query->getInt('provider');
+        return $provider > 0 ? $provider : null;
     }
 
     private function getEmail(): Email
@@ -593,9 +689,36 @@ final class Apiv2Controller extends AbstractApiController
         }
     }
 
+    /**
+     * Submodels are dispatched under endpoints that anonymous users can reach, so they need their own allowlist:
+     * only the ones whose content the entry page already shows to anonymous visitors.
+     */
+    private function applyAnonymousSubModelRestrictions(?ApiSubModels $submodel): void
+    {
+        if (!($this->requester instanceof AnonymousUser)) {
+            return;
+        }
+        // an anonymous user only gets its own limited profile, none of the user submodels
+        if ($this->Model instanceof Users) {
+            throw new ForbiddenException();
+        }
+        // let other parents through: applyAnonymousRestrictions() refuses them later, except the public branding images
+        // (instance/branding/{id}?format=binary), which must stay readable by anonymous visitors
+        if (!($this->Model instanceof AbstractEntity)) {
+            return;
+        }
+        if (!in_array($submodel, self::ANONYMOUS_ENTITY_SUBMODELS, true)) {
+            throw new ForbiddenException();
+        }
+    }
+
     private function applyAnonymousRestrictions(): void
     {
         if (!($this->requester instanceof AnonymousUser)) {
+            return;
+        }
+        // Branding images are public, including for logged-in anonymous visitors.
+        if ($this->Model instanceof Branding && $this->format === ExportFormat::Binary && $this->Request->isMethod(Request::METHOD_GET)) {
             return;
         }
         $allowedEndpoints = array(

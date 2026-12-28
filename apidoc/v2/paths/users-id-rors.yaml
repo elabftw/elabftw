@@ -1,0 +1,35 @@
+summary: Manage RORs associated with a user.
+parameters:
+  - name: id
+    in: path
+    description: ID of the user or `me`.
+    required: true
+    schema:
+      oneOf:
+        - type: integer
+        - type: string
+          enum: ['me']
+    examples:
+      first:
+        summary: Access our own user.
+        value: 'me'
+      second:
+        summary: Access user with ID 42.
+        value: 42
+get:
+  tags: ['RORs']
+  summary: Read all RORs associated with a user.
+  operationId: read-user-rors
+  responses:
+    '200':
+      description: A list of RORs associated with the user.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/user_ror.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

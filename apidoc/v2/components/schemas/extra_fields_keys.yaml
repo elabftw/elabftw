@@ -1,0 +1,6 @@
+type: object
+properties:
+  extra_fields_key:
+    type: string
+  frequency:
+    type: integer

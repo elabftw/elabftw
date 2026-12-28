@@ -1,0 +1,11 @@
+name: reaction_q
+in: query
+schema:
+  type: string
+  maxLength: 255
+description: |
+  Only entries with a reaction containing this text in its title, conditions or atmosphere, or in the name or formula of a component.
+examples:
+  first:
+    summary: Reactions using a palladium catalyst named "Pd(PPh3)4".
+    value: Pd(PPh3)4

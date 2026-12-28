@@ -1,0 +1,12 @@
+type: object
+required: ['ror', 'created_at']
+properties:
+  ror:
+    type: string
+    description: Research Organization Registry identifier.
+    pattern: '^0[a-hj-km-np-tv-z0-9A-HJ-KM-NP-TV-Z]{6}[0-9]{2}$'
+    example: '05kxdq627'
+  created_at:
+    type: string
+    description: Timestamp at which the ROR was associated.
+    example: '2026-09-11 12:49:00'

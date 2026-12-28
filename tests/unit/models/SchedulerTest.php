@@ -26,6 +26,7 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Params\EntityParams;
 use Elabftw\Traits\TestsUtilsTrait;
 use PDO;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\InputBag;
 
 use function array_column;
@@ -733,18 +734,13 @@ class SchedulerTest extends \PHPUnit\Framework\TestCase
         $Scheduler->patch(Action::Update, array('target' => 'datetime', 'start' => $start->format('c'), 'end' => $end->format('c')));
     }
 
-    public function testPatchDatetimeInvalidFormat(): void
+    #[TestWith(array(array('target' => 'datetime', 'start' => '', 'end' => '')), 'invalid datetime')]
+    #[TestWith(array(array('target' => 'banana')), 'invalid target')]
+    public function testInvalidPatchIsRejected(array $params): void
     {
         $Scheduler = $this->getFreshSchedulerWithEvent();
         $this->expectException(ImproperActionException::class);
-        $Scheduler->patch(Action::Update, array('target' => 'datetime', 'start' => '', 'end' => ''));
-    }
-
-    public function testPatchInvalidTarget(): void
-    {
-        $Scheduler = $this->getFreshSchedulerWithEvent();
-        $this->expectException(ImproperActionException::class);
-        $Scheduler->patch(Action::Update, array('target' => 'banana'));
+        $Scheduler->patch(Action::Update, $params);
     }
 
     public function testPatchNothingToUpdate(): void
@@ -765,32 +761,13 @@ class SchedulerTest extends \PHPUnit\Framework\TestCase
         ));
     }
 
-    public function testDestroyNonCancellableEvent(): void
+    #[TestWith(array(array('book_is_cancellable' => 0), 'tomorrow'), 'cancellation disabled')]
+    #[TestWith(array(array('book_cancel_minutes' => 666), '5 minutes'), 'too close to start')]
+    public function testCancellationIsRejected(array $settings, string $start): void
     {
         $Items = $this->getFreshBookableItem(2);
-        $Items->patch(Action::Update, array('book_is_cancellable' => 0));
-        $Scheduler = new Scheduler($Items);
-        $d = new DateTime('tomorrow');
-        $start = $d->format('c');
-        $d->add(new DateInterval('PT2H'));
-        $end = $d->format('c');
-        $id = $Scheduler->postAction(Action::Create, array('start' => $start, 'end' => $end, 'title' => 'Yep'));
-        $Scheduler->setId($id);
-        $this->expectException(ImproperActionException::class);
-        $Scheduler->destroy();
-    }
-
-    public function testCancelTooClose(): void
-    {
-        $Items = $this->getFreshBookableItem(2);
-        $Items->patch(Action::Update, array('book_cancel_minutes' => 666));
-        $Scheduler = new Scheduler($Items);
-        $d = new DateTime('5 minutes');
-        $start = $d->format('c');
-        $d->add(new DateInterval('PT2H'));
-        $end = $d->format('c');
-        $id = $Scheduler->postAction(Action::Create, array('start' => $start, 'end' => $end, 'title' => 'Yep'));
-        $Scheduler->setId($id);
+        $Items->patch(Action::Update, $settings);
+        $Scheduler = $this->createTwoHourBooking($Items, $start);
         $this->expectException(ImproperActionException::class);
         $Scheduler->destroy();
     }
@@ -799,14 +776,8 @@ class SchedulerTest extends \PHPUnit\Framework\TestCase
     {
         $Items = $this->getFreshBookableItem(2);
         $Items->patch(Action::Update, array('book_cancel_minutes' => 60));
-        $Scheduler = new Scheduler($Items);
         // 1 day and 30 minutes away: must not be seen as 30 minutes away
-        $d = new DateTime('+1 day +30 minutes');
-        $start = $d->format('c');
-        $d->add(new DateInterval('PT2H'));
-        $end = $d->format('c');
-        $id = $Scheduler->postAction(Action::Create, array('start' => $start, 'end' => $end, 'title' => 'Yep'));
-        $Scheduler->setId($id);
+        $Scheduler = $this->createTwoHourBooking($Items, '+1 day +30 minutes');
         $this->assertTrue($Scheduler->destroy());
     }
 
@@ -986,14 +957,7 @@ class SchedulerTest extends \PHPUnit\Framework\TestCase
 
     public function testCanCancelDuringGracePeriod(): void
     {
-        $Items = $this->getFreshBookableItem(2);
-        $Scheduler = new Scheduler($Items);
-        $d = new DateTime('+1 hour');
-        $start = $d->format('c');
-        $d->add(new DateInterval('PT2H'));
-        $end = $d->format('c');
-        $id = $Scheduler->postAction(Action::Create, array('start' => $start, 'end' => $end, 'title' => 'test grace period'));
-        $Scheduler->setId($id);
+        $Scheduler = $this->createTwoHourBooking($this->getFreshBookableItem(2), '+1 hour', 'test grace period');
         $this->assertTrue($Scheduler->destroy());
     }
 
@@ -1032,6 +996,19 @@ class SchedulerTest extends \PHPUnit\Framework\TestCase
         $req = $Db->prepare('UPDATE team_events SET start = DATE_SUB(NOW(), INTERVAL 2 DAY), end = DATE_SUB(NOW(), INTERVAL 2 DAY) + INTERVAL 2 HOUR, created_at = DATE_SUB(NOW(), INTERVAL 3 DAY) WHERE id = :id');
         $req->bindValue(':id', $Scheduler->id, PDO::PARAM_INT);
         $Db->execute($req);
+        return $Scheduler;
+    }
+
+    private function createTwoHourBooking(Items $Items, string $when, string $title = 'Yep'): Scheduler
+    {
+        $start = new DateTimeImmutable($when);
+        $Scheduler = new Scheduler($Items);
+        $id = $Scheduler->postAction(Action::Create, array(
+            'start' => $start->format('c'),
+            'end' => $start->add(new DateInterval('PT2H'))->format('c'),
+            'title' => $title,
+        ));
+        $Scheduler->setId($id);
         return $Scheduler;
     }
 

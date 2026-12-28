@@ -1,0 +1,66 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the user or `me`.
+    required: true
+    schema:
+      oneOf:
+        - type: integer
+        - type: string
+          enum: ['me']
+    examples:
+      first:
+        summary: Access our own user.
+        value: 'me'
+      second:
+        summary: Access user with ID 42.
+        value: 42
+  - name: subid
+    in: path
+    description: ID of the notification.
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Notifications']
+  summary: Read a notification.
+  operationId: read-notification
+  responses:
+    '200':
+      description: A notification.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/notification.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Notifications']
+  summary: Update the acknowledgment status of a notification.
+  operationId: patch-notification
+  requestBody:
+    description: Defines whether the notification is acknowledged.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            is_ack:
+              type: integer
+              description: Acknowledge the notification. `0` for unacknowledging, `1` for acknowledge.
+              enum: [ 0, 1 ]
+  responses:
+    '200':
+      description: The updated notification.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/notification.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

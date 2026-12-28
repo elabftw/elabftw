@@ -1,0 +1,61 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the team.
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Teamgroups']
+  summary: Read teamgroups of a team.
+  operationId: read-team-teamgroups
+  responses:
+    '200':
+      description: Teamgroups for the team, keyed by teamgroup ID.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties:
+              $ref: '../components/schemas/teamgroup.yaml'
+            example:
+              "1":
+                id: 1
+                name: Super secret project
+                users: [ ]
+              "2":
+                id: 2
+                name: Advanced microscopy users
+                users: [ ]
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+post:
+  tags: ['Teamgroups']
+  operationId: post-teamgroups
+  summary: Create a new teamgroup.
+  requestBody:
+    description: Parameters for creating a teamgroup.
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
+              description: Teamgroup name
+  responses:
+    '201':
+      description: New teamgroup.
+      headers:
+        location:
+          description: A URL to the teamgroup that was created.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

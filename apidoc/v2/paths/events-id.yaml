@@ -1,0 +1,96 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the item (resource). This is not an event ID.
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Events']
+  summary: Read all events for an item.
+  description: Returns all scheduler events associated with the item specified by id. The path id is an item ID, not an event ID.
+  operationId: read-item-events
+  responses:
+    '200':
+      description: A list of booked slots for the item.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '../components/schemas/event.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+post:
+  tags: ['Events']
+  summary: Create an event for the item specified as id.
+  operationId: post-events
+  requestBody:
+    description: Parameters for creating an event.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [start, end]
+          properties:
+            title:
+              type: string
+              description: A name for this booking slot. When updating a recurrence, the title is applied to all occurrences in the recurrence.
+              default: Untitled
+              example: 'This is an event.'
+            start:
+              type: string
+              format: date-time
+              description: Date and time of the booking in ISO 8601 format, including the timezone offset.
+              example: "2026-09-19T15:30:00+01:00"
+            end:
+              type: string
+              format: date-time
+              description: ISO 8601 date-time with timezone offset.
+              example: '2026-09-19T17:30:00+01:00'
+            recurrence:
+              type: object
+              description: Optional settings to make this booking repeat. Exactly one of `count` or `until` is required. A recurring booking can contain up to 100 occurrences over a maximum period of 10 years. Monthly recurrences preserve the start day of month and are rejected if that day does not exist in a requested month.
+              required: [frequency, interval]
+              properties:
+                frequency:
+                  type: string
+                  enum: [daily, weekly, monthly]
+                  description: Unit used to repeat the booking.
+                interval:
+                  type: integer
+                  minimum: 1
+                  maximum: 365
+                  description: Repeat every N days, weeks, or months.
+                weekdays:
+                  type: array
+                  uniqueItems: true
+                  minItems: 1
+                  description: Optional ISO weekdays used by weekly recurrence, where Monday is 1 and Sunday is 7. If omitted, the weekday of the first booking is used. If provided, the first booking weekday must be included.
+                  items:
+                    type: integer
+                    minimum: 1
+                    maximum: 7
+                count:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  description: Stop after this number of occurrences. Cannot be combined with until.
+                until:
+                  type: string
+                  format: date
+                  description: Date of the last possible occurrence, inclusive. Cannot be combined with count.
+  responses:
+    '201':
+      description: The booking slot has been created.
+      headers:
+        location:
+          description: A URL to the booking slot that was created. For a recurrence, this points to the first occurrence.
+          schema:
+            type: string
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

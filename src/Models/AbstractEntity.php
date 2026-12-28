@@ -23,6 +23,7 @@ use Elabftw\Elabftw\Env;
 use Elabftw\Elabftw\MetadataHelpers as Mh;
 use Elabftw\Elabftw\FsTools;
 use Elabftw\Elabftw\Metadata;
+use Elabftw\Elabftw\OntologyMetadata;
 use Elabftw\Elabftw\Permissions;
 use Elabftw\Elabftw\Tools;
 use Elabftw\Enums\AccessType;
@@ -86,7 +87,6 @@ use PDOStatement;
 use Override;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
-use Throwable;
 use ZipArchive;
 
 use function array_column;
@@ -120,7 +120,6 @@ use function array_filter;
 use function preg_replace;
 use function preg_match;
 use function strlen;
-use function hash_equals;
 use function preg_replace_callback;
 use function rawurlencode;
 use function is_scalar;
@@ -453,14 +452,15 @@ abstract class AbstractEntity extends AbstractRest
         // add filters like related, owner or category
         $sql .= $displayFilterSql;
 
-        // add the json permissions
-        $sql .= $EntitySqlBuilder->getCanFilter($can);
-
         // dirty hack so we don't take the state query param into account if state is present in extended query
         $stateSql = $displayParams->getStatesSql('entity');
-        if (str_contains($this->extendedFilter, 'entity.state')) {
+        $stateInExtended = str_contains($this->extendedFilter, 'entity.state');
+        if ($stateInExtended) {
             $stateSql = '';
         }
+
+        // add the json permissions
+        $sql .= $EntitySqlBuilder->getCanFilter($can, $stateInExtended || $this->statesIncludeDeleted($displayParams));
         $sqlArr = array(
             $this->extendedFilter,
             $stateSql,
@@ -524,7 +524,7 @@ abstract class AbstractEntity extends AbstractRest
             $this->entityType->toCategoryTable(),
             $this->Users->getTeam(),
             $displayParams->getFilterSql(),
-            $EntitySqlBuilder->getCanFilter(AccessType::Read->value),
+            $EntitySqlBuilder->getCanFilter(AccessType::Read->value, $this->statesIncludeDeleted($displayParams)),
             $displayParams->getStatesSql('entity'),
             $displayParams->getSql(),
         );
@@ -740,6 +740,12 @@ abstract class AbstractEntity extends AbstractRest
         $this->entityData['related_experiments_links'] = $this->ExperimentsLinks->readRelated();
         $this->entityData['related_items_links'] = $this->ItemsLinks->readRelated();
         $this->entityData['upload_groups'] = new UploadGroups($this)->readAll();
+        // the state from the request only toggles archived uploads: deleted ones must never be listed here,
+        // or the zip and pdf exports built from entityData would serve their content
+        $queryParams->states = array_values(array_filter(
+            $queryParams->getStates(),
+            fn(State $state): bool => $state !== State::Deleted,
+        )) ?: array(State::Normal);
         $this->entityData['uploads'] = $this->Uploads->readAll($queryParams);
         $this->entityData['changelog'] = $this->withChangelog ? new Changelog($this)->readAll() : array();
         $this->entityData['comments'] = new Comments($this)->readAll();
@@ -765,14 +771,10 @@ abstract class AbstractEntity extends AbstractRest
             $this->entityData['body_html'] = Tools::md2html($this->entityData['body'] ?? '');
         }
         $accessKey = $request->query->getString('access_key');
-        $entityAccessKey = (string) (
-            $this->entityData['access_key'] ?? ''
-        );
-
+        // the access_key column is hidden from readers without write access (see EntitySqlBuilder), so check the key against the database
         if (
             $accessKey !== ''
-            && $entityAccessKey !== ''
-            && hash_equals($entityAccessKey, $accessKey)
+            && new AccessKeyHelper($this->entityType, $this->id)->isValidFor($accessKey)
         ) {
             $this->entityData['body_html'] = $this->appendAccessKeyToDownloadUrls($this->entityData['body_html'] ?? '', $accessKey);
         }
@@ -826,7 +828,7 @@ abstract class AbstractEntity extends AbstractRest
 
     public function readAllSimple(QueryParamsInterface $displayParams): array
     {
-        $canFilter = $this->getSqlBuilder()->getCanFilter(AccessType::Read->value);
+        $canFilter = $this->getSqlBuilder()->getCanFilter(AccessType::Read->value, $this->statesIncludeDeleted($displayParams));
         $displayParams->setSkipOrderPinned(true);
         $intQuery = intval($displayParams->getFastq());
         // if the query has a numeric part, we also try and match the custom_id or id exactly
@@ -879,7 +881,7 @@ abstract class AbstractEntity extends AbstractRest
             return false;
         }
         $entryTeam = (int) $this->entityData['team'];
-        // the owner must be logged in the entry team, so the destination check in updateOwnership() applies to that team
+        // the owner must be logged in the entry team to act on it
         $isOwnerInEntryTeam = (int) $this->entityData['userid'] === $this->Users->getUserid()
             && $entryTeam === $this->Users->getTeam();
         return $isOwnerInEntryTeam
@@ -912,6 +914,12 @@ abstract class AbstractEntity extends AbstractRest
 
         if (!$permissions->fromCan($rw)) {
             throw new ForbiddenException();
+        }
+        // the trash is only visible to those who can restore from it: an entry that was public when deleted must not stay readable
+        // not found rather than forbidden: for these readers the entry is gone, and they should not learn it still exists
+        // keep in sync with EntitySqlBuilder::canSeeDeleted()
+        if ($this->entityData['state'] === State::Deleted->value && !$this->canSeeDeleted($permissions)) {
+            throw new ResourceNotFoundException();
         }
     }
 
@@ -982,8 +990,7 @@ abstract class AbstractEntity extends AbstractRest
     public function destroy(bool $recursive = false): bool
     {
         $this->canOrExplode(AccessType::Write);
-        $this->Db->beginTransaction();
-        try {
+        return $this->Db->transaction(function () use ($recursive): bool {
             // remove the custom_id upon deletion
             $this->update(new EntityParams('custom_id', ''));
             // delete from pinned too
@@ -992,13 +999,8 @@ abstract class AbstractEntity extends AbstractRest
             if ($recursive) {
                 LinksFactory::getContainersLinks($this)->destroyAll();
             }
-            $result = $this->update(new EntityParams('state', State::Deleted->value));
-            $this->Db->commit();
-            return $result;
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+            return $this->update(new EntityParams('state', State::Deleted->value));
+        });
     }
 
     public function restore(): bool
@@ -1078,6 +1080,11 @@ abstract class AbstractEntity extends AbstractRest
                 throw new ImproperActionException(_('Custom ID is already used! Try another one.'));
             }
             throw $e;
+        }
+
+        // like deletion, a change of who can access the entry must not leave a working access key with those who saw it before
+        if ($this->isAccessChange($params->getColumn(), $content)) {
+            new AccessKeyHelper($this->entityType, $this->id)->rotateAccessKey();
         }
 
         if ($params->getTarget() === 'body' || $params->getTarget() === 'bodyappend') {
@@ -1577,6 +1584,21 @@ abstract class AbstractEntity extends AbstractRest
 
     protected function enforceTemplate(array $teamConfigArr): void {}
 
+    private function canSeeDeleted(AccessPermissions $permissions): bool
+    {
+        if ($this->Users instanceof AnonymousUser) {
+            return false;
+        }
+        return $permissions->write || (int) $this->entityData['userid'] === $this->Users->getUserid();
+    }
+
+    // an empty list means no state filter at all, so deleted entries can be returned too
+    private function statesIncludeDeleted(QueryParamsInterface $displayParams): bool
+    {
+        $states = $displayParams->getStates();
+        return $states === array() || in_array(State::Deleted, $states, true);
+    }
+
     private function canUseDefaultReadFastPath(
         QueryParamsInterface $displayParams,
         bool $extended,
@@ -1615,6 +1637,7 @@ abstract class AbstractEntity extends AbstractRest
             $displayParams->getLimit(),
             $displayParams->getOffset(),
             $displayParams->getSkipOrderPinned(),
+            $this->statesIncludeDeleted($displayParams),
         );
         $sql = sprintf(
             '%s INNER JOIN (%s) AS page
@@ -1802,6 +1825,23 @@ abstract class AbstractEntity extends AbstractRest
         $this->update(new EntityParams($key . '_base', (int) $params['can_base']));
     }
 
+    // is this update changing the read or write permissions, the owner or the team of the entry
+    private function isAccessChange(string $column, mixed $content): bool
+    {
+        if (!in_array($column, array('canread', 'canread_base', 'canwrite', 'canwrite_base', 'team', 'userid'), true)) {
+            return false;
+        }
+        $previous = $this->entityData[$column] ?? null;
+        if ($previous === null) {
+            return true;
+        }
+        if ($column === 'canread' || $column === 'canwrite') {
+            // the stored json can be formatted differently than the submitted one
+            return json_decode((string) $previous, true) != json_decode((string) $content, true);
+        }
+        return (string) $previous !== (string) $content;
+    }
+
     private function updateOwnership(int $userid, int $destinationTeam): void
     {
         if (!$this->canTransferOwnership()) {
@@ -1810,8 +1850,12 @@ abstract class AbstractEntity extends AbstractRest
             ));
         }
 
-        // non-admins cannot transfer outside their own team: together with canTransferOwnership(), this keeps owners within the entry team
-        if (!$this->Users->isAdmin && $destinationTeam !== $this->Users->getTeam()) {
+        // moving the entry out of its team requires admin rights in the destination team, or sysadmin
+        // isAdmin only reflects the team the requester is logged in, so it cannot authorize another team
+        if ($destinationTeam !== (int) $this->entityData['team']
+            && !$this->Users->isSysadmin()
+            && !$this->Users->isAdminOfTeam($destinationTeam)
+        ) {
             throw new ForbiddenException(_('You cannot change the team parameter for ownership. Only an administrator can perform cross-team transfers.'));
         }
         $teamsHelper = new TeamsHelper($destinationTeam);
@@ -1836,22 +1880,20 @@ abstract class AbstractEntity extends AbstractRest
     // Update only one field in the metadata json
     private function updateJsonField(string $key, string|array|int|float $value): bool
     {
-        $hasValueLabels = false;
+        // the value can come with labels and ontology term IRIs: {"value": [...], "value_labels": [...], "value_iri": [...]}
+        $hasValueLabels = is_array($value) && array_key_exists('value_labels', $value);
+        $hasValueIri = is_array($value) && array_key_exists(OntologyMetadata::VALUE_IRI, $value);
         $valueLabels = null;
-        if (is_array($value) && array_key_exists('value_labels', $value)) {
+        $providedIri = null;
+        if (is_array($value) && ($hasValueLabels || $hasValueIri)) {
             if (!array_key_exists('value', $value)) {
                 throw new ImproperActionException(sprintf(_('Metadata field %s contains an invalid value.'), $key));
             }
-            $valueLabels = $value['value_labels'];
-            if ($valueLabels !== null && (!is_array($valueLabels) || !array_is_list($valueLabels))) {
+            $valueLabels = $value['value_labels'] ?? null;
+            if ($valueLabels !== null && !self::isListOfStrings($valueLabels)) {
                 throw new ImproperActionException(sprintf(_('Metadata field %s has invalid value labels.'), $key));
             }
-            foreach ($valueLabels ?? array() as $label) {
-                if (!is_string($label)) {
-                    throw new ImproperActionException(sprintf(_('Metadata field %s has invalid value labels.'), $key));
-                }
-            }
-            $hasValueLabels = true;
+            $providedIri = $value[OntologyMetadata::VALUE_IRI] ?? null;
             $value = $value['value'];
         }
 
@@ -1871,6 +1913,11 @@ abstract class AbstractEntity extends AbstractRest
                 throw new ImproperActionException(sprintf(_('Metadata field %s has invalid value labels.'), $key));
             }
         }
+        // the IRI of an ontology term is stored next to its human-readable label, kept in value
+        $touchesValueIri = $hasValueIri || OntologyMetadata::hasOntologyValues($extraFields[$key]);
+        $valueIri = $touchesValueIri
+            ? OntologyMetadata::resolveValueIri($key, $extraFields[$key], $value, $hasValueIri, $providedIri)
+            : null;
 
         $Changelog = new Changelog($this);
         $valueAsString = is_array($value) ? implode(', ', $value) : (string) $value;
@@ -1888,45 +1935,64 @@ abstract class AbstractEntity extends AbstractRest
         }
 
         $Changelog->create(new ContentParams('metadata_' . $key, $valueAsString));
-        $value = json_encode($value, JSON_HEX_APOS | JSON_THROW_ON_ERROR);
 
-        // build jsonPath to field
-        $field = sprintf(
-            '$.%s.%s.value',
-            MetadataEnum::ExtraFields->value,
-            json_encode($key, JSON_HEX_APOS | JSON_THROW_ON_ERROR)
-        );
-
-        // The CAST as json is necessary to avoid double encoding. When labels
-        // are supplied, update both arrays in the same SQL expression so a
-        // concurrent metadata change cannot leave value and value_labels out
-        // of sync.
+        // The CAST as json is necessary to avoid double encoding. Labels and IRIs
+        // are updated in the same SQL expression as the value, so a concurrent
+        // metadata change cannot leave them out of sync with it.
         $metadataExpression = 'JSON_SET(metadata, :field, CAST(:value AS JSON))';
+        $binds = array(
+            ':field' => self::extraFieldPath($key, 'value'),
+            ':value' => json_encode($value, JSON_HEX_APOS | JSON_THROW_ON_ERROR),
+        );
+        // placeholder => [property, new value or null to remove it]
+        $siblings = array();
         if ($hasValueLabels) {
-            $labelsField = sprintf(
-                '$.%s.%s.value_labels',
-                MetadataEnum::ExtraFields->value,
-                json_encode($key, JSON_HEX_APOS | JSON_THROW_ON_ERROR)
-            );
-            if ($valueLabels === null) {
-                $metadataExpression = 'JSON_REMOVE(' . $metadataExpression . ', :labelsField)';
-            } else {
-                $metadataExpression = 'JSON_SET(' . $metadataExpression . ', :labelsField, CAST(:labels AS JSON))';
+            $siblings['labels'] = array('value_labels', $valueLabels);
+        }
+        if ($touchesValueIri) {
+            $siblings['iri'] = array(OntologyMetadata::VALUE_IRI, $valueIri);
+        }
+        foreach ($siblings as $placeholder => [$property, $siblingValue]) {
+            $binds[':' . $placeholder . 'Field'] = self::extraFieldPath($key, $property);
+            if ($siblingValue === null) {
+                $metadataExpression = sprintf('JSON_REMOVE(%s, :%sField)', $metadataExpression, $placeholder);
+                continue;
             }
+            $metadataExpression = sprintf('JSON_SET(%1$s, :%2$sField, CAST(:%2$s AS JSON))', $metadataExpression, $placeholder);
+            $binds[':' . $placeholder] = json_encode($siblingValue, JSON_HEX_APOS | JSON_THROW_ON_ERROR);
         }
 
         $sql = 'UPDATE ' . $this->entityType->value . ' SET metadata = ' . $metadataExpression . ' WHERE id = :id';
         $req = $this->Db->prepare($sql);
-        $req->bindParam(':field', $field);
-        $req->bindValue(':value', $value);
-        if ($hasValueLabels) {
-            $req->bindParam(':labelsField', $labelsField);
-            if ($valueLabels !== null) {
-                $req->bindValue(':labels', json_encode($valueLabels, JSON_HEX_APOS | JSON_THROW_ON_ERROR));
-            }
+        foreach ($binds as $param => $bindValue) {
+            $req->bindValue($param, $bindValue);
         }
         $req->bindParam(':id', $this->id, PDO::PARAM_INT);
         return $this->Db->execute($req);
+    }
+
+    // JSON path to a property of an extra field: the name is quoted as it can contain dots or spaces
+    private static function extraFieldPath(string $key, string $property): string
+    {
+        return sprintf(
+            '$.%s.%s.%s',
+            MetadataEnum::ExtraFields->value,
+            json_encode($key, JSON_HEX_APOS | JSON_THROW_ON_ERROR),
+            $property,
+        );
+    }
+
+    private static function isListOfStrings(mixed $value): bool
+    {
+        if (!is_array($value) || !array_is_list($value)) {
+            return false;
+        }
+        foreach ($value as $item) {
+            if (!is_string($item)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private function bindExtendedValues(PDOStatement $req): void

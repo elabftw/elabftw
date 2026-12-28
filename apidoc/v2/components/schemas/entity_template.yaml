@@ -1,0 +1,4 @@
+description: For experiment templates and resource templates
+allOf:
+  - $ref: './entity_template_editable.yaml'
+  - $ref: './entity.yaml'

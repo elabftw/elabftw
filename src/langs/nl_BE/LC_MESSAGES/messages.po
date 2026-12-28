@@ -7673,3 +7673,7 @@ msgstr "Vol"
 #: src/templates/storage-list.html:50
 msgid "Capacity"
 msgstr "Capaciteit"
+
+#: src/Elabftw/i18n4Js.php:244
+msgid "Restore default theme colors"
+msgstr "Standaardkleuren van het thema herstellen"

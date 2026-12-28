@@ -1,0 +1,9 @@
+type: object
+required: [code, message, description]
+properties:
+  code:
+    type: string
+  message:
+    type: string
+  description:
+    type: string

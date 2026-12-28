@@ -26,7 +26,6 @@ use Elabftw\Traits\SetIdTrait;
 use Override;
 use PDO;
 use PDOStatement;
-use Throwable;
 
 use function array_column;
 use function array_intersect;
@@ -522,19 +521,13 @@ final class Steps extends AbstractRest
     {
         // serialize concurrent toggles on this step: without the row lock, two requests could both read deadline_notif = 0
         // and the second StepDeadline::create() would delete the notification created by the first one
-        $this->Db->beginTransaction();
-        try {
+        return $this->Db->transaction(function (): bool {
             $step = $this->readOneForUpdate();
             // base the toggle on the stored flag so the column and the notifications table cannot drift apart
-            $res = $step['deadline_notif'] === 1
+            return $step['deadline_notif'] === 1
                 ? $this->destroyNotif()
                 : $this->createNotif($step['deadline']);
-            $this->Db->commit();
-            return $res;
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+        });
     }
 
     /**

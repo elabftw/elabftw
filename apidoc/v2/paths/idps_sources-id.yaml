@@ -1,0 +1,62 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the idps source
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Idps Sources']
+  summary: Read an IdPs source
+  operationId: read-idps-source
+  responses:
+    '200':
+      description: An IdPs source
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/idp_source.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+patch:
+  tags: ['Idps Sources']
+  summary: Patch an idp source.
+  operationId: patch-idps-source
+  requestBody:
+    description: Parameters for patching an idp source.
+    content:
+      application/json:
+        schema:
+          type: object
+          required: ['action']
+          properties:
+            action:
+              type: string
+              description: |
+                Use `update` to toggle autorefresh, `replace` to load IdPs, `validate` to enable all associated IdPs, `finish` to invalidate all associated IdPs.
+              enum: ['update', 'replace', 'validate', 'finish']
+  responses:
+    '200':
+      description: The updated idp source.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/idp_source.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Idps Sources']
+  summary: Delete an idp source.
+  description: The idp source gets deleted.
+  operationId: delete-idps-source
+  responses:
+    '204':
+      description: The idp source was deleted.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

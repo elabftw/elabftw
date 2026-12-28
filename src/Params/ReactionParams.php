@@ -42,7 +42,7 @@ use function substr;
  */
 final class ReactionParams
 {
-    public const array ROLES = array('reactant', 'reagent', 'catalyst', 'solvent', 'product');
+    public const array ROLES = array('reactant', 'reagent', 'catalyst', 'solvent', 'intermediate', 'product');
 
     public const array UNITS = array('g' => array('mass', 1.0), 'mg' => array('mass', 0.001), 'mL' => array('volume', 1.0), 'uL' => array('volume', 0.001), 'mol' => array('amount', 1.0), 'mmol' => array('amount', 0.001), 'eq' => array('equivalents', 1.0));
 

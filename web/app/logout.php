@@ -13,25 +13,22 @@ namespace Elabftw\Elabftw;
 
 use Elabftw\AuditEvent\ImpersonationStopped;
 use Elabftw\AuditEvent\UserLogout;
+use Elabftw\Auth\LogoutCleanup;
 use Elabftw\Auth\Saml as SamlAuth;
+use Elabftw\Auth\SamlLogout;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Enums\Messages;
+use Elabftw\Exceptions\ForbiddenException;
+use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\AuditLogs;
 use Elabftw\Models\Users\AuthenticatedUser;
 use Elabftw\Models\Idps;
 use Exception;
 use OneLogin\Saml2\Auth as SamlAuthLib;
-use OneLogin\Saml2\LogoutRequest as SamlLogoutRequest;
-use OneLogin\Saml2\LogoutResponse as SamlLogoutResponse;
-use OneLogin\Saml2\Settings as SamlSettings;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
-
-use function count;
-use function implode;
-use function setcookie;
-use function time;
+use Throwable;
 
 require_once 'init.inc.php';
 
@@ -39,40 +36,30 @@ $redirectUrl = '/login.php';
 
 // when impersonating, the user really logging out is the impersonator, not the impersonated user
 $loggedInUser = $App->Users;
+$impersonatedId = null;
 if ($App->Users instanceof AuthenticatedUser && $App->Users->impersonatorId !== null) {
-    AuditLogs::create(new ImpersonationStopped($App->Users->impersonatorId, $App->Users->userData['userid']));
+    $impersonatedId = $App->Users->userData['userid'];
     $loggedInUser = new AuthenticatedUser($App->Users->impersonatorId);
 }
 
-$destroySession = function () use ($App, $loggedInUser): void {
+$auditLogout = static function () use ($loggedInUser, $impersonatedId): void {
     if ($loggedInUser instanceof AuthenticatedUser) {
-        $loggedInUser->invalidateToken();
+        if ($impersonatedId !== null) {
+            AuditLogs::create(new ImpersonationStopped($loggedInUser->userData['userid'], $impersonatedId));
+        }
         // create an event in the audit log (only for authenticated users)
         AuditLogs::create(new UserLogout($loggedInUser->userData['userid'], $loggedInUser->userData['userid']));
     }
-
-    // kill session
-    $App->Session->invalidate();
-    // options to disable a cookie
-    $cookieOptions = array(
-        'expires' => time() - 3600,
-        'path' => '/',
-        'domain' => '',
-        'secure' => true,
-        'httponly' => true,
-        'samesite' => 'Lax',
-    );
-    setcookie('token', '', $cookieOptions);
-    setcookie('token_team', '', $cookieOptions);
-    setcookie('saml_token', '', $cookieOptions);
-    setcookie('icanhazcookies', '', $cookieOptions);
-    // if we get redirected by init.inc.php we want to keep this cookie
-    // if the user requested logout, remove it
-    if (!$App->Request->query->get('keep_redirect')) {
-        setcookie('elab_redirect', '', $cookieOptions);
-    }
-    setcookie('kickreason', '', $cookieOptions);
 };
+$clearLocal = static function () use ($App): void {
+    $App->Session->invalidate();
+    LogoutCleanup::clearCookies($App->Request);
+};
+$destroySession = new LogoutCleanup(
+    $auditLogout,
+    $clearLocal,
+    $loggedInUser instanceof AuthenticatedUser ? $loggedInUser->invalidateToken(...) : null,
+);
 
 // now if we are logged in through external auth, hit the external auth url
 if ((int) ($loggedInUser->userData['auth_service'] ?? 0) === AuthMethod::External->value) {
@@ -82,82 +69,36 @@ if ((int) ($loggedInUser->userData['auth_service'] ?? 0) === AuthMethod::Externa
     }
 }
 
-// Try decoding saml information, if available
-if ($App->Request->cookies->has('saml_token')) {
+if (SamlSloRequestGuard::isSloRequest($App->Request)) {
     try {
-        $samlToken = $App->Request->cookies->getString('saml_token');
-        $sessionIndex = null;
-        $idpId = null;
-        $nameid = null;
-        $nameidFormat = null;
-        if (!empty($samlToken)) {
-            [$sessionIndex, $idpId, $nameid, $nameidFormat] = SamlAuth::decodeToken($samlToken);
+        $idps = new IdpsHelper($App->Config, new Idps($App->Users));
+        $redirectUrl = SamlLogout::handle($App->Request, $idps, $destroySession) ?? $redirectUrl;
+    } catch (Throwable $e) {
+        // the message is not processed: answer here, a redirect to the logout page or the IdP could start a loop
+        $code = $e instanceof UnauthorizedException || $e instanceof ForbiddenException || $e instanceof ResourceNotFoundException
+            ? Response::HTTP_FORBIDDEN
+            : Response::HTTP_BAD_REQUEST;
+        // never log the message itself or the session tokens, only why it was refused
+        $App->Log->notice('SAML Single Logout message refused', array('exception' => $e::class, 'code' => $code));
+        $message = 'Invalid SAML Single Logout message.';
+        if (Env::asBool('DEV_MODE')) {
+            $message .= ' ' . $e->getMessage();
         }
-    } catch (Exception $e) {
-        // log error and show general error message
-        $destroySession();  // destroy session anyway
-
-        $App->Log->info('', array('Exception' => $e));
-        $Response = new RedirectResponse('/login.php');
-        $Response->send();
+        SamlSloRequestGuard::getErrorResponse($message, $code)->send();
         exit;
     }
-}
+} elseif (!$App->Request->query->has('keep_redirect') && $App->Request->cookies->has('saml_token')) {
+    try {
+        $samlToken = $App->Request->cookies->getString('saml_token');
+        [$sessionIndex, $idpId, $nameid, $nameidFormat] = SamlAuth::decodeToken($samlToken);
+    } catch (Exception $e) {
+        // Invalid token: finish logout locally.
+        $destroySession();
 
-// check SAML LogoutRequest/Response first
-if ($App->Request->query->has('sls') && ($App->Request->query->has('SAMLRequest') || $App->Request->query->has('SAMLResponse'))) {
-    $IdpsHelper = new IdpsHelper($App->Config, new Idps($App->Users));
-    $tmpSettings = $IdpsHelper->getSettings(); // get temporary settings to decode message
-    if ($App->Request->query->has('SAMLRequest')) {
-        $req = new SamlLogoutRequest(new SamlSettings($tmpSettings), $App->Request->query->getString('SAMLRequest'));
-        $entId = SamlLogoutRequest::getIssuer($req->getXML());
-    } else {// if ($App->Request->query->has('SAMLResponse'))
-        $resp = new SamlLogoutResponse(new SamlSettings($tmpSettings), $App->Request->query->getString('SAMLResponse'));
-        $entId = $resp->getIssuer();
+        $App->Log->info('', array('Exception' => $e));
+        (new RedirectResponse('/login.php'))->send();
+        exit;
     }
-
-    if ($entId === null) {
-        $error = 'Could not detect origin of logout message!';
-        throw new UnauthorizedException($error);
-    }
-
-    $settings = $IdpsHelper->getSettingsByEntityId($entId);
-    // another IdP should not be able to destroy random sessions
-    if (!empty($idpId) && $idpId != $settings['idp_id']) {
-        $error = 'Wrong IdP sent Logout Message!';
-        throw new UnauthorizedException($error);
-    }
-
-    // manually overwrite basepath with basepath + /app, to workaround php-saml#249
-    $settings['baseurl'] .= '/app';
-
-    $samlAuthLib = new SamlAuthLib($settings);
-
-    // destroy Session and create response if needed
-    $samlRedirectUrl = $samlAuthLib->processSLO(false, null, false, $destroySession, true);
-
-    $errors = $samlAuthLib->getErrors();
-
-    if (!empty($errors)) {
-        if (count($errors) === 1 && $errors[0] === 'logout_not_success') {
-            // IdP notified us that the logout was not successful, destroy session anyway.
-
-            $destroySession();
-        } else {
-            $error = Messages::GenericError->toHuman();
-            // get more verbose if debug mode is active
-            if (Env::asBool('DEV_MODE')) {
-                $error = implode(', ', $errors);
-            }
-            throw new UnauthorizedException($error);
-        }
-    }
-
-    if (!empty($samlRedirectUrl)) { // pass response to IdP
-        $redirectUrl = $samlRedirectUrl;
-    }
-} elseif ($App->Request->cookies->has('saml_token')) {
-    // originally logged in using saml, we should try initiating SLO
     try {
         $IdpsHelper = new IdpsHelper($App->Config, new Idps($App->Users));
         $settings = $IdpsHelper->getSettings($idpId ?? 0);
@@ -171,7 +112,7 @@ if ($App->Request->query->has('sls') && ($App->Request->query->has('SAMLRequest'
         $destroySession();
         // do not attempt SLO if no SLO is configured/supported
         if (!empty($settings['idp']['singleLogoutService']['url'])) {
-            // initiate SAML SLO
+            // initiate SAML SLO: this sends the redirect to the IdP and exits
             // src: https://github.com/SAML-Toolkits/php-saml/blob/master/lib/Saml2/Auth.php#L549
             $samlAuthLib->logout($redirectUrl, array(), $nameid, $sessionIndex, false, $nameidFormat);
         }
@@ -186,9 +127,10 @@ if ($App->Request->query->has('sls') && ($App->Request->query->has('SAMLRequest'
         $Response->prepare($Request);
         $Response->setContent($App->render($template, $renderArr));
         $Response->send();
+        exit;
     }
 } else {
-    // no SLO, usual logout using destroySession
+    // Authentication failures (keep_redirect) must never start another SLO exchange.
     $destroySession();
 }
 

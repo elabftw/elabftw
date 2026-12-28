@@ -1,0 +1,3 @@
+allOf:
+  - $ref: './entity.yaml'
+  - $ref: './item_editable.yaml'

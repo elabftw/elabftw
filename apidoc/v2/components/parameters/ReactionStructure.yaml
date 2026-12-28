@@ -1,0 +1,16 @@
+name: reaction_structure
+in: query
+schema:
+  type: string
+description: |
+  Only entries with a reaction component matching this structure, given as a SMILES or an InChIKey.
+  A SMILES finds components containing it as a substructure (fingerprint screening, it can return false positives).
+  An InChIKey finds components with the same connectivity (first block of the key).
+  Use reaction_exact to require the same structure, or reaction_structure_type to give a SMARTS pattern instead.
+examples:
+  smiles:
+    summary: Components containing a benzene ring.
+    value: c1ccccc1
+  inchikey:
+    summary: Ethanol.
+    value: LFQSCWFLJHTTHZ-UHFFFAOYSA-N

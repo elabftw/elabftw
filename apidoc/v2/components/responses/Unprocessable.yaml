@@ -1,0 +1,10 @@
+description: |
+  Unprocessable content: your request is valid but the server cannot process it.
+content:
+  application/json:
+    schema:
+      $ref: '../schemas/Error.yaml'
+    example:
+      code: '422'
+      message: You must have at least one base permission active
+      description: ""

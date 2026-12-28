@@ -1,3 +1,5 @@
 #!/usr/bin/env bash
 # execute this from project's root
-WORKER_UID=$(id -u) WORKER_GID=$(id -g) docker compose -f containers/elabdev/docker-compose.yml down
+set -eu
+source containers/elabdev/common.sh
+elabdev_compose down

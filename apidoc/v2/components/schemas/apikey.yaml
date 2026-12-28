@@ -1,0 +1,16 @@
+type: object
+properties:
+  id:
+    type: integer
+  name:
+    type: string
+  created_at:
+    type: string
+  last_used_at:
+    type: string
+  can_write:
+    type: integer
+  team:
+    type: integer
+  team_name:
+    type: string

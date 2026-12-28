@@ -408,7 +408,8 @@ abstract class AbstractLinks extends AbstractRest
                 : $this->getTable(),
             $this->getCatTable(),
             $this->getStatusTable(),
-            (new EntitySqlBuilder($this->Entity))->getCanFilter('canread'),
+            // deleted entries are already excluded by the state condition
+            (new EntitySqlBuilder($this->Entity))->getCanFilter('canread', false),
             $related
                 ? ''
                 : 'entity.elabid,',

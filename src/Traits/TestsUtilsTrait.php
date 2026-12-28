@@ -31,6 +31,7 @@ use Elabftw\Models\ResourcesCategories;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Templates;
 use Elabftw\Models\Users\Users;
+use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\HttpGetter;
 use Elabftw\Services\NullFingerprinter;
 use GuzzleHttp\Client;
@@ -151,6 +152,24 @@ trait TestsUtilsTrait
             throw new ResourceNotFoundException(sprintf('Not enough regular users in team %d.', $team));
         }
         return new AuthenticatedUser((int) $userid, $team);
+    }
+
+    /**
+     * A regular user without TOTP nor security key, as an account that never enrolled a second factor
+     * Writes to the database: use it inside a transaction that is rolled back.
+     *
+     * @param list<int> $excludedUserids
+     */
+    protected function getUserWithoutSecondFactor(int $team, array $excludedUserids = array()): AuthenticatedUser
+    {
+        $user = $this->getRegularUserInTeam($team, $excludedUserids);
+        $Db = Db::getConnection();
+        $req = $Db->prepare('UPDATE users SET mfa_secret = NULL WHERE userid = :userid');
+        $req->bindValue(':userid', $user->getUserid(), PDO::PARAM_INT);
+        $Db->execute($req);
+        new WebAuthnCredentials($user->getUserid())->destroyAll();
+        // reload, the user data was read before the update
+        return new AuthenticatedUser($user->getUserid(), $team);
     }
 
     /**

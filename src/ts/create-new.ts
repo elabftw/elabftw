@@ -185,7 +185,7 @@ on('toggle-create-modal', async (el: HTMLElement) => {
   const entityType = el.dataset.type ? el.dataset.type as EntityType : getEntityTypeFromPage(window.location);
   // a previous selection must not carry over when the modal is opened again
   setSelectedTemplate(null);
-  setTypeRadio(entityType);
+  setTypeRadio(entityType === EntityType.Other ? EntityType.Experiment : entityType);
   if (el.dataset.getCompoundIdFrom) {
     const compoundId = (document.getElementById(el.dataset.getCompoundIdFrom) as HTMLElement).dataset.compoundId;
     getInput('createNewCompoundInput').value = compoundId;

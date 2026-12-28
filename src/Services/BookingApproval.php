@@ -26,7 +26,6 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Params\EntityParams;
 use Elabftw\Params\Guard;
 use PDO;
-use Throwable;
 
 use function array_map;
 use function array_merge;
@@ -93,8 +92,7 @@ final class BookingApproval
             'rejected' => BookingApprovalStatus::Rejected,
             default => throw new ImproperActionException('Invalid booking decision.'),
         };
-        $this->Db->beginTransaction();
-        try {
+        $this->Db->transaction(function () use ($eventId, $status, $comment): void {
             $event = $this->getEventForDecision($eventId);
             $itemId = (int) $event['item'];
             if (!$this->canApprove($itemId, $this->requester->getUserid())) {
@@ -102,7 +100,6 @@ final class BookingApproval
             }
             $currentStatus = (int) $event['approval_status'];
             if ($currentStatus === $status->value) {
-                $this->Db->commit();
                 return;
             }
             if ($currentStatus !== BookingApprovalStatus::Pending->value) {
@@ -110,11 +107,7 @@ final class BookingApproval
             }
             $occurrences = $this->updateDecision($itemId, $event, $status, $comment);
             $this->finalizeRequest($event, $status, $comment, $occurrences);
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+        });
     }
 
     /** Notify approvers and the requester only for pending submissions. */

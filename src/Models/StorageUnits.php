@@ -30,7 +30,6 @@ use Elabftw\Services\Filter;
 use Elabftw\Traits\SetIdTrait;
 use Override;
 use PDO;
-use Throwable;
 
 use function _;
 use function array_filter;
@@ -406,8 +405,7 @@ final class StorageUnits extends AbstractRest
         }
         // one transaction for the lot: a move that fails at the database level must not
         // leave the name or capacity from the same request behind
-        $this->Db->beginTransaction();
-        try {
+        $this->Db->transaction(function () use ($params, $hasName, $hasCapacity, $newCapacity, $hasParent, $newParentId): void {
             if ($hasName) {
                 $this->update(new CommentParam($params['name']));
             }
@@ -417,18 +415,14 @@ final class StorageUnits extends AbstractRest
             if ($hasParent) {
                 $this->writeMove($newParentId);
             }
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+        });
         return $this->readOne();
     }
 
     public function move(?int $newParentId): bool
     {
         $this->validateMoveTarget($newParentId);
-        return $this->applyMove($newParentId);
+        return $this->Db->transaction(fn(): bool => $this->writeMove($newParentId));
     }
 
     public function readHistory(): array
@@ -734,23 +728,6 @@ final class StorageUnits extends AbstractRest
         }
         if (in_array($this->id, $ancestorIds, true)) {
             throw new ImproperActionException('Cannot move a storage unit into one of its descendants.');
-        }
-    }
-
-    /**
-     * Owns a transaction, so it is only for callers that have none. patch() writes a move
-     * alongside other columns and drives writeMove() from its own transaction instead.
-     */
-    private function applyMove(?int $newParentId): bool
-    {
-        $this->Db->beginTransaction();
-        try {
-            $ok = $this->writeMove($newParentId);
-            $this->Db->commit();
-            return $ok;
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
         }
     }
 

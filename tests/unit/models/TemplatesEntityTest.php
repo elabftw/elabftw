@@ -14,9 +14,11 @@ namespace Elabftw\Models;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\State;
+use Elabftw\Exceptions\AppException;
 use Elabftw\Models\Users\Users;
 use Elabftw\Params\DisplayParams;
 use Elabftw\Params\EntityParams;
+use Elabftw\Params\OrderingParams;
 use Elabftw\Params\TeamParam;
 use Elabftw\Traits\TestsUtilsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -78,6 +80,17 @@ class TemplatesEntityTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($id, $Template->getIdempotentIdFromTitle($title));
         // a new title gives a new one
         $this->assertGreaterThan($id, $Template->getIdempotentIdFromTitle('Géo Trouvetou ' . bin2hex(random_bytes(8))));
+    }
+
+    public function testCannotReorderTemplateFromAnotherTeam(): void
+    {
+        $id = new Templates($this->Users)->create(title: 'victim');
+        $Attacker = new Templates($this->getRandomUserInTeam(2));
+        $this->expectException(AppException::class);
+        $Attacker->updateOrdering(new OrderingParams(array(
+            'table' => 'experiments_templates',
+            'ordering' => array('tpl_' . $id),
+        )));
     }
 
     #[DataProvider('templateEntityTypes')]

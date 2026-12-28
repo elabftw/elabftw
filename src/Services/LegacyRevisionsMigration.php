@@ -19,7 +19,6 @@ use Elabftw\Interfaces\DataMigrationInterface;
 use Override;
 use PDO;
 use Symfony\Component\Console\Output\OutputInterface;
-use Throwable;
 
 use function abs;
 use function count;
@@ -68,7 +67,7 @@ final class LegacyRevisionsMigration implements DataMigrationInterface
                 $entityType->value,
             ));
             foreach ($entityIds as $entityId) {
-                [$entityImported, $entityAlreadyRecorded] = $this->transactional(fn(): array => $this->importEntity($Store, $entityType, $entityId));
+                [$entityImported, $entityAlreadyRecorded] = $this->Db->transaction(fn(): array => $this->importEntity($Store, $entityType, $entityId));
                 $imported += $entityImported;
                 $alreadyRecorded += $entityAlreadyRecorded;
             }
@@ -101,7 +100,7 @@ final class LegacyRevisionsMigration implements DataMigrationInterface
             $entityIds = $this->readIds(sprintf('SELECT DISTINCT entity_id FROM %s_body_revisions ORDER BY entity_id', $entityType->value));
             foreach ($entityIds as $entityId) {
                 // not an arrow function: it would get a copy of $corrupted
-                $exported += $this->transactional(function () use ($Store, $entityType, $entityId, &$corrupted): int {
+                $exported += $this->Db->transaction(function () use ($Store, $entityType, $entityId, &$corrupted): int {
                     return $this->exportEntity($Store, $entityType, $entityId, $corrupted);
                 });
             }
@@ -216,24 +215,6 @@ final class LegacyRevisionsMigration implements DataMigrationInterface
             }
         }
         return false;
-    }
-
-    /**
-     * @template T
-     * @param callable(): T $fn
-     * @return T
-     */
-    private function transactional(callable $fn): mixed
-    {
-        $this->Db->beginTransaction();
-        try {
-            $result = $fn();
-            $this->Db->commit();
-            return $result;
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
     }
 
     /**

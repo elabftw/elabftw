@@ -31,7 +31,7 @@ import { createGroupedSortables } from './grouped-sortables';
 
 const StepC = new Step(entity);
 
-// FINISH: steps in the Todolist panel are handled in todolist.ts
+// FINISH: steps in the Steps panel are handled in unfinished-steps.ts
 document.addEventListener('change', (event: Event) => {
   const input = event.target;
   if (input instanceof HTMLInputElement && input.matches('#stepsDiv input[type=checkbox].stepbox')) {
@@ -148,10 +148,10 @@ on('step-destroy-deadline', (el: HTMLElement) => {
 on('destroy-step', (el: HTMLElement) => {
   if (confirm(i18next.t('step-delete-warning'))) {
     StepC.destroy(parseInt(el.dataset.id, 10)).then(() => {
-      // keep to do list in sync
-      const todoStep = document.getElementById(`todo_step_${el.dataset.id}`);
-      if (todoStep) {
-        todoStep.parentElement.remove();
+      // keep the Steps panel in sync
+      const panelStep = document.getElementById(`todo_step_${entity.type}_${el.dataset.id}`);
+      if (panelStep) {
+        panelStep.parentElement.remove();
       }
       reloadElements(['stepsDiv']);
     });
@@ -169,17 +169,89 @@ on('import-links', (el: HTMLElement) => {
   ))).then(() => reloadElements(['linksDiv', 'linksExpDiv']));
 });
 
-on('destroy-link', (el: HTMLElement) => {
-  if (confirm(i18next.t('link-delete-warning'))) {
-    ApiC.delete(`${entity.type}/${entity.id}/${el.dataset.endpoint}/${el.dataset.target}`)
-      .then(() => el.parentElement.parentElement.remove());
+// Each direction of a link is stored on its own: the outgoing one on this entity, the incoming one on the linked entity.
+// Changing the incoming one requires write access to the linked entity, the API refuses it otherwise.
+const getOutgoingLinkQuery = (el: HTMLElement): string => `${entity.type}/${entity.id}/${el.dataset.targetType}_links/${el.dataset.target}`;
+const getIncomingLinkQuery = (el: HTMLElement): string => `${el.dataset.targetType}/${el.dataset.target}/${entity.type}_links/${entity.id}`;
+
+// The state of the link controls is shared by all of them, and kept on #linksDiv because the reload only replaces its content:
+// - busy from a click until the links are reloaded: a second click would send the same, outdated, change again
+// - stale if that reload failed: the data of every control may be outdated (e.g. the direction of a link the arrow just changed),
+//   so the next click on any of them only retries the reload
+const getLinksDiv = (): HTMLElement => document.getElementById('linksDiv');
+
+const startLinkChange = (el: HTMLButtonElement): boolean => {
+  const linksDiv = getLinksDiv();
+  if (linksDiv.dataset.busy) {
+    return false;
+  }
+  linksDiv.dataset.busy = 'true';
+  el.disabled = true;
+  return true;
+};
+
+const reloadLinks = async (el: HTMLButtonElement): Promise<void> => {
+  const linksDiv = getLinksDiv();
+  try {
+    await reloadElements(['linksDiv']);
+  } finally {
+    // a successful reload replaces the button: if it is still in the page, the links were not reloaded
+    if (el.isConnected) {
+      linksDiv.dataset.stale = 'true';
+      el.disabled = false;
+    } else {
+      delete linksDiv.dataset.stale;
+    }
+    delete linksDiv.dataset.busy;
+  }
+};
+
+// true if the click must not send a change: links are already being changed, or they were reloaded instead
+const isBusyOrReloadedInstead = async (el: HTMLButtonElement): Promise<boolean> => {
+  const linksDiv = getLinksDiv();
+  if (linksDiv.dataset.busy) {
+    return true;
+  }
+  if (!linksDiv.dataset.stale) {
+    return false;
+  }
+  startLinkChange(el);
+  await reloadLinks(el);
+  return true;
+};
+
+on('destroy-link', async (el: HTMLButtonElement) => {
+  if (await isBusyOrReloadedInstead(el) || !confirm(i18next.t('link-delete-warning')) || !startLinkChange(el)) {
+    return;
+  }
+  const directionality = el.dataset.directionality;
+  const query = directionality === 'incoming' ? getIncomingLinkQuery(el) : getOutgoingLinkQuery(el);
+  try {
+    await ApiC.delete(directionality === 'bidirectional' ? query + '?recursive=true' : query);
+  } finally {
+    await reloadLinks(el);
   }
 });
 
-on('destroy-related-link', (el: HTMLElement) => {
-  if (confirm(i18next.t('link-delete-warning'))) {
-    ApiC.delete(`${el.dataset.endpoint.split('_')[0]}/${el.dataset.target}/${entity.type}_links/${entity.id}`)
-      .then(() => el.parentElement.parentElement.remove());
+const nextDirectionality = new Map([
+  ['outgoing', 'incoming'],
+  ['incoming', 'bidirectional'],
+  ['bidirectional', 'outgoing'],
+]);
+
+// Clicking the arrow cycles the direction: outgoing -> incoming -> bidirectional -> outgoing
+// The server sets the new direction in one transaction and never removes the link entirely, even if this page is outdated.
+on('toggle-link-direction', async (el: HTMLButtonElement) => {
+  if (await isBusyOrReloadedInstead(el) || !startLinkChange(el)) {
+    return;
+  }
+  try {
+    await ApiC.patch(getOutgoingLinkQuery(el), {
+      action: Action.Update,
+      directionality: nextDirectionality.get(el.dataset.directionality),
+    });
+  } finally {
+    await reloadLinks(el);
   }
 });
 

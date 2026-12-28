@@ -29,9 +29,11 @@ use Elabftw\Auth\PasswordRenewalRequired;
 use Elabftw\Auth\RememberMe;
 use Elabftw\Auth\Saml as SamlAuth;
 use Elabftw\Auth\SamlRequestState;
+use Elabftw\Auth\SamlSession;
 use Elabftw\Auth\TeamRequestRequired;
 use Elabftw\Auth\TeamSelectionRequired;
 use Elabftw\Auth\TosAcceptanceRequired;
+use Elabftw\Auth\TotpEnrollmentProof;
 use Elabftw\Auth\UserLoginContext;
 use Elabftw\Elabftw\App;
 use Elabftw\Elabftw\Authentication;
@@ -40,10 +42,12 @@ use Elabftw\Elabftw\IdpsHelper;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Enums\Language;
 use Elabftw\Enums\LoginAction;
+use Elabftw\Exceptions\DemoModeException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\InvalidCredentialsException;
 use Elabftw\Exceptions\InvalidDeviceTokenException;
 use Elabftw\Exceptions\InvalidMfaCodeException;
+use Elabftw\Exceptions\InvalidWebAuthnResponseException;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Exceptions\TooManyMfaAttemptsException;
 use Elabftw\Exceptions\UnauthorizedException;
@@ -55,9 +59,11 @@ use Elabftw\Models\Config;
 use Elabftw\Models\Users\ExistingUser;
 use Elabftw\Models\Idps;
 use Elabftw\Models\Users\Users;
+use Elabftw\Models\WebAuthnCredentials;
 use Elabftw\Services\Filter;
 use Elabftw\Services\TeamsHelper;
 use Elabftw\Services\ResetPasswordKey;
+use Elabftw\Services\WebAuthnHelper;
 use LdapRecord\Connection;
 use LdapRecord\Models\Entry;
 use LogicException;
@@ -92,6 +98,7 @@ final class LoginController implements ControllerInterface
         private readonly FlashBagAwareSessionInterface $Session,
         private readonly LoginFlow $loginFlow,
         private readonly MfaVerifierInterface $mfaVerifier,
+        private readonly MfaVerifierInterface $webAuthnVerifier,
         private readonly MfaRateLimiter $mfaRateLimiter,
         private readonly AnonymousLoginValidator $anonymousLoginValidator,
         private readonly RememberMe $rememberMe,
@@ -105,7 +112,7 @@ final class LoginController implements ControllerInterface
         $loginAction = $this->getLoginAction();
         return match ($loginAction) {
             LoginAction::Anonymous => $this->handleAnonymousLogin(),
-            LoginAction::Mfa => $this->handleMfa(),
+            LoginAction::Mfa, LoginAction::WebAuthn => $this->handleSecondFactor($loginAction),
             LoginAction::SelectTeam => $this->handleTeamSelection(),
             LoginAction::JoinTeam => $this->handleTeamRequestSelection(),
             LoginAction::InitTeam => $this->handleInitialTeamSelection(),
@@ -180,13 +187,19 @@ final class LoginController implements ControllerInterface
         );
     }
 
-    private function clearPendingLoginState(): void
+    private function clearPendingLoginState(bool $keepSamlSession = false): void
     {
+        if (!$keepSamlSession) {
+            $this->Session->remove(SamlSession::PENDING);
+        }
         foreach (array(
             'auth_userid',
             'auth_method',
             'mfa_auth_required',
             'mfa_secret',
+            'webauthn_required',
+            WebAuthnHelper::SESSION_KEY,
+            TotpEnrollmentProof::SESSION_KEY,
             'renew_password_required',
             'password_renewal_completed',
             'team_selection_required',
@@ -254,9 +267,15 @@ final class LoginController implements ControllerInterface
 
     private function requireMfa(MfaRequired $step): Response
     {
+        if ($this->demoMode && empty(new Users($step->authentication->userid)->userData['has_mfa_enabled'])) {
+            throw new DemoModeException();
+        }
         $this->storePendingAuthentication($step->authentication);
 
         $this->Session->set('mfa_auth_required', true);
+        if ($step->webAuthnRequired) {
+            $this->Session->set('webauthn_required', true);
+        }
 
         return new RedirectResponse('/login.php');
     }
@@ -357,8 +376,15 @@ final class LoginController implements ControllerInterface
         );
     }
 
-    private function handleMfa(): Response
+    private function handleSecondFactor(LoginAction $action): Response
     {
+        $isTotp = $action === LoginAction::Mfa;
+        $response = $isTotp
+            ? $this->Request->request->getAlnum('mfa_code')
+            : $this->Request->request->getString('webauthn_response');
+        if (!$isTotp && $response === '' && $this->Request->request->get('Cancel') !== 'cancel') {
+            return new RedirectResponse('/login.php');
+        }
         if (!$this->Session->has('mfa_auth_required')) {
             throw new UnauthorizedException();
         }
@@ -369,52 +395,52 @@ final class LoginController implements ControllerInterface
             return new RedirectResponse('/login.php');
         }
 
-
         $authentication = $this->getPendingAuthentication();
+        $userid = $authentication->userid;
 
-        if (
-            $this->mfaRateLimiter->isBlocked(
-                $authentication->userid,
-            )
-        ) {
+        // when a security key is required, TOTP is only accepted to prove the identity before enrolling the first key
+        $enrollKeyAfterTotp = $isTotp && $this->Session->has('webauthn_required');
+        if ($enrollKeyAfterTotp) {
+            $user = new Users($userid);
+            if (empty($user->userData['mfa_secret']) || new WebAuthnCredentials($userid)->hasAny()) {
+                throw new ImproperActionException(_('A security key is required to log in.'));
+            }
+        }
+
+        if ($this->mfaRateLimiter->isBlocked($userid)) {
             $this->clearPendingLoginState();
 
             throw new TooManyMfaAttemptsException();
         }
 
         try {
-            $this->mfaVerifier->verify(
-                $authentication->userid,
-                $this->Request->request->getAlnum(
-                    'mfa_code',
-                ),
-            );
-        } catch (InvalidMfaCodeException $e) {
-            if (
-                $this->mfaRateLimiter->registerFailure(
-                    $authentication->userid,
-                )
-            ) {
+            $verifier = $isTotp ? $this->mfaVerifier : $this->webAuthnVerifier;
+            $verifier->verify($userid, $response);
+        } catch (InvalidMfaCodeException | InvalidWebAuthnResponseException $e) {
+            if ($this->mfaRateLimiter->registerFailure($userid)) {
                 $this->clearPendingLoginState();
 
-                throw new TooManyMfaAttemptsException(
-                    previous: $e,
-                );
+                throw new TooManyMfaAttemptsException(previous: $e);
             }
 
             throw $e;
         }
 
         // A successful second factor resets the failure history.
-        $this->mfaRateLimiter->clear(
-            $authentication->userid,
-        );
+        $this->mfaRateLimiter->clear($userid);
+
+        if ($enrollKeyAfterTotp) {
+            new TotpEnrollmentProof($this->Session)->grant($userid);
+            return new RedirectResponse('/login.php');
+        }
 
         $this->Session->remove('mfa_auth_required');
+        $this->Session->remove('webauthn_required');
+        $this->Session->remove(TotpEnrollmentProof::SESSION_KEY);
+        // a ceremony started on the page but not used (e.g. the user typed a TOTP code instead)
+        $this->Session->remove(WebAuthnHelper::SESSION_KEY);
 
-        return $this->handleLoginStep(
-            $this->loginFlow->afterMfa($authentication),
-        );
+        return $this->handleLoginStep($this->loginFlow->afterMfa($authentication));
     }
 
     private function handleTeamSelection(): Response
@@ -525,7 +551,7 @@ final class LoginController implements ControllerInterface
 
         // Never leave an authenticated continuation behind after submitting a
         // request. A validated request can continue with the local value below.
-        $this->clearPendingLoginState();
+        $this->clearPendingLoginState(keepSamlSession: !$requiresValidation);
         if ($requiresValidation) {
             $this->Session->getFlashBag()->add(
                 'ok',
@@ -629,8 +655,9 @@ final class LoginController implements ControllerInterface
         $idpId = $this->samlRequestState->getIdpId();
         $settings = $IdpsHelper->getSettings($idpId);
 
+        $saml = new SamlAuthLib($settings);
         $authenticator = new SamlAuth(
-            new SamlAuthLib($settings),
+            $saml,
             $this->config,
             $settings,
             App::getDefaultLogger(),
@@ -644,6 +671,12 @@ final class LoginController implements ControllerInterface
         if ($result instanceof InitialTeamSelectionRequired) {
             $this->storeInitialTeamSelection($result);
             return $this->samlRedirect('/login.php');
+        }
+
+        // Register at the ACS so logout can also cancel a pending team or MFA selection.
+        $binding = SamlSession::register($idpId, $settings['idp']['entityId'], $saml->getNameId(), $saml->getSessionIndex());
+        if ($binding !== null) {
+            $this->Session->set(SamlSession::PENDING, $binding);
         }
 
         $this->setSamlToken(

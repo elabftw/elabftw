@@ -14,5 +14,5 @@ namespace Elabftw\Interfaces;
 
 interface MfaVerifierInterface
 {
-    public function verify(int $userid, string $code): void;
+    public function verify(int $userid, string $response): void;
 }

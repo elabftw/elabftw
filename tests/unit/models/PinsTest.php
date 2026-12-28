@@ -25,37 +25,24 @@ class PinsTest extends \PHPUnit\Framework\TestCase
 
     private Templates $Templates;
 
-    private Pins $Pins;
-
     protected function setUp(): void
     {
         $this->Experiments = $this->getFreshExperiment();
         $this->Items = $this->getFreshItem();
         $this->Templates = $this->getFreshTemplate();
-        $this->Pins = new Pins($this->Experiments);
     }
 
     public function testTogglePin(): void
     {
-        $this->Pins->togglePin();
-        $this->assertTrue($this->Pins->isPinned());
-        $this->assertCount(1, $this->Pins->readAll());
-        $this->Pins->togglePin();
-        $this->assertCount(0, $this->Pins->readAll());
-
-        $Pins = new Pins($this->Items);
-        $Pins->togglePin();
-        $this->assertTrue($Pins->isPinned());
-        $this->assertCount(1, $Pins->readAll());
-        $Pins->togglePin();
-        $this->assertCount(0, $Pins->readAll());
+        $this->checkTogglePin(new Pins($this->Experiments));
+        $this->checkTogglePin(new Pins($this->Items));
 
         $Pins = new Pins($this->Templates);
         $this->assertFalse($Pins->isPinned());
-        $this->assertTrue(count($Pins->readAll()) === 0);
+        $before = count($Pins->readAll());
         $Pins->togglePin();
         $this->assertTrue($Pins->isPinned());
-        $this->assertTrue(count($Pins->readAll()) === 1);
+        $this->assertCount($before + 1, $Pins->readAll());
     }
 
     public function testDuplicateIsNotPinned(): void
@@ -68,6 +55,18 @@ class PinsTest extends \PHPUnit\Framework\TestCase
     {
         $fresh = $this->duplicateEntity($this->Templates);
         $this->assertFalse(new Pins($fresh)->isPinned());
+    }
+
+    // other tests can leave entities pinned for the same user, so compare with what was already there
+    private function checkTogglePin(Pins $Pins): void
+    {
+        $before = count($Pins->readAll());
+        $Pins->togglePin();
+        $this->assertTrue($Pins->isPinned());
+        $this->assertCount($before + 1, $Pins->readAll());
+        $Pins->togglePin();
+        $this->assertFalse($Pins->isPinned());
+        $this->assertCount($before, $Pins->readAll());
     }
 
     private function checkDuplicateIsNotPinned(Experiments | Items $entity): void

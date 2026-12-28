@@ -16,6 +16,7 @@ use Elabftw\AuditEvent\UserLogin;
 use Elabftw\Elabftw\BuildInfo;
 use Elabftw\Elabftw\Db;
 use Elabftw\Enums\AuthMethod;
+use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\AuditLogs;
 use Elabftw\Models\Notifications\NewVersionInstalled;
 use Elabftw\Models\Users\Users;
@@ -41,9 +42,20 @@ final class LoginHelper
      * Login means having some anon / auth in session + team + userid
      * and set the cookie "token" if it was requested
      */
-    public function login(bool $setCookie = false): void
+    public function login(bool $setCookie = false, ?string $samlSession = null): void
     {
         $this->Session->migrate(true);
+
+        if ($this->context instanceof UserLoginContext && $this->context->authMethod === AuthMethod::Saml) {
+            $samlSession = $this->Session->remove(SamlSession::PENDING);
+        }
+        $this->Session->remove(SamlSession::ACTIVE);
+        if ($samlSession !== null) {
+            $this->Session->set(SamlSession::ACTIVE, $samlSession);
+            if (SamlSession::invalidateIfRevoked($this->Session)) {
+                throw new UnauthorizedException();
+            }
+        }
 
         $this->populateSession();
 
@@ -115,7 +127,12 @@ final class LoginHelper
     private function setToken(): void
     {
         $CookieToken = CookieToken::fromScratch();
-        $CookieToken->saveToken($this->context->getUserid());
+        $binding = $this->Session->get(SamlSession::ACTIVE);
+        if ($binding === null) {
+            $CookieToken->saveToken($this->context->getUserid());
+        } else {
+            SamlSession::remember($binding, $this->context->getUserid(), $CookieToken);
+        }
 
         $cookieOptions = array(
             'expires' => $this->getCookieExpiryTimestamp(),
@@ -157,6 +174,8 @@ final class LoginHelper
     {
         // a real login always discards a previous impersonation state
         new Impersonation($this->Session, false)->clear();
+
+        $this->Session->remove(KeyChangeProof::SESSION_KEY);
 
         // Main switch to know if we are logged in
         $this->Session->set('is_auth', 1);

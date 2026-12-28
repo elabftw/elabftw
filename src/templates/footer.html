@@ -72,12 +72,30 @@
 </div>
 
 {% if App.devMode -%}
-  <div id='devPerfDiv'>
-    {{ 'Page generated in' }} {{ generationTime() }} {{ 'seconds'|trans }}
-    ({{ numberOfQueries() }} SQL)
-    <br>{{ 'Memory usage:'|trans }}
-    {{ memoryUsage()|formatBytes }} ({{ memoryUsage() }} {{ 'bytes'|trans }})
-  </div>
+  {% set devGeneration = generationTime() %}
+  {% set devQueries = numberOfQueries() %}
+  {% set devMemory = memoryUsage() %}
+  <details id='devPerfDiv'>
+    <summary>
+      <strong><i class='fas fa-code fa-fw' aria-hidden='true'></i> DEV</strong>
+      <span class='dev-perf-metric' title='Server page generation time'><i class='fas fa-stopwatch fa-fw' aria-hidden='true'></i> {{ (devGeneration * 1000)|number_format(2, '.', '') }} ms</span>
+      <span class='dev-perf-metric' title='SQL queries'><i class='fas fa-database fa-fw' aria-hidden='true'></i> {{ devQueries }} SQL</span>
+      <span class='dev-perf-metric' title='PHP memory usage'><i class='fas fa-memory fa-fw' aria-hidden='true'></i> {{ devMemory|formatBytes }}</span>
+      <i class='fas fa-chevron-up dev-perf-chevron' aria-hidden='true'></i>
+    </summary>
+    <div class='dev-perf-details'>
+      <h3>Request overview</h3>
+      <dl>
+        <dt>Page</dt><dd>{{ App.Request.getScriptName|split('/')|last }}</dd>
+        <dt>Method</dt><dd>{{ App.Request.getMethod }}</dd>
+        <dt>PHP generation</dt><dd>{{ devGeneration }} s</dd>
+        <dt>SQL queries</dt><dd>{{ devQueries }}</dd>
+        <dt>PHP memory</dt><dd>{{ devMemory|formatBytes }} ({{ devMemory }} bytes)</dd>
+        <dt>Server timezone</dt><dd>{{ serverTimezone() }}</dd>
+      </dl>
+      <p>Measurements taken during server-side rendering.</p>
+    </div>
+  </details>
 {% endif %}
 
 <div id='user-prefs'

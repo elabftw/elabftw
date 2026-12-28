@@ -1,0 +1,17 @@
+type: object
+required:
+  - entity_type
+  - directionality
+properties:
+  entity_type:
+    type: string
+    enum: [ experiments, items, compounds ]
+    description: Type of the linked entity, not of the entity that was read.
+  directionality:
+    type: string
+    enum: [ incoming, outgoing, bidirectional ]
+    description: |
+      Direction of the link relative to the entity that was read:
+        - outgoing: the entity links to the linked entity
+        - incoming: the linked entity links to the entity
+        - bidirectional: both, the entity and the linked entity link to each other

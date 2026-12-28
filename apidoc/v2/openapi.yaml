@@ -144,6 +144,14 @@ components:
       $ref: './components/schemas/item.yaml'
     link:
       $ref: './components/schemas/link.yaml'
+    unified_link_attributes:
+      $ref: './components/schemas/unified_link_attributes.yaml'
+    unified_entity_link:
+      $ref: './components/schemas/unified_entity_link.yaml'
+    unified_compound_link:
+      $ref: './components/schemas/unified_compound_link.yaml'
+    unified_link:
+      $ref: './components/schemas/unified_link.yaml'
     metadata:
       $ref: './components/schemas/metadata.yaml'
     notification:

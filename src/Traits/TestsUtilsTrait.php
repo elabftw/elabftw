@@ -39,9 +39,12 @@ use PDO;
 
 use function array_rand;
 use function array_map;
+use function array_merge;
 use function bin2hex;
 use function implode;
 use function intval;
+use function json_decode;
+use function json_encode;
 use function random_bytes;
 use function sprintf;
 
@@ -66,6 +69,17 @@ trait TestsUtilsTrait
             'experiments templates' => array(EntityType::Templates),
             'resources templates' => array(EntityType::ItemsTypes),
         );
+    }
+
+    /**
+     * The value of a can column (canread, canwrite, canbook) shared with these teams, teamgroups or users
+     *
+     * @param array<string, list<int>> $can e.g. array('users' => array(2))
+     */
+    protected static function getCanJson(array $can): string
+    {
+        $base = json_decode(AbstractEntity::EMPTY_CAN_JSON, true, 3, JSON_THROW_ON_ERROR);
+        return json_encode(array_merge($base, $can), JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -205,16 +219,17 @@ trait TestsUtilsTrait
      * Add the user to the team or overwrite their flags there, so leftovers (e.g. an archived membership) cannot leak into a test
      * Writes to the database: use it inside a transaction that is rolled back.
      */
-    protected function setTeamMembership(int $userid, int $team, int $isAdmin = 0, int $isArchived = 0): void
+    protected function setTeamMembership(int $userid, int $team, int $isAdmin = 0, int $isArchived = 0, int $isRestricted = 0): void
     {
         $Db = Db::getConnection();
         $req = $Db->prepare('INSERT IGNORE INTO users2teams (users_id, teams_id) VALUES (:userid, :team)');
         $req->bindValue(':userid', $userid, PDO::PARAM_INT);
         $req->bindValue(':team', $team, PDO::PARAM_INT);
         $Db->execute($req);
-        $req = $Db->prepare('UPDATE users2teams SET is_admin = :is_admin, is_archived = :is_archived WHERE users_id = :userid AND teams_id = :team');
+        $req = $Db->prepare('UPDATE users2teams SET is_admin = :is_admin, is_archived = :is_archived, is_restricted = :is_restricted WHERE users_id = :userid AND teams_id = :team');
         $req->bindValue(':is_admin', $isAdmin, PDO::PARAM_INT);
         $req->bindValue(':is_archived', $isArchived, PDO::PARAM_INT);
+        $req->bindValue(':is_restricted', $isRestricted, PDO::PARAM_INT);
         $req->bindValue(':userid', $userid, PDO::PARAM_INT);
         $req->bindValue(':team', $team, PDO::PARAM_INT);
         $Db->execute($req);

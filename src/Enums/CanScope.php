@@ -17,7 +17,8 @@ namespace Elabftw\Enums;
  */
 enum CanScope
 {
-    // what the requester can open, whatever the team they are logged in: the same rules as Permissions::getCan()
+    // what the requester can open. These are the rules of Permissions::getCan(), so Team is the team they are logged in, with
+    // one difference: User also matches for an Admin of the team of the entry who is currently logged in another team
     case Access;
 
     // what is listed in the team the requester is logged in: these bases only match entries of that team, whose owner

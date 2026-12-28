@@ -148,6 +148,28 @@ class EntitySqlBuilderTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * The entries of the user from another team are only listed with the always_show_owned setting
+     */
+    public function testAlwaysShowOwnedInListing(): void
+    {
+        $Experiments = new Experiments(new AuthenticatedUser(2, 1));
+        $id = $Experiments->create(canreadBase: BasePermissions::Team);
+        $Experiments->setId($id);
+        try {
+            foreach (self::LISTING_QUERIES as $queryName => $query) {
+                foreach (array(0, 1) as $setting) {
+                    $ownerInOtherTeam = new AuthenticatedUser(2, 2);
+                    $ownerInOtherTeam->userData['always_show_owned'] = $setting;
+                    $listed = $this->getWriteAccessFromListing(EntityType::Experiments, $ownerInOtherTeam, $ownerInOtherTeam, $query);
+                    $this->assertSame($setting === 1, isset($listed[$id]), sprintf('always_show_owned %d with %s query', $setting, $queryName));
+                }
+            }
+        } finally {
+            $Experiments->destroy();
+        }
+    }
+
+    /**
      * The access key gives anonymous read access to an entry: an impersonator must not be able to keep it
      */
     public function testAccessKeyIsHiddenFromImpersonator(): void

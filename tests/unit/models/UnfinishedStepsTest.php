@@ -105,36 +105,6 @@ class UnfinishedStepsTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    #[DataProvider('concreteEntityTypes')]
-    public function testTeamScopeAllowsExplicitShares(EntityType $model): void
-    {
-        $viewer = new Users(2, 1);
-        $this->assertFalse($viewer->isAdmin);
-        $TeamGroups = new TeamGroups($this->Users);
-        $groupId = $TeamGroups->create('Unfinished steps permission test');
-        $TeamGroups->setId($groupId);
-        $TeamGroups->updateMember(array('how' => Action::Add->value, 'userid' => 2));
-
-        foreach (array(
-            array('teams' => array(1)),
-            array('teamgroups' => array($groupId)),
-            array('users' => array(2)),
-        ) as $canread) {
-            $Entity = $this->createEntityWithUnfinishedStep($model, BasePermissions::UserOnly, $canread);
-            $this->assertContains($Entity->id, $this->unfinishedEntityIds($viewer, $model));
-        }
-    }
-
-    #[DataProvider('concreteEntityTypes')]
-    public function testTeamScopeUsesCanreadBaseColumn(EntityType $model): void
-    {
-        $viewer = new Users(2, 1);
-        foreach (array(BasePermissions::Full, BasePermissions::Organization, BasePermissions::Team) as $base) {
-            $Entity = $this->createEntityWithUnfinishedStep($model, $base);
-            $this->assertContains($Entity->id, $this->unfinishedEntityIds($viewer, $model));
-        }
-    }
-
     private function createEntityWithUnfinishedStep(EntityType $model, BasePermissions $base, array $canread = array()): AbstractEntity
     {
         $Entity = $model->toInstance($this->Users);

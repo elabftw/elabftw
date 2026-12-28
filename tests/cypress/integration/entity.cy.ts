@@ -206,7 +206,7 @@ describe('Experiments', () => {
     // filter deleted items
     cy.get('select[name="state"]').select('3');
     cy.get('[data-cy="moreFiltersMenu"]').should('have.attr', 'open');
-    cy.get('#pageTitle').click(0, 0);
+    cy.get('.sidebar-page-title [aria-current="page"]').click();
     cy.get('[data-cy="moreFiltersMenu"]').should('not.have.attr', 'open');
     // restore
     cy.get('[data-action="restore-entity-showmode"]').first().click();

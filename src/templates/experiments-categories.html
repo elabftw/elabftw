@@ -13,6 +13,7 @@
   'Category name'|trans,
   App.Teams.teamArr.name,
   App.Users.isAdmin,
+  App.Users.isAdmin or App.Teams.teamArr.users_canwrite_experiments_categories,
   ) }}
 
 {% endblock body %}

@@ -19,6 +19,7 @@ use Elabftw\Enums\EntityType;
 use Elabftw\Enums\Usergroup;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Models\AbstractEntity;
+use Elabftw\Models\Compounds;
 use Elabftw\Models\ItemsTypes;
 use Elabftw\Models\Users\AuthenticatedUser;
 use Elabftw\Models\Experiments;
@@ -30,6 +31,10 @@ use Elabftw\Models\ResourcesCategories;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Templates;
 use Elabftw\Models\Users\Users;
+use Elabftw\Models\WebAuthnCredentials;
+use Elabftw\Services\HttpGetter;
+use Elabftw\Services\NullFingerprinter;
+use GuzzleHttp\Client;
 use PDO;
 
 use function array_rand;
@@ -150,6 +155,24 @@ trait TestsUtilsTrait
     }
 
     /**
+     * A regular user without TOTP nor security key, as an account that never enrolled a second factor
+     * Writes to the database: use it inside a transaction that is rolled back.
+     *
+     * @param list<int> $excludedUserids
+     */
+    protected function getUserWithoutSecondFactor(int $team, array $excludedUserids = array()): AuthenticatedUser
+    {
+        $user = $this->getRegularUserInTeam($team, $excludedUserids);
+        $Db = Db::getConnection();
+        $req = $Db->prepare('UPDATE users SET mfa_secret = NULL WHERE userid = :userid');
+        $req->bindValue(':userid', $user->getUserid(), PDO::PARAM_INT);
+        $Db->execute($req);
+        new WebAuthnCredentials($user->getUserid())->destroyAll();
+        // reload, the user data was read before the update
+        return new AuthenticatedUser($user->getUserid(), $team);
+    }
+
+    /**
      * A regular user promoted to admin of the team, so they are admin there and nowhere else by construction
      * Writes to the database: use it inside a transaction that is rolled back.
      *
@@ -233,6 +256,15 @@ trait TestsUtilsTrait
         $id = $base === null ? $Entity->create() : $Entity->create(canreadBase: $base, canwriteBase: $base);
         $Entity->setId($id);
         return $Entity;
+    }
+
+    /**
+     * Id of a fresh compound owned by the given user, created without any network call
+     */
+    protected function getFreshCompoundWithGivenUser(Users $users, BasePermissions $base = BasePermissions::Full): int
+    {
+        return new Compounds(new HttpGetter(new Client()), $users, new NullFingerprinter(), false)
+            ->create(name: 'Test compound ' . bin2hex(random_bytes(4)), canreadBase: $base, canwriteBase: $base);
     }
 
     protected function getFreshItem(int $team = 1): Items

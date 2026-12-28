@@ -30,7 +30,7 @@ import interactionPlugin from '@fullcalendar/interaction';
 import listPlugin from '@fullcalendar/list';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import timelinePlugin from '@fullcalendar/timeline';
-import { ClientSideRowModelModule, createGrid, ModuleRegistry, NumberFilterModule, TextFilterModule } from 'ag-grid-community';
+import { ClientSideRowModelModule, createGrid, ModuleRegistry, NumberFilterModule, RowAutoHeightModule, TextFilterModule } from 'ag-grid-community';
 import type { ColDef, GridApi, ICellRendererParams } from 'ag-grid-community';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
@@ -48,7 +48,7 @@ import { rebuildTomSelectOptions } from './misc';
 import { showModal, showModalAndFocusFirstInput } from './common';
 import { getAgGridTheme } from './theme';
 
-ModuleRegistry.registerModules([ClientSideRowModelModule, NumberFilterModule, TextFilterModule]);
+ModuleRegistry.registerModules([ClientSideRowModelModule, NumberFilterModule, RowAutoHeightModule, TextFilterModule]);
 
 type CancelNotificationPayload = {
   action: Action;
@@ -71,6 +71,7 @@ type Recurrence = {
 type BookingRequest = {
   id: number;
   item_title: string;
+  title_only: string;
   fullname: string;
   start: string;
   end: string;
@@ -1141,6 +1142,13 @@ async function loadBookingRequests(kind: 'my' | 'pending'): Promise<void> {
           reason.title = data.approval_comment;
           container.appendChild(reason);
           return container;
+        } },
+      { field: 'title_only', headerName: i18next.t('comment'), flex: 1, minWidth: 180, wrapText: true, autoHeight: true,
+        cellRenderer: ({ data }: ICellRendererParams<BookingRequestRow>) => {
+          if (!data) return '';
+          const comment = element('div', 'text-break py-1', data.title_only);
+          comment.style.lineHeight = '1.5';
+          return comment;
         } },
       { field: 'start', headerName: i18next.t('booking-when'), flex: 2, minWidth: 350,
         cellRenderer: ({ data }: ICellRendererParams<BookingRequestRow>) => data ? renderBookingSchedule(data) : '' },

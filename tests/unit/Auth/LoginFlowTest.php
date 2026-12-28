@@ -20,6 +20,7 @@ use Elabftw\Enums\EnforceMfa;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnauthorizedException;
 use PDO;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 use function hash;
@@ -46,13 +47,15 @@ final class LoginFlowTest extends TestCase
         $this->Db->rollBack();
     }
 
-    public function testStartRequiresMfaWhenPolicyRequiresIt(): void
+    #[TestWith(array(AuthMethod::Local, EnforceMfa::Everyone, EnforceMfa::Disabled, false))]
+    #[TestWith(array(AuthMethod::External, EnforceMfa::Disabled, EnforceMfa::Everyone, true))]
+    public function testStartRequiresSecondFactor(AuthMethod $method, EnforceMfa $mfa, EnforceMfa $keys, bool $localOnly): void
     {
-        $step = $this->createFlow(EnforceMfa::Everyone)->start(
-            new Authentication(1, AuthMethod::Local),
-        );
+        $flow = $this->createFlow($mfa, enforceKeys: $keys, localOnly: $localOnly);
+        $step = $flow->start(new Authentication(1, $method));
 
         self::assertInstanceOf(MfaRequired::class, $step);
+        self::assertSame($keys === EnforceMfa::Everyone, $step->webAuthnRequired);
     }
 
     public function testStartContinuesWhenMfaIsNotRequired(): void
@@ -93,19 +96,12 @@ final class LoginFlowTest extends TestCase
         self::assertInstanceOf(UserLoginContext::class, $step);
     }
 
-    public function testAfterMfaRequiresTosAcceptanceForSaml(): void
+    #[TestWith(array(AuthMethod::Saml), 'SAML')]
+    #[TestWith(array(AuthMethod::Local), 'local')]
+    public function testAfterMfaRequiresTosAcceptance(AuthMethod $method): void
     {
         $step = $this->createFlow(tosEnabled: true)->afterMfa(
-            new Authentication(1, AuthMethod::Saml),
-        );
-
-        self::assertInstanceOf(TosAcceptanceRequired::class, $step);
-    }
-
-    public function testAfterMfaRequiresTosAcceptanceForLocalAuthentication(): void
-    {
-        $step = $this->createFlow(tosEnabled: true)->afterMfa(
-            new Authentication(1, AuthMethod::Local),
+            new Authentication(1, $method),
         );
 
         self::assertInstanceOf(TosAcceptanceRequired::class, $step);
@@ -311,9 +307,11 @@ final class LoginFlowTest extends TestCase
         int $maxPasswordAgeDays = 0,
         bool $tosEnabled = false,
         string $terms = self::TERMS,
+        EnforceMfa $enforceKeys = EnforceMfa::Disabled,
+        bool $localOnly = false,
     ): LoginFlow {
         return new LoginFlow(
-            new MfaPolicy($enforceMfa),
+            new MfaPolicy($enforceMfa, $localOnly, $enforceKeys),
             new PasswordRenewalPolicy($maxPasswordAgeDays),
             new SelectableTeamsProvider(),
             new UserLoginValidator(),

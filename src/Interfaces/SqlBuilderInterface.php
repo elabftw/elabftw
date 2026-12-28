@@ -24,5 +24,5 @@ interface SqlBuilderInterface
         bool $withUploads = false,
     ): string;
 
-    public function getCanFilter(string $can): string;
+    public function getCanFilter(string $can, bool $withDeleted = true): string;
 }

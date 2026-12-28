@@ -14,6 +14,7 @@ namespace Elabftw\Services;
 use DateTimeImmutable;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Traits\TestsUtilsTrait;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function str_repeat;
 use function hash;
@@ -104,18 +105,14 @@ class FilterTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('Head ' . str_repeat('A', 65530), Filter::step("Head\r\n" . str_repeat('A', 65530)));
     }
 
-    public function testStepRejectsAsciiBodyOverTextByteLimit(): void
+    /** @param positive-int $count */
+    #[TestWith(array('A', 65536), 'ASCII')]
+    #[TestWith(array('🧪', 16384), 'Unicode')]
+    public function testStepRejectsBodyOverTextByteLimit(string $character, int $count): void
     {
         $this->expectException(ImproperActionException::class);
         $this->expectExceptionMessage('Step is too long! (maximum: 65535 bytes)');
-        Filter::step(str_repeat('A', 65536));
-    }
-
-    public function testStepRejectsUnicodeBodyOverTextByteLimit(): void
-    {
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Step is too long! (maximum: 65535 bytes)');
-        Filter::step(str_repeat('🧪', 16384));
+        Filter::step(str_repeat($character, $count));
     }
 
     public function testBody(): void

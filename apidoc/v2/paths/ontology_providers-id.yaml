@@ -1,0 +1,77 @@
+parameters:
+  - name: id
+    in: path
+    description: ID of the ontology provider
+    required: true
+    schema:
+      type: integer
+get:
+  tags: ['Ontologies']
+  summary: Read an ontology provider
+  operationId: read-ontology-provider
+  responses:
+    '200':
+      description: An ontology provider.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/ontology_provider.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Ontologies']
+  summary: Modify, test or clear the cache of an ontology provider
+  description: Only a Sysadmin can do it.
+  operationId: patch-ontology-provider
+  requestBody:
+    description: Parameters for patching an ontology provider.
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            action:
+              type: string
+              description: |
+                Use `update` to change the name or the URL, `replace` to clear the cached answers of this provider, `test` to clear them and check that the service answers.
+              enum: ['update', 'replace', 'test']
+              default: update
+            name:
+              type: string
+              maxLength: 255
+              example: EMBL-EBI OLS4
+            base_url:
+              type: string
+              maxLength: 1024
+              description: An http(s) URL without credentials, query string or fragment.
+              example: https://www.ebi.ac.uk/ols4
+  responses:
+    '200':
+      description: The ontology provider.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/ontology_provider.yaml'
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
+delete:
+  tags: ['Ontologies']
+  summary: Delete an ontology provider
+  description: Only a Sysadmin can do it. The terms already stored in custom fields are kept.
+  operationId: delete-ontology-provider
+  responses:
+    '204':
+      description: The ontology provider was deleted.
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'

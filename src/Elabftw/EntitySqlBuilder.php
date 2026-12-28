@@ -58,10 +58,11 @@ final class EntitySqlBuilder implements SqlBuilderInterface
         int $limit,
         int $offset,
         bool $skipPinned,
+        bool $withDeleted = true,
     ): string {
         $table = $this->entity->entityType->value;
         $membershipJoinSql = $this->getUserTeamMembershipJoinSql();
-        $canFilterSql = $this->getCanFilter($can);
+        $canFilterSql = $this->getCanFilter($can, $withDeleted);
 
         if ($skipPinned) {
             return sprintf(
@@ -201,8 +202,11 @@ final class EntitySqlBuilder implements SqlBuilderInterface
         return sprintf(implode(' ', $sql), $this->entity->entityType->value);
     }
 
+    /**
+     * @param bool $withDeleted false when the caller's state filter already excludes deleted entries, to skip the extra conditions
+     */
     #[Override]
-    public function getCanFilter(string $can): string
+    public function getCanFilter(string $can, bool $withDeleted = true): string
     {
         $sql = '';
         if ($this->entity->Users instanceof AnonymousUser) {
@@ -213,6 +217,9 @@ final class EntitySqlBuilder implements SqlBuilderInterface
             $this->getCanSql($can),
             $this->entity->alwaysShowOwned ? 'OR entity.userid = :userid' : '',
         );
+        if ($withDeleted && $can === AccessType::Read->value) {
+            $sql .= $this->canSeeDeleted();
+        }
 
         return $sql;
     }
@@ -222,10 +229,17 @@ final class EntitySqlBuilder implements SqlBuilderInterface
         if ($fullSelect) {
             // get all the columns of entity table
             $this->selectSql[] = 'entity.*';
-            // the access key gives anonymous read access to the entry: an impersonator could keep it and read the entry
-            // once the impersonation is over. Same column name after entity.* so it replaces it in the fetched row.
-            if ($this->entity->Users->impersonatorId !== null) {
+            // the access key gives anonymous read access to the entry: whoever sees it can keep reading the entry after losing access
+            // (permissions tightened, removed from the team, entry moved to another team). So only show it to those who can toggle it:
+            // the users with write access. An impersonator could keep it and read the entry once the impersonation is over.
+            // Same column name after entity.* so it replaces it in the fetched row.
+            if ($this->entity->Users->impersonatorId !== null || $this->entity->Users instanceof AnonymousUser) {
                 $this->selectSql[] = 'NULL AS access_key';
+            } else {
+                $this->selectSql[] = sprintf(
+                    'CASE WHEN (%s OR entity.userid = :userid) THEN entity.access_key ELSE NULL END AS access_key',
+                    $this->getCanSql(AccessType::Write->value),
+                );
             }
             // add a literal string for the page that can be used by the mention tinymce plugin code
             $this->selectSql[] = sprintf(
@@ -541,6 +555,24 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                     AND admin_u2t.is_admin = 1
                     AND admin_u2t.is_archived = 0
             )';
+    }
+
+    /**
+     * Deleted entries are only listed to those who can restore them: the owner or users with write access
+     * Write access follows Permissions::getWrite(), so a locked entry needs the locker or an Admin of its team
+     * Keep in sync with AbstractEntity::canOrExplode()
+     */
+    private function canSeeDeleted(): string
+    {
+        if ($this->entity->Users instanceof AnonymousUser) {
+            return sprintf(' AND entity.state != %d', State::Deleted->value);
+        }
+        return sprintf(
+            ' AND (entity.state != %d OR entity.userid = :userid OR ((%s) AND (%s)))',
+            State::Deleted->value,
+            $this->canWriteIfLocked(),
+            $this->getCanSql(AccessType::Write->value),
+        );
     }
 
     private function userTeamMembership(): void

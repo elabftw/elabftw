@@ -36,7 +36,7 @@ interface Todoitem {
 interface UnfinishedEntities {
   id: number;
   title: string;
-  steps: Array<string>;
+  steps: [string, string][];
 }
 
 interface CheckableItem {
@@ -118,6 +118,7 @@ enum Action {
   SendOnboardingEmails = 'sendonboardingemails',
   SetNextCustomId = 'setnextcustomid',
   Sign = 'sign',
+  Test = 'test',
   Timestamp = 'timestamp',
   Unarchive = 'unarchive',
   Unreference = 'unreference',
@@ -146,6 +147,9 @@ enum Model {
   GhsStatements = 'ghs_statements',
   Idp = 'idps',
   IdpsSources = 'idps_sources',
+  Ontologies = 'ontologies',
+  OntologyProviders = 'ontology_providers',
+  OntologyTerms = 'ontology_terms',
   ItemsStatus = 'items_status',
   Link = 'links',
   Notification = 'notifications',

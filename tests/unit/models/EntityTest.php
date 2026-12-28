@@ -20,7 +20,9 @@ use Elabftw\Enums\FileFromString;
 use Elabftw\Enums\Meaning;
 use Elabftw\Enums\State;
 use Elabftw\Exceptions\ImproperActionException;
+use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Exceptions\UnprocessableContentException;
+use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
 use Elabftw\Params\DisplayParams;
 use Elabftw\Params\EntityParams;
@@ -30,6 +32,7 @@ use Elabftw\Traits\TestsUtilsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\InputBag;
 
+use function array_column;
 use function array_filter;
 use function bin2hex;
 use function count;
@@ -231,22 +234,27 @@ class EntityTest extends \PHPUnit\Framework\TestCase
         // make sure there is a second page
         $this->getFreshEntityWithGivenUser($type, $this->Users);
         $Pinned = $this->getFreshEntityWithGivenUser($type, $this->Users);
-        new Pins($Pinned)->togglePin();
+        $Pins = new Pins($Pinned);
+        $Pins->togglePin();
 
-        $firstPage = $Pinned->readAll(new DisplayParams(
-            requester: $this->Users,
-            entityType: $type,
-            limit: 1,
-        ));
-        $secondPage = $Pinned->readAll(new DisplayParams(
-            requester: $this->Users,
-            entityType: $type,
-            limit: 1,
-            offset: 1,
-        ));
+        try {
+            $firstPage = $Pinned->readAll(new DisplayParams(
+                requester: $this->Users,
+                entityType: $type,
+                limit: 1,
+            ));
+            $secondPage = $Pinned->readAll(new DisplayParams(
+                requester: $this->Users,
+                entityType: $type,
+                limit: 1,
+                offset: 1,
+            ));
 
-        $this->assertSame($Pinned->id, $firstPage[0]['id']);
-        $this->assertNotSame($Pinned->id, $secondPage[0]['id']);
+            $this->assertSame($Pinned->id, $firstPage[0]['id']);
+            $this->assertNotSame($Pinned->id, $secondPage[0]['id']);
+        } finally {
+            $Pins->cleanup();
+        }
     }
 
     #[DataProvider('entityTypes')]
@@ -584,6 +592,47 @@ class EntityTest extends \PHPUnit\Framework\TestCase
     }
 
     #[DataProvider('entityTypes')]
+    public function testUpdateJsonFieldWithOntologyTerm(EntityType $type): void
+    {
+        $nucleus = 'http://purl.obolibrary.org/obo/GO_0005634';
+        $Entity = $this->getFreshEntityWithGivenUser($type, $this->Users);
+        $Entity->patch(Action::Update, array('metadata' => '{"extra_fields": {"Location": {"type": "text", "value": "", "field_name_ontology": {"ontology": "go", "iri": "http://purl.obolibrary.org/obo/GO_0005575", "label": "cellular_component"}, "value_ontology": {"ontology": "go"}}}}'));
+
+        // the label is the value, the IRI is stored next to it
+        $res = $Entity->patch(Action::UpdateMetadataField, array(
+            'action' => Action::UpdateMetadataField->value,
+            'Location' => array('value' => 'nucleus', 'value_iri' => $nucleus),
+        ));
+        $field = json_decode($res['metadata'], true)['extra_fields']['Location'];
+        $this->assertSame('nucleus', $field['value']);
+        $this->assertSame($nucleus, $field['value_iri']);
+        // the annotation of the field is untouched
+        $this->assertSame('cellular_component', $field['field_name_ontology']['label']);
+
+        // emptying the value removes the IRI
+        $res = $Entity->patch(Action::UpdateMetadataField, array('action' => Action::UpdateMetadataField->value, 'Location' => ''));
+        $this->assertArrayNotHasKey('value_iri', json_decode($res['metadata'], true)['extra_fields']['Location']);
+
+        // free text is refused in an ontology-controlled field
+        $this->expectException(ImproperActionException::class);
+        $Entity->patch(Action::UpdateMetadataField, array('action' => Action::UpdateMetadataField->value, 'Location' => 'somewhere'));
+    }
+
+    #[DataProvider('entityTypes')]
+    public function testUpdateJsonFieldDerivesIriOfOntologyOption(EntityType $type): void
+    {
+        $mito = 'http://purl.obolibrary.org/obo/GO_0005739';
+        $Entity = $this->getFreshEntityWithGivenUser($type, $this->Users);
+        $Entity->patch(Action::Update, array('metadata' => '{"extra_fields": {"Organelle": {"type": "radio", "value": "", "options": ["nucleus", "mitochondrion", "other"], "option_iris": ["http://purl.obolibrary.org/obo/GO_0005634", "' . $mito . '", ""]}}}'));
+
+        $res = $Entity->patch(Action::UpdateMetadataField, array('action' => Action::UpdateMetadataField->value, 'Organelle' => 'mitochondrion'));
+        $this->assertSame($mito, json_decode($res['metadata'], true)['extra_fields']['Organelle']['value_iri']);
+        // a plain option has no IRI
+        $res = $Entity->patch(Action::UpdateMetadataField, array('action' => Action::UpdateMetadataField->value, 'Organelle' => 'other'));
+        $this->assertArrayNotHasKey('value_iri', json_decode($res['metadata'], true)['extra_fields']['Organelle']);
+    }
+
+    #[DataProvider('entityTypes')]
     public function testUpdateJsonFieldWithValueLabels(EntityType $type): void
     {
         $Entity = $this->getFreshEntityWithGivenUser($type, $this->Users);
@@ -773,5 +822,41 @@ class EntityTest extends \PHPUnit\Framework\TestCase
         $decoded = json_decode($entityData['metadata'], true);
         $this->assertEquals(0, $decoded['extra_fields']['multiselect']['position']);
         $this->assertEquals(1, $decoded['extra_fields']['test']['position']);
+    }
+
+    // a public entry moved to the trash must only stay visible to those who can restore it
+    #[DataProvider('entityTypes')]
+    public function testDeletedPublicEntryIsHiddenFromReaders(EntityType $type): void
+    {
+        $Entity = $this->getFreshEntityWithGivenUser($type, $this->Users);
+        $Entity->patch(Action::Update, array(
+            'canread_base' => BasePermissions::Full->value,
+            'canwrite_base' => BasePermissions::User->value,
+        ));
+        $id = $Entity->id;
+        $this->assertIsInt($id);
+        $Entity->destroy();
+        $trash = new InputBag(array('state' => (string) State::Deleted->value));
+
+        // the owner can still read it and list it, to restore it
+        $this->assertSame(State::Deleted->value, $Entity->readOne()['state']);
+        $Owned = $type->toInstance($this->Users);
+        $this->assertContains($id, array_column($Owned->readAll($Owned->getQueryParams($trash)), 'id'));
+
+        $readers = array(
+            new AnonymousUser(1),
+            $this->getRegularUserInTeam(1, array($this->Users->userid)),
+        );
+        foreach ($readers as $reader) {
+            $Reader = $type->toInstance($reader);
+            $this->assertNotContains($id, array_column($Reader->readAll($Reader->getQueryParams($trash)), 'id'));
+            try {
+                // setId() reads the entry
+                $Reader->setId($id);
+                $this->fail('A deleted entry must not be readable without write access.');
+            } catch (ResourceNotFoundException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 }

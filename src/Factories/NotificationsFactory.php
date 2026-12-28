@@ -24,6 +24,7 @@ use Elabftw\Models\Notifications\BookingApprovalUpdated;
 use Elabftw\Models\Notifications\CommentCreated;
 use Elabftw\Models\Notifications\EventDeleted;
 use Elabftw\Models\Notifications\OnboardingEmail;
+use Elabftw\Models\Notifications\SecurityKeyChanged;
 use Elabftw\Models\Notifications\SelfIsValidated;
 use Elabftw\Models\Notifications\SelfNeedValidation;
 use Elabftw\Models\Notifications\StepDeadline;
@@ -58,6 +59,7 @@ final class NotificationsFactory
             Notifications::EventDeleted => new EventDeleted($this->targetUser, $this->body['event'], $this->body['actor'], $this->body['msg'], EmailTarget::from($this->body['target'])),
             Notifications::SelfNeedValidation => new SelfNeedValidation($this->targetUser),
             Notifications::SelfIsValidated => new SelfIsValidated($this->targetUser),
+            Notifications::SecurityKeyChanged => new SecurityKeyChanged($this->targetUser, $this->body['added']),
             Notifications::OnboardingEmail => new OnboardingEmail($this->targetUser, $this->body['team'], $this->body['forAdmin'] ?? false),
             // note: not sure why the bypassReadPermission is necessary here...
             // note: here the team is not used, so just put 0 in the Users constructor

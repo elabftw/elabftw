@@ -35,7 +35,6 @@ use Elabftw\Params\Guard;
 use Elabftw\Traits\SetIdTrait;
 use Override;
 use PDO;
-use Throwable;
 
 use function intval;
 use function json_encode;
@@ -137,8 +136,7 @@ abstract class AbstractLinks extends AbstractRest
         $wantOutgoing = $directionality !== LinkDirectionality::Incoming;
         $wantIncoming = $directionality !== LinkDirectionality::Outgoing;
 
-        $this->Db->beginTransaction();
-        try {
+        $this->Db->transaction(function () use ($wantOutgoing, $wantIncoming, $Reverse): void {
             if ($wantOutgoing) {
                 $this->setRowPresence(true);
             }
@@ -151,30 +149,28 @@ abstract class AbstractLinks extends AbstractRest
             if (!$wantIncoming) {
                 $Reverse?->setRowPresence(false);
             }
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+        });
         return array('directionality' => $directionality->value);
     }
 
     #[Override]
     public function destroy(bool $recursive = false): bool
     {
-        $this->Entity->canOrExplode(AccessType::Write);
-
-        $sql = 'DELETE FROM ' . $this->getTable() . ' WHERE link_id = :link_id AND item_id = :item_id';
-        $req = $this->Db->prepare($sql);
-        $req->bindParam(':link_id', $this->id, PDO::PARAM_INT);
-        $req->bindParam(':item_id', $this->Entity->id, PDO::PARAM_INT);
-        $this->Db->execute($req);
-        $deleted = $req->rowCount() > 0;
-        if ($deleted) {
-            $this->createChangelog(Action::Destroy);
-            $this->Entity->touch();
+        if (!$recursive) {
+            return $this->destroyOutgoing();
         }
-        return $deleted;
+        if ($this->id === null) {
+            throw new ImproperActionException('No id was set!');
+        }
+        $Reverse = $this->getReverseLinks()
+            ?? throw new ImproperActionException('A template cannot be linked to: its links can only be outgoing.');
+
+        return $this->Db->transaction(function () use ($Reverse): bool {
+            // Always check both permissions, even if one direction is already absent.
+            $outgoing = $this->destroyOutgoing();
+            $incoming = $Reverse->destroyOutgoing();
+            return $outgoing || $incoming;
+        });
     }
 
     public function isSelfLinkViaMetadata(string $extraFieldKey, string $targetId): bool
@@ -227,6 +223,23 @@ abstract class AbstractLinks extends AbstractRest
     abstract protected function getImportTargetTable(): string;
 
     abstract protected function getOtherImportTargetTable(): string;
+
+    private function destroyOutgoing(): bool
+    {
+        $this->Entity->canOrExplode(AccessType::Write);
+
+        $sql = 'DELETE FROM ' . $this->getTable() . ' WHERE link_id = :link_id AND item_id = :item_id';
+        $req = $this->Db->prepare($sql);
+        $req->bindParam(':link_id', $this->id, PDO::PARAM_INT);
+        $req->bindParam(':item_id', $this->Entity->id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+        $deleted = $req->rowCount() > 0;
+        if ($deleted) {
+            $this->createChangelog(Action::Destroy);
+            $this->Entity->touch();
+        }
+        return $deleted;
+    }
 
     private function insertLinkToEntity(bool $createChangelog): int
     {

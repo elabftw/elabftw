@@ -225,15 +225,10 @@ on('destroy-link', async (el: HTMLButtonElement) => {
     return;
   }
   const directionality = el.dataset.directionality;
+  const query = directionality === 'incoming' ? getIncomingLinkQuery(el) : getOutgoingLinkQuery(el);
   try {
-    if (directionality !== 'incoming') {
-      await ApiC.delete(getOutgoingLinkQuery(el));
-    }
-    if (directionality !== 'outgoing') {
-      await ApiC.delete(getIncomingLinkQuery(el));
-    }
+    await ApiC.delete(directionality === 'bidirectional' ? query + '?recursive=true' : query);
   } finally {
-    // also after a refused request: the first direction may have been deleted already
     await reloadLinks(el);
   }
 });

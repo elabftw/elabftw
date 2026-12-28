@@ -28,12 +28,13 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 use function array_column;
+use function count;
 use function in_array;
 use function json_decode;
 use function sprintf;
 
 /**
- * Changing the direction of a link with PATCH on the link
+ * Changing and deleting directed links
  */
 class LinksDirectionalityTest extends \PHPUnit\Framework\TestCase
 {
@@ -65,6 +66,68 @@ class LinksDirectionalityTest extends \PHPUnit\Framework\TestCase
             );
             $this->assertSame($directionality, $this->getDirectionality($Entity, $Target));
         }
+    }
+
+    #[DataProvider('linkedTypes')]
+    public function testDeleteBothDirectionsThroughApi(EntityType $entityType, EntityType $targetType): void
+    {
+        $user = $this->getRandomUserInTeam(1);
+        $Entity = $this->getFreshEntityWithGivenUser($entityType, $user);
+        $Target = $this->getFreshEntityWithGivenUser($targetType, $user);
+        $this->getLinks($Entity, $Target)->patch(Action::Update, array('directionality' => 'bidirectional'));
+        $this->assertSame('bidirectional', $this->getDirectionality($Entity, $Target));
+
+        $response = $this->deleteLink($Entity, $Target, true);
+        $this->assertSame(Response::HTTP_NO_CONTENT, $response->getStatusCode());
+        $this->assertNull($this->getDirectionality($Entity, $Target));
+        $this->assertNull($this->getDirectionality($Target, $Entity));
+    }
+
+    public function testDeleteBothDirectionsRollsBackWhenTargetIsReadOnly(): void
+    {
+        $requester = $this->getRegularUserInTeam(1);
+        $owner = $this->getRegularUserInTeam(1, array($requester->userid));
+        $Entity = $this->getFreshExperimentWithGivenUser($requester);
+        $Target = $this->getFreshExperimentWithGivenUser($owner);
+        // Each owner creates the direction they can write.
+        $this->getLinks($Entity, $Target)->create();
+        $this->getLinks($Target, $Entity)->create();
+        $this->assertSame('bidirectional', $this->getDirectionality($Entity, $Target));
+        $Changelog = new Changelog($Entity);
+        $before = $Changelog->readAll();
+
+        $response = $this->deleteLink($Entity, $Target, true);
+        $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        $this->assertSame('bidirectional', $this->getDirectionality($Entity, $Target));
+        $this->assertCount(count($before), $Changelog->readAll());
+
+        // The original DELETE still removes only the requester's outgoing link.
+        $response = $this->deleteLink($Entity, $Target, false);
+        $this->assertSame(Response::HTTP_NO_CONTENT, $response->getStatusCode());
+        $this->assertSame('incoming', $this->getDirectionality($Entity, $Target));
+    }
+
+    public function testDirectionChangesAndDeletionJoinOuterTransaction(): void
+    {
+        $user = $this->getRandomUserInTeam(1);
+        $Entity = $this->getFreshExperimentWithGivenUser($user);
+        $Target = $this->getFreshItemWithGivenUser($user);
+        $Links = $this->getLinks($Entity, $Target);
+        $Links->create();
+
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $Links->patch(Action::Update, array('directionality' => 'bidirectional'));
+            $this->assertTrue($Links->destroy(recursive: true));
+            $this->assertNull($this->getDirectionality($Entity, $Target));
+            $this->assertTrue($Db->inTransaction());
+        } finally {
+            if ($Db->inTransaction()) {
+                $Db->rollBack();
+            }
+        }
+        $this->assertSame('outgoing', $this->getDirectionality($Entity, $Target));
     }
 
     public function testSameDirectionTwice(): void
@@ -193,6 +256,14 @@ class LinksDirectionalityTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(array('directionality' => 'bidirectional'), json_decode((string) $response->getContent(), true));
         $this->assertSame('bidirectional', $this->getDirectionality($Entity, $Target));
+    }
+
+    private function deleteLink(AbstractEntity $Entity, AbstractEntity $Target, bool $recursive): Response
+    {
+        $path = sprintf('/api/v2/%s/%d/%s_links/%d', $Entity->entityType->value, $Entity->id, $Target->entityType->value, $Target->id);
+        $Controller = new Apiv2Controller($Entity->Users, Request::create($recursive ? $path . '?recursive=true' : $path, 'DELETE'));
+        $Controller->canWrite = true;
+        return $Controller->getResponse();
     }
 
     private function getLinks(AbstractEntity $Entity, AbstractEntity $Target): AbstractLinks

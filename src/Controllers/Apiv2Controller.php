@@ -34,6 +34,7 @@ use Elabftw\Interfaces\RestInterface;
 use Elabftw\Make\ReportsHandler;
 use Elabftw\Make\Exports;
 use Elabftw\Make\MakeStorageHazardsPdf;
+use Elabftw\Make\MakeUploadGroupZip;
 use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\ApiKeys;
 use Elabftw\Models\AuditLogs;
@@ -107,6 +108,7 @@ use ValueError;
 use Override;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
+use ZipStream\ZipStream;
 
 use function array_filter;
 use function array_map;
@@ -231,6 +233,12 @@ final class Apiv2Controller extends AbstractApiController
                     sprintf('Incorrect value for format parameter. Available values are: %s.', ExportFormat::toCsList())
                 );
             }
+            if ($this->Model instanceof UploadGroups && $this->format === ExportFormat::Zip && $this->Request->isMethod(Request::METHOD_GET)) {
+                // Only an explicit 0 selects ungrouped uploads. The normalized subIdString loses '0'.
+                if ($subIdString !== (string) ($this->subId ?? 0) || isset($req[7])) {
+                    throw new ImproperActionException('Expected a non-negative upload group id.');
+                }
+            }
             // fit the request with what makecontroller expects
             if ($this->Model instanceof AbstractEntity) {
                 $this->Request->query->set('type', $this->Model->entityType->value);
@@ -354,8 +362,11 @@ final class Apiv2Controller extends AbstractApiController
             ExportFormat::QrPng,
             ExportFormat::QrSvg,
             ExportFormat::PdfA,
-            ExportFormat::ZipA,
-            ExportFormat::Zip => (new MakeController($this->requester, $this->Request))->getResponse(),
+            ExportFormat::ZipA => (new MakeController($this->requester, $this->Request))->getResponse(),
+            // GET {entity}/{id}/upload_groups/{groupId}?format=zip: all files of one group
+            ExportFormat::Zip => $this->Model instanceof UploadGroups
+                ? new MakeUploadGroupZip(new ZipStream(sendHttpHeaders: false), $this->Model)->getResponse()
+                : (new MakeController($this->requester, $this->Request))->getResponse(),
             default => new JsonResponse($this->getArray()),
         };
     }

@@ -2001,12 +2001,11 @@ abstract class AbstractEntity extends AbstractRest
 
     private function hasShortFulltextToken(string $value): bool
     {
-        $value = preg_replace('/[+\-><()~*"@]+/', ' ', $value) ?? '';
-        $tokens = array_filter(explode(' ', trim($value)));
-
-        foreach ($tokens as $token) {
-            if (strlen($token) < 3) {
-                return true;
+        foreach ($this->getWords($value) as $word) {
+            foreach ($this->splitFulltextWord($word) as $part) {
+                if ($this->isShortFulltextToken($part)) {
+                    return true;
+                }
             }
         }
 
@@ -2031,7 +2030,7 @@ abstract class AbstractEntity extends AbstractRest
     }
 
     /**
-     * Words of the query, as typed, that the fulltext index splits into long and short parts, like 12658384-3
+     * Words of the query that the fulltext index splits into long and short parts, like 12658384-3
      *
      * @return list<string>
      */
@@ -2039,6 +2038,8 @@ abstract class AbstractEntity extends AbstractRest
     {
         $words = array();
         foreach ($this->getWords($value) as $word) {
+            // Ignore surrounding fulltext operators but keep separators inside identifiers like 12658384-3.
+            $word = trim($word, '+-><()~*"@');
             if ($this->hasMixedLengthParts($this->splitFulltextWord($word)) && !in_array($word, $words, true)) {
                 $words[] = $word;
             }

@@ -227,9 +227,11 @@ class EntitySearchTest extends \PHPUnit\Framework\TestCase
                     new InputBag(array('q' => $query, 'scope' => Scope::Everything->value)),
                 )), 'id');
             };
-            $results = $search($sample . '-3');
-            $this->assertContains($ids['3'], $results);
-            $this->assertNotContains($ids['7'], $results);
+            foreach (array($sample . '-3', '+' . $sample . '-3', $sample . '-3*', '+' . $sample . '-3*') as $query) {
+                $results = $search($query);
+                $this->assertContains($ids['3'], $results, $query);
+                $this->assertNotContains($ids['7'], $results, $query);
+            }
             $results = $search($sample . '-7 measured');
             $this->assertContains($ids['7'], $results);
             $this->assertNotContains($ids['3'], $results);
@@ -275,6 +277,33 @@ class EntitySearchTest extends \PHPUnit\Framework\TestCase
             $this->assertContains($id, $search('"' . $customId . '"'));
         } finally {
             $Entity->destroy();
+        }
+    }
+
+    #[DataProvider('entityTypes')]
+    public function testCompoundSearchPreservesZeroSuffix(EntityType $entityType): void
+    {
+        $user = $this->getRandomUserInTeam(1, admin: 1);
+        $Compounds = new Compounds(new HttpGetter(new Client()), $user, new NullFingerprinter(), false);
+        $name = 'Compound' . bin2hex(random_bytes(8));
+        $compoundId = $Compounds->create(name: $name . '-7');
+        $Linked = $entityType->toInstance($user);
+        $linkedId = $Linked->create();
+        $Linked->setId($linkedId);
+        LinksFactory::getCompoundsLinks($Linked, $compoundId)->postAction(Action::Create, array());
+
+        try {
+            $search = static function (string $query) use ($entityType, $user): array {
+                return array_column($entityType->toInstance($user)->readAll(new DisplayParams(
+                    $user,
+                    $entityType,
+                    new InputBag(array('q' => $query, 'scope' => Scope::Everything->value)),
+                )), 'id');
+            };
+            $this->assertContains($linkedId, $search($name . '-7'));
+            $this->assertNotContains($linkedId, $search($name . '-0'));
+        } finally {
+            $Linked->destroy();
         }
     }
 

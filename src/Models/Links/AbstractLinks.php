@@ -267,7 +267,6 @@ abstract class AbstractLinks extends AbstractRest
         return $this->id;
     }
 
-    // returns title of the new link
     /**
      * The links of the target to the entity, where its incoming links are stored
      * Null for a template: it cannot be the target of a link

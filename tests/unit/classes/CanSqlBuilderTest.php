@@ -15,7 +15,6 @@ use Elabftw\Enums\AccessType;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\CanScope;
-use Elabftw\Models\Items;
 use Elabftw\Models\TeamGroups;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users\AnonymousUser;
@@ -103,10 +102,11 @@ class CanSqlBuilderTest extends \PHPUnit\Framework\TestCase
     #[DataProvider('scopesAndAccessTypes')]
     public function testRules(AccessType $accessType, CanScope $scope, bool $withOwner): void
     {
-        $entries = $this->createEntries($accessType);
+        $owner = new AuthenticatedUser($this->owner, $this->team);
+        $entries = $this->createEntries($owner, $accessType, $this->permissionCases());
         $all = array_keys($entries);
         $expectations = array(
-            'owner' => array(new AuthenticatedUser($this->owner, $this->team), $all),
+            'owner' => array($owner, $all),
             'owner logged in the other team' => array(
                 new AuthenticatedUser($this->owner, $this->otherTeam),
                 $withOwner ? $all : array('public', 'organization', 'shared with the other team'),
@@ -153,7 +153,8 @@ class CanSqlBuilderTest extends \PHPUnit\Framework\TestCase
      */
     public function testEntriesOfFormerMemberAreNotListed(): void
     {
-        $entries = $this->createEntries(AccessType::Read);
+        $owner = new AuthenticatedUser($this->owner, $this->team);
+        $entries = $this->createEntries($owner, AccessType::Read, $this->permissionCases());
         $req = $this->Db->prepare('DELETE FROM users2teams WHERE users_id = :userid AND teams_id = :team');
         $req->bindValue(':userid', $this->owner, PDO::PARAM_INT);
         $req->bindValue(':team', $this->team, PDO::PARAM_INT);
@@ -172,32 +173,19 @@ class CanSqlBuilderTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * An entry for each rule. They only grant the given access type, so reading the columns of another one gives other results.
-     *
-     * @return array<string, int>
+     * @return array<string, array{0: BasePermissions, 1?: array<string, list<int>>}>
      */
-    private function createEntries(AccessType $accessType): array
+    private function permissionCases(): array
     {
-        // resources, because they are the only entries with the three access types
-        $Items = new Items(new AuthenticatedUser($this->owner, $this->team));
-        $create = static function (BasePermissions $base, array $can = array()) use ($Items, $accessType): int {
-            $canJson = self::getCanJson($can);
-            $none = BasePermissions::UserOnly;
-            return match ($accessType) {
-                AccessType::Read => $Items->create(canreadBase: $base, canread: $canJson, canwriteBase: $none, canbookBase: $none),
-                AccessType::Write => $Items->create(canwriteBase: $base, canwrite: $canJson, canreadBase: $none, canbookBase: $none),
-                AccessType::Book => $Items->create(canbookBase: $base, canbook: $canJson, canreadBase: $none, canwriteBase: $none),
-            };
-        };
         return array(
-            'public' => $create(BasePermissions::Full),
-            'organization' => $create(BasePermissions::Organization),
-            'team' => $create(BasePermissions::Team),
-            'owner and admins' => $create(BasePermissions::User),
-            'owner only' => $create(BasePermissions::UserOnly),
-            'shared with the other team' => $create(BasePermissions::UserOnly, array('teams' => array($this->otherTeam))),
-            'shared with a teamgroup' => $create(BasePermissions::UserOnly, array('teamgroups' => array($this->teamgroup))),
-            'shared with a user' => $create(BasePermissions::UserOnly, array('users' => array($this->guest))),
+            'public' => array(BasePermissions::Full),
+            'organization' => array(BasePermissions::Organization),
+            'team' => array(BasePermissions::Team),
+            'owner and admins' => array(BasePermissions::User),
+            'owner only' => array(BasePermissions::UserOnly),
+            'shared with the other team' => array(BasePermissions::UserOnly, array('teams' => array($this->otherTeam))),
+            'shared with a teamgroup' => array(BasePermissions::UserOnly, array('teamgroups' => array($this->teamgroup))),
+            'shared with a user' => array(BasePermissions::UserOnly, array('users' => array($this->guest))),
         );
     }
 

@@ -13,6 +13,7 @@ namespace Elabftw\Traits;
 
 use Elabftw\Elabftw\Db;
 use Elabftw\Elabftw\NullLocalPassword;
+use Elabftw\Enums\AccessType;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
@@ -74,12 +75,37 @@ trait TestsUtilsTrait
     /**
      * The value of a can column (canread, canwrite, canbook) shared with these teams, teamgroups or users
      *
-     * @param array<string, list<int>> $can e.g. array('users' => array(2))
+     * @param array<string, list<int>|int> $can e.g. array('users' => array(2)) or a legacy integer base
      */
     protected static function getCanJson(array $can): string
     {
         $base = json_decode(AbstractEntity::EMPTY_CAN_JSON, true, 3, JSON_THROW_ON_ERROR);
         return json_encode(array_merge($base, $can), JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * Create one resource per named case. Keep the other two access types owner-only
+     * so a query using the wrong permission columns gives different results.
+     * Run inside a transaction that the test rolls back.
+     *
+     * @param array<string, array{0: BasePermissions, 1?: array<string, list<int>>}> $cases
+     * @return array<string, int> Resource IDs keyed by case name
+     */
+    protected function createEntries(Users $owner, AccessType $accessType, array $cases): array
+    {
+        $Items = new Items($owner);
+        $ownerOnly = BasePermissions::UserOnly;
+        $entries = array();
+        foreach ($cases as $name => $case) {
+            $base = $case[0];
+            $canJson = self::getCanJson($case[1] ?? array());
+            $entries[$name] = match ($accessType) {
+                AccessType::Read => $Items->create(canreadBase: $base, canread: $canJson, canwriteBase: $ownerOnly, canbookBase: $ownerOnly),
+                AccessType::Write => $Items->create(canwriteBase: $base, canwrite: $canJson, canreadBase: $ownerOnly, canbookBase: $ownerOnly),
+                AccessType::Book => $Items->create(canbookBase: $base, canbook: $canJson, canreadBase: $ownerOnly, canwriteBase: $ownerOnly),
+            };
+        }
+        return $entries;
     }
 
     /**

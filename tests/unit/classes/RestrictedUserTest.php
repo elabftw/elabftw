@@ -19,7 +19,6 @@ use Elabftw\Enums\BinaryValue;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\Scope;
 use Elabftw\Exceptions\ForbiddenException;
-use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\Experiments;
 use Elabftw\Models\TeamGroups;
 use Elabftw\Models\Users2Teams;
@@ -32,9 +31,6 @@ use Symfony\Component\HttpFoundation\InputBag;
 
 use function array_column;
 use function array_flip;
-use function array_merge;
-use function json_decode;
-use function json_encode;
 use function sprintf;
 
 /**
@@ -190,12 +186,6 @@ class RestrictedUserTest extends \PHPUnit\Framework\TestCase
             }
         }
         throw new RuntimeException('User is not in team');
-    }
-
-    private static function getCanJson(array $can): string
-    {
-        $base = json_decode(AbstractEntity::EMPTY_CAN_JSON, true, 3, JSON_THROW_ON_ERROR);
-        return json_encode(array_merge($base, $can), JSON_THROW_ON_ERROR);
     }
 
     private function setRestricted(int $userid, int $team, bool $isRestricted): void

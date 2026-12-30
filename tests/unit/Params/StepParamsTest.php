@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Params;
 
 use Elabftw\Exceptions\ImproperActionException;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function str_repeat;
 
@@ -45,32 +46,22 @@ class StepParamsTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($body, $params->getContent());
     }
 
-    public function testRejectsAsciiBodyOverTextByteLimit(): void
+    /** @param positive-int $count */
+    #[TestWith(array('A', 65536), 'ASCII')]
+    #[TestWith(array('🧪', 16384), 'Unicode')]
+    public function testRejectsBodyOverTextByteLimit(string $character, int $count): void
     {
-        $params = new StepParams('body', str_repeat('A', 65536));
+        $params = new StepParams('body', str_repeat($character, $count));
         $this->expectException(ImproperActionException::class);
         $this->expectExceptionMessage('Step is too long! (maximum: 65535 bytes)');
         $params->getContent();
     }
 
-    public function testRejectsUnicodeBodyOverTextByteLimit(): void
+    #[TestWith(array(''), 'empty')]
+    #[TestWith(array('|||'), 'separators')]
+    public function testRejectsBodyWithoutContent(string $body): void
     {
-        $params = new StepParams('body', str_repeat('🧪', 16384));
-        $this->expectException(ImproperActionException::class);
-        $this->expectExceptionMessage('Step is too long! (maximum: 65535 bytes)');
-        $params->getContent();
-    }
-
-    public function testRejectsEmptyBody(): void
-    {
-        $params = new StepParams('body', '');
-        $this->expectException(ImproperActionException::class);
-        $params->getContent();
-    }
-
-    public function testRejectsBodyMadeOfSeparators(): void
-    {
-        $params = new StepParams('body', '|||');
+        $params = new StepParams('body', $body);
         $this->expectException(ImproperActionException::class);
         $params->getContent();
     }

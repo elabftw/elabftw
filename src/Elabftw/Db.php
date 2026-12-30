@@ -18,6 +18,7 @@ use Elabftw\Exceptions\ResourceNotFoundException;
 use PDO;
 use PDOException;
 use PDOStatement;
+use Throwable;
 
 use function _;
 use function hash;
@@ -223,11 +224,37 @@ final class Db
         $req->bindValue($param, $value, $value === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
     }
 
+    /**
+     * Join an existing transaction. Only its owner may commit or roll it back.
+     *
+     * @template T
+     * @param callable(): T $callback
+     * @return T
+     */
+    public function transaction(callable $callback): mixed
+    {
+        if ($this->inTransaction()) {
+            return $callback();
+        }
+        $this->beginTransaction();
+        try {
+            $result = $callback();
+            $this->commit();
+            return $result;
+        } catch (Throwable $e) {
+            if ($this->inTransaction()) {
+                $this->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public function beginTransaction(): bool
     {
         return $this->connection->beginTransaction();
     }
 
+    /** @phpstan-impure */
     public function inTransaction(): bool
     {
         return $this->connection->inTransaction();

@@ -1,0 +1,67 @@
+get:
+  tags: ['Ontologies']
+  summary: Search ontology terms, or read one from its IRI
+  description: |
+    With `q`, search terms by label or synonym. Results of all providers are merged, without duplicate IRIs. A provider that cannot answer is skipped, unless none of them answers.
+    The list is empty if `q` is empty or if no provider is configured.
+
+    With `iri`, get a single term, from the first provider that has it. `q`, `root` and `limit` are then ignored.
+  operationId: read-ontology-terms
+  parameters:
+    - name: q
+      in: query
+      description: Text to search. It is sent to the ontology providers.
+      schema:
+        type: string
+      example: nucleus
+    - name: iri
+      in: query
+      description: IRI of the term to read.
+      schema:
+        type: string
+      example: http://purl.obolibrary.org/obo/GO_0005634
+    - name: ontology
+      in: query
+      description: Comma separated list of ontology IDs to search in. With `iri`, only the first one is used.
+      schema:
+        type: string
+      example: go,so
+    - name: root
+      in: query
+      description: IRI of a term, to search only among its descendants.
+      schema:
+        type: string
+      example: http://purl.obolibrary.org/obo/GO_0005575
+    - name: limit
+      in: query
+      description: Maximum number of results.
+      schema:
+        type: integer
+        default: 20
+        maximum: 100
+    - name: provider
+      in: query
+      description: ID of an ontology provider, to query only this one. All providers are queried by default.
+      schema:
+        type: integer
+  responses:
+    '200':
+      description: A list of terms, or a single term if `iri` is set.
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - type: array
+                items:
+                  $ref: '../components/schemas/ontology_term.yaml'
+              - $ref: '../components/schemas/ontology_term.yaml'
+    '400':
+      description: A parameter is not valid, no provider has the requested term, or no provider could answer.
+      content:
+        application/json:
+          schema:
+            $ref: '../components/schemas/Error.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'

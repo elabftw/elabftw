@@ -37,6 +37,18 @@ Notes:
 - `tests/run.sh` uses `docker exec -it`, so it needs a TTY and runs on the host, not inside a container.
   Env switches: `SKIP_POPULATE=1`, `SKIP_TWIGCS=1`, `COVERAGE=1` (reports in `tests/_output/`).
 - To print from a test: `fwrite(STDERR, print_r($var, true));` (stdout is not shown).
+- Some tests leave data behind, so a second run on the same database can fail where the first passed.
+  Before a full run, and before comparing two runs (e.g. with and without a change), repopulate:
+  `docker exec elabftw bin/init db:populate -y src/tools/populate-config.yml.dist --fast` (wipes the dev DB).
+- `yarn unit-ci` is `php vendor/bin/phpunit`: call it directly if `yarn` is not usable (e.g. no network for
+  corepack to fetch it).
+- When parsing the output in a script, add `--colors=never`: the colour codes break a `grep '^OK'`.
+- Expected failures in a minimal environment, not caused by your change: without built assets or
+  Node tools (`yarn buildall:dev` not run), `Tex2SvgTest` and the PDF tests in `tests/unit/Make/`; without
+  network access, `MakeTimestampTest`, `ConcreteEntityTest::testGetTimestampLastMonth` and the other tests that
+  call external services. Against the dev instance, `Import\HandlerTest::testRead` always fails: it expects the
+  `MAX_UPLOAD_SIZE=200M` of `elabtmp`, and the dev compose file keeps the default 100M. Compare with a run without
+  your change before investigating them.
 - CI (CircleCI) uses `elabtmp`, populates with `--fast`, then runs PHPUnit with coverage and Cypress
   in Firefox and Chrome.
 

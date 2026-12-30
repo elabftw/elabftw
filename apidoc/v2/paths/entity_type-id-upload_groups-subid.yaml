@@ -21,15 +21,36 @@ parameters:
       type: integer
 get:
   tags: ['Upload groups']
-  summary: Read a attachment group.
+  summary: Read an attachment group or download its active files.
+  description: |
+    With `format=zip`, the archive and its top-level folder are named after the group.
+    Archived and deleted attachments are excluded. Use `0` for ungrouped files.
   operationId: read-upload-group
+  parameters:
+    - name: subid
+      in: path
+      description: Group ID, or `0` for ungrouped files with `format=zip`.
+      required: true
+      schema:
+        type: integer
+        minimum: 0
+    - name: format
+      in: query
+      description: Download the group's active files as a ZIP archive.
+      schema:
+        type: string
+        enum: ['zip']
   responses:
     '200':
-      description: The group.
+      description: The group, or its ZIP archive with `format=zip`.
       content:
         application/json:
           schema:
             $ref: '../components/schemas/upload_group.yaml'
+        application/zip:
+          schema:
+            type: string
+            format: binary
     '401':
       $ref: '../components/responses/Unauthorized.yaml'
     '403':

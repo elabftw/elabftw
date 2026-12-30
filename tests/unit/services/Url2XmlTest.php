@@ -18,34 +18,18 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\TestWith;
 
 use function dirname;
 use function file_get_contents;
 
 class Url2XmlTest extends \PHPUnit\Framework\TestCase
 {
-    public function testGetEmptyResponse(): void
+    #[TestWith(array(''), 'empty response')]
+    #[TestWith(array('<?php echo $wtf;'), 'not XML')]
+    public function testInvalidResponseIsRejected(string $content): void
     {
-        $mock = new MockHandler(array(
-            new Response(200, array(), ''),
-        ));
-        $handlerStack = HandlerStack::create($mock);
-        $client = new Client(array('handler' => $handlerStack));
-        $getter = new HttpGetter($client);
-        $Url2Xml = new Url2Xml($getter, 'https://test.example.com/metadata.xml', new DOMDocument());
-        $this->expectException(ImproperActionException::class);
-        $Url2Xml->getXmlDocument();
-    }
-
-    public function testGetNotXml(): void
-    {
-        $mock = new MockHandler(array(
-            new Response(200, array(), '<?php echo $wtf;'),
-        ));
-        $handlerStack = HandlerStack::create($mock);
-        $client = new Client(array('handler' => $handlerStack));
-        $getter = new HttpGetter($client);
-        $Url2Xml = new Url2Xml($getter, 'https://test.example.com/metadata.xml', new DOMDocument());
+        $Url2Xml = $this->createUrl2Xml($content);
         $this->expectException(ImproperActionException::class);
         $Url2Xml->getXmlDocument();
     }
@@ -53,14 +37,14 @@ class Url2XmlTest extends \PHPUnit\Framework\TestCase
     public function testGetXmlDocument(): void
     {
         $content = (string) file_get_contents(dirname(__DIR__, 2) . '/_data/idp-metadata.xml');
-        $mock = new MockHandler(array(
-            new Response(200, array(), $content),
-        ));
-        $handlerStack = HandlerStack::create($mock);
-        $client = new Client(array('handler' => $handlerStack));
-        $getter = new HttpGetter($client);
-        $Url2Xml = new Url2Xml($getter, 'https://test.example.com/metadata.xml', new DOMDocument());
-        $dom = $Url2Xml->getXmlDocument();
+        $dom = $this->createUrl2Xml($content)->getXmlDocument();
         $this->assertInstanceOf(DOMDocument::class, $dom);
+    }
+
+    private function createUrl2Xml(string $content): Url2Xml
+    {
+        $mock = new MockHandler(array(new Response(200, array(), $content)));
+        $client = new Client(array('handler' => HandlerStack::create($mock)));
+        return new Url2Xml(new HttpGetter($client), 'https://test.example.com/metadata.xml', new DOMDocument());
     }
 }

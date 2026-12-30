@@ -206,6 +206,48 @@ class EntitySearchTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    // a sample number like 12658384-3 in the body is found whatever its short suffix, and only with that suffix (#7912)
+    #[DataProvider('entityTypes')]
+    public function testSampleNumberWithShortSuffixInBody(EntityType $entityType): void
+    {
+        $user = $this->getRandomUserInTeam(1, admin: 1);
+        $sample = (string) random_int(10000000, 99999999);
+        $ids = array();
+        // no other word of the body starts with the suffix, as that used to be the only way to find the entry
+        foreach (array('3', '7') as $suffix) {
+            $Entity = $entityType->toInstance($user);
+            $ids[$suffix] = $Entity->create(title: 'Turbidity', body: '<p>Sample ' . $sample . '-' . $suffix . ' measured</p>');
+        }
+
+        try {
+            $search = static function (string $query) use ($entityType, $user): array {
+                return array_column($entityType->toInstance($user)->readAll(new DisplayParams(
+                    $user,
+                    $entityType,
+                    new InputBag(array('q' => $query, 'scope' => Scope::Everything->value)),
+                )), 'id');
+            };
+            foreach (array($sample . '-3', '+' . $sample . '-3', $sample . '-3*', '+' . $sample . '-3*') as $query) {
+                $results = $search($query);
+                $this->assertContains($ids['3'], $results, $query);
+                $this->assertNotContains($ids['7'], $results, $query);
+            }
+            $results = $search($sample . '-7 measured');
+            $this->assertContains($ids['7'], $results);
+            $this->assertNotContains($ids['3'], $results);
+            // the number alone still finds both
+            $results = $search($sample);
+            $this->assertContains($ids['3'], $results);
+            $this->assertContains($ids['7'], $results);
+        } finally {
+            foreach ($ids as $id) {
+                $Entity = $entityType->toInstance($user);
+                $Entity->setId($id);
+                $Entity->destroy();
+            }
+        }
+    }
+
     // a CAS number like 81-30-1 must not match an entry with custom_id 81 (#5655)
     #[DataProvider('concreteEntityTypes')]
     public function testCasNumberDoesNotMatchCustomId(EntityType $entityType): void
@@ -235,6 +277,33 @@ class EntitySearchTest extends \PHPUnit\Framework\TestCase
             $this->assertContains($id, $search('"' . $customId . '"'));
         } finally {
             $Entity->destroy();
+        }
+    }
+
+    #[DataProvider('entityTypes')]
+    public function testCompoundSearchPreservesZeroSuffix(EntityType $entityType): void
+    {
+        $user = $this->getRandomUserInTeam(1, admin: 1);
+        $Compounds = new Compounds(new HttpGetter(new Client()), $user, new NullFingerprinter(), false);
+        $name = 'Compound' . bin2hex(random_bytes(8));
+        $compoundId = $Compounds->create(name: $name . '-7');
+        $Linked = $entityType->toInstance($user);
+        $linkedId = $Linked->create();
+        $Linked->setId($linkedId);
+        LinksFactory::getCompoundsLinks($Linked, $compoundId)->postAction(Action::Create, array());
+
+        try {
+            $search = static function (string $query) use ($entityType, $user): array {
+                return array_column($entityType->toInstance($user)->readAll(new DisplayParams(
+                    $user,
+                    $entityType,
+                    new InputBag(array('q' => $query, 'scope' => Scope::Everything->value)),
+                )), 'id');
+            };
+            $this->assertContains($linkedId, $search($name . '-7'));
+            $this->assertNotContains($linkedId, $search($name . '-0'));
+        } finally {
+            $Linked->destroy();
         }
     }
 

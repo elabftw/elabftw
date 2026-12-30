@@ -54,26 +54,14 @@ on(Action.Timestamp, () => {
 });
 
 on(Action.Bloxberg, () => {
-  const overlay = document.createElement('div');
-  overlay.id = 'loadingOverlay';
-  const loading = document.createElement('p');
-  const ring = document.createElement('div');
-  ring.classList.add('lds-dual-ring');
-  // see https://loading.io/css/
-  const emptyDiv = document.createElement('div');
-  ring.appendChild(emptyDiv);
-  ring.appendChild(emptyDiv);
-  ring.appendChild(emptyDiv);
-  ring.appendChild(emptyDiv);
-  overlay.classList.add('full-screen-overlay');
-  loading.appendChild(ring);
-  overlay.appendChild(loading);
-  document.getElementById('container').append(overlay);
+  const overlay = document.getElementById('loadingOverlay');
+  overlay.hidden = false;
   ApiC.patch(`${entity.type}/${entity.id}`, {action: Action.Bloxberg})
     // reload uploaded files on success
     .then(() => reloadElements(['uploadsDiv']))
-    // remove overlay in all cases
-    .finally(() => document.getElementById('container').removeChild(document.getElementById('loadingOverlay')));
+    .finally(() => {
+      overlay.hidden = true;
+    });
 });
 
 on(Action.Sign, (_, event: Event) => {

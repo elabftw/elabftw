@@ -23,12 +23,14 @@ use Elabftw\Models\BodyRevisions;
 use Elabftw\Models\Comments;
 use Elabftw\Models\Config;
 use Elabftw\Models\Links\Containers2ItemsLinks;
+use Elabftw\Models\OntologyProviders;
 use Elabftw\Models\Scheduler;
 use Elabftw\Models\StorageUnits;
 use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
 use Elabftw\Traits\TestsUtilsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -299,12 +301,14 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         self::assertSame(Response::HTTP_OK, $res->getStatusCode());
     }
 
-    public function testCannotReadAnotherUsersRors(): void
+    #[TestWith(array('/api/v2/users/1/rors'), 'RORs')]
+    #[TestWith(array('/api/v2/users/1/request_actions'), 'request actions')]
+    public function testCannotReadAnotherUsersRestrictedSubmodel(string $path): void
     {
         $user = $this->getRandomUserInTeam(1);
         $Controller = new Apiv2Controller(
             $user,
-            Request::create('/api/v2/users/1/rors', 'GET'),
+            Request::create($path, 'GET'),
         );
         $res = $Controller->getResponse();
         self::assertSame(Response::HTTP_FORBIDDEN, $res->getStatusCode());
@@ -386,17 +390,6 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         self::assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
     }
 
-    public function testCannotReadAnotherUsersRequestActions(): void
-    {
-        $user = $this->getRandomUserInTeam(1);
-        $Controller = new Apiv2Controller(
-            $user,
-            Request::create('/api/v2/users/1/request_actions', 'GET'),
-        );
-        $res = $Controller->getResponse();
-        self::assertSame(Response::HTTP_FORBIDDEN, $res->getStatusCode());
-    }
-
     public function testAnonymousUserCannotReadSensitiveEndpoints(): void
     {
         $uris = array(
@@ -435,18 +428,12 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         self::assertSame(Response::HTTP_OK, $res->getStatusCode());
     }
 
-    public function testBadJson(): void
+    #[TestWith(array('/api/v2/users/', 'POST', '{'), 'invalid JSON')]
+    #[TestWith(array('/api/v2/users/me', 'PATCH', '{"action": "wrong"}'), 'invalid action')]
+    public function testBadRequest(string $path, string $method, string $content): void
     {
         $user = $this->getRandomUserInTeam(1);
-        $Controller = new Apiv2Controller($user, Request::create('/api/v2/users/', 'POST', content: '{'));
-        $res = $Controller->getResponse();
-        $this->assertEquals(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
-    }
-
-    public function testBadAction(): void
-    {
-        $user = $this->getRandomUserInTeam(1);
-        $Controller = new Apiv2Controller($user, Request::create('/api/v2/users/me', 'PATCH', content: '{"action": "wrong"}'));
+        $Controller = new Apiv2Controller($user, Request::create($path, $method, content: $content));
         $res = $Controller->getResponse();
         $this->assertEquals(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
     }
@@ -500,6 +487,33 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         $res = $Controller->getResponse();
         self::assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
         self::assertStringStartsWith('Invalid type parameter.', json_decode((string) $res->getContent(), true)['message']);
+    }
+
+    public function testReadOntologyProviders(): void
+    {
+        $Controller = new Apiv2Controller($this->getRandomUserInTeam(1), Request::create('/api/v2/ontology_providers'));
+        $res = $Controller->getResponse();
+        self::assertSame(Response::HTTP_OK, $res->getStatusCode());
+        self::assertIsArray(json_decode((string) $res->getContent(), true));
+    }
+
+    public function testOntologyTermsInvalidOntology(): void
+    {
+        // a provider is needed: none is configured by default
+        $sysadmin = new Users(1, 1);
+        $id = new OntologyProviders($sysadmin)->postAction(Action::Create, array('name' => 'Invalid ontology test', 'base_url' => 'https://ols.example.org'));
+        try {
+            // an invalid identifier is a bad request: no remote request is made
+            $Controller = new Apiv2Controller(
+                $this->getRandomUserInTeam(1),
+                Request::create(sprintf('/api/v2/ontology_terms?q=nucleus&ontology=../go&provider=%d', $id)),
+            );
+            $res = $Controller->getResponse();
+            self::assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
+            self::assertStringContainsString('../go', json_decode((string) $res->getContent(), true)['message']);
+        } finally {
+            new OntologyProviders($sysadmin, $id)->destroy();
+        }
     }
 
     public function testInvalidFormat(): void

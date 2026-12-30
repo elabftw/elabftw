@@ -1,3 +1,29 @@
+describe('Bidirectional links', () => {
+  const createExperiment = () => cy.request('POST', '/api/v2/experiments', {})
+    .then(response => cy.extractIdFromLocation(response));
+
+  it('deletes both directions with one request', () => {
+    cy.login();
+    createExperiment().then(source => {
+      createExperiment().then(target => {
+        const path = `/api/v2/experiments/${source}/experiments_links/${target}`;
+        cy.request('PATCH', path, { action: 'update', directionality: 'bidirectional' });
+        cy.visit(`/experiments.php?mode=edit&id=${source}`);
+        cy.intercept('DELETE', '**/api/v2/experiments/*/experiments_links/*').as('deleteLink');
+        const button = `#experimentsLinksDiv [data-action="destroy-link"][data-target="${target}"]`;
+        cy.get(button).should('have.attr', 'data-directionality', 'bidirectional');
+        cy.get(button).click();
+        cy.wait('@deleteLink').then(({ request, response }) => {
+          expect(request.url).to.include(path + '?recursive=true');
+          expect(response?.statusCode).to.eq(204);
+        });
+        cy.get(button).should('not.exist');
+        cy.get('@deleteLink.all').should('have.length', 1);
+      });
+    });
+  });
+});
+
 // commented out because very flaky
 
 
@@ -34,7 +60,7 @@
 //    cy.get('.elab-autocomplete:visible [role="option"]').contains(title).click();
 //    cy.get('button[aria-label="Add link to a resource"]').click();
 //    cy.get('#itemsLinksDiv').should('contain.text', title);
-//    cy.get('#linksDiv [data-action="destroy-link"][data-endpoint="items_links"]').first().click();
+//    cy.get('#linksDiv [data-action="destroy-link"][data-target-type="items"]').first().click();
 //    cy.get('#itemsLinksDiv').should('not.contain.text', title);
 //  };
 //

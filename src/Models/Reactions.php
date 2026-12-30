@@ -33,7 +33,6 @@ use Override;
 use PDO;
 use PDOStatement;
 use Symfony\Component\HttpFoundation\Response;
-use Throwable;
 
 use function array_diff;
 use function array_filter;
@@ -208,8 +207,7 @@ final class Reactions extends AbstractRest
     #[Override]
     public function destroy(bool $recursive = false): bool
     {
-        $this->Db->beginTransaction();
-        try {
+        $this->Db->transaction(function (): void {
             $this->lockOwner();
             // only a current reaction can be deleted
             $this->readRow($this->id ?? 0, columns: 'r.id');
@@ -219,12 +217,8 @@ final class Reactions extends AbstractRest
             $req->bindValue(':id', $this->id, PDO::PARAM_INT);
             $this->Db->execute($req);
             $this->recordChange('Deleted', withDrawing: false);
-            $this->Db->commit();
-            return true;
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+        });
+        return true;
     }
 
     /**
@@ -235,16 +229,11 @@ final class Reactions extends AbstractRest
     {
         $this->Entity->canOrExplode(AccessType::Read);
         $target->canOrExplode(AccessType::Write);
-        $this->Db->beginTransaction();
-        try {
+        $this->Db->transaction(function () use ($target): void {
             foreach ($this->readCurrent('r.id', null) as $reaction) {
                 new self($target, null, $this->fingerprinter)->copyFrom((int) $reaction['id']);
             }
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+        });
     }
 
     public function readAllHistory(): array
@@ -285,8 +274,7 @@ final class Reactions extends AbstractRest
         $fingerprints += new ReactionFingerprinter($this->fingerprinter)->calculate(
             array_filter($params->components, static fn(array $component): bool => !isset($fingerprints[$component['component_key']])),
         );
-        $this->Db->beginTransaction();
-        try {
+        return $this->Db->transaction(function () use ($params, $expectedVersion, $existingComponents, $fingerprints): int {
             $this->lockOwner();
             $this->checkLinks($params->components, $existingComponents);
             $fields = $params->reaction;
@@ -324,12 +312,8 @@ final class Reactions extends AbstractRest
                 }
             }
             $this->recordChange($creating ? 'Created' : 'Updated', $drawingChanged);
-            $this->Db->commit();
             return $this->id ?? throw new ImproperActionException('Missing reaction id.');
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+        });
     }
 
     /**

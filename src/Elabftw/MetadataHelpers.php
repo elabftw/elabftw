@@ -101,11 +101,7 @@ final class MetadataHelpers
             // incoming field definition.
             if (!array_key_exists($name, $sourceFields)) {
                 if (array_key_exists('value', $incomingField)) {
-                    $incomingField['value'] = self::validateAndNormalizeMetadataValue(
-                        $name,
-                        $incomingField,
-                        $incomingField['value'],
-                    );
+                    $incomingField = self::withValue($name, $incomingField, $incomingField['value'], $incomingField);
                 }
 
                 $sourceFields[$name] = $incomingField;
@@ -118,13 +114,7 @@ final class MetadataHelpers
                 continue;
             }
 
-            $value = $incomingField['value'];
-
-            $sourceFields[$name]['value'] = self::validateAndNormalizeMetadataValue(
-                $name,
-                $sourceFields[$name],
-                $value,
-            );
+            $sourceFields[$name] = self::withValue($name, $sourceFields[$name], $incomingField['value'], $incomingField);
         }
 
         $sourceMetadata['extra_fields'] = $sourceFields;
@@ -145,16 +135,13 @@ final class MetadataHelpers
             $value = $incomingField['value'] ?? '';
 
             if (isset($base['extra_fields'][$name])) {
-                $baseField = &$base['extra_fields'][$name];
-                self::guardMetadataSchemaCompatibility($name, $baseField, $incomingField);
+                self::guardMetadataSchemaCompatibility($name, $base['extra_fields'][$name], $incomingField);
                 // Preserve the existing field schema and only update its value
-                $baseField['value'] = self::validateAndNormalizeMetadataValue($name, $baseField, $value);
-                unset($baseField);
+                $base['extra_fields'][$name] = self::withValue($name, $base['extra_fields'][$name], $value, $incomingField);
                 continue;
             }
             // new fields: keep incoming schema, but validate and normalize its value.
-            $incomingField['value'] = self::validateAndNormalizeMetadataValue($name, $incomingField, $value);
-            $base['extra_fields'][$name] = $incomingField;
+            $base['extra_fields'][$name] = self::withValue($name, $incomingField, $value, $incomingField);
         }
 
         return json_encode($base, JSON_THROW_ON_ERROR);
@@ -169,6 +156,23 @@ final class MetadataHelpers
         self::guardMetadataValueCompatibility($name, $field, $value);
 
         return self::normalizeMetadataValue($name, $field, $value, $preserveNumericTypes);
+    }
+
+    /**
+     * Set a validated value on a field schema, and keep its ontology term IRI consistent with it
+     * @param array $incomingField the field the value comes from, it can carry the IRI of the value
+     */
+    private static function withValue(string $name, array $field, mixed $value, array $incomingField): array
+    {
+        $previousValue = $field['value'] ?? null;
+        $field['value'] = self::validateAndNormalizeMetadataValue($name, $field, $value);
+        return OntologyMetadata::syncValueIri(
+            $name,
+            $field,
+            $incomingField[OntologyMetadata::VALUE_IRI] ?? null,
+            $previousValue,
+            $field[OntologyMetadata::VALUE_IRI] ?? null,
+        );
     }
 
     private static function getExtraFields(array $metadata): array

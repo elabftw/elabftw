@@ -26,7 +26,6 @@ use Elabftw\Exceptions\UnprocessableContentException;
 use Elabftw\Factories\LinksFactory;
 use Override;
 use PDO;
-use Throwable;
 
 use function _;
 use function array_column;
@@ -126,53 +125,58 @@ abstract class AbstractTemplateEntity extends AbstractEntity
                     continue;
                 }
 
-                $this->Db->beginTransaction();
                 try {
-                    if ($hasFields) {
-                        $metadata = MetadataHelpers::mergeMetadataAdditive($entry->entityData['metadata'], $template['metadata']);
-                        if (json_decode($metadata, true) !== json_decode($entry->entityData['metadata'] ?? '{}', true)) {
-                            $entry->patch(Action::Update, array('metadata' => $metadata));
-                        }
-                    }
-                    $entryTags = new Tags($entry);
-                    $missingTags = array_diff($tags, array_column($entryTags->readAll(), 'tag'));
-                    foreach ($missingTags as $tag) {
-                        try {
-                            $entryTags->postAction(Action::Create, array('tag' => $tag));
-                        } catch (ImproperActionException) {
-                            // A template tag may not exist in the requester's team, where tag creation can be disabled.
-                            continue;
-                        }
-                    }
-                    foreach (array('experiments_links', 'items_links') as $key) {
-                        $missingLinks = array_diff(
-                            array_column($template[$key], 'entityid'),
-                            array_column($entry->entityData[$key], 'entityid'),
-                        );
-                        foreach ($missingLinks as $linkId) {
-                            $links = $key === 'experiments_links'
-                                ? LinksFactory::getExperimentsLinks($entry, $linkId)
-                                : LinksFactory::getItemsLinks($entry, $linkId);
-                            try {
-                                $links->create();
-                            } catch (ForbiddenException | ResourceNotFoundException) {
-                                // The requester may not be able to read every template link target.
-                                continue;
-                            }
-                        }
-                    }
-                    $this->Db->commit();
+                    $this->Db->transaction(function () use ($entry, $hasFields, $template, $tags): void {
+                        $this->updateEntry($entry, $template, $tags, $hasFields);
+                    });
                     ++$result['updated'];
-                } catch (ForbiddenException | ImproperActionException | ResourceNotFoundException | UnprocessableContentException) {
-                    $this->Db->rollBack();
+                } catch (ForbiddenException | ImproperActionException | ResourceNotFoundException | UnprocessableContentException $e) {
+                    // Only skip a failed entry if its writes were rolled back. An outer transaction has no savepoint.
+                    if ($this->Db->inTransaction()) {
+                        throw $e;
+                    }
                     ++$result['skipped'];
-                } catch (Throwable $e) {
-                    $this->Db->rollBack();
-                    throw $e;
                 }
             }
         }
 
         return $result;
+    }
+
+    private function updateEntry(AbstractEntity $entry, array $template, array $tags, bool $hasFields): void
+    {
+        if ($hasFields) {
+            $metadata = MetadataHelpers::mergeMetadataAdditive($entry->entityData['metadata'], $template['metadata']);
+            if (json_decode($metadata, true) !== json_decode($entry->entityData['metadata'] ?? '{}', true)) {
+                $entry->patch(Action::Update, array('metadata' => $metadata));
+            }
+        }
+        $entryTags = new Tags($entry);
+        $missingTags = array_diff($tags, array_column($entryTags->readAll(), 'tag'));
+        foreach ($missingTags as $tag) {
+            try {
+                $entryTags->postAction(Action::Create, array('tag' => $tag));
+            } catch (ImproperActionException) {
+                // A template tag may not exist in the requester's team, where tag creation can be disabled.
+                continue;
+            }
+        }
+        foreach (array('experiments_links', 'items_links') as $key) {
+            $missingLinks = array_diff(
+                array_column($template[$key], 'entityid'),
+                array_column($entry->entityData[$key], 'entityid'),
+            );
+            foreach ($missingLinks as $linkId) {
+                $links = $key === 'experiments_links'
+                    ? LinksFactory::getExperimentsLinks($entry, $linkId)
+                    : LinksFactory::getItemsLinks($entry, $linkId);
+                try {
+                    $links->create();
+                } catch (ForbiddenException | ResourceNotFoundException) {
+                    // The requester may not be able to read every template link target.
+                    continue;
+                }
+            }
+        }
     }
 }

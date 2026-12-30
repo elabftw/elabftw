@@ -108,7 +108,7 @@
 
 {% if entityData.metadata %}
 <section class='no-break no-list-style'>
-  {{ entityData.metadata|formatMetadata }}
+  {{ entityData.metadata|formatMetadata(true) }}
 </section>
 {% endif %}
 

@@ -563,29 +563,23 @@ final class Uploads extends AbstractRest
         $groupId = $this->uploadData['group_id'] === null ? null : (int) $this->uploadData['group_id'];
         // all or nothing: a failure in the body rewrite must not leave the new file created and the current one archived
         $ownTransaction = !$this->Db->inTransaction();
-        if ($ownTransaction) {
-            $this->Db->beginTransaction();
-        }
         $newUpload = null;
         try {
-            // create the new version first: if it fails, the current file is left untouched
-            $newId = $this->create($params, groupId: $groupId);
-            $newUpload = new self($this->Entity, $newId)->uploadData;
-            // set the state explicitly: archive() toggles, and would restore an already archived file
-            if ($this->uploadData['state'] !== State::Archived->value) {
-                $this->update(new UploadParams('state', (string) State::Archived->value));
-            }
-            $this->rewriteBodyReferences($newUpload);
-            if ($ownTransaction) {
-                $this->Db->commit();
-            }
-        } catch (Throwable $e) {
-            if ($ownTransaction) {
-                $this->Db->rollBack();
-                // the rollback removes the row of the new version, but not its files in the storage
-                if ($newUpload !== null) {
-                    $this->removeStoredFiles($newUpload);
+            $newId = $this->Db->transaction(function () use ($params, $groupId, &$newUpload): int {
+                // create the new version first: if it fails, the current file is left untouched
+                $newId = $this->create($params, groupId: $groupId);
+                $newUpload = new self($this->Entity, $newId)->uploadData;
+                // set the state explicitly: archive() toggles, and would restore an already archived file
+                if ($this->uploadData['state'] !== State::Archived->value) {
+                    $this->update(new UploadParams('state', (string) State::Archived->value));
                 }
+                $this->rewriteBodyReferences($newUpload);
+                return $newId;
+            });
+        } catch (Throwable $e) {
+            // Only the transaction owner can remove the files after rolling back the new row.
+            if ($ownTransaction && $newUpload !== null) {
+                $this->removeStoredFiles($newUpload);
             }
             throw $e;
         }

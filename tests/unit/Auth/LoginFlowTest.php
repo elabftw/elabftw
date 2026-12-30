@@ -47,13 +47,15 @@ final class LoginFlowTest extends TestCase
         $this->Db->rollBack();
     }
 
-    public function testStartRequiresMfaWhenPolicyRequiresIt(): void
+    #[TestWith(array(AuthMethod::Local, EnforceMfa::Everyone, EnforceMfa::Disabled, false))]
+    #[TestWith(array(AuthMethod::External, EnforceMfa::Disabled, EnforceMfa::Everyone, true))]
+    public function testStartRequiresSecondFactor(AuthMethod $method, EnforceMfa $mfa, EnforceMfa $keys, bool $localOnly): void
     {
-        $step = $this->createFlow(EnforceMfa::Everyone)->start(
-            new Authentication(1, AuthMethod::Local),
-        );
+        $flow = $this->createFlow($mfa, enforceKeys: $keys, localOnly: $localOnly);
+        $step = $flow->start(new Authentication(1, $method));
 
         self::assertInstanceOf(MfaRequired::class, $step);
+        self::assertSame($keys === EnforceMfa::Everyone, $step->webAuthnRequired);
     }
 
     public function testStartContinuesWhenMfaIsNotRequired(): void
@@ -305,9 +307,11 @@ final class LoginFlowTest extends TestCase
         int $maxPasswordAgeDays = 0,
         bool $tosEnabled = false,
         string $terms = self::TERMS,
+        EnforceMfa $enforceKeys = EnforceMfa::Disabled,
+        bool $localOnly = false,
     ): LoginFlow {
         return new LoginFlow(
-            new MfaPolicy($enforceMfa),
+            new MfaPolicy($enforceMfa, $localOnly, $enforceKeys),
             new PasswordRenewalPolicy($maxPasswordAgeDays),
             new SelectableTeamsProvider(),
             new UserLoginValidator(),

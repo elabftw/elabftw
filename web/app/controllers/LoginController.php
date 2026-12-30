@@ -21,25 +21,54 @@ use Elabftw\Auth\RememberMe;
 use Elabftw\Auth\SamlRequestState;
 use Elabftw\Auth\SelectableTeamsProvider;
 use Elabftw\Auth\TosAcceptancePolicy;
+use Elabftw\Auth\TotpEnrollmentProof;
 use Elabftw\Auth\UserLoginValidator;
+use Elabftw\Auth\WebAuthnVerifier;
 use Elabftw\Controllers\LoginController;
+use Elabftw\Controllers\WebAuthnOptionsController;
 use Elabftw\Enums\EnforceMfa;
 use Elabftw\Enums\Messages;
+use Elabftw\Exceptions\AppException;
 use Elabftw\Exceptions\DatabaseErrorException;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\InvalidCredentialsException;
 use Elabftw\Exceptions\InvalidDeviceTokenException;
 use Elabftw\Exceptions\InvalidMfaCodeException;
+use Elabftw\Exceptions\InvalidWebAuthnResponseException;
 use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\AuthFail;
+use Elabftw\Services\WebAuthnHelper;
 use Exception;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 use function dirname;
 
 // This page is all about getting authenticated and then logged in
 require_once dirname(__DIR__) . '/init.inc.php';
+
+// options for navigator.credentials, fetched on demand by the browser (login and settings):
+// served here because this script is reachable during login, the controller checks the session itself
+if ($App->Request->request->has('webauthn_options')) {
+    try {
+        $Response = new WebAuthnOptionsController(
+            $App->Request,
+            $App->Session,
+            new WebAuthnHelper($App->Session),
+            new TotpEnrollmentProof($App->Session),
+            $App->demoMode,
+        )->getResponse();
+    } catch (AppException $e) {
+        $Response = new JsonResponse(array('description' => $e->getMessage()), $e->getHttpCode());
+    } catch (Exception $e) {
+        $App->Log->error('', array(array('Exception' => $e)));
+        $Response = new JsonResponse(array('description' => Messages::GenericError->toHuman()), Response::HTTP_INTERNAL_SERVER_ERROR);
+    }
+    $Response->send();
+    exit;
+}
 
 // default location for redirect
 $location = '/login.php';
@@ -51,6 +80,7 @@ try {
         new MfaPolicy(
             $enforceMfa,
             $App->Config->configArr['enforce_mfa_local_only'] === '1',
+            EnforceMfa::from((int) ($App->Config->configArr['enforce_webauthn'] ?? 0)),
         ),
         new PasswordRenewalPolicy((int) $App->Config->configArr['max_password_age_days']),
         new SelectableTeamsProvider(),
@@ -66,6 +96,7 @@ try {
         $App->Session,
         $loginFlow,
         new MfaVerifier($App->Session),
+        new WebAuthnVerifier(new WebAuthnHelper($App->Session), new TotpEnrollmentProof($App->Session)),
         new MfaRateLimiter(),
         new AnonymousLoginValidator((bool) $App->Config->configArr['anon_users']),
         new RememberMe(
@@ -85,7 +116,7 @@ try {
         $deviceToken !== '' ? $deviceToken : null,
     )->register();
     $App->Session->getFlashBag()->add('ko', $e->getMessage());
-} catch (InvalidMfaCodeException $e) {
+} catch (InvalidMfaCodeException | InvalidWebAuthnResponseException $e) {
     $App->Session->getFlashBag()->add('ko', $e->getMessage());
 } catch (ForbiddenException $e) {
     $App->Log->notice('', array(array('ip' => $App->Request->server->get('REMOTE_ADDR')), array('IllegalAction' => $e)));

@@ -576,6 +576,9 @@
 
 {# TAB 6 - INTEGRATIONS #}
 <div data-tabcontent='6' hidden>
+  <h2 class='p-2 pl-3 section-title'>{{ 'Webhooks'|trans }}</h2>
+  <div class='mb-5' data-svelte-component='webhooks' data-endpoint='users/me/webhooks' data-cy='webhooks'></div>
+
   <h2 class='p-2 pl-3 section-title'>InvenioRDM</h2>
   <div class='pl-3 mt-2 mb-5' id='ucp-inveniordm'>
     {% if App.Config.configArr.inveniordm_host|length > 0 %}

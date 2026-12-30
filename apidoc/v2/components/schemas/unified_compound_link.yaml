@@ -1,0 +1,12 @@
+description: A linked compound. It is identified by id. Compound links are currently always outgoing.
+allOf:
+  - $ref: './compound.yaml'
+  - $ref: './unified_link_attributes.yaml'
+  - type: object
+    properties:
+      entity_type:
+        type: string
+        enum: [ compounds ]
+      directionality:
+        type: string
+        enum: [ outgoing ]

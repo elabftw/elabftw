@@ -3,7 +3,7 @@
   Consecutive days with the same time slots are grouped: "Mon–Fri 08:00–12:00, 14:00–18:00 · Sat 09:00–12:00"
   Prints nothing when the resource can be booked at any time
 #}
-{% macro summary(slots, separator = ' · ') %}
+{% macro summary(slots, separator=' · ') %}
   {%- set dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] -%}
   {%- set groups = [] -%}
   {%- for day in 1..7 -%}

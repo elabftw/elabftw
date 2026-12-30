@@ -1,0 +1,32 @@
+{
+  "link.title.Links": {
+    "message": "Liens"
+  },
+  "link.title.Community": {
+    "message": "Communauté"
+  },
+  "link.title.More": {
+    "message": "En savoir plus"
+  },
+  "link.item.label.Get hosted": {
+    "message": "Hébergement"
+  },
+  "link.item.label.Official Website": {
+    "message": "Site officiel"
+  },
+  "link.item.label.Chat": {
+    "message": "Discussion"
+  },
+  "link.item.label.Fediverse": {
+    "message": "Fédivers"
+  },
+  "link.item.label.Documentation source code": {
+    "message": "Code source de la documentation"
+  },
+  "link.item.label.Application source code": {
+    "message": "Code source de l’application"
+  },
+  "copyright": {
+    "message": "Copyright © 2026 Deltablot SAS. Site réalisé avec Docusaurus."
+  }
+}

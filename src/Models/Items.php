@@ -36,7 +36,6 @@ use PDO;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Request;
 use Override;
-use Throwable;
 
 use function _;
 use function array_key_exists;
@@ -95,8 +94,7 @@ final class Items extends AbstractConcreteEntity
         unset($params['requires_booking_approval'], $params['approvers'], $params['booking_hours'], $params['action']);
 
         // Save all the booking settings together or roll back all of them.
-        $this->Db->beginTransaction();
-        try {
+        $this->Db->transaction(function () use ($approval, $hasHours, $bookingHours, $action, $params): void {
             if ($approval !== null) {
                 new BookingApproval($this->Users)->updateSettings($this, ...$approval);
             }
@@ -106,11 +104,7 @@ final class Items extends AbstractConcreteEntity
             if ($params) {
                 parent::patch($action, $params);
             }
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+        });
         return $this->readOne();
     }
 

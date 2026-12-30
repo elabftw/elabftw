@@ -193,6 +193,13 @@ tr:nth-child(odd) {
   text-align: left;
 }
 
+/* IRI of an ontology term, printed after its label in the custom fields */
+.ontology-iri {
+  color: $medium;
+  font-size: 80%;
+  font-weight: normal;
+}
+
 /* caption for tinymce */
 .image figcaption {
   border: 1px solid $medium;

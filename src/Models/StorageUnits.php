@@ -14,6 +14,7 @@ namespace Elabftw\Models;
 
 use Elabftw\Elabftw\CanSqlBuilder;
 use Elabftw\Elabftw\CompoundPermissions;
+use Elabftw\Elabftw\PermissionColumns;
 use Elabftw\Enums\AccessType;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\GhsSignalWord;
@@ -29,7 +30,6 @@ use Elabftw\Services\Filter;
 use Elabftw\Traits\SetIdTrait;
 use Override;
 use PDO;
-use Throwable;
 
 use function _;
 use function array_filter;
@@ -405,8 +405,7 @@ final class StorageUnits extends AbstractRest
         }
         // one transaction for the lot: a move that fails at the database level must not
         // leave the name or capacity from the same request behind
-        $this->Db->beginTransaction();
-        try {
+        $this->Db->transaction(function () use ($params, $hasName, $hasCapacity, $newCapacity, $hasParent, $newParentId): void {
             if ($hasName) {
                 $this->update(new CommentParam($params['name']));
             }
@@ -416,18 +415,14 @@ final class StorageUnits extends AbstractRest
             if ($hasParent) {
                 $this->writeMove($newParentId);
             }
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+        });
         return $this->readOne();
     }
 
     public function move(?int $newParentId): bool
     {
         $this->validateMoveTarget($newParentId);
-        return $this->applyMove($newParentId);
+        return $this->Db->transaction(fn(): bool => $this->writeMove($newParentId));
     }
 
     public function readHistory(): array
@@ -736,23 +731,6 @@ final class StorageUnits extends AbstractRest
         }
     }
 
-    /**
-     * Owns a transaction, so it is only for callers that have none. patch() writes a move
-     * alongside other columns and drives writeMove() from its own transaction instead.
-     */
-    private function applyMove(?int $newParentId): bool
-    {
-        $this->Db->beginTransaction();
-        try {
-            $ok = $this->writeMove($newParentId);
-            $this->Db->commit();
-            return $ok;
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
-    }
-
     // the move itself, with no transaction of its own: the caller must provide one
     private function writeMove(?int $newParentId): bool
     {
@@ -943,7 +921,7 @@ final class StorageUnits extends AbstractRest
         string $discriminator,
         bool $includeStorageDescendants = false,
     ): string {
-        $CanSqlBuilder = new CanSqlBuilder($this->requester, AccessType::Read);
+        $CanSqlBuilder = new CanSqlBuilder($this->requester, PermissionColumns::fromAlias(AccessType::Read));
         $canFilter = $CanSqlBuilder->getCanFilter();
         // a compound has its own permissions: reading the entry is not enough to read the compounds linked to it.
         // In the join, so the container is still listed, without the compound (and the search cannot match it)

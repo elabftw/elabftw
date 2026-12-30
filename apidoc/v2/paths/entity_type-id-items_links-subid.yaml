@@ -49,15 +49,68 @@ post:
       $ref: '../components/responses/Unauthorized.yaml'
     '404':
       $ref: '../components/responses/NotFound.yaml'
+patch:
+  tags: ['Links to items']
+  summary: Change the direction of the link.
+  description: |
+    Set the direction of the link between the entity and the resource, as seen from the entity, like `directionality` in the unified `links` attribute of the entity.
+    The outgoing direction is the link of the entity to the resource, the incoming direction is the link of the resource to the entity: changing the incoming direction requires write access to the resource.
+    The missing direction is created before the other one is deleted, in a single transaction, so this never deletes the link entirely: use DELETE with recursive=true for that.
+    Templates cannot be linked to: for a template, only `outgoing` is accepted.
+  operationId: patch-entity-items-link
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          required: [directionality]
+          properties:
+            action:
+              type: string
+              enum: ['update']
+            directionality:
+              type: string
+              enum: [outgoing, incoming, bidirectional]
+  responses:
+    '200':
+      description: The link has the requested direction.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              directionality:
+                type: string
+                enum: [outgoing, incoming, bidirectional]
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
+    '401':
+      $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
+    '404':
+      $ref: '../components/responses/NotFound.yaml'
 delete:
   tags: ['Links to items']
   summary: Delete an item link.
-  description: The link gets deleted.
+  description: By default, only the outgoing link is deleted.
+  parameters:
+    - name: recursive
+      in: query
+      description: Delete both directions in one transaction. Requires write access to both entities. If either deletion fails, neither direction changes.
+      schema:
+        type: boolean
+        default: false
   operationId: delete-entitiy-items-link
   responses:
     '204':
       description: The link was deleted.
+    '400':
+      $ref: '../components/responses/BadRequest.yaml'
     '401':
       $ref: '../components/responses/Unauthorized.yaml'
+    '403':
+      $ref: '../components/responses/Forbidden.yaml'
     '404':
       $ref: '../components/responses/NotFound.yaml'

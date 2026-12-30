@@ -240,6 +240,26 @@ class StorageUnitsTest extends \PHPUnit\Framework\TestCase
         $this->assertIsArray($this->StorageUnits->readAllFromStorage($leafId));
     }
 
+    public function testPatchAndMoveJoinTheCallersTransaction(): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $shelf = $this->StorageUnits->create('Temporary shelf');
+            $box = $this->StorageUnits->create('Temporary box');
+            $this->StorageUnits->setId($box);
+            $this->StorageUnits->patch(Action::Update, array('name' => 'Renamed box'));
+            $this->assertTrue($this->StorageUnits->move($shelf));
+            $this->assertSame('Temporary shelf > Renamed box', $this->StorageUnits->readOne()['full_path']);
+            $this->assertTrue($Db->inTransaction());
+        } finally {
+            if ($Db->inTransaction()) {
+                $Db->rollBack();
+            }
+        }
+        $this->assertSame(array(), $this->StorageUnits->readFullPaths(array($shelf, $box)));
+    }
+
     public function testMoveToAnotherParent(): void
     {
         $shelfA = $this->StorageUnits->create('Shelf A');

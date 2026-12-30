@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
+use Elabftw\Auth\SamlSession;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -25,6 +26,7 @@ require_once dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 $Session = new Session();
 $Session->start();
+SamlSession::invalidateIfRevoked($Session);
 
 if (!$Session->get('is_auth')) {
     new JsonResponse(

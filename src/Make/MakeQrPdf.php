@@ -57,7 +57,7 @@ final class MakeQrPdf extends AbstractMakePdf
         $renderArr = array(
             'css' => $this->getCss(),
             'entityArr' => $this->entityArr,
-            'useCjk' => $this->requester->userData['cjk_fonts'],
+            'cjkFont' => $this->setCjkFont($this->requester->userData['lang']),
         );
         $html = $this->getTwig(Env::asBool('DEV_MODE'))->render('qr-pdf.html', $renderArr);
         $this->mpdf->WriteHTML(html_entity_decode($html, ENT_HTML5, 'UTF-8'));

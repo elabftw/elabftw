@@ -183,7 +183,8 @@
 
 {#snippet form()}
   <form
-    class='border rounded p-3 my-2'
+    class='border rounded p-3'
+    class:my-2={editing === 'new'}
     aria-label={editing === 'new' ? t('webhook-add') : t('webhook-edit')}
     data-cy='webhook-form'
     onsubmit={(event) => { event.preventDefault(); run(submit()); }}
@@ -370,7 +371,7 @@
 
               {#if editing === webhook.id}
                 <tr>
-                  <td colspan='4'>{@render form()}</td>
+                  <td colspan='4' class='border-0 p-0'>{@render form()}</td>
                 </tr>
               {/if}
             {/each}

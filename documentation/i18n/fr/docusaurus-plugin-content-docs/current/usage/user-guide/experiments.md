@@ -400,7 +400,7 @@ En mode Édition, outre **prévisualisation du contenu lié (1)** et **supprimer
 
 Par exemple, disons qu'il y a une expérience "Voyage dans le temps" qui nécessite certains réactifs (pelure de banane et bière) et des dispositifs (condensateur de flux et Mr. Fusion) qui sont expliquées plus en détail dans les entrées correspondantes. Les ressources sont liées à l’expérience. Malheureusement, l'expérience ne fonctionne pas la première fois, il est donc nécessaire pour une deuxième itération "Voyage dans le temps II". Voyage dans le temps II obtient un lien vers Voyage dans le temps et maintenant tous les réactifs et les appareils nécessaires peuvent être importés facilement en cliquant sur le bouton "Importer des liens".
 
-**Accessoires pour hommes (3)** : Le corps du texte d'une entrée liée est copié dans l'entrée courante à la position du curseur.
+**Import (3)** : copie le texte de l’entrée liée à la position du curseur dans l’entrée en cours.
 
 ## Joindre un fichier
 

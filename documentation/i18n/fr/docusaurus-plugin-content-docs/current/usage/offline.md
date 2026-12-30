@@ -40,8 +40,8 @@ Vous pouvez ignorer les autres fichiers :
 
 L'application est distribuée comme un seul fichier sans programme d'installation.
 
-- **Windows** : double-cliquez sur le fichier `.exe`. Si Windows affiche un message "Windows protégé votre PC", cliquez sur **Plus d'info** puis sur **Courir quand même**.
-- **Mac** : double-cliquez sur le fichier `.zip` pour l'extraire, puis déplacez l'application `elabftw-lite` extraite dans votre dossier **Demandes**. La première fois, macOS peut refuser de l’ouvrir car il ne provient pas de l’App Store : cliquez avec le bouton droit de la souris (ou cliquez avec la touche Ctrl) sur l’application et choisissez **Ouvrir**, ou allez à **Paramètres système > Confidentialité et sécurité** et cliquez sur **Ouvert quand même**. macOS 12 (Monterey) ou supérieur est requis.
+- **Windows** : double-cliquez sur le fichier `.exe`. Si Windows affiche un message "Windows a protégé votre ordinateur", cliquez sur **Informations complémentaires** puis sur **Exécuter quand même**.
+- **Mac** : double-cliquez sur le fichier `.zip` pour l'extraire, puis déplacez l'application `elabftw-lite` extraite dans votre dossier **Applications**. La première fois, macOS peut refuser de l’ouvrir car il ne provient pas de l’App Store : cliquez avec le bouton droit de la souris (ou cliquez avec la touche Ctrl) sur l’application et choisissez **Ouvrir**, ou allez à **Réglages Système > Confidentialité et sécurité** et cliquez sur **Ouvrir quand même**. macOS 12 (Monterey) ou supérieur est requis.
 - **GNU/Linux** : rendre le fichier exécutable, puis l'exécuter :
 
   ```bash

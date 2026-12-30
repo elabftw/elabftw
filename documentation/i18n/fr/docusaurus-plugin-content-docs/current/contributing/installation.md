@@ -29,7 +29,7 @@ Certains problèmes peuvent survenir lors de l'utilisation de Docker Desktop pou
 
 * Aller sur [le dépôt sur GitHub](https://github.com/elabftw/elabftw)
 * Cliquez sur le bouton Star (il aide à la visibilité du projet)
-* Cliquez sur le bouton Fourche en haut à droite de l'écran
+* Cliquez sur le bouton **Fork** en haut à droite de l'écran
 * Depuis votre page de fork, clonez-la avec SSH sur votre machine :
 
 ~~~bash

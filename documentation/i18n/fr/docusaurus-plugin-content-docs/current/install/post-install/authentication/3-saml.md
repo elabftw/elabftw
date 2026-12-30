@@ -89,13 +89,13 @@ Notez que le fichier metadata.xml (accessible à `/metadata.php`) contiendra une
 Si vous configurez le paramètre `uid` (ID utilisateur/interne) pour un IdP, la valeur sera lue à partir de l'assertion SAML et :
 
 - pour la création d'utilisateur à la volée, le champ `orgid` (ID d'organisation) de l'utilisateur contiendra la valeur de l'attribut `uid`
-- pour un utilisateur existant se connectant, le `orgid` ne sera pas modifié
+- pour un utilisateur existant, si l’IdP transmet une valeur non nulle pour `uid`, celle-ci remplace son `orgid` à la connexion, même si son adresse e-mail correspond déjà à celle du compte.
 
 Si vous activez "Retour à l'identifiant interne si un utilisateur existant ne peut pas être associé à un email", alors le `uid` sera utilisé pour essayer de faire correspondre un utilisateur existant si, lors de la connexion, la correspondance ne pouvait pas être faite sur le champ `email` (utilisateur changé email par exemple). Vous pouvez ensuite choisir d'activer "Si l'utilisateur est associé à un identifiant interne, mettez à jour le courrier électronique envoyé par IdP?" afin que le courrier électronique envoyé par l’IdP soit mis à jour dans la base de données locale.
 
 ## Désactiver le login/enregistrement local
 
-Allez à l'onglet Serveur du panneau Sysadmin. De là, vous pouvez désactiver la connexion locale (pour forcer SAML auth) et désactiver également l'enregistrement local.
+Dans l’onglet **Authentification locale** du panneau Sysadmin, vous pouvez désactiver la connexion locale pour imposer l’authentification SAML. Vous pouvez aussi désactiver la création de comptes locaux.
 
 ## Comment ça marche ?
 

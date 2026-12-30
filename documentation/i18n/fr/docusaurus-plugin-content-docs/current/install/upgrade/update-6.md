@@ -148,6 +148,7 @@ Si la ligne était présente, changez `/elabftw/exports` en `/var/lib/elabftw/ex
 Ajuster la propriété avec notre nouvel utilisateur:
 
 ~~~bash
+mkdir -p /var/elabftw/exports
 chown -R elabftw-worker:elabftw-worker /var/elabftw/exports
 ~~~
 

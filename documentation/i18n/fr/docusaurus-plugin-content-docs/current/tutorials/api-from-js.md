@@ -24,7 +24,7 @@ Cela doit être configuré par une instance Sysadmin avec accès à la configura
 
 ## Effectuer une requête depuis un navigateur
 
-Ceci est une page d'exemple montrant comment interagir avec l’API depuis le navigateur. Il est le stockage de la clé API dans `localStorage`, pas grand, pas terrible.
+Cet exemple montre comment utiliser l’API depuis un navigateur. Il stocke la clé API dans `localStorage`. Tout script exécuté sur la même origine peut lire cette clé, y compris un script malveillant injecté dans la page.
 
 ~~~html
 <!doctype html>

@@ -170,7 +170,7 @@ Exécutez ce script pour démarrer Cypress avec tous les navigateurs localement,
 Voici quelques règles de base pour les exceptions introduites dans le code :
 
 * Le code ne doit pas lancer une exception générique, mais une exception Elabftw.
-* Erreur lorsque la requête est incorrecte
+* `ImproperActionException` lorsque la requête est incorrecte
 * ForbiddenException pour les problèmes d'autorisation
 * Pour le reste, l'erreur est enregistrée et un message d'erreur générique est affiché à l'utilisateur.
 * Le code devrait lancer une exception dès que quelque chose ne va pas
@@ -180,10 +180,10 @@ Voici quelques règles de base pour les exceptions introduites dans le code :
 ## Faire une pull request
 
 1. Avant de travailler sur une fonctionnalité, il est conseillé d'ouvrir un problème pour discuter de sa mise en œuvre.
-1. Créer une branche depuis **maître**
+1. Créer une branche à partir de `master`
 1. Travailler sur une fonctionnalité
 1. Assurez-vous que `yarn full` se termine sans erreurs
-1. Faire une pull request sur GitHub pour l'inclure dans **maître**
+1. Ouvrir une pull request sur GitHub vers `master`
 
 ~~~bash
 cd $dev/elabftw
@@ -193,7 +193,7 @@ git checkout -b my-feature
 ~~~
 
 :::note
-Tout le code que vous soumettez dans un PR **DOIT** doit être examiné par un humain et les modifications **DOIT** doivent être testées par vous. Les soumissions autonomes doivent être divulguées et sont découragées.
+Un humain **doit** relire tout le code que vous proposez dans une pull request et vous **devez** tester vos modifications. Nous déconseillons les contributions soumises de manière autonome par un agent d’IA. Vous **devez** les signaler explicitement.
 :::
 
 
@@ -244,9 +244,9 @@ Ensuite, configurez les clés correctes dans le panneau Sysconfig et l'authentif
 
 ## Tester LDAP
 
-Décommentez les définitions des conteneurs ldap et ldap-admin dans le fichier de configuration. Ensuite, utilisez ldap-admin (en cours sur le port 6443 par défaut) pour vous connecter avec "cn=admin,dc=exemple,dc=org" et mot de passe "admin". Cliquez ensuite sur "dc=exemple,dc=org" dans le menu de gauche et sur "Créer une entrée enfant". Créer un groupe "Generic: Posix". Nous ne nous soucions pas du nom mais il est nécessaire d'en avoir un avant de créer notre utilisateur test.
+Décommentez les définitions des conteneurs ldap et ldap-admin dans le fichier de configuration. Ensuite, utilisez ldap-admin (en cours sur le port 6443 par défaut) pour vous connecter avec "cn=admin,dc=example,dc=org" et mot de passe "admin". Cliquez ensuite sur "dc=example,dc=org" dans le menu de gauche et sur "Créer une entrée enfant". Créer un groupe "Generic: Posix". Nous ne nous soucions pas du nom mais il est nécessaire d'en avoir un avant de créer notre utilisateur test.
 
-Cliquez à nouveau sur "dc=exemple,dc=org" dans la gauche pour être à la racine, "Créer une entrée enfant" et sélectionnez "Generic: User Account". Dans le numéro GID, vous pouvez affecter le groupe précédemment créé. Une fois l'utilisateur créé, allez le sélectionner dans le menu de gauche et "Ajouter un nouvel attribut" : Email. Ajoutez le mail pour cet utilisateur. Vous devriez maintenant pouvoir vous connecter avec cet utilisateur après avoir activé ldap depuis le menu sysconfig. Les valeurs par défaut du script de remplissage doivent être bonnes sans modification.
+Cliquez à nouveau sur "dc=example,dc=org" dans la gauche pour être à la racine, "Créer une entrée enfant" et sélectionnez "Generic: User Account". Dans le numéro GID, vous pouvez affecter le groupe précédemment créé. Une fois l'utilisateur créé, allez le sélectionner dans le menu de gauche et "Ajouter un nouvel attribut" : Email. Ajoutez le mail pour cet utilisateur. Vous devriez maintenant pouvoir vous connecter avec cet utilisateur après avoir activé ldap depuis le menu sysconfig. Les valeurs par défaut du script de remplissage doivent être bonnes sans modification.
 
 ## Installer un hook de pré-commit
 

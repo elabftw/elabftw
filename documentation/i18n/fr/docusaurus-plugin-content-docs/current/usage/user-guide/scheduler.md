@@ -50,7 +50,7 @@ Activez **Répéter** lors de la création d'une réservation, puis choisissez s
 
 :::warning
 
-Une récidive mensuelle est rejetée si sa date n'existe pas dans un des mois demandés (par exemple, le 31 janvier suivi du mois de février).
+Pour une répétition mensuelle avec une date de fin, le calendrier calcule la date suivante avant de vérifier si elle dépasse la date de fin. Une série qui commence et se termine le 31 janvier est donc refusée, car le 31 février n’existe pas. Pour éviter ce calcul après la dernière réservation, indiquez le nombre d’occurrences au lieu d’une date de fin. Chaque date de la série doit exister.
 :::
 
 Chaque événement est une réservation normale. Avant de créer ou modifier une récurrence, eLabFTW vérifie chaque occurrence pour les autorisations de ressources, les limites de réservation et les conflits. Si une occurrence est invalide, aucune de ses occurrences n'est modifiée.
@@ -185,7 +185,7 @@ Les décisions d'approbation enregistrent l'approbateur, la date et la décision
 
 :::note
 
-Désactiver l'approbation d'une ressource ne modifie pas rétroactivement les demandes déjà en attente. Les rapports de réservation comprennent les réservations approuvées et les réservations qui n'ont jamais nécessité d'approbation, les demandes non en attente ou rejetées.
+La désactivation de l’approbation pour une ressource ne modifie pas les demandes déjà en attente. Les rapports incluent les réservations approuvées et celles qui ne nécessitaient aucune approbation. Ils excluent les demandes en attente et les demandes rejetées.
 :::
 
 Les préférences de notification peuvent être personnalisées depuis le panneau de contrôle de l’utilisateur, où les utilisateurs peuvent activer ou désactiver les notifications intégrées et les notifications par e-mail pour les demandes de réservation et les mises à jour de statut.

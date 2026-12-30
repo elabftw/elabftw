@@ -119,7 +119,7 @@ Vous pouvez vouloir automatiser l'horodatage des expériences et ne pas compter 
 
 La commande est : `bin/console experiments:timestamp --help`. Il nécessite un argument qui est l'id de l'utilisateur faisant le timestamp. Dans la plupart des cas, l'utilisation de `1` fonctionnera. Vous pouvez également créer un utilisateur spécifique à cette fin.
 
-Par défaut, toutes les expériences modifiées au cours de la semaine écoulée seront horodatées. Vous devez donc ajuster votre périodicité des tâches récurrentes pour l'aligner avec le paramètre `--modified-since / -m`. Utilisez des termes anglais comme « 1 mois » ou « 2 semaines » pour cette option.
+Par défaut, toutes les expériences modifiées au cours de la semaine écoulée seront horodatées. Vous devez donc ajuster votre périodicité des tâches récurrentes pour l'aligner avec le paramètre `--modified-since / -m`. Utilisez des termes anglais comme `1 month` ou `2 weeks` pour cette option.
 
 Exemple :
 

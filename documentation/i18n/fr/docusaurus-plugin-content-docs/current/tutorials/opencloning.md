@@ -116,7 +116,7 @@ En plus de créer des amorces lorsque vous enregistrez des séquences qui les ut
   <img src="/img/opencloning/primer-save.png" alt="primer-save" />
 </figure>
 
-Lorsque vous enregistrez une amorce, une nouvelle entrée de ressource est créée avec un champ "séquence" contenant la séquence d'amorce. Une fois enregistré, vous ne pouvez plus modifier la séquence ou le nom dans OpenCloning. Vous devrez modifier la séquence dans l'entrée eLabFTW et recharger le primaire dans OpenCloning.
+Lorsque vous enregistrez une amorce, eLabFTW crée une ressource dont le champ `sequence` contient la séquence de l’amorce. Vous ne pouvez plus modifier son nom ni sa séquence dans OpenCloning. Modifiez la ressource dans eLabFTW, puis rechargez l’amorce dans OpenCloning.
 
 ## Supprimer des ressources de la session
 

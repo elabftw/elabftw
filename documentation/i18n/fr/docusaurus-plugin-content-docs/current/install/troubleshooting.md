@@ -34,22 +34,13 @@ docker logs elabftw 1>/dev/null
 
 Parfois, il peut être nécessaire de regarder directement dans la base de données. Vous pouvez utiliser `elabctl mysql` pour obtenir une invite MySQL directement.
 
-## Nettoyer tout
+## Recréer les conteneurs eLabFTW
 
-Si vous ne savez pas quoi faire pour résoudre les problèmes ou si vous avez une erreur qui semble insoluble. Vous pouvez essayer ceci :
+Vérifiez que vos données sont sur des volumes persistants et que vous disposez d’une sauvegarde récente. Cette commande recrée les conteneurs du projet et supprime les fichiers stockés uniquement dans leur couche inscriptible. Adaptez le chemin de votre fichier Compose si nécessaire.
 
 ```bash
-# stop everything
-sudo elabctl stop
-# check nothing is running
-sudo docker ps -a
-# cleanup everything
-sudo docker system prune -a
-# start again
-sudo elabctl start
+sudo docker compose -f /etc/elabftw.yml up -d --force-recreate
 ```
-
-Notez que cette procédure est sûre et n'aura pas d'impact sur vos données. Au démarrage, il va télécharger à nouveau les images Docker et commencer des conteneurs frais.
 
 ## Réinitialisation d'un mot de passe directement depuis MySQL
 
@@ -62,22 +53,16 @@ Première connexion à une invite MySQL :
 sudo elabctl mysql
 ```
 
-Découvrez le nom d'utilisateur de l'utilisateur que vous souhaitez réinitialiser le mot de passe :
+Identifiez le compte par son adresse e-mail en remplaçant `alice@example.org` par l’adresse recherchée :
 
 ```sql
-SELECT userid FROM users WHERE firstname = 'XXX';
+SELECT userid, email FROM users WHERE email = 'alice@example.org';
 ```
 
-Remplacez `XXX` par le prénom. Vous pouvez également effectuer une recherche avec `email` ou `lastname`. Maintenant que vous avez le userrid, nous devons changer la colonne `password_hash`. La colonne `password_hash` sera :
-
-```txt
-$2y$10$KXkB/w1NhLnl1mHbK0yTsuAbgJ8st4qQ2i36KyTk7kwo.G6Oq6LXa
-```
+Vérifiez le compte, puis remplacez `X` par son `userid` dans la commande suivante. Le mot de passe temporaire est public. Effectuez cette opération uniquement lorsque vous pouvez vous connecter immédiatement pour le changer.
 
 ```sql
-UPDATE users SET password_hash = "$2y$10$KXk..." WHERE userid = X;
+UPDATE users SET password_hash = '$2y$10$KXkB/w1NhLnl1mHbK0yTsuAbgJ8st4qQ2i36KyTk7kwo.G6Oq6LXa' WHERE userid = X;
 ```
 
-Remplacez `X` par le bon userid.
-
-Une fois cela fait, vous pouvez vous connecter avec le mot de passe: `totototo`. Assurez-vous de le changer à nouveau depuis la page Paramètres une fois connecté!
+Connectez-vous avec le mot de passe temporaire `totototo` et remplacez-le immédiatement dans les paramètres du compte.

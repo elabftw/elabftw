@@ -63,7 +63,7 @@ Vous pouvez également utiliser `mysql-backup` pour sauvegarder uniquement la ba
 elabctl mysql-backup
 ~~~
 
-Vous pouvez également utiliser `borg-backup` pour sauvegarder uniquement les fichiers téléchargés :
+La commande `borg-backup` archive les fichiers téléversés et le répertoire de sauvegarde, qui peut contenir des sauvegardes MySQL. Elle ne crée pas de nouvelle sauvegarde MySQL.
 
 ~~~bash
 elabctl borg-backup
@@ -161,13 +161,13 @@ borg extract "::example-2022-07-14_13-37"
 
 Voir la documentation sur la gestion de votre dépôt borg : [Borg extrait documentation](https://borgbackup.readthedocs.io/en/stable/usage/extract.html).
 
-Ensuite, nous déplaçons les fichiers téléchargés et le fichier de configuration au bon endroit (ajustez les chemins à votre cas):
+Restaurez les fichiers téléversés et la configuration. Adaptez les chemins et remplacez `elabftw-worker` par le compte utilisé par votre service `web` si nécessaire.
 
 ~~~bash
 mv /path/to/uploaded-files-backup/* /var/elabftw/web
 mv /path/to/configuration-backup-elabftw.yml /etc/elabftw.yml
-# now fix the permissions
-chown -R 101:101 /var/elabftw/web
+# Utilisez l’UID et le GID définis par user dans le service web.
+chown -R "$(id -u elabftw-worker):$(id -g elabftw-worker)" /var/elabftw/web
 chmod 600 /etc/elabftw.yml
 ~~~
 

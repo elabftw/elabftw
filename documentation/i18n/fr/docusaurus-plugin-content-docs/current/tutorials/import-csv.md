@@ -99,7 +99,7 @@ Nous avons défini ici une constante avec le nom du fichier.
 Ajoutons un peu de code pour lire le fichier :
 
 ~~~python title="main.py"
-with open(CSV_PATH, newline='') as csvfile:
+with open(CSV_PATH, encoding='utf-8', newline='') as csvfile:
     # we read the CSV using the standard "csv" library from python. No need for anything fancier.
     reader = csv.DictReader(csvfile, delimiter=',', quotechar='"')
     rows = list(reader)
@@ -140,7 +140,7 @@ Prenez note du `#ID`, dans la capture d'écran ci-dessus, il est `23`.
 
 ## Ajouter l'ID du modèle de ressource
 
-Revenons à notre script et configurons le script pour utiliser ce modèle de ressource pour toutes les lignes importées :
+Dans le script, remplacez `23` par l’identifiant de votre modèle de ressource. Ce modèle sera utilisé pour toutes les lignes importées.
 
 ~~~python title="main.py"
 RESOURCE_TEMPLATE_ID = 23

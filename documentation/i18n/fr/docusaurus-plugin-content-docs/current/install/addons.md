@@ -15,14 +15,14 @@ Les addons sont des services qui peuvent être déployés pour fournir des fonct
 
 ## Comment installer
 
-Pour activer OpenCloning dans eLabFTW, déployez un conteneur OpenCloning. Voir cette [exemple docker-compose.yml](https://github.com/elabftw/elabftw/blob/master/containers/elabimg/docker-compose.yml-EXAMPLE).
+Pour activer OpenCloning dans eLabFTW, déployez un conteneur OpenCloning. Voir cet [exemple docker-compose.yml](https://github.com/elabftw/elabftw/blob/master/containers/elabimg/docker-compose.yml-EXAMPLE).
 
 Activez-le ensuite dans la configuration du conteneur `elabftw` :
 
 ~~~yaml
 # This is for the integration of the DNA Cloning tool
 - USE_OPENCLONING=true
-- OPENCLONING_URL=http://opencloning-plugin:8000/
+- OPENCLONING_URL=http://opencloning:8000/
 ~~~
 
 Redémarrer le conteneur `elabftw` pour tenir compte de ces changements (`elabctl refresh`).

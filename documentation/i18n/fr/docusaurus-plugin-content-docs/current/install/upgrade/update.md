@@ -11,7 +11,7 @@ Assurez-vous de lire le [notes de publication](https://github.com/elabftw/elabft
 :::
 
 :::note
-Si vous manquez d'espace disque, vous pouvez faire "docker system prune -a" pour libérer de l'espace pris par les anciennes images.
+Si vous manquez d’espace disque, examinez les images avec `sudo docker system df -v`. Supprimez uniquement les anciennes versions dont vous n’avez plus besoin avec `sudo docker image rm elabftw/elabimg:VERSION`, en remplaçant `VERSION` par le tag à supprimer.
 :::
 
 ## Étape 0: Avant la mise à jour

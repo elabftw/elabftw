@@ -142,11 +142,7 @@ Ce comportement est intentionnel et est utilisé pour améliorer les performance
 
 Lorsque plusieurs mots sont saisis, chaque mot est traité comme un jeton de recherche et, pour les valeurs du texte principal et du champ personnalisé, tous les jetons doivent être présents dans l'entrée correspondante. Pour le titre, le terme recherché est apparié dans son ensemble, espaces compris.
 
-Par exemple :
-
-- culture cellulaire
-
-recherchera les entrées contenant un mot commençant par cellule et un mot commençant par culture, ainsi que les entrées dont le titre contient `cell culture`.
+Par exemple, la recherche `culture cellulaire` renvoie les entrées contenant à la fois un mot commençant par `culture` et un mot commençant par `cellulaire`, ainsi que les entrées dont le titre contient `culture cellulaire`.
 
 #### Ordre des résultats
 

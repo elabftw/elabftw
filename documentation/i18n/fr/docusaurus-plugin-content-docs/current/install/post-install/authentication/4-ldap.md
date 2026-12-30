@@ -87,10 +87,9 @@ Utile si le serveur LDAP ne répond pas avec un attribut team qui peut être uti
 
 Les trois derniers champs sont à spécifier les champs à rechercher pour l'email utilisateur, prénom et nom.
 
-.. note:
-
-    Si vous rencontrez des difficultés, assurez-vous d'obtenir un message de journal utile avant d'ouvrir un problème, :doc:`see debug documentation <debug>`.
-
+:::note
+En cas de difficulté, consultez le [guide de dépannage](../../troubleshooting.md) pour trouver les messages d’erreur à joindre à votre signalement.
+:::
 
 ## Utiliser un fichier de certificat personnalisé
 
@@ -122,28 +121,17 @@ où vous remplacez `<certname>` par le nom du fichier cert pour l'authentificati
 Cela informe `openldap` du fichier de certificat et lui demande de toujours exiger un certificat valide des serveurs.
 
 Après avoir (re)démarré avec `elabctl restart`, le serveur LDAP devrait maintenant être accessible depuis le conteneur.
-Vous pouvez vérifier cela en recherchant un utilisateur connu (comme vous?)
+Pour tester la connexion sans installer de paquets dans le conteneur eLabFTW en lecture seule, lancez un conteneur temporaire qui partage son réseau. Adaptez les deux chemins de l’hôte et remplacez les valeurs entre chevrons. L’option `-W` vous invite à saisir le mot de passe LDAP.
 
 ~~~bash
-docker exec elabftw bash -c "apk add openldap openldap-back-mdb openldap-clients && \
-  ldapsearch -v -LLL \
-    -H 'ldaps://<LDAP Host>' \
-    -b '<LDAP Base DN>' \
-    -D '<LDAP Username>' \
-    -W \
-    '<filter>'"
+sudo docker run --rm -it --network container:elabftw \
+  -v /path/to/eLabFTW/certpath:/custom_certs:ro \
+  -v /path/to/eLabFTW/openldap/ldap.conf:/etc/openldap/ldap.conf:ro \
+  alpine:3 sh -c 'apk add --no-cache openldap-clients && exec ldapsearch -v -LLL \
+    -H "ldaps://<LDAP Host>" \
+    -b "<LDAP Base DN>" \
+    -D "<LDAP Username>" \
+    -W "<filter>"'
 ~~~
 
-où vous pourriez avoir besoin d'utiliser `sudo docker` si vous n'êtes pas `root`.
-Assurez-vous de remplacer les champs `<...>` par vos valeurs.
-La commande ci-dessus installe les paquets `openldap` nécessaires dans le conteneur `elabftw` en utilisant le gestionnaire de paquets `apk` d'Alpine Linux et lance ensuite une requête de recherche ldap.
-`<filter>` peut être par example `cn=MyOwnName`, ou `uid=5`.
-Si vous essayez de vous connecter à un serveur LDAP qui écoute sur un port autre que 636, spécifiez-le comme `-H 'ldaps://<host>:<port>'`.
-
-Pour plus d'informations sur la commande `ldapsearch`,
-
-~~~bash
-docker exec elabftw ldapsearch --help
-~~~
-
-après avoir installé les paquets `openldap`.
+Pour rechercher un utilisateur, utilisez par exemple le filtre `(uid=5)`. Si le serveur LDAPS écoute sur un autre port que le port 636, indiquez-le dans l’URL, par exemple `ldaps://ldap.example.org:1636`.

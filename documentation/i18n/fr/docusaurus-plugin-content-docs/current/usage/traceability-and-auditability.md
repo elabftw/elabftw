@@ -111,7 +111,7 @@ Cette méthode utilise la blockchain [Consortium Bloxberg](https://bloxberg.org)
 3. SciMatic répond avec un reçu : un document JSON avec le hachage et l'heure où il a été enregistré, signé avec le ML-DSA-44 (NIST FIPS 204). Les reçus sont ensuite mis en lots dans un arbre Merkle dont la racine est écrite dans la chaîne de blocs SciChain, environ une fois par minute.
 4. nous stockons le fichier de données (`X-timestamped.json` ou `X-timestamped.pdf` lorsque Keeex est activé), le reçu (`X-timestamped.receipt.json`) et un `README.txt` avec le lien vers la page de reçu public dans une archive ZIP immuable
 
-Il s'agit du **non**, un horodatage qualifié eIDAS, et le service est un pilote sans accord de niveau de service. Si vous avez besoin d'un horodatage qualifié, sélectionnez un TSA qualifié.
+Il ne s’agit pas d’un horodatage qualifié eIDAS. SciMatic propose ce service à titre expérimental, sans engagement de niveau de service. Si vous avez besoin d’un horodatage qualifié, choisissez une autorité d’horodatage qualifiée.
 
 La clé API (`prf_live_…` ou `prf_test_…`) va dans le champ mot de passe. Si le champ contient autre chose, par exemple le mot de passe du service sélectionné précédemment, rien n'est envoyé. Les clés commençant par `prf_test_` sont des clés sandbox : leurs reçus sont étiquetés TEST, ne sont jamais ancrés et ne sont jamais chargés.
 

@@ -4,18 +4,28 @@ sidebar_position: 4
 
 # Démarrer les services
 
-Vous devriez maintenant avoir un fichier de configuration fonctionnel (`/etc/elabftw.yml`) et pouvez démarrer les services avec :
+Avec `elabctl` :
 
 ~~~bash
 sudo elabctl start
-# same as: docker compose -f /etc/elabftw.yml up -d
+~~~
+
+Sans `elabctl`, depuis le répertoire contenant votre fichier de configuration :
+
+~~~bash
+sudo docker compose -f docker-compose.yml config -q && sudo docker compose -f docker-compose.yml up -d
 ~~~
 
 ## Installer la structure de base de données
 
-Après le premier démarrage, vous devez installer la base de données avec :
+Après le premier démarrage, initialisez la base de données une seule fois avec `elabctl` :
 
 ~~~bash
 sudo elabctl initialize
-# same as: docker exec -it elabftw bin/init db:install
+~~~
+
+Ou, sans `elabctl` :
+
+~~~bash
+sudo docker compose -f docker-compose.yml exec web bin/init db:install
 ~~~

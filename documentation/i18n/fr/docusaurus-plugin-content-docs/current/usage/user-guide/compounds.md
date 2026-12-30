@@ -5,7 +5,7 @@ title: Composés
 
 # Composés
 
-Une base de données des composés chimiques est disponible pour tous les utilisateurs dans toutes les équipes. Il s'agit d'une base de données commune pour l'exemple, stockant des références de tous les composés existants. Chaque composé a ses propres permissions de lecture et d'écriture, voir [Permissions d'un composé](#permissions-of-a-compound) : par défaut, un nouveau composé est visible uniquement pour les membres de votre équipe. Vous pouvez y accéder depuis le menu Outils.
+La base de données des composés chimiques est commune à toutes les équipes de l’instance. Vous pouvez y accéder depuis le menu **Outils**. Par défaut, seuls les membres de votre équipe peuvent voir un composé ajouté manuellement, et seuls vous et les administrateurs de votre équipe pouvez le modifier. En revanche, toute personne disposant d’un compte peut consulter et modifier un composé importé depuis PubChem par défaut. Vous pouvez [modifier ces autorisations](#permissions-of-a-compound) avant l’ajout.
 
 <figure>
   <img src="/img/compounds-db.png" alt="composés-db" />

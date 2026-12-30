@@ -1,0 +1,17 @@
+{
+  "title": {
+    "message": "Accueil"
+  },
+  "logo.alt": {
+    "message": "Logo eLabFTW"
+  },
+  "item.label.Usage": {
+    "message": "Utilisation"
+  },
+  "item.label.Tutorials": {
+    "message": "Tutoriels"
+  },
+  "item.label.Contributing": {
+    "message": "Contribuer"
+  }
+}

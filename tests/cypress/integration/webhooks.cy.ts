@@ -1,5 +1,7 @@
+const userWebhooksPage = '/ucp.php?tab=6';
+
 // the same component is used for the webhooks of the instance, of the team and of the user
-const pages = ['/sysconfig.php', '/admin.php', '/profile.php'];
+const pages = ['/sysconfig.php', '/admin.php', userWebhooksPage];
 
 const webhook = { url: 'https://example.org/', events: ['item.updated'], enabled: 1, consecutive_failures: 0, last_error: null, disabled_at: null };
 
@@ -89,7 +91,7 @@ describe('Webhooks component', () => {
   it('creates only one webhook when the form is submitted twice', () => {
     cy.intercept('POST', '/api/v2/users/me/webhooks', { statusCode: 201, headers: { location: '/api/v2/users/me/webhooks/1' }, delay: 200 }).as('create');
     cy.intercept('GET', '/api/v2/users/me/webhooks/1', { id: 1, secret: 'abc' });
-    cy.visit('/profile.php');
+    cy.visit(userWebhooksPage);
     cy.get('[data-cy="webhook-add"]').click();
     cy.get('[data-cy="webhook-url"]').type('https://example.org/twice');
     cy.get('[data-cy="webhook-event-item.created"]').check();
@@ -105,7 +107,7 @@ describe('Webhooks component', () => {
   it('keeps the form opened while another one is being saved', () => {
     cy.intercept('GET', '/api/v2/users/me/webhooks', [{ id: 1, name: 'First', ...webhook }, { id: 2, name: 'Second', ...webhook }]).as('list');
     cy.intercept('PATCH', '/api/v2/users/me/webhooks/1', { delay: 500, body: {} }).as('save');
-    cy.visit('/profile.php');
+    cy.visit(userWebhooksPage);
     cy.wait('@list');
     cy.contains('[data-cy="webhook-row"]', 'First').find('[data-cy="webhook-edit"]').click();
     cy.get('[data-cy="webhook-save"]').click();
@@ -121,7 +123,7 @@ describe('Webhooks component', () => {
   it('keeps what was typed when the form is opened again while the previous one is being saved', () => {
     cy.intercept('GET', '/api/v2/users/me/webhooks', [{ id: 1, name: 'First', ...webhook }]).as('list');
     cy.intercept('PATCH', '/api/v2/users/me/webhooks/1', { delay: 1000, body: {} }).as('save');
-    cy.visit('/profile.php');
+    cy.visit(userWebhooksPage);
     cy.wait('@list');
     cy.get('[data-cy="webhook-edit"]').click();
     cy.get('[data-cy="webhook-save"]').click();
@@ -145,7 +147,7 @@ describe('Webhooks component', () => {
       last_error: 'target answered 500',
       disabled_at: '2026-09-22 15:26:54',
     }]);
-    cy.visit('/profile.php');
+    cy.visit(userWebhooksPage);
     cy.contains('[data-cy="webhook-row"]', 'Broken target')
       .should('contain', 'Disabled after repeated failures')
       .and('contain', 'Consecutive failures: 10')

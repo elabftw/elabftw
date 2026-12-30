@@ -38,6 +38,16 @@ describe('Webhooks component', () => {
 
       // SECRET: shown after creation, and can be hidden
       cy.get('@webhooks').find('[data-cy="webhook-secret"]').invoke('val').should('match', /^[0-9a-f]{64}$/);
+      cy.window().then(win => {
+        Object.defineProperty(win.navigator, 'clipboard', {
+          configurable: true,
+          value: { writeText: cy.stub().resolves().as('copySecret') },
+        });
+      });
+      cy.get('@webhooks').find('[data-cy="webhook-secret"]').invoke('val').then(secret => {
+        cy.get('@webhooks').find('[data-cy="webhook-copy"]').click();
+        cy.get('@copySecret').should('have.been.calledWithExactly', secret);
+      });
       // open the form too, so all the parts of the component are validated
       cy.get('@webhooks').contains('[data-cy="webhook-row"]', name).find('[data-cy="webhook-edit"]').click();
       cy.get('@webhooks').find('[data-cy="webhook-form"]').should('be.visible');

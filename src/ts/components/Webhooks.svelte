@@ -153,18 +153,6 @@
     await showSecret(id);
   }
 
-  async function copySecret(): Promise<void> {
-    if (!shownSecret) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(shownSecret.value);
-      notify.success('copied');
-    } catch (error) {
-      notify.error(error as Error);
-    }
-  }
-
   // errors are already shown to the user by the api client
   function run(action: Promise<void>): void {
     action.catch(error => console.error(error));
@@ -350,6 +338,19 @@
                   <td colspan='4'>
                     <label for={`${uid}-secret`}>{t('webhook-secret')}</label>
                     <div class='input-group'>
+                      <div class='input-group-prepend'>
+                        <button
+                          type='button'
+                          class='btn btn-ghost'
+                          title={t('copy')}
+                          aria-label={t('copy')}
+                          data-action='copy-to-clipboard'
+                          data-target={`${uid}-secret`}
+                          data-cy='webhook-copy'
+                        >
+                          <i class='fas fa-clone' aria-hidden='true'></i>
+                        </button>
+                      </div>
                       <input
                         id={`${uid}-secret`}
                         class='form-control'
@@ -360,9 +361,6 @@
                         spellcheck='false'
                         data-cy='webhook-secret'
                       />
-                      <div class='input-group-append'>
-                        <button type='button' class='btn btn-primary' onclick={() => run(copySecret())}>{t('copy')}</button>
-                      </div>
                     </div>
                     <p class='smallgray mb-0'>{t('webhook-secret-help')}</p>
                   </td>

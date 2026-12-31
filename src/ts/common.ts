@@ -157,6 +157,7 @@ const exportOptions = new Map<string, string[]>([
     'changelog',
     'links',
     'permissions',
+    'revisions',
   ]],
   ['json', [
     'changelog',

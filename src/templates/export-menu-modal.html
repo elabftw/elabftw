@@ -51,6 +51,20 @@
           </div>
         </div>
 
+        {# REVISIONS #}
+        <div hidden id='exportToggleDiv_revisions'>
+          <div class='d-flex justify-content-between mb-2'>
+            <div>
+              <label class='d-inline mr-1' for='exportToggle_revisions'>{{ 'Include revisions'|trans }}</label>
+              <p class='smallgray'>{{ 'The files will contain all the previous versions of the main text.'|trans }}</p>
+            </div>
+            <label class='switch' title='{{ 'Include revisions'|trans }}'><span class='sr-only'>{{ 'Include revisions'|trans }}</span>
+              <input type='checkbox' id='exportToggle_revisions'>
+              <span class='slider'></span>
+            </label>
+          </div>
+        </div>
+
         {# PDF/A #}
         <div hidden id='exportToggleDiv_pdfa'>
           <div class='d-flex justify-content-between mb-2'>

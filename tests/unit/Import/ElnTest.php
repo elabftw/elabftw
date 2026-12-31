@@ -212,6 +212,32 @@ class ElnTest extends \PHPUnit\Framework\TestCase
         $this->assertSame($actions[1]['result'], $changelog[1]['content']);
     }
 
+    /**
+     * Like the revisions, the changelog is attributed to the requester of a web import, and an unknown agent
+     * does not stop a trusted import: Changelog::replaceAll() then uses the author of the entity
+     */
+    public function testChangelogAuthor(): void
+    {
+        $Users = new Users(1, 1);
+        $uploadedFile = new UploadedFile(dirname(__DIR__, 2) . '/_data/single-experiment.eln', 'importable.eln', test: true);
+        $actions = array(
+            array('@type' => 'UpdateAction', 'startTime' => '2026-08-22T12:00:00+00:00', 'object' => 'title', 'result' => 'a', 'agent' => array('@id' => '#person')),
+            array('@type' => 'UpdateAction', 'startTime' => '2026-08-22T12:00:00+00:00', 'object' => 'title', 'result' => 'b'),
+        );
+        $graph = array(array('@id' => '#person', 'email' => $Users->userData['email']));
+        $logger = $this->createStub(LoggerInterface::class);
+
+        $Import = new Eln($Users, $Users, $uploadedFile, $this->fs, $logger, CompoundsFactory::getCompounds($Users));
+        new ReflectionProperty(Eln::class, 'graph')->setValue($Import, $graph);
+        $changelog = new ReflectionMethod($Import, 'updateActionsToChangelog')->invoke($Import, $actions);
+        $this->assertSame(array($Users->getUserid(), $Users->getUserid()), array_column($changelog, 'userid'));
+
+        $Import = new TrustedEln($Users, $Users, $uploadedFile, $this->fs, $logger, CompoundsFactory::getCompounds($Users));
+        new ReflectionProperty(Eln::class, 'graph')->setValue($Import, $graph);
+        $changelog = new ReflectionMethod($Import, 'updateActionsToChangelog')->invoke($Import, $actions);
+        $this->assertSame(array($Users->getUserid(), null), array_column($changelog, 'userid'));
+    }
+
     public function testImportV103(): void
     {
         $this->assertImportedCount('version-103.eln', 'importable.eln', EntityType::Experiments, null, 1);

@@ -16,6 +16,7 @@ use DateTimeImmutable;
 use Elabftw\Elabftw\Compound;
 use Elabftw\Elabftw\Env;
 use Elabftw\Elabftw\Tools;
+use Elabftw\Enums\BodyContentType;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\ExtraFieldReference;
 use Elabftw\Enums\Metadata;
@@ -34,8 +35,10 @@ use Elabftw\Models\TeamGroups;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Teams2Rors;
 use Elabftw\Models\Users2Rors;
+use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
 use Elabftw\Params\BaseQueryParams;
+use Elabftw\Services\BodyRevisionsStore;
 use Elabftw\Services\UsersHelper;
 use Elabftw\Traits\TwigTrait;
 use League\Flysystem\UnableToReadFile;
@@ -82,6 +85,8 @@ class MakeEln extends AbstractMakeEln
 
     public const string PERMISSIONS_PROPERTY = 'https://www.elabftw.net/ns#permissions';
 
+    public const string REVISIONS_PROPERTY = 'https://www.elabftw.net/ns#revisions';
+
     // permission columns holding a JSON list of teams, teamgroups and users. Their base is in the <column>_base column
     public const array PERMISSIONS_COLUMNS = array('canread', 'canwrite', 'canread_target', 'canwrite_target', 'canbook');
 
@@ -101,6 +106,7 @@ class MakeEln extends AbstractMakeEln
         protected bool $includeLinkedEntities = true,
         protected bool $includeChangelog = true,
         protected bool $includePermissions = false,
+        protected bool $includeRevisions = false,
     ) {
         parent::__construct($Zip, $instance2Rors);
     }
@@ -395,6 +401,14 @@ class MakeEln extends AbstractMakeEln
             }
             $datasetNode['hasPart'] = array_merge($datasetNode['hasPart'] ?? array(), $processedSteps['group_ids']);
             array_push($this->dataEntities, ...$processedSteps['nodes']);
+        }
+
+        // REVISIONS
+        if ($this->includeRevisions) {
+            $revisions = $this->revisionsToJsonLd($entity);
+            if ($revisions !== array()) {
+                $datasetNode[self::REVISIONS_PROPERTY] = $revisions;
+            }
         }
 
         // PERMISSIONS
@@ -886,6 +900,39 @@ class MakeEln extends AbstractMakeEln
             );
         }
         return $properties;
+    }
+
+    /**
+     * Every body revision as its own node, like comments: the Dataset only holds references to them
+     * The entity is readable by the requester here. Like BodyRevisions, the history is not for anonymous users.
+     */
+    private function revisionsToJsonLd(AbstractEntity $entity): array
+    {
+        if ($this->requester instanceof AnonymousUser) {
+            return array();
+        }
+        $references = array();
+        foreach (new BodyRevisionsStore($entity->entityType)->iterate((int) $entity->id) as $revision) {
+            if ($revision['body'] === null) {
+                $this->logger->warning(sprintf('Skipping corrupted revision %d of %s during ELN export', $revision['id'], self::toSlug($entity)));
+                continue;
+            }
+            $id = 'revision://' . Tools::getUuidv4();
+            $references[] = array('@id' => $id);
+            $node = array(
+                '@id' => $id,
+                '@type' => 'CreativeWork',
+                'dateCreated' => new DateTimeImmutable($revision['created_at'])->format(DateTimeImmutable::ATOM),
+                'encodingFormat' => $revision['content_type'] === BodyContentType::Markdown->value ? 'text/markdown' : 'text/html',
+                'text' => $revision['body'],
+            );
+            // the author was deleted from the instance
+            if ($revision['users_id'] !== null) {
+                $node['author'] = array('@id' => $this->getAuthorId(new Users($revision['users_id'])));
+            }
+            $this->dataEntities[] = $node;
+        }
+        return $references;
     }
 
     // convert changelog actions to schema.org valid fields UpdateAction

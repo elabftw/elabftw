@@ -1515,6 +1515,58 @@ input[type='color'] {
   padding: 4px 8px;
 }
 
+.admin-badge {
+  background-color: color-mix(in srgb, $dangerred 17%, var(--chrome-fg));
+  border-color: color-mix(in srgb, $dangerred 45%, var(--chrome-fg));
+  color: var(--chrome-bg);
+}
+
+.admin-badge.color-disabled {
+  color: color-mix(in srgb, var(--chrome-bg) 55%, var(--disabled)) !important;
+}
+
+/* the global .fas color is too close to these light backgrounds in dark themes: icons follow the badge text instead */
+.admin-badge .fas {
+  color: inherit;
+}
+
+// Match the adjacent Bootstrap buttons and let the footer handle spacing.
+#editUserUnsavedChanges .alert {
+  margin: 0;
+  padding: 0.375rem 0.75rem;
+}
+
+/* icon tile and title with a subtitle in a modal header, see edit-user-modal.html */
+.modal-header-icon {
+  align-items: center;
+  background-color: color-mix(in srgb, var(--primary) 10%, var(--white));
+  border-radius: 7px;
+  color: var(--primary);
+  display: flex;
+  flex: none;
+  height: 38px;
+  justify-content: center;
+  width: 38px;
+}
+
+/* min-width lets a long name be truncated instead of pushing the close button out */
+.modal-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* a tab holding changes that are not saved yet, see editusers.ts */
+.entity-body-tabs li .has-unsaved-changes::after {
+  background-color: var(--gold);
+  border-radius: 50%;
+  content: '';
+  display: inline-block;
+  height: 6px;
+  margin-left: 4px;
+  vertical-align: middle;
+  width: 6px;
+}
+
 .increased-spacing {
   letter-spacing: 0.1rem;
 }
@@ -2040,6 +2092,10 @@ div > .sticky-navbar {
 
 .ag-grid-table-wrapper {
   position: relative;
+
+  .ag-row.sysadmin-row:not(.ag-row-selected, .ag-row-hover) {
+    background-color: color-mix(in srgb, $dangerred 8%, var(--ag-background-color));
+  }
 
   .ag-paging-panel {
     // reserve room for the gear on small screens too

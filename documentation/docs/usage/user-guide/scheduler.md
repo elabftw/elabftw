@@ -5,21 +5,38 @@ title: Scheduler
 
 # Scheduler
 
-It is possible to use the scheduler (calendar) to book Resources.
+Use the Scheduler to book resources and manage reservations.
 
-Before proceeding, make sure you have a **bookable resource**. See [Make a resource bookable](./resources.md#making-a-resource-bookable) section.
-
-Select an item by typing its name in the search bar.
 <figure>
-  <img src="/img/scheduler-select-item.webp" width='500' alt="select an item" />
-  <figcaption>Select an item to create an event.</figcaption>
+  <img src="/img/scheduler.webp" width="850" alt="Scheduler page" />
+  <figcaption>Scheduler page.</figcaption>
 </figure>
 
-You can now drag-and-drop a slot, confirm the "Title" of the event and click the `Create event(s)` button. You can select multiple resources to create many events at the same time.
+## Booking a resource
+
+Start from the calendar or select a resource first.
+
+- **Start with a time slot.** Drag across the calendar to open the booking modal with the start and end times filled in. Then select the resources you want to book.
 <figure>
-  <img src="/img/scheduler-create-events.webp" width='500' alt="scheduler create events modal" />
-  <figcaption>Modal to confirm creation of events.</figcaption>
+  <img src="/img/scheduler-bookitem.gif" alt="Edit an event" />
+  <figcaption>Different actions on an event.</figcaption>
 </figure>
+
+- **Start with a resource.** Type its name in the Scheduler search bar and select it. Then drag across the calendar. The resource is already selected when the booking modal opens.
+<figure>
+  <img src="/img/scheduler-select-item.webp" width="750" alt="Resource search in the Scheduler" />
+  <figcaption>Select a resource from the search bar.</figcaption>
+</figure>
+
+- **From a resource page.** Click `Open in scheduler` in the toolbar to open the Scheduler with that resource selected. Then choose a time slot. See [Making a Resource bookable](./resources.md#making-a-resource-bookable) to enable bookings for a resource.
+<figure>
+  <img src="/img/book-item-button.webp" width="450" alt="Open in scheduler calendar button in the resource toolbar" />
+  <figcaption>Open the Scheduler from the resource toolbar.</figcaption>
+</figure>
+
+In the booking modal, use the search field and optional category filter to add more resources. Each resource appears immediately under **Selected resources**.
+
+Add an optional comment, then click `Create event(s)`. If all selected resources require approval, click `Request booking` instead. If a resource cannot be booked, it stays in the modal so you can adjust the booking and try again.
 
 Once created, you will be able to see a list of your scheduled bookings in the main page (dashboard).
 <figure>
@@ -46,14 +63,19 @@ Below are the date of the event, the time slot, and the duration in minutes.
 
 ### Recurring events
 
-Enable **Repeat** when creating a booking, then choose whether it repeats every period, every other period, or at a custom interval. Bookings can repeat daily, weekly, or monthly. Weekly bookings can use the booking day, two days in the week, weekdays, or a custom selection of weekdays. A recurring booking can end after a chosen number of occurrences or on a chosen date, with up to 100 reservations over a period of up to 10 years.
+Enable **Repeat** when creating a booking, then choose its interval: every 1, 2 or more days, weeks or months. Weekly bookings repeat on the selected days of the week: the day of the booked slot is always one of them, and shortcuts select it alone, with the day two days later, or with all weekdays. A summary of the series is shown below the fields. A recurring booking can end after a chosen number of occurrences or on a chosen date, with up to 100 reservations over a period of up to 10 years.
+
+<figure>
+  <img src="/img/create-event-with-recurring.webp" width="650" alt="Booking modal showing recurrence options" />
+  <figcaption>Set the repeat interval and end condition for a recurring booking.</figcaption>
+</figure>
 
 :::warning
 
 A monthly recurrence is rejected if its day does not exist in one of the requested months (for example, January 31 followed by February).
 :::
 
-Every occurrence is a normal reservation. Before creating or changing a recurrence, eLabFTW checks every occurrence for resource permissions, booking limits, and conflicts. If one occurrence is invalid, none of its occurrences are changed.
+Every occurrence is a normal reservation. Before creating or changing a recurrence, eLabFTW checks every occurrence for resource permissions, booking limits, and conflicts. If any occurrence falls outside the resource's allowed days or hours, or fails another booking check, eLabFTW rejects the entire creation or change.
 
 ### Bindings
 
@@ -189,17 +211,6 @@ Disabling approval for a resource does not retroactively change requests that ar
 :::
 
 Notification preferences can be customized from the User Control Panel, where users can enable or disable in-app and email notifications for booking requests and status updates.
-
-## Adjusting permissions
-
-When a Resource is bookable, a new permission appears: "Can book":
-
-<figure>
-  <img src="/img/can-book-setting.webp" width='400' alt="can book settings" />
-  <figcaption>Modify booking permissions.</figcaption>
-</figure>
-
-By default, it will match the `Visibility` permission of the entry, but it can be adjusted to fine-tune who exactly has access to this Resource for booking it.
 
 ## Archiving and deleting resources
 

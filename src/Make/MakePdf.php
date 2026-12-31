@@ -17,6 +17,7 @@ use Elabftw\Elabftw\Env;
 use Elabftw\Elabftw\FsTools;
 use Elabftw\Elabftw\Tools;
 use Elabftw\Enums\BodyContentType;
+use Elabftw\Enums\CjkFont;
 use Elabftw\Enums\Classification;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\Storage;
@@ -79,6 +80,8 @@ class MakePdf extends AbstractMakePdf
 
     private bool $pdfa;
 
+    private ?string $cjkFont;
+
     public function __construct(
         private LoggerInterface $log,
         MpdfProviderInterface $mpdfProvider,
@@ -90,6 +93,7 @@ class MakePdf extends AbstractMakePdf
         bool $includeChangelog = false,
         bool $includeLinkedEntities = true,
         Classification $classification = Classification::None,
+        ?CjkFont $cjkFont = null,
     ) {
         parent::__construct(
             mpdfProvider: $mpdfProvider,
@@ -98,12 +102,7 @@ class MakePdf extends AbstractMakePdf
             classification: $classification,
         );
 
-        if ($this->requester->userData['cjk_fonts']) {
-            // allow CJK glyphs to fall back from fonts such as monospace used by code/pre
-            $this->mpdf->useSubstitutions = true;
-            $this->mpdf->backupSubsFont[] = 'sun-exta';
-            $this->mpdf->backupSIPFont = 'sun-extb';
-        }
+        $this->cjkFont = $this->setCjkFont($this->requester->userData['lang'], $cjkFont);
 
         $this->pdfa = $mpdfProvider->isPdfa();
         $this->mpdf->SetTitle($this->getTitle());
@@ -306,7 +305,7 @@ class MakePdf extends AbstractMakePdf
             // TODO fix for templates
             'linkBaseUrl' => $baseUrls,
             'url' => sprintf('%s/%s?mode=view&id=%d', $siteUrl, $this->Entity->entityType->toPage(), $this->Entity->id ?? 0),
-            'useCjk' => $this->requester->userData['cjk_fonts'],
+            'cjkFont' => $this->cjkFont,
         );
 
         return $this->getTwig(Env::asBool('DEV_MODE'))->render('pdf.html', $renderArr);

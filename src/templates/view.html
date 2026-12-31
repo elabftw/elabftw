@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% import 'booking-hours.macro.html' as bookingHours %}
 
 {% macro writeLockNotice(locked_by_human) %}
     {{ 'This entry is being edited by %s.'|trans|format(locked_by_human) }}
@@ -86,6 +87,18 @@
       <div class='d-table-cell pb-2 align-middle text-break'>{{ Entity.entityData.team_name }}</div>
     </div>
 
+    {# BOOKING HOURS: when the resource can only be booked on some days and hours, see booking-params-modal.html #}
+    {% if Entity.entityType.value == 'items' and Entity.entityData.is_bookable and Entity.entityData.booking_hours is not empty %}
+      <div class='d-table-row' data-cy='booking-hours-info'>
+        <div class='d-table-cell pr-2 pb-2 align-top'>
+          <div class='d-flex align-items-center'>
+            <i aria-hidden='true' class='fas fa-fw fa-clock mr-1 flex-shrink-0'></i>{{ 'Booking hours'|trans }}
+          </div>
+        </div>
+        <div class='d-table-cell pb-2 align-middle text-break'>{{ bookingHours.summary(Entity.entityData.booking_hours, '<br>') }}</div>
+      </div>
+    {% endif %}
+
     {# TAGS #}
     {% if Entity.entityData.tags|length > 0 %}
       <div class='d-table-row'>
@@ -105,20 +118,32 @@
 
   <hr>
 
-  {# SHOW EVENTS #}
-  {% if Entity.entityData.type == 'items' and Entity.entityData.is_bookable == 1 %}
-    {% if Entity.entityData.events_start %}
-      <div class='d-flex align-content-center'>
+  {# SHOW EVENTS: next bookings of the resource, see Items::readUpcomingBookings(). view.ts adds the occurrences of the recurring ones #}
+  {% if upcomingBookingsArr %}
+    {% set bookingLimit = 5 %}
+    <div id='scheduledBookings'>
+      <div class='d-flex align-items-start'>
+        <i class='far fa-fw fa-calendar-alt mt-2 mr-1' aria-hidden='true'></i>
         <div>
-          <i class='far fa-fw fa-calendar-alt'></i>
-          {% set splitItemids = Entity.entityData.events_start_itemid|split('|') %}
-          {% for event in Entity.entityData.events_start|split('|') %}
-            <a href='scheduler.php?items[]={{ splitItemids[loop.index - 1] }}&amp;start={{ event|url_encode }}' class='mx-1 btn btn-neutral relative-moment'  title='{{ event|date('Y-m-d H:i:s') }}' aria-label='{{ event|date('Y-m-d H:i:s') }}'></a>
-          {% endfor %}
+          <div id='resourceBookingLinks' class='d-flex flex-wrap'>
+            {% for booking in upcomingBookingsArr %}
+              <a href='scheduler.php?items[]={{ booking.item }}&amp;start={{ booking.start|url_encode }}'
+                class='m-1 btn btn-neutral{% if loop.index > bookingLimit %} scheduled-booking-extra d-none{% endif %}'
+                {% if booking.recurrence_frequency %}data-occurrences='{{ booking.occurrences }}' data-recurrence-frequency='{{ booking.recurrence_frequency }}' data-recurrence-interval='{{ booking.recurrence_interval }}'{% endif %}>
+                <span class='relative-moment' title='{{ booking.start }}'></span>
+              </a>
+            {% endfor %}
+          </div>
+          {% if upcomingBookingsArr|length > bookingLimit %}
+            <button type='button' class='btn btn-ghost btn-sm ml-1' data-action='toggle-scheduled-bookings' aria-expanded='false' aria-controls='resourceBookingLinks'>
+              <span data-role='show-more'>{{ 'Show more'|trans }} <i class='fas fa-chevron-down fa-fw' aria-hidden='true'></i></span>
+              <span data-role='show-less' class='d-none'>{{ 'Show less'|trans }} <i class='fas fa-chevron-up fa-fw' aria-hidden='true'></i></span>
+            </button>
+          {% endif %}
         </div>
       </div>
       <hr>
-    {% endif %}
+    </div>
   {% endif %}
 
   {# SHOW NEXT STEP #}
@@ -189,7 +214,7 @@
 {% include 'steps-view.html' %}
 
 {# we only show this section in view mode if there are at least one link #}
-{% if Entity.entityData.experiments_links or Entity.entityData.items_links or Entity.entityData.compounds_links or Entity.entityData.related_experiments_links or Entity.entityData.related_items_links %}
+{% if Entity.entityData|unifiedLinks is not empty %}
   {% include 'links.html' %}
 {% endif %}
 

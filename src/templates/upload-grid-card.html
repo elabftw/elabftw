@@ -4,7 +4,7 @@
 {% set isImage = ext matches '/^(bmp|jpg|jpeg|png|gif|tif|tiff|pdf|eps|svg|heic|webp)$/' %}
 {% set isMolecule = ext in constant('Elabftw\\Elabftw\\Extensions::MOLECULE') %}
 {% set hasMedia = isMolecule or ext in constant('Elabftw\\Elabftw\\Extensions::DNA') or ext in constant('Elabftw\\Elabftw\\Extensions::AUDIO') %}
-<div class='upload-tile countable {{ archived ? 'bg-light' }}' id='uploadDiv_{{ upload.id }}' data-cy='upload-grid-item' data-upload-item='{{ upload.id }}'>
+<div class='upload-tile upload-grid-card countable {{ archived ? 'is-archived' }}' id='uploadDiv_{{ upload.id }}' data-cy='upload-grid-item' data-upload-item='{{ upload.id }}'>
   <div class='upload-tile-controls'>
     {% if mode == 'edit' %}
       {% include 'upload-selection-checkbox.html' %}

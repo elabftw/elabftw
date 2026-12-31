@@ -1,0 +1,10 @@
+description: An element of the unified links array of an entity
+oneOf:
+  - $ref: './unified_entity_link.yaml'
+  - $ref: './unified_compound_link.yaml'
+discriminator:
+  propertyName: entity_type
+  mapping:
+    experiments: '#/components/schemas/unified_entity_link'
+    items: '#/components/schemas/unified_entity_link'
+    compounds: '#/components/schemas/unified_compound_link'

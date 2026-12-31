@@ -55,7 +55,7 @@ final class CompoundPermissions
         if ($this->requester instanceof AnonymousUser) {
             return sprintf('(0 = 1 AND %s.userid = :userid)', $alias);
         }
-        return new CanSqlBuilder($this->requester, AccessType::Read, $alias)->getCanCondition();
+        return new CanSqlBuilder($this->requester, PermissionColumns::fromAlias(AccessType::Read, $alias))->getCanCondition();
     }
 
     public function getCanFilter(string $alias): string

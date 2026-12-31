@@ -1,0 +1,437 @@
+{
+  "Frequently Asked Questions": {
+    "message": "Questions fréquentes"
+  },
+  "One of those:": {
+    "message": "Au choix…"
+  },
+  "What is the meaning of 'FTW'?": {
+    "message": "Que signifie « FTW » ?"
+  },
+  "If you are looking for hosting (SaaS) options, check": {
+    "message": "Pour les offres d’hébergement (SaaS), consultez"
+  },
+  "Yes, it is free software (as in speech) and also free as in beer. However, you will still need a server and technical know-how to deploy it securely.": {
+    "message": "Oui, le logiciel est libre et gratuit. Il faut toutefois disposer d’un serveur et des compétences techniques nécessaires pour le déployer de façon sécurisée."
+  },
+  "Is it totally free?": {
+    "message": "Est-ce entièrement gratuit ?"
+  },
+  "You can create external tools or integrations using the API": {
+    "message": "Vous pouvez également créer des outils externes ou des intégrations"
+  },
+  "You can use the API to create scripts that interact with eLabFTW": {
+    "message": "Vous pouvez écrire des scripts qui interagissent avec eLabFTW via l’API"
+  },
+  "There is no plugin system, but there is an API.": {
+    "message": "eLabFTW propose une API. Il n’existe pas de système de plugins."
+  },
+  "Is there a plugin system?": {
+    "message": "Existe-t-il un système de plugins ?"
+  },
+  "When properly configured and maintained, eLabFTW provides the necessary functionality to support GMP compliance in electronic documentation and laboratory recordkeeping environments.": {
+    "message": "Lorsqu’il est correctement configuré et maintenu, eLabFTW offre les fonctionnalités nécessaires au respect des BPF pour la documentation électronique et la tenue des registres de laboratoire."
+  },
+  "Train users on GMP principles and proper usage of eLabFTW": {
+    "message": "Former les utilisateurs aux principes des BPF et à la bonne utilisation d’eLabFTW"
+  },
+  "Perform regular audits using eLabFTW's built-in reporting tools": {
+    "message": "Réaliser des audits réguliers avec les outils de rapport intégrés à eLabFTW"
+  },
+  "Define and enforce access policies": {
+    "message": "Définir et appliquer des politiques d’accès"
+  },
+  "Maintain system validation documentation": {
+    "message": "Tenir à jour la documentation de validation du système"
+  },
+  "Implement validated backup strategies": {
+    "message": "Mettre en œuvre des stratégies de sauvegarde validées"
+  },
+  "To ensure GMP compliance, administrators should:": {
+    "message": "Pour respecter les BPF, les administrateurs doivent prendre les mesures suivantes."
+  },
+  "4. Implementation Best Practices": {
+    "message": "4. Bonnes pratiques de mise en œuvre"
+  },
+  "Long-term retention complies with GMP recordkeeping requirements": {
+    "message": "La conservation à long terme répond aux exigences des BPF en matière de tenue des registres"
+  },
+  "Archived data remains accessible and readable": {
+    "message": "Les données archivées restent accessibles et lisibles"
+  },
+  "Data can be exported in human-readable and machine-readable formats": {
+    "message": "Les formats d’export permettent la lecture par des personnes et le traitement informatique"
+  },
+  "3.6 Data Retention and Exportability": {
+    "message": "3.6 Conservation et exportation des données"
+  },
+  "Documented update logs and change management": {
+    "message": "Les mises à jour et la gestion des modifications sont documentées"
+  },
+  "Open-source codebase (fully inspectable)": {
+    "message": "Le code source est libre et intégralement vérifiable"
+  },
+  "eLabFTW supports system validation through:": {
+    "message": "Deux éléments facilitent la validation du système."
+  },
+  "3.5 Validation and Qualification": {
+    "message": "3.5 Validation et qualification"
+  },
+  "Using state of the art cryptography": {
+    "message": "Elles utilisent des méthodes cryptographiques modernes"
+  },
+  "Stored in immutable archives": {
+    "message": "Elles sont conservées dans des archives immuables"
+  },
+  "Tied to a specific time and action": {
+    "message": "Elles sont associées à un instant et à une action précis"
+  },
+  "Unique to each user": {
+    "message": "Elles sont propres à chaque utilisateur"
+  },
+  "eLabFTW supports electronic signatures that are:": {
+    "message": "Les signatures électroniques d’eLabFTW présentent les caractéristiques suivantes."
+  },
+  "3.4 Electronic Signatures": {
+    "message": "3.4 Signatures électroniques"
+  },
+  "Inactive users can be disabled to maintain access security": {
+    "message": "Les comptes inactifs peuvent être désactivés pour sécuriser les accès"
+  },
+  "Admins can assign and revoke roles": {
+    "message": "Les administrateurs peuvent attribuer et révoquer des rôles"
+  },
+  "Role-based access controls limit user permissions": {
+    "message": "Les rôles limitent les permissions des utilisateurs"
+  },
+  "Each user has a unique login with secure password requirements": {
+    "message": "Chaque utilisateur possède un identifiant unique et doit respecter les exigences de sécurité des mots de passe"
+  },
+  "3.3 User Management and Access Control": {
+    "message": "3.3 Gestion des utilisateurs et contrôle des accès"
+  },
+  "Linked records or experiments": {
+    "message": "Enregistrements ou expériences associés"
+  },
+  "Nature of the change (e.g., edit, delete)": {
+    "message": "Nature de la modification (par exemple, édition ou suppression)"
+  },
+  "User identity": {
+    "message": "Identité de l’utilisateur"
+  },
+  "Timestamp of the action": {
+    "message": "Date et heure de l’action"
+  },
+  "Nearly every action performed in eLabFTW is logged. The audit trail includes:": {
+    "message": "eLabFTW consigne presque toutes les actions effectuées. La piste d’audit comprend les éléments suivants."
+  },
+  "3.2 Audit Trails": {
+    "message": "3.2 Pistes d’audit"
+  },
+  "Tamper-evident log entries": {
+    "message": "Détection des altérations des journaux"
+  },
+  "Automatic backups": {
+    "message": "Sauvegardes automatiques"
+  },
+  "Encrypted data in transit": {
+    "message": "Chiffrement des données en transit"
+  },
+  "Enforced HTTPS connections": {
+    "message": "Connexions HTTPS obligatoires"
+  },
+  "eLabFTW ensures data integrity through:": {
+    "message": "Plusieurs mécanismes contribuent à l’intégrité des données."
+  },
+  "3.1 Data Integrity and Security": {
+    "message": "3.1 Intégrité et sécurité des données"
+  },
+  "3. GMP-Relevant Compliance Features": {
+    "message": "3. Fonctionnalités utiles au respect des BPF"
+  },
+  "Timestamped entries": {
+    "message": "Entrées horodatées"
+  },
+  "Role-based permission management": {
+    "message": "Gestion des permissions par rôle"
+  },
+  "Version control of records": {
+    "message": "Gestion des versions des enregistrements"
+  },
+  "User authentication and access control": {
+    "message": "Authentification des utilisateurs et contrôle des accès"
+  },
+  "Comprehensive audit trails": {
+    "message": "Pistes d’audit complètes"
+  },
+  "Secure and tamper-evident electronic recordkeeping": {
+    "message": "Registres électroniques sécurisés permettant de détecter les altérations"
+  },
+  "eLabFTW provides features essential for compliance with GMP, including:": {
+    "message": "eLabFTW propose des fonctionnalités essentielles au respect des BPF."
+  },
+  "2. System Overview": {
+    "message": "2. Présentation du système"
+  },
+  "eLabFTW is an open-source electronic lab notebook (ELN) and database designed for academic, industrial, and research institutions. This document outlines how eLabFTW complies with Good Manufacturing Practice (GMP) requirements, particularly in contexts where digital recordkeeping must meet regulatory standards.": {
+    "message": "eLabFTW est un cahier de laboratoire électronique et une base de données libres destinés aux établissements d’enseignement, à l’industrie et aux organismes de recherche. Cette présentation décrit comment eLabFTW répond aux exigences des bonnes pratiques de fabrication (BPF), notamment lorsque la tenue de registres numériques est soumise à des normes réglementaires."
+  },
+  "GMP Compliance Statement for eLabFTW": {
+    "message": "Déclaration de conformité d’eLabFTW aux BPF"
+  },
+  "What about GMP compliance?": {
+    "message": "Et la conformité aux bonnes pratiques de fabrication (BPF) ?"
+  },
+  "eLabFTW provides a number of features that help with compliance (audit trail, electronic signatures, access controls, immutable archives, etc.). Ultimately, compliance depends on how the system is configured, validated, and used within your organization.": {
+    "message": "eLabFTW propose des fonctionnalités qui facilitent la mise en conformité (piste d’audit, signatures électroniques, contrôles d’accès, archives immuables, etc.). La conformité dépend de la configuration, de la validation et de l’utilisation du système au sein de votre organisation."
+  },
+  "Is it compliant to 21CFR Part 11?": {
+    "message": "eLabFTW est-il conforme au 21 CFR Part 11 ?"
+  },
+  "There is a full audit log and revision history for entries. You can lock entries to prevent further edits. Timestamping and immutable archives can be used to strengthen traceability and integrity of records.": {
+    "message": "Chaque entrée dispose d’un journal d’audit et d’un historique des révisions. Vous pouvez verrouiller les entrées pour empêcher toute modification. L’horodatage et les archives immuables renforcent la traçabilité et l’intégrité des données."
+  },
+  "What about data retention/traceability": {
+    "message": "Comment sont assurées la conservation et la traçabilité des données ?"
+  },
+  "An internet connection.": {
+    "message": "Une connexion à Internet."
+  },
+  "known to cause issues": {
+    "message": "présente des problèmes connus"
+  },
+  "Any operating system with either Firefox, or Chrome based browser (Chrome, Chromium, Edge, Brave, Opera). Safari is": {
+    "message": "Tout système d’exploitation équipé de Firefox ou d’un navigateur basé sur Chromium (Chrome, Chromium, Edge, Brave, Opera). Safari"
+  },
+  "Requirements for the clients (users)": {
+    "message": "Prérequis pour les postes des utilisateurs"
+  },
+  "is supported. Not PostgreSQL, not MariaDB, not SQLite.": {
+    "message": "est pris en charge. PostgreSQL, MariaDB et SQLite ne le sont pas."
+  },
+  "database service is required. You can deploy a MySQL service with Docker by following the standard installation procedure, or use an existing separate MySQL server. Only": {
+    "message": "est nécessaire. Vous pouvez le déployer avec Docker en suivant la procédure d’installation standard ou utiliser un serveur MySQL existant. Seul"
+  },
+  "A": {
+    "message": "Un service de base de données"
+  },
+  "), which are a Linux specific technology.": {
+    "message": "), une technologie propre à Linux."
+  },
+  "The service runs in containers (": {
+    "message": "Le service fonctionne dans des conteneurs ("
+  },
+  "The operating system of the server must be a flavor of GNU/Linux. We recommend Rocky Linux or RHEL.": {
+    "message": "Le serveur doit exécuter une distribution GNU/Linux. Nous recommandons Rocky Linux ou RHEL."
+  },
+  "Software": {
+    "message": "Logiciels"
+  },
+  "Hardware": {
+    "message": "Matériel"
+  },
+  "The following specification has been shown to perform well for an instance of several hundred daily users. The more users using the instance, the more CPU and RAM you'll need.": {
+    "message": "La configuration suivante convient à une instance utilisée par plusieurs centaines de personnes par jour. Adaptez le processeur et la mémoire vive au nombre d’utilisateurs."
+  },
+  "Requirements for the server": {
+    "message": "Prérequis pour le serveur"
+  },
+  "eLabFTW is a server software that should be installed on a server.": {
+    "message": "eLabFTW est une application à installer sur un serveur."
+  },
+  "What are the technical requirements to install it?": {
+    "message": "Quels sont les prérequis techniques pour installer eLabFTW ?"
+  },
+  "Yes. There is a demo instance available. See": {
+    "message": "Oui. Une instance de démonstration est disponible sur"
+  },
+  "Can I try it before I install it?": {
+    "message": "Puis-je essayer eLabFTW avant de l’installer ?"
+  },
+  "Tutorial to import data programmatically": {
+    "message": "tutoriel sur l’importation par programmation"
+  },
+  "Yes. You can import data into the database from a file, either from the web interface, or by using a dedicated import script. See": {
+    "message": "Oui. Vous pouvez importer des données depuis un fichier via l’interface web ou à l’aide d’un script dédié. Consultez le"
+  },
+  "Will I be able to import my plasmids/antibodies/whatever in the database from a Excel file?": {
+    "message": "Puis-je importer mes plasmides, anticorps et autres ressources depuis un fichier Excel ?"
+  },
+  "Yes. The project is actively maintained and updated. You can look at the release history on": {
+    "message": "Oui. Le projet est activement maintenu et mis à jour. Consultez l’historique des versions sur"
+  },
+  "Is eLabFTW still maintained?": {
+    "message": "Le projet est-il toujours maintenu ?"
+  },
+  "If you wish to have data at rest encryption, it needs to be done during the web server installation, and is not the concern of the software itself.": {
+    "message": "Si vous souhaitez chiffrer les données au repos, configurez le chiffrement lors de l’installation du serveur web. Cette opération relève de l’administration du serveur."
+  },
+  "The data is encrypted when travelling from your browser to the server with the highest quality encryption currently available (TLSv1.2/1.3 with modern ciphers). The passwords are not recoverable in case of a breach and are hashed using state of the art algorithms.": {
+    "message": "Les échanges entre votre navigateur et le serveur sont chiffrés avec TLS 1.2 ou 1.3 et des algorithmes modernes. Les mots de passe sont stockés sous forme d’empreintes calculées avec des algorithmes de hachage récents."
+  },
+  "Is the data encrypted?": {
+    "message": "Les données sont-elles chiffrées ?"
+  },
+  "In France, it's the ELN of choice for the CNRS, the 1st largest research organization in Europe, along with many other universities and research institutes. It is also useful to startups and companies. You'll also find a lot of instances in German institutions, along with many other countries all around the world.": {
+    "message": "En France, le CNRS, premier organisme de recherche européen, a choisi eLabFTW, tout comme de nombreuses universités et instituts de recherche. Des start-up et des entreprises l’utilisent également. On trouve aussi de nombreuses instances en Allemagne et dans bien d’autres pays."
+  },
+  "We do not maintain a list of institutions using it anymore. There are just too many. Consider that there are thousands of eLabFTW instances worldwide.": {
+    "message": "Nous ne tenons plus de liste des établissements utilisateurs, ils sont trop nombreux. Il existe des milliers d’instances eLabFTW dans le monde."
+  },
+  "Who else is using it?": {
+    "message": "Qui d’autre utilise eLabFTW ?"
+  },
+  "Being able to do backups is yet another advantage over paper (you can't backup paper!).": {
+    "message": "Pouvoir faire des sauvegardes est un autre avantage par rapport au papier !"
+  },
+  "nothing will be lost": {
+    "message": "toute perte de données"
+  },
+  "strategy is mandatory in order to be sure": {
+    "message": "pour éviter"
+  },
+  "backup": {
+    "message": "sauvegardes"
+  },
+  "However, having an automated": {
+    "message": "Il est toutefois indispensable d’automatiser les"
+  },
+  "Yes. It is used in numerous research centers all over the world since more than a decade now and if an issue is found it is quickly reported and fixed.": {
+    "message": "Oui. De nombreux centres de recherche dans le monde utilisent eLabFTW depuis plus de dix ans. Les problèmes sont rapidement signalés et corrigés."
+  },
+  "Is this system stable? Can I trust my data with it?": {
+    "message": "Le système est-il stable ? Puis-je lui confier mes données ?"
+  },
+  "eLabFTW allows legally-binding timestamping of your experiments. With just one click of a mouse, you can timestamp your work. There are currently two strategies available for timestamping: Trusted Timestamping (RFC3161) and Blockchain Timestamping.": {
+    "message": "L’horodatage de vos expériences permet d’établir une preuve de l’existence de vos travaux à une date donnée. Un clic suffit. Vous pouvez choisir entre l’horodatage par un tiers de confiance (RFC 3161) et l’horodatage par blockchain."
+  },
+  "What about patents and intellectual property?": {
+    "message": "Qu’en est-il des brevets et de la propriété intellectuelle ?"
+  },
+  "You also have to consider the fact that installing eLabFTW on your own server means that no one will be able to snoop on your data. If you have ever used Evernote or basically any online ELN that says «Free», read carefully the privacy policy, you might be surprised what they allow themselves to do under the cover of «to improve your experience»…": {
+    "message": "En installant eLabFTW sur votre propre serveur, vous gardez la maîtrise de vos données. Si vous avez déjà utilisé Evernote ou un cahier de laboratoire en ligne « gratuit », lisez attentivement sa politique de confidentialité. Vous pourriez être surpris de ce que le fournisseur s’autorise à faire pour « améliorer votre expérience »…"
+  },
+  "and much more…": {
+    "message": "et bien plus encore…"
+  },
+  "You can use it in your language": {
+    "message": "Vous pouvez utiliser eLabFTW dans votre langue"
+  },
+  "You can import your old database stored in an excel file": {
+    "message": "Vous pouvez importer votre ancienne base de données depuis un fichier Excel"
+  },
+  "You can comment on an experiment (if it's not your experiment)": {
+    "message": "Vous pouvez commenter les expériences des autres utilisateurs"
+  },
+  "There is a locking mechanism preventing further edition": {
+    "message": "Vous pouvez verrouiller une entrée pour empêcher toute modification"
+  },
+  "And it works the other way around, you can find all experiments done with a particular item from the database!": {
+    "message": "Et dans l’autre sens, retrouvez toutes les expériences qui ont utilisé une ressource donnée !"
+  },
+  "You can link an experiment with an item from the database to retrieve in a click the plasmid/sirna/antibody/chemical you used": {
+    "message": "Reliez une expérience à une ressource pour retrouver en un clic le plasmide, le siRNA, l’anticorps ou le produit chimique utilisé"
+  },
+  "Experiments can have color coded statuses (that you can edit at will)": {
+    "message": "Vous pouvez personnaliser les statuts des expériences et leur associer une couleur"
+  },
+  "The tagging system allows you to keep track of family of experiments": {
+    "message": "Les tags permettent de regrouper les expériences par famille"
+  },
+  "You can write in Markdown": {
+    "message": "Vous pouvez rédiger en Markdown"
+  },
+  "There is advanced search capabilities": {
+    "message": "La recherche avancée vous permet d’affiner vos résultats"
+  },
+  "You can duplicate experiments in one click": {
+    "message": "Vous pouvez dupliquer une expérience en un clic"
+  },
+  "You can export one or several experiments as a ZIP archive": {
+    "message": "Vous pouvez exporter une ou plusieurs expériences dans une archive ZIP"
+  },
+  "You can timestamp an experiment so it is legally strong": {
+    "message": "Vous pouvez horodater une expérience pour renforcer sa valeur probante"
+  },
+  "You can export an experiment as a PDF": {
+    "message": "Vous pouvez exporter une expérience en PDF"
+  },
+  "You can have templates for experiments you do often": {
+    "message": "Vous pouvez créer des modèles pour les expériences que vous réalisez souvent"
+  },
+  "It can be used by multiple teams": {
+    "message": "Plusieurs équipes peuvent utiliser la même instance"
+  },
+  "It can be used by multiple users at the same time": {
+    "message": "Plusieurs personnes peuvent travailler simultanément"
+  },
+  "Protected access with login/password (password is very securely stored as salted SHA-512 sum)": {
+    "message": "L’accès est protégé par un identifiant et un mot de passe (stocké sous forme d’empreinte SHA-512 avec sel)"
+  },
+  "It works for Windows, Mac OS X, Linux, BSD, Solaris, etc…": {
+    "message": "Il fonctionne sous Windows, macOS, Linux, BSD, Solaris, etc."
+  },
+  "It is simple to install and to keep up to date": {
+    "message": "L’installation et les mises à jour sont simples"
+  },
+  "It makes it easy to share information between co-workers or collaborators": {
+    "message": "Vous partagez facilement vos informations avec vos collègues et collaborateurs"
+  },
+  "Everything can be organized in your lab": {
+    "message": "Vous pouvez organiser l’ensemble de votre laboratoire"
+  },
+  "It makes searching your data as easy as a google search": {
+    "message": "Rechercher dans vos données est aussi simple que de faire une recherche sur Google"
+  },
+  "It improves the value of your experiments by allowing you to keep a good track of it": {
+    "message": "Un suivi précis de vos expériences valorise vos travaux"
+  },
+  "It's free and open source software": {
+    "message": "C’est un logiciel libre et gratuit"
+  },
+  "Why use eLabFTW?": {
+    "message": "Pourquoi utiliser eLabFTW ?"
+  },
+  "At least 2 GB of RAM, a processor above 2 GHz (preferably multi-core) and an SSD with a few GB free.": {
+    "message": "Au moins 2 Go de mémoire vive, un processeur de plus de 2 GHz (de préférence multicœur) et un SSD avec quelques Go disponibles."
+  },
+  "and is not officially supported. Internet Explorer is not supported.": {
+    "message": "et n’est pas officiellement pris en charge. Internet Explorer n’est pas pris en charge."
+  },
+  "or": {
+    "message": "ou"
+  },
+  "Easy to Install": {
+    "message": "Installation simple"
+  },
+  "Easy to Use": {
+    "message": "Prise en main facile"
+  },
+  "Open source": {
+    "message": "Logiciel libre"
+  },
+  "eLabFTW is easy to install with Docker. Get running in minutes.": {
+    "message": "Avec Docker, quelques minutes suffisent pour installer eLabFTW."
+  },
+  "The detailed documentation and ergonomic interface make eLabFTW accessible to a wide variety of users.": {
+    "message": "Grâce à sa documentation détaillée et à son interface ergonomique, eLabFTW est accessible à un large public."
+  },
+  "eLabFTW is 100% open source and community-driven, licensed under AGPLv3.": {
+    "message": "eLabFTW est un logiciel entièrement libre, développé par sa communauté sous licence AGPLv3."
+  },
+  "eLabFTW Documentation": {
+    "message": "Documentation d’eLabFTW"
+  },
+  "Official documentation": {
+    "message": "Documentation officielle"
+  },
+  "Official eLabFTW documentation": {
+    "message": "Documentation officielle d’eLabFTW"
+  },
+  "Install it": {
+    "message": "Installer eLabFTW"
+  },
+  "Use it": {
+    "message": "Utiliser eLabFTW"
+  }
+}

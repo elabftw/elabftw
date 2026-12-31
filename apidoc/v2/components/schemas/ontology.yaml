@@ -1,0 +1,26 @@
+type: object
+properties:
+  id:
+    type: string
+    example: go
+  title:
+    type: string
+    example: Gene Ontology
+  prefix:
+    type: string
+    example: GO
+  description:
+    type: string
+  version:
+    type: string
+  iri:
+    type: string
+    description: Version IRI of the ontology, or the location of its file. Can be empty.
+  number_of_terms:
+    type: integer
+  provider_id:
+    type: integer
+    description: ID of the ontology provider that returned this result.
+  provider_name:
+    type: string
+    example: EMBL-EBI OLS4

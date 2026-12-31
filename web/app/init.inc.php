@@ -18,6 +18,7 @@ use Elabftw\Auth\Cookie;
 use Elabftw\Auth\CookieLogin;
 use Elabftw\Auth\CookieToken;
 use Elabftw\Auth\LoginHelper;
+use Elabftw\Auth\SamlSession;
 use Elabftw\Auth\UserLoginValidator;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\Language;
@@ -60,6 +61,12 @@ use function array_map;
 require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 $Request = Request::createFromGlobals();
+// refuse SAML logout requests that can never be processed before a session is created for them
+$Rejection = SamlSloRequestGuard::getRejection($Request);
+if ($Rejection !== null) {
+    $Rejection->send();
+    exit;
+}
 $Session = new Session();
 $Session->start();
 $Request->setSession($Session);
@@ -76,6 +83,16 @@ try {
         $Logger->critical('', array('Exception' => $e));
         throw new ImproperActionException('<html><body style="padding:8vmin;background-color: #dbdbdb;color: #343434;font-family: sans-serif"><h1>Error connecting to MySQL server</h1><h2>Possible solutions:</h2><ul style="line-height:150%"><li>Make sure the database is initialized with <code style="background-color: black;color:white;padding:5px;border-radius: 5px;font-weight: bold">docker exec elabftw bin/init db:install</code></li><li>Make sure hostname and credentials for MySQL are correctly configured through environment variables</li><li>Make sure the database is operational and reachable (firewalls)</li></ul></body></html>');
     }
+
+    // Show helpful screen if database schema needs update
+    // throws InvalidSchemaException if schema is incorrect
+    $Migrations = new Migrations(
+        FsTools::getFs(dirname(__DIR__, 2) . '/src/sql'),
+        useBuildInfo: !Env::asBool('DEV_MODE'),
+    );
+    new SchemaVersionChecker((int) $Config->configArr['schema'], $Migrations)->checkSchema();
+
+    SamlSession::invalidateIfRevoked($Session);
 
     // CSRF
     $Csrf = new Csrf($Request);
@@ -95,14 +112,6 @@ try {
         $Csrf->validate();
     }
     // END CSRF
-
-    // Show helpful screen if database schema needs update
-    // throws InvalidSchemaException if schema is incorrect
-    $Migrations = new Migrations(
-        FsTools::getFs(dirname(__DIR__, 2) . '/src/sql'),
-        useBuildInfo: !Env::asBool('DEV_MODE'),
-    );
-    new SchemaVersionChecker((int) $Config->configArr['schema'], $Migrations)->checkSchema();
 
     $App = new App($Request, $Session, $Config, $Logger, new Users(), Env::asBool('DEV_MODE'), Env::asBool('DEMO_MODE'));
     //-*-*-*-*-*-*-**-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-*-//
@@ -178,13 +187,12 @@ try {
                 Language::EnglishGB,
             );
         } else {
+            $cookie = new Cookie(
+                (int) $App->Config->configArr['cookie_validity_time'],
+                new CookieToken($Request->cookies->getString('token')),
+            );
             $context = new CookieLogin(
-                new Cookie(
-                    (int) $App->Config->configArr['cookie_validity_time'],
-                    new CookieToken(
-                        $Request->cookies->getString('token'),
-                    ),
-                ),
+                $cookie,
                 new UserLoginValidator(),
                 $Request->cookies->getInt('token_team'),
             )->getContext();
@@ -193,7 +201,7 @@ try {
                 $context,
                 $Session,
                 (int) $App->Config->configArr['cookie_validity_time'],
-            )->login();
+            )->login(samlSession: $cookie->getSamlSession());
         }
     }
 
@@ -211,6 +219,12 @@ try {
         $Response = $App->getResponseFromException($e);
         $Response->setStatusCode(Response::HTTP_FORBIDDEN);
         $Response->send();
+        exit;
+    }
+
+    // a SAML logout message is answered here: going to the logout page could start a new logout with the IdP, and loop
+    if (SamlSloRequestGuard::isSloRequest($Request)) {
+        SamlSloRequestGuard::getErrorResponse('SAML Single Logout request refused.', Response::HTTP_FORBIDDEN)->send();
         exit;
     }
 

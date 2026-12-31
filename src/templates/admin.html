@@ -145,6 +145,10 @@
 
   <div class='mb-2' data-svelte-component='rors' data-endpoint='teams/current/rors'></div>
 
+  <h2 class='p-2 pl-3 section-title'>{{ 'Webhooks'|trans }}</h2>
+
+  <div class='mb-2' data-svelte-component='webhooks' data-endpoint='teams/current/webhooks' data-cy='webhooks'></div>
+
   {# ONBOARDING EMAIL #}
   {% include 'onboarding-email.html' %}
 

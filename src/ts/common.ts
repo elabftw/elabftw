@@ -145,11 +145,13 @@ const exportOptions = new Map<string, string[]>([
     'links',
     'pdfa',
     'classification',
+    'cjk_font',
   ]],
   ['zip', [
     'changelog',
     'pdfa',
     'json',
+    'cjk_font',
   ]],
   ['eln', [
     'changelog',
@@ -508,9 +510,12 @@ if (entity.type !== EntityType.Other && (pageMode === 'view' || pageMode === 'ed
 document.querySelectorAll('input[data-filter-target]').forEach((input: HTMLInputElement) => {
   const target = document.getElementById(input.dataset.filterTarget);
   const targetType = input.dataset.targetType;
+  // a row can contain another table: its rows are shown or hidden along with the row they are in
+  const getRows = () => Array.from(target.querySelectorAll<HTMLElement>(`#${input.dataset.filterTarget} ${targetType}`))
+    .filter(row => !target.contains(row.parentElement.closest('tr')));
   // FIRST LISTENER is to filter the rows
   input.addEventListener('keyup', () => {
-    target.querySelectorAll(`#${input.dataset.filterTarget} ${targetType}`).forEach((row: HTMLTableRowElement|HTMLUListElement) => {
+    getRows().forEach(row => {
       // show or hide the row if it matches the query
       if (row.innerText.toLowerCase().includes(input.value.toLowerCase())) {
         row.removeAttribute('hidden');
@@ -523,7 +528,7 @@ document.querySelectorAll('input[data-filter-target]').forEach((input: HTMLInput
   input.nextElementSibling.addEventListener('click', () => {
     input.value = '';
     input.focus();
-    target.querySelectorAll(`#${input.dataset.filterTarget} ${targetType}`).forEach((row: HTMLTableRowElement) => {
+    getRows().forEach(row => {
       row.removeAttribute('hidden');
     });
   });

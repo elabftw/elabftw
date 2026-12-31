@@ -54,6 +54,50 @@ properties:
             Allow this custom field to hold multiple values. When enabled, `value` is stored
             as an array. Dropdown fields use a multi-select input; all other field types use
             repeatable inputs. Arrays are not accepted for fields where this is `false`.
+        field_name_ontology:
+          type: object
+          description: Ontology term describing the meaning of the field itself.
+          properties:
+            ontology:
+              type: string
+              example: so
+            iri:
+              type: string
+              example: http://purl.obolibrary.org/obo/SO_0000296
+            label:
+              type: string
+              example: origin_of_replication
+        value_ontology:
+          type: object
+          description: |
+            For text fields, the ontology the value comes from, optionally restricted to the descendants of `root_iri`.
+            The server does not check that an IRI belongs to this ontology.
+          properties:
+            ontology:
+              type: string
+              example: go
+            root_iri:
+              type: string
+              example: http://purl.obolibrary.org/obo/GO_0005575
+            root_label:
+              type: string
+              example: cellular_component
+            provider_id:
+              type: integer
+              description: Search terms only with this ontology provider.
+        option_iris:
+          type: array
+          description: For dropdown and radio fields, the IRI of each entry of `options`, in the same order. An empty string is an option without a term.
+          items:
+            type: string
+        value_iri:
+          description: IRI of the ontology term stored in `value`, or an array with one IRI per value if the field holds multiple values.
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+          example: http://purl.obolibrary.org/obo/GO_0005634
         group_id:
           type: integer
           nullable: true

@@ -164,3 +164,5 @@ Within each group, the most recently modified entries come first. Pinned entries
 The simple search also recognizes an exact custom ID when the search term corresponds to one.
 
 Very short search terms (one or two characters) receive special handling because they cannot normally be used by the full-text index. In that case, eLabFTW also performs a substring search against the date and custom field values.
+
+Identifiers made of a long part and a short part joined by a hyphen, such as a sample number like `12658384-3`, are found in the main text and custom field values as a whole: searching for `12658384-3` finds entries containing `12658384-3`, but not those only containing `12658384-7`.

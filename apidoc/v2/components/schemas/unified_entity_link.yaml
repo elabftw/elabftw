@@ -1,0 +1,9 @@
+description: A link to an experiment or a resource. It is identified by entityid.
+allOf:
+  - $ref: './link.yaml'
+  - $ref: './unified_link_attributes.yaml'
+  - type: object
+    properties:
+      entity_type:
+        type: string
+        enum: [ experiments, items ]

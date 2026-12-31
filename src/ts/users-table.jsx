@@ -181,7 +181,7 @@ const GridExample = () => {
 
   const [columnDefs] = useState([
     { field: 'userid', headerName: i18next.t('userid'), pinned: 'left' },
-    { field: 'teams', headerName: i18next.t('teams'), cellRenderer: TeamsRenderer, filterValueGetter: p => teamsText(p.data.teams, p.data.is_sysadmin), getQuickFilterText: p => teamsText(p.value, p.data.is_sysadmin) },
+    { field: 'teams', headerName: i18next.t('teams'), cellRenderer: TeamsRenderer, filterValueGetter: p => teamsText(p.data.teams, p.data.is_sysadmin) },
     { field: 'firstname', headerName: i18next.t('firstname') },
     { field: 'lastname', headerName: i18next.t('lastname') },
     { field: 'email', headerName: i18next.t('email') },

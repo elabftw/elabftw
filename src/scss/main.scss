@@ -1521,21 +1521,19 @@ input[type='color'] {
   color: var(--chrome-bg);
 }
 
-.sysadmin-badge {
-  background-color: color-mix(in srgb, var(--mediumyellow) 35%, var(--chrome-fg));
-  border-color: color-mix(in srgb, var(--gold) 55%, var(--chrome-fg));
-  color: var(--chrome-bg);
-}
-
-.admin-badge.color-disabled,
-.sysadmin-badge.color-disabled {
+.admin-badge.color-disabled {
   color: color-mix(in srgb, var(--chrome-bg) 55%, var(--disabled)) !important;
 }
 
 /* the global .fas color is too close to these light backgrounds in dark themes: icons follow the badge text instead */
-.admin-badge .fas,
-.sysadmin-badge .fas {
+.admin-badge .fas {
   color: inherit;
+}
+
+// Match the adjacent Bootstrap buttons and let the footer handle spacing.
+#editUserUnsavedChanges .alert {
+  margin: 0;
+  padding: 0.375rem 0.75rem;
 }
 
 /* icon tile and title with a subtitle in a modal header, see edit-user-modal.html */
@@ -2094,6 +2092,10 @@ div > .sticky-navbar {
 
 .ag-grid-table-wrapper {
   position: relative;
+
+  .ag-row.sysadmin-row:not(.ag-row-selected, .ag-row-hover) {
+    background-color: color-mix(in srgb, $dangerred 8%, var(--ag-background-color));
+  }
 
   .ag-paging-panel {
     // reserve room for the gear on small screens too

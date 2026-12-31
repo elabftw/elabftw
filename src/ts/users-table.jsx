@@ -17,6 +17,7 @@ import {
   PaginationModule,
   QuickFilterModule,
   RowSelectionModule,
+  RowStyleModule,
   TextFilterModule,
   provideGlobalGridOptions,
 } from 'ag-grid-community';
@@ -41,11 +42,7 @@ const yesNo = v => v === 1 ? i18next.t('yes') : i18next.t('no');
 const enabledDisabled = v => v === 1 ? i18next.t('enabled') : i18next.t('disabled');
 const lastLoginText = v => v === null ? i18next.t('never') : v;
 const validUntilText = v => v === null ? i18next.t('forever') : v;
-const teamRole = (team, isSysadmin) => {
-  if (isSysadmin) return i18next.t('sysadmin');
-  return team.is_admin ? i18next.t('admin') : '';
-};
-const teamsText = (teams, isSysadmin) => teams?.map(team => `${team.name} ${teamRole(team, isSysadmin) || i18next.t('user')}${team.is_restricted ? ` ${i18next.t('is-restricted')}` : ''}`).join(' ') ?? '';
+const teamsText = teams => teams?.map(team => `${team.name} ${i18next.t(team.is_admin ? 'admin' : 'user')}${team.is_restricted ? ` ${i18next.t('is-restricted')}` : ''}`).join(' ') ?? '';
 
 async function toggleUserModal(user) {
   const textParams = ['userid', 'firstname', 'lastname', 'email', 'valid_until', 'orgid'];
@@ -80,6 +77,7 @@ ModuleRegistry.registerModules([
   ColumnAutoSizeModule,
   ColumnApiModule,
   RowSelectionModule,
+  RowStyleModule,
   PaginationModule,
   TextFilterModule,
   QuickFilterModule,
@@ -139,11 +137,11 @@ const GridExample = () => {
     gridApi.setGridOption('quickFilterText', e.target.value);
   };
   // renderer for teams column
-  const TeamsRenderer = ({ value, data }) => {
+  const TeamsRenderer = ({ value }) => {
     return (
       <span>{value?.map(team => {
-        const role = teamRole(team, data.is_sysadmin);
-        const badge = data.is_sysadmin ? 'sysadmin-badge' : (team.is_admin ? 'admin-badge' : '');
+        const role = team.is_admin ? i18next.t('admin') : '';
+        const badge = team.is_admin ? 'admin-badge' : '';
         return (
           <span key={team.id} data-id={team.id} className={`mr-2 user-badge ${badge} ${team.is_archived ? 'color-disabled' : ''}`} title={role ? `${team.name} · ${role}` : team.name}>
             {team.name}{role && <> · <strong>{role}</strong></>}
@@ -181,12 +179,12 @@ const GridExample = () => {
 
   const [columnDefs] = useState([
     { field: 'userid', headerName: i18next.t('userid'), pinned: 'left' },
-    { field: 'teams', headerName: i18next.t('teams'), cellRenderer: TeamsRenderer, filterValueGetter: p => teamsText(p.data.teams, p.data.is_sysadmin) },
+    { field: 'teams', headerName: i18next.t('teams'), cellRenderer: TeamsRenderer, filterValueGetter: p => teamsText(p.data.teams) },
     { field: 'firstname', headerName: i18next.t('firstname') },
     { field: 'lastname', headerName: i18next.t('lastname') },
     { field: 'email', headerName: i18next.t('email') },
     { field: 'last_login', headerName: i18next.t('last-login'), valueGetter: p => lastLoginText(p.data.last_login), filterValueGetter: p => lastLoginText(p.data.last_login), cellRenderer: PastDateRenderer},
-    { field: 'is_sysadmin', headerName: i18next.t('is-sysadmin'), valueGetter: p => yesNo(p.data.is_sysadmin), filterValueGetter: p => yesNo(p.data.is_sysadmin), cellRenderer: BinaryRenderer },
+    { field: 'is_sysadmin', headerName: i18next.t('is-sysadmin'), valueGetter: p => yesNo(p.data.is_sysadmin), getQuickFilterText: p => p.data.is_sysadmin === 1 ? `${p.value} ${i18next.t('sysadmin')}` : p.value, cellRenderer: BinaryRenderer },
     { field: 'has_mfa_enabled', headerName: i18next.t('2FA'), valueGetter: p => enabledDisabled(p.data.has_mfa_enabled), filterValueGetter: p => enabledDisabled(p.data.has_mfa_enabled), cellRenderer: HasMfaEnabledRenderer },
     { field: 'valid_until', headerName: i18next.t('Valid until'), valueGetter: p => validUntilText(p.data.valid_until), filterValueGetter: p => validUntilText(p.data.valid_until), cellRenderer: ValidUntilRenderer },
     { field: 'validated', headerName: i18next.t('Validated'), valueGetter: p => yesNo(p.data.validated), filterValueGetter: p => yesNo(p.data.validated), cellRenderer: BinaryRenderer },
@@ -274,6 +272,7 @@ const GridExample = () => {
       >
         <AgGridReact
           rowData={rowData}
+          rowClassRules={{ 'sysadmin-row': p => p.data?.is_sysadmin === 1 }}
           columnDefs={columnDefs}
           defaultColDef={defaultColDef}
           onColumnResized={columnStateChanged}

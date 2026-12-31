@@ -698,6 +698,8 @@ if (calendarEl) {
       // start and end inputs values
       startInput.valueAsNumber = toDateTimeInputValueNumber(info.event.start);
       endInput.valueAsNumber = toDateTimeInputValueNumber(info.event.end);
+      startInput.defaultValue = startInput.value;
+      endInput.defaultValue = endInput.value;
       startInput.disabled = requiresBookingApproval;
       endInput.disabled = requiresBookingApproval;
       // also adjust the event id so the change listener will send a correct query
@@ -803,7 +805,9 @@ if (calendarEl) {
       notify.error('form-validation-error');
       return;
     }
-    if (!startInput.disabled) {
+    // A comment edit must still work if booking hours have changed since the reservation.
+    const reschedule = !startInput.disabled && (startInput.value !== startInput.defaultValue || endInput.value !== endInput.defaultValue);
+    if (reschedule) {
       const startVal = startInput.valueAsNumber;
       const endVal = endInput.valueAsNumber;
 
@@ -827,7 +831,7 @@ if (calendarEl) {
       params['start'] = startDt.toISO({ suppressMilliseconds: true });
       params['end'] = endDt.toISO({ suppressMilliseconds: true });
     }
-    params['target'] = 'datetime';
+    params['target'] = reschedule ? 'datetime' : 'title';
     const endpoint = scope === 'event'
       ? `event/${eventId}`
       : `event/${eventId}/recurrences${scope === 'future' ? '?future=1' : ''}`;

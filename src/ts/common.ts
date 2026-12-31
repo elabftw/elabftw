@@ -763,15 +763,37 @@ on('booking-hours-copy', (el: HTMLElement) => {
   });
 });
 
+// A native reset cannot restore removed time slots or TomSelect selections.
+function snapshotBookingSettings(form: HTMLFormElement): () => void {
+  const inputs = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="checkbox"], input[type="number"]'),
+    input => ({ input, checked: input.checked, value: input.value }));
+  const currency = form.querySelector<HTMLSelectElement>('#booking_hourly_rate_currency');
+  const currencyValue = currency.value;
+  const slots = Array.from(form.querySelectorAll('.booking-weekday-slots'), row => row.cloneNode(true));
+  const select = getBookingApproversSelect()?.tomselect;
+  const approvers = select?.items.slice() ?? [];
+  return () => {
+    inputs.forEach(({ input, checked, value }) => {
+      if (input.type === 'checkbox') input.checked = checked;
+      else input.value = value;
+    });
+    currency.value = currencyValue;
+    form.querySelectorAll('.booking-weekday-slots').forEach((row, i) => row.replaceWith(slots[i].cloneNode(true)));
+    select?.setValue(approvers, true);
+    select?.setTextboxValue('');
+    form.querySelectorAll('.border-danger').forEach(el => el.classList.remove('border-danger'));
+  };
+}
+
+let restoreBookingSettings: (() => void) | undefined;
 $(document).on('show.bs.modal', '#bookingParamsModal', () => {
+  if (restoreBookingSettings) {
+    restoreBookingSettings();
+  } else {
+    restoreBookingSettings = snapshotBookingSettings(document.getElementById('editBookingParamsForm') as HTMLFormElement);
+  }
   // always open on the first tab, see tabbed-sections.ts
   document.getElementById('bookingMainTab')?.click();
-  syncBookingSettingsState();
-});
-// closed without saving: the booking switch goes back to the saved value, kept in defaultChecked
-$(document).on('hidden.bs.modal', '#bookingParamsModal', () => {
-  const bookable = getInput('isBookableSwitch');
-  bookable.checked = bookable.defaultChecked;
   syncBookingSettingsState();
 });
 document.getElementById('bookingParamsModal')?.addEventListener('change', event => {
@@ -813,12 +835,10 @@ on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
   if (bookingHours !== null) {
     Object.assign(params, { booking_hours: bookingHours });
   }
-  const bookable = getInput('isBookableSwitch');
-  const isBookable = bookable.checked;
+  // The modal may be dismissed while saving. Only commit the submitted snapshot on success.
+  const submitted = snapshotBookingSettings(form);
   await ApiC.patch(`items/${form.dataset.itemId}`, params);
-  // the modal can be closed while saving, and the hidden handler then restores the previous value: show the saved one
-  bookable.checked = bookable.defaultChecked = isBookable;
-  syncBookingSettingsState();
+  restoreBookingSettings = submitted;
   reloadElements(['topToolbar', 'permissionsDiv']);
   $('#bookingParamsModal').modal('hide');
 });

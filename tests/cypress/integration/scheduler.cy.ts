@@ -13,6 +13,25 @@ describe('Scheduler', () => {
     cy.htmlvalidate();
   });
 
+  it('Discards cancelled changes to booking hours and approval settings', () => {
+    cy.createResource().then(response => cy.extractIdFromLocation(response)).then(itemId => {
+      cy.editResource({ itemId, body: { is_bookable: 1, booking_hours: [{ day: 1, start: '08:00', end: '12:00' }] } });
+      cy.visit(`/database.php?mode=edit&id=${itemId}`);
+      cy.get('[data-cy="booking-settings-btn"]').click();
+      const monday = '#bookingHoursDiv [data-weekday="1"]';
+      cy.get(`${monday} [data-slot="end"]`).type('13:00');
+      cy.get(`${monday} [data-action="booking-hours-add-slot"]`).click();
+      cy.get(`${monday} .booking-slot`).should('have.length', 2);
+      cy.get('#requiresApprovalSwitch').check({ force: true });
+      cy.get('#bookingParamsModal .modal-footer [data-dismiss="modal"]').click();
+      cy.get('#bookingParamsModal').should('not.be.visible');
+      cy.get('[data-cy="booking-settings-btn"]').click();
+      cy.get('#requiresApprovalSwitch').should('not.be.checked');
+      cy.get(`${monday} .booking-slot`).should('have.length', 1);
+      cy.get(`${monday} [data-slot="end"]`).should('have.value', '12:00');
+    });
+  });
+
   it('Books recurring slots for preselected and additional resources', () => {
     const itemIds: number[] = [];
     for (let index = 0; index < 3; index += 1) {
@@ -56,7 +75,8 @@ describe('Scheduler', () => {
         cy.get('#bookSlotPicker .ts-control input').type('Cypress booked resource');
         cy.get(`#bookSlotPicker .ts-dropdown [data-value="${thirdId}"]`).click();
         cy.get('#bookSlotChips a').should('have.length', 3);
-        cy.get('#bookSlotComment').focus().type(comment);
+        cy.get('#bookSlotComment').focus().type(comment).type('{enter}');
+        cy.get('#bookSlotSubmit').should('be.enabled');
 
         cy.get('#schedulerRecurrenceOptions').should('not.be.visible');
         cy.get('#schedulerRecurrenceEnabled').check({ force: true });
@@ -88,6 +108,19 @@ describe('Scheduler', () => {
             cy.get('#eventModalResourceTitle').should('have.text', events[0].item_title);
             cy.get('#eventModalResourceMeta').should('contain', events[0].fullname);
             cy.get('#eventResourceSelect').should('have.value', String(itemId));
+
+            // None of the Monday/Wednesday occurrences fit the new Saturday-only schedule.
+            cy.editResource({ itemId, body: { booking_hours: [{ day: 6, start: '09:00', end: '17:00' }] } });
+            cy.intercept('PATCH', '**/api/v2/event/*/recurrences').as('editSeries');
+            cy.get('#editScopeRecurrence').check();
+            cy.get('#editEventForm #title').clear().type('Updated comment');
+            cy.get('[data-action="edit-event"]').click();
+            cy.wait('@editSeries').then(({ request, response }) => {
+              expect(request.body).to.deep.include({ target: 'title', title: 'Updated comment' });
+              expect(request.body).not.to.have.property('start');
+              expect(request.body).not.to.have.property('end');
+              expect(response?.statusCode).to.equal(200);
+            });
           }
         });
       }

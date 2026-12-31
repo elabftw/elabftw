@@ -510,7 +510,13 @@ if (calendarEl) {
     bookSlotSubmit.textContent = (hasItems && approvals === selected.length ? bookSlotModal.dataset.requestLabel : bookSlotModal.dataset.bookLabel) ?? '';
   }
 
-  // Enter in an input must not submit the form: it is only sent with book-slot
+  // Enter in an input can click the default submit button before the submit event fires.
+  // Leave keyboard activation of the button and TomSelect's own key handling intact.
+  bookSlotForm.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement && !event.isComposing) {
+      event.preventDefault();
+    }
+  });
   bookSlotForm.addEventListener('submit', event => event.preventDefault());
   on('book-slot', async (_, e: Event) => {
     e.preventDefault();

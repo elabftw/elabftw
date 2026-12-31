@@ -65,7 +65,14 @@ describe('Scheduler', () => {
       cy.get('[data-cy="selectedItemsDisplay"]').should('contain', 'Cypress booked resource');
       cy.get(`#scheduler .fc-daygrid-day[data-date="${date}"] .fc-daygrid-day-frame`).click();
 
+      cy.intercept('POST', '**/api/v2/events/*').as('createBooking');
       cy.get('#itemPickerSelectModal').should('be.visible').within(() => {
+        // With a preselected resource, shown.bs.modal focuses the submit button after the transition.
+        cy.get('#bookSlotSubmit').should('have.focus');
+        cy.get('#bookSlotComment').type(comment);
+        cy.get('#bookSlotComment').should('have.value', comment).type('{enter}');
+        cy.get('#bookSlotComment').should('have.value', comment);
+        cy.get('@createBooking.all').should('have.length', 0);
         cy.get('#bookSlotChips a').should('have.length', 1)
           .and('have.attr', 'href', `database.php?mode=view&id=${preselectedId}`);
         cy.get('#bookSlotPicker .ts-control input').click();
@@ -75,8 +82,6 @@ describe('Scheduler', () => {
         cy.get('#bookSlotPicker .ts-control input').type('Cypress booked resource');
         cy.get(`#bookSlotPicker .ts-dropdown [data-value="${thirdId}"]`).click();
         cy.get('#bookSlotChips a').should('have.length', 3);
-        cy.get('#bookSlotComment').focus().type(comment).type('{enter}');
-        cy.get('#bookSlotSubmit').should('be.enabled');
 
         cy.get('#schedulerRecurrenceOptions').should('not.be.visible');
         cy.get('#schedulerRecurrenceEnabled').check({ force: true });
@@ -93,6 +98,9 @@ describe('Scheduler', () => {
         cy.get('#bookSlotSubmit').click();
       });
 
+      for (let i = 0; i < itemIds.length; i++) {
+        cy.wait('@createBooking').its('request.body.title').should('equal', comment);
+      }
       cy.get('#itemPickerSelectModal').should('not.be.visible');
 
       // the API side of recurrences (creation, cancellation) is in SchedulerTest: check what the modal sent

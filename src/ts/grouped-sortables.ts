@@ -26,6 +26,8 @@ interface GroupedSortableOptions {
   reload: () => Promise<void>;
   requireHandles?: boolean;
   itemDrag?: {
+    runExclusive(operation: () => Promise<void>): Promise<void>;
+    isBusy(): boolean;
     start(item: HTMLElement, helper: HTMLElement): void;
     drag(x: number, y: number): void;
     drop(item: HTMLElement, x: number, y: number, moved: boolean): boolean;
@@ -34,8 +36,20 @@ interface GroupedSortableOptions {
 
 /** Called again on DOM reloads; destroys existing handlers before reinstating them. */
 export function createGroupedSortables(options: GroupedSortableOptions): () => void {
-  let orderingTimer: number | undefined;
+  let pending = false;
   let layoutChanged = false;
+
+  const save = async (operation: () => Promise<Response>): Promise<void> => {
+    const persist = async () => {
+      try {
+        await operation();
+      } finally {
+        await options.reload();
+      }
+    };
+    // Hold the same lock as bulk actions until the new DOM is installed, even on failure.
+    await (options.itemDrag ? options.itemDrag.runExclusive(persist) : persist()).catch(() => undefined);
+  };
 
   const syncOrdering = (): void => {
     const groupedOrdering = Array.from(document.querySelectorAll<HTMLElement>(options.itemContainerSelector)).map(container => ({
@@ -49,17 +63,20 @@ export function createGroupedSortables(options: GroupedSortableOptions): () => v
         .filter(id => /^[1-9]\d*$/.test(id))
         .map(Number),
     }));
-    ApiC.patch(options.itemEndpoint, {grouped_ordering: groupedOrdering})
-      .catch(() => undefined)
-      .then(() => options.reload());
+    void save(() => ApiC.patch(options.itemEndpoint, {grouped_ordering: groupedOrdering}));
   };
 
   // A cross-group move fires events on the source and destination. Only send
   // the final state once, after the drag operation has completed.
   const scheduleSync = (): void => {
+    if (options.itemDrag?.isBusy()) return;
     layoutChanged = true;
-    window.clearTimeout(orderingTimer);
-    orderingTimer = window.setTimeout(syncOrdering, 0);
+    if (pending) return;
+    pending = true;
+    queueMicrotask(() => {
+      pending = false;
+      syncOrdering();
+    });
   };
 
   return (): void => {
@@ -69,6 +86,7 @@ export function createGroupedSortables(options: GroupedSortableOptions): () => v
         if ($(this).hasClass('ui-sortable')) $(this).sortable('destroy');
       });
       itemSortables.sortable({
+        disabled: options.itemDrag?.isBusy() ?? false,
         connectWith: options.itemContainerSelector,
         items: '> .countable',
         handle: options.itemHandleSelector,
@@ -103,6 +121,7 @@ export function createGroupedSortables(options: GroupedSortableOptions): () => v
     $(options.groupContainerSelector).each(function() {
       if ($(this).hasClass('ui-sortable')) $(this).sortable('destroy');
       $(this).sortable({
+        disabled: options.itemDrag?.isBusy() ?? false,
         axis: 'y',
         items: `> ${options.groupItemSelector}`,
         handle: options.groupHandleSelector,
@@ -113,7 +132,7 @@ export function createGroupedSortables(options: GroupedSortableOptions): () => v
         update: function() {
           const ordering = Array.from(this.querySelectorAll(`:scope > ${options.groupItemSelector}`))
             .map(group => parseInt((group as HTMLElement).dataset.groupid, 10));
-          ApiC.patch(options.groupEndpoint, {ordering}).then(() => options.reload());
+          void save(() => ApiC.patch(options.groupEndpoint, {ordering}));
         },
       });
     });

@@ -27,6 +27,8 @@ export async function displayMoleculeViewer(): Promise<void> {
 
       const molecule = await response.text();
 
+      // The preview may have been closed or reopened while downloading.
+      if (!element.isConnected) return;
       const viewer = $3Dmol.createViewer(element, {
         backgroundColor: 'white',
       });

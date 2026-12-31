@@ -40,6 +40,10 @@ export default class Step {
     return ApiC.patch(`${this.entity.type}/${this.entity.id}/${this.model}/${id}`, params);
   }
 
+  setDeadline(id: number, deadline: string|null, reminder: boolean): Promise<Response> {
+    return ApiC.patch(`${this.entity.type}/${this.entity.id}/${this.model}/${id}`, {deadline, deadline_notif: Number(reminder)});
+  }
+
   finish(id: number): Promise<Response> {
     return this.genericPatch(id, Action.Finish);
   }

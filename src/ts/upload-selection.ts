@@ -3,6 +3,7 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import $ from 'jquery';
 import { ApiC } from './api';
 import { on } from './handlers';
 import { notify } from './notify';
@@ -48,6 +49,22 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
     toolbar.querySelectorAll<HTMLButtonElement>('button').forEach(button => {
       button.disabled = operationInProgress;
     });
+  }
+
+  function setBusy(busy: boolean): void {
+    operationInProgress = busy;
+    $(root).find('.uploads-sortable.ui-sortable, .upload-groups-sortable.ui-sortable').sortable('option', 'disabled', busy);
+    render();
+  }
+
+  async function runExclusive(operation: () => Promise<void>): Promise<void> {
+    if (operationInProgress) return;
+    setBusy(true);
+    try {
+      await operation();
+    } finally {
+      setBusy(false);
+    }
   }
 
   function refresh(): void {
@@ -164,29 +181,20 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
     const remaining = Array.from(target?.querySelectorAll<HTMLElement>(':scope > [data-upload-item]') ?? [])
       .filter(item => !selected.has(item.dataset.uploadItem));
     const ids = [...remaining, ...batch].map(item => Number(item.dataset.uploadItem));
-    operationInProgress = true;
-    render();
-    try {
+    await runExclusive(async () => {
       await ApiC.patch(endpoint, { grouped_ordering: [{ group_id: groupId ? Number(groupId) : null, upload_ids: ids }] });
       clear();
       await reload();
-    } catch {
-      // The API client displays the error and the selection stays available for a retry.
-    } finally {
-      operationInProgress = false;
-      render();
-    }
+    }).catch(() => undefined); // ApiC reports errors and the selection remains available for retry.
   });
 
   on('clear-upload-selection', clear);
 
   async function applyToSelection(batch: HTMLInputElement[], apply: (url: string) => Promise<Response>): Promise<void> {
     if (operationInProgress || batch.length === 0) return;
-    operationInProgress = true;
-    render();
     let firstError: string | undefined;
     let saved = 0;
-    try {
+    await runExclusive(async () => {
       for (const input of batch) {
         const id = input.dataset.uploadCheckbox;
         try {
@@ -202,10 +210,7 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
         await reload();
       }
       if (firstError) notify.error(firstError);
-    } finally {
-      operationInProgress = false;
-      render();
-    }
+    });
   }
 
   const quiet = { notifOnSaved: 0, notifOnError: 0 };
@@ -234,6 +239,8 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
 
   return {
     refresh,
+    runExclusive,
+    isBusy: () => operationInProgress,
     start(item: HTMLElement, helper: HTMLElement): void {
       // jQuery UI adds ui-sortable-helper after start, so exclude the clone by ID now.
       helper.removeAttribute('id');

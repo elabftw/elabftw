@@ -42,11 +42,13 @@ describe('Experiments', () => {
     cy.contains('[data-cy="step-title"]', 'updated step').should('be.visible');
 
     // Schedule a deadline and reminder together.
+    cy.intercept('PATCH', '**/api/v2/*/*/steps/*').as('saveDeadline');
     cy.get('[data-cy="edit-step-reminder"]').should('not.exist');
     cy.get('[data-cy="edit-step-deadline"]').click();
     cy.get('[data-cy="step-date-input"]').should('be.visible').type('2099-07-01T09:30');
     cy.get('[data-cy="step-reminder-input"]').should('be.checked');
     cy.get('[data-cy="save-step"]').click();
+    cy.wait('@saveDeadline').its('request.body').should('include', {deadline_notif: 1}).and('have.property', 'deadline');
     cy.get('[data-cy="step-row"]').should('have.attr', 'data-deadline-notif', '1');
 
     // The bell opens the same form and can remove the reminder without removing the deadline.
@@ -54,6 +56,7 @@ describe('Experiments', () => {
     cy.get('[data-cy="step-date-input"]').should('have.value', '2099-07-01T09:30');
     cy.get('[data-cy="step-reminder-input"]').should('be.checked').uncheck();
     cy.get('[data-cy="save-step"]').click();
+    cy.wait('@saveDeadline').its('request.body').should('include', {deadline_notif: 0}).and('have.property', 'deadline');
     cy.get('[data-cy="step-row"]').should('have.attr', 'data-deadline-notif', '0');
     cy.get('[data-cy="edit-step-reminder"]').should('be.visible');
 

@@ -833,7 +833,7 @@ tr:first-child td {
   display: inline-block;
   margin: 0.125rem;
   vertical-align: top;
-  width: min(7.5rem, 100%);
+  width: min(9rem, 100%);
 }
 
 .upload-tile {
@@ -886,13 +886,13 @@ tr:first-child td {
 .upload-tile-preview {
   align-items: center;
   display: flex;
-  font-size: 2.5rem;
-  height: 3.5rem;
+  font-size: 3rem;
+  height: 4.5rem;
   justify-content: center;
 
   img {
-    max-height: 3.5rem;
-    max-width: 4.5rem;
+    max-height: 4.5rem;
+    max-width: 6rem;
     object-fit: contain;
   }
 
@@ -910,7 +910,7 @@ tr:first-child td {
 }
 
 .upload-tile-caption {
-  font-size: 0.875rem;
+  font-size: 1rem;
   text-align: center;
 
   .form-control {
@@ -923,11 +923,11 @@ tr:first-child td {
 }
 
 .upload-tile-meta {
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
 }
 
 .upload-tile-comment {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   padding: 0.125rem 0;
   width: 100%;
 }

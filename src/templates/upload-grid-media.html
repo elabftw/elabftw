@@ -36,23 +36,14 @@
     id='3Dmol_{{ upload.id }}'>
   </div>
 
-{% elseif ext in constant('Elabftw\\Elabftw\\Extensions::DNA') %}
+{% elseif isDna %}
   <div class='viewer-ove'
     data-href='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}'
     data-real-name='{{ upload.real_name|e('html_attr') }}'
     id='OVE_{{ upload.id }}'>
   </div>
-{% elseif ext matches '/(mp4|webm)$/i' %}
-  <div class='text-center'>
-    <video controls class='mw-100' preload='metadata'>
-      <source src='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' type='video/{{ ext }}'>
-    </video>
-  </div>
-
-{% elseif ext in constant('Elabftw\\Elabftw\\Extensions::AUDIO') %}
-  <div class='text-center'>
-    <audio controls class='mw-100'>
-      <source src='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}' type='audio/{{ ext }}'>
-    </video>
-  </div>
+{% elseif isVideo %}
+  <video controls playsinline class='w-100' preload='metadata' src='{{ downloadUrl }}'></video>
+{% elseif isAudio %}
+  <audio controls class='w-100' preload='metadata' src='{{ downloadUrl }}'></audio>
 {% endif %}

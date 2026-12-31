@@ -148,6 +148,84 @@ describe('Uploads', () => {
     });
   });
 
+  it('renames an archived upload without including the icon or template whitespace', () => {
+    cy.contains('[data-upload-filename]', 'first.json').closest('[data-upload-item]').within(() => {
+      cy.get('[data-toggle="dropdown"]').click();
+      cy.get('[data-action="archive-upload"]').click();
+    });
+    cy.get('[data-upload-item]').should('have.length', 1);
+    cy.get('[data-action="toggle-uploads-show-archived"]').click();
+    cy.get('.is-archived [data-toggle="dropdown"]').click();
+    cy.get('.is-archived [data-action="rename-upload"]').click();
+    cy.get('.is-archived .upload-tile-caption input').should('have.value', 'first.json').clear().type('changed.json{enter}');
+    cy.get('.is-archived [data-upload-filename]').should('have.text', 'changed.json');
+    cy.get('.is-archived .fa-box-archive').should('be.visible');
+    cy.get('.is-archived .upload-tile-name').should('have.attr', 'href').and('include', 'name=changed.json');
+  });
+
+  it('blocks both sortables and ignores stale ordering callbacks during a bulk move', () => {
+    createGroup('Destination').then(id => {
+      let release: () => void;
+      const gate = new Promise<void>(resolve => { release = resolve; });
+      cy.intercept('PATCH', '**/api/v2/experiments/*/uploads', () => gate).as('move');
+      cy.get('[data-upload-checkbox]').check({force: true});
+      cy.contains(`${toolbar} button`, 'Move to').click();
+      cy.get(`[data-action="move-upload-selection"][data-groupid="${id}"]`).click();
+      cy.get('.uploads-sortable.ui-sortable-disabled').should('have.length', 2);
+      cy.get('.upload-groups-sortable').should('have.class', 'ui-sortable-disabled');
+      cy.get(grid).then($grid => {
+        const element = $grid[0];
+        const win = element.ownerDocument.defaultView as SortableWindow;
+        win.$(element).sortable('option', 'update').call(element);
+        release();
+      });
+      cy.wait('@move');
+      cy.get(`${groupBody(id)} [data-upload-item]`).should('have.length', 2);
+      cy.get('.uploads-sortable, .upload-groups-sortable').should('not.have.class', 'ui-sortable-disabled');
+      cy.get('@move.all').should('have.length', 1);
+    });
+  });
+
+  it('opens the right player after a grid refresh and removes it on close', () => {
+    createGroup('Media').then(id => {
+      const body = groupBody(id);
+      // A tenth of a second of silent mono PCM at 8 kHz.
+      const wav = Cypress.Buffer.concat([
+        Cypress.Buffer.from('524946464403000057415645666d74201000000001000100401f0000401f0000010008006461746120030000', 'hex'),
+        Cypress.Buffer.alloc(800, 128),
+      ]);
+      // Record a single colour locally so the test exercises video decoding without a binary fixture.
+      cy.then(() => new Promise<ArrayBuffer>((resolve, reject) => {
+        const canvas = document.createElement('canvas');
+        const stream = canvas.captureStream(10);
+        const recorder = new MediaRecorder(stream, {mimeType: 'video/webm'});
+        recorder.onerror = reject;
+        recorder.ondataavailable = event => resolve(event.data.arrayBuffer());
+        recorder.onstop = () => stream.getTracks().forEach(track => track.stop());
+        recorder.start();
+        canvas.getContext('2d')?.fillRect(0, 0, canvas.width, canvas.height);
+        setTimeout(() => recorder.stop(), 500);
+      })).then(video => {
+        cy.get(`${body} input[type="file"]`).selectFile([
+          {contents: wav, fileName: 'sound.wav', mimeType: 'audio/wav'},
+          {contents: Cypress.Buffer.from(video), fileName: 'clip.webm', mimeType: 'video/webm'},
+        ], {force: true});
+      });
+      cy.get(`${body} .fa-file-audio`).parent().click();
+      cy.get('#uploadGridModal audio').should('be.visible').and('have.prop', 'controls', true);
+      cy.get('#uploadGridModal audio').its('0.readyState').should('be.gte', 1);
+      cy.get('#uploadGridModal .close').click();
+      cy.get('#uploadGridModal audio').should('not.exist');
+      cy.get(`${body} .fa-file-video`).parent().click();
+      cy.get('#uploadGridModal video').should('be.visible').and('have.attr', 'src').and('include', 'name=clip.webm');
+      cy.get('#uploadGridModal video').its('0.videoWidth').should('be.gt', 0);
+      cy.get('#uploadGridModal .close').click();
+      cy.get('#uploadGridModal video').should('not.exist');
+      cy.get(`${body} .fa-file-audio`).parent().click();
+      cy.get('#uploadGridModal audio').its('0.readyState').should('be.gte', 1);
+    });
+  });
+
   it('archives, restores and deletes both files without groups', () => {
     function openActions(state: number) {
       cy.get(`[data-upload-checkbox][data-upload-state="${state}"]`).should('have.length', 2).check({force: true});

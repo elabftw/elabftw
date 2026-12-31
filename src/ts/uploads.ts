@@ -52,22 +52,6 @@ async function reloadUploads(elementIds: string[] = ['uploadsDiv']): Promise<voi
   adjustHiddenState();
 }
 
-function processNewFilename(event, original: HTMLElement, parent: HTMLElement): void {
-  if (event.key === 'Enter' || event.type === 'blur') {
-    const newFilename = (event.target as HTMLInputElement).value;
-    ApiC.patch(`${entity.type}/${entity.id}/${Model.Upload}/${event.target.dataset.id}`, {real_name: newFilename}).then(() => {
-      event.target.remove();
-      // change the link text with the new one
-      original.textContent = newFilename;
-      if (original instanceof HTMLAnchorElement) original.title = newFilename;
-      const tile = parent.closest('.upload-tile');
-      const checkbox = tile?.querySelector('[data-upload-checkbox]');
-      checkbox?.setAttribute('aria-label', newFilename);
-      parent.prepend(original);
-    });
-  }
-}
-
 async function blob2table(blob: Blob, container: HTMLDivElement, sheetName: string | null = null) {
   let wb;
   if (blob.type.includes('text/csv') || blob.type === '') {
@@ -101,22 +85,27 @@ async function blob2table(blob: Blob, container: HTMLDivElement, sheetName: stri
 }
 
 on('rename-upload', (el: HTMLElement) => {
-  // find the corresponding filename element
-  // we replace the parent span to also remove the link for download
-  const filenameLink = document.getElementById('upload-filename_' + el.dataset.uploadid);
+  const link = document.getElementById('upload-filename_' + el.dataset.uploadid);
+  const filename = (link.querySelector('[data-upload-filename]') ?? link).textContent;
   const filenameInput = document.createElement('input');
-  filenameInput.dataset.id = el.dataset.uploadid;
   filenameInput.classList.add('form-control');
-  filenameInput.value = filenameLink.textContent;
-  const parentSpan = filenameLink.parentElement;
-  parentSpan.classList.add('form-inline');
-  filenameInput.addEventListener('blur', event => {
-    processNewFilename(event, filenameLink, parentSpan);
+  filenameInput.value = filename;
+  filenameInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      filenameInput.blur();
+    }
   });
-  filenameInput.addEventListener('keypress', event => {
-    processNewFilename(event, filenameLink, parentSpan);
-  });
-  filenameLink.replaceWith(filenameInput);
+  filenameInput.addEventListener('blur', async () => {
+    link.hidden = false;
+    filenameInput.remove();
+    if (filenameInput.value === filename) return;
+    await ApiC.patch(`${uploadsEndpoint}/${el.dataset.uploadid}`, {real_name: filenameInput.value});
+    // Refresh download URLs, preview type, captions and accessible labels together.
+    await reloadUploads();
+  }, {once: true});
+  link.hidden = true;
+  link.after(filenameInput);
   filenameInput.focus();
 });
 
@@ -218,10 +207,15 @@ function openUploadGridModal(el: HTMLElement, templateId: string, prepare?: (bod
   const tile = el.closest('.upload-tile');
   const filename = tile?.querySelector<HTMLElement>('.upload-tile-name');
   document.getElementById('uploadGridModalTitle').textContent = filename?.title ?? '';
-  body.replaceChildren(template.content.cloneNode(true));
+  body.replaceChildren(document.importNode(template.content, true));
   prepare?.(body);
   const trigger = el.closest('.dropdown')?.querySelector<HTMLElement>('[data-toggle="dropdown"]') ?? el;
   onModalEventOnce(gridModal, 'hidden', () => {
+    body.querySelectorAll<HTMLMediaElement>('audio, video').forEach(player => {
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+    });
     body.replaceChildren();
     trigger.focus();
   });
@@ -250,11 +244,13 @@ on('more-info-upload', (el: HTMLElement) => {
 });
 
 on('preview-upload-media', (el: HTMLElement) => {
-  onModalEventOnce(gridModal, 'shown', () => {
-    void displayMoleculeViewer();
-    void displayPlasmidViewer(entity);
+  openUploadGridModal(el, 'uploadMedia_' + el.dataset.uploadid, body => {
+    onModalEventOnce(gridModal, 'shown', () => {
+      // Canvas viewers need the final dimensions of the visible modal.
+      if (body.querySelector('.viewer_3Dmoljs')) void displayMoleculeViewer().catch(error => notify.error(errorMessage(error)));
+      if (body.querySelector('.viewer-ove')) void displayPlasmidViewer(entity).catch(error => notify.error(errorMessage(error)));
+    });
   });
-  openUploadGridModal(el, 'uploadMedia_' + el.dataset.uploadid);
 });
 
 on('open-in-nmrium', (el: HTMLElement) => {

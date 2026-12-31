@@ -149,20 +149,10 @@ if (stepEditor) {
     try {
       if (target === Target.Body) {
         await StepC.update(stepId, body.value.trim());
-      } else if (clearDeadline) {
-        await StepC.update(stepId, null, Target.Deadline);
+      } else if (target === Target.Deadline) {
+        await StepC.setDeadline(stepId, clearDeadline ? null : content, !clearDeadline && wantsReminder);
       } else {
-        // The browser displays local time. Keep the stored seconds if only the reminder changes.
-        const response = await StepC.update(stepId, dateValue ? content : null, target);
-        if (target === Target.Deadline) {
-          const saved = await response.json();
-          const hasReminder = Number(saved.deadline_notif) === 1;
-          if (wantsReminder && !hasReminder) {
-            await StepC.notif(stepId);
-          } else if (!wantsReminder && hasReminder) {
-            await StepC.notifDestroy(stepId);
-          }
-        }
+        await StepC.update(stepId, dateValue ? content : null, target);
       }
       await reloadElements(['stepsDiv']);
     } finally {

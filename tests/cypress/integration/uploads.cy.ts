@@ -148,6 +148,60 @@ describe('Uploads', () => {
     });
   });
 
+  it('opens the same preview and details from the card, filename, View and comment', () => {
+    cy.contains('[data-upload-filename]', 'first.json').closest('[data-upload-item]').as('card');
+    cy.get('@card').find('[data-upload-checkbox]').check();
+    cy.get('#uploadGridModal').should('not.be.visible');
+    cy.get('@card').find('[data-upload-checkbox]').uncheck();
+    cy.get('@card').find('.upload-tile-name').should('not.have.attr', 'href');
+    cy.get('@card').find('.upload-tile-actions a[download="first.json"]').then($link => {
+      cy.get('@card').find('.upload-tile-name').click();
+      cy.get('#uploadGridModalBody p > [data-upload-download]:first-child').should('have.attr', 'download', 'first.json');
+      cy.get('#uploadGridModalBody [data-upload-download]').should('have.prop', 'href', $link.prop('href'));
+    });
+    cy.get('#uploadGridModal .file-comment').should('be.visible');
+    cy.get('#uploadGridModal .fa-fingerprint').should('exist');
+    cy.get('#uploadGridModal pre code').should('have.text', '{}');
+    cy.get('#uploadGridModal .close').click();
+
+    cy.get('@card').find('.upload-tile-meta').click();
+    cy.get('#uploadGridModalTitle').should('be.visible').and('have.text', 'first.json');
+    cy.get('#uploadGridModal .close').click();
+
+    cy.get('@card').find('.upload-tile-actions button').focus().click();
+    cy.get('#uploadGridModal .file-comment').should('be.visible');
+    cy.get('#uploadGridModal .close').click();
+
+    cy.get('@card').find('.upload-tile-comment').click();
+    cy.get('#uploadGridModal pre code').should('have.text', '{}');
+    cy.get('#uploadGridModalBody .form-control:visible').should('exist');
+    cy.get('#uploadGridModal .close').click();
+  });
+
+  it('loads independent previews only while More information is expanded in list mode', () => {
+    cy.get('[data-action="toggle-uploads-layout"]').click();
+    cy.contains('tr[data-upload-item]', 'first.json').as('first');
+    cy.contains('tr[data-upload-item]', 'second.json').as('second');
+    const toggle = '[data-action="toggle-upload-details"]';
+    const details = '[id^="moreinfoDiv_"]';
+    cy.get('@first').find(details).should('be.empty');
+    cy.get('@first').find(toggle).click().should('have.attr', 'aria-expanded', 'true');
+    cy.get('@first').find(details).within(() => {
+      cy.get('pre code').should('have.text', '{}');
+      cy.get('[data-upload-download]').should('have.attr', 'download', 'first.json');
+      cy.get('.file-comment').should('be.visible');
+      cy.get('.fa-fingerprint').should('exist');
+    });
+    cy.get('@second').find(toggle).click();
+    cy.get('@second').find('pre code').should('have.text', '{}');
+    cy.get('@first').find(toggle).click().should('have.attr', 'aria-expanded', 'false');
+    cy.get('@first').find(details).should('be.empty');
+    cy.get('@second').find('pre code').should('be.visible');
+    cy.get('@first').find(toggle).click();
+    cy.get('@first').find('pre code').should('have.text', '{}');
+    cy.get('#uploadGridModal').should('not.be.visible');
+  });
+
   it('renames an archived upload without including the icon or template whitespace', () => {
     cy.contains('[data-upload-filename]', 'first.json').closest('[data-upload-item]').within(() => {
       cy.get('[data-toggle="dropdown"]').click();
@@ -160,7 +214,7 @@ describe('Uploads', () => {
     cy.get('.is-archived .upload-tile-caption input').should('have.value', 'first.json').clear().type('changed.json{enter}');
     cy.get('.is-archived [data-upload-filename]').should('have.text', 'changed.json');
     cy.get('.is-archived .fa-box-archive').should('be.visible');
-    cy.get('.is-archived .upload-tile-name').should('have.attr', 'href').and('include', 'name=changed.json');
+    cy.get('.is-archived .upload-tile-actions a[download]').should('have.attr', 'href').and('include', 'name=changed.json');
   });
 
   it('blocks both sortables and ignores stale ordering callbacks during a bulk move', () => {
@@ -211,7 +265,7 @@ describe('Uploads', () => {
           {contents: Cypress.Buffer.from(video), fileName: 'clip.webm', mimeType: 'video/webm'},
         ], {force: true});
       });
-      cy.get(`${body} .fa-file-audio`).parent().click();
+      cy.get(`${body} .fa-file-audio`).closest('[data-upload-item]').find('.upload-tile-name').click();
       cy.get('#uploadGridModal audio').should('be.visible').and('have.prop', 'controls', true);
       cy.get('#uploadGridModal audio').its('0.readyState').should('be.gte', 1);
       // A late fragment refresh replaces every tile, but must keep the live player.
@@ -224,12 +278,12 @@ describe('Uploads', () => {
       });
       cy.get('#uploadGridModal .close').click();
       cy.get('#uploadGridModal audio').should('not.exist');
-      cy.get(`${body} .fa-file-video`).parent().click();
+      cy.get(`${body} .fa-file-video`).closest('[data-upload-item]').find('.upload-tile-name').click();
       cy.get('#uploadGridModal video').should('be.visible').and('have.attr', 'src').and('include', 'name=clip.webm');
       cy.get('#uploadGridModal video').its('0.videoWidth').should('be.gt', 0);
       cy.get('#uploadGridModal .close').click();
       cy.get('#uploadGridModal video').should('not.exist');
-      cy.get(`${body} .fa-file-audio`).parent().click();
+      cy.get(`${body} .fa-file-audio`).closest('[data-upload-item]').find('.upload-tile-name').click();
       cy.get('#uploadGridModal audio').its('0.readyState').should('be.gte', 1);
       // Simulate another client removing the file, then refresh the list.
       cy.get(`${body} .fa-file-audio`).closest('[data-upload-item]').then($tile => {

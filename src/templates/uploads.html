@@ -171,7 +171,7 @@
             {{ _self.uploadTableHeader() }}
             <tbody id='uploadsTable'>
               {% for upload in Entity.entityData.uploads %}
-                {% include 'upload-table-row.html' %}
+                {% include 'upload-item.html' %}
               {% endfor %}
             </tbody>
           </table>
@@ -179,7 +179,7 @@
       {% else %}
         <div class='upload-grid w-100'>
           {% for upload in Entity.entityData.uploads %}
-            {% include 'upload-grid-card.html' %}
+            {% include 'upload-item.html' %}
           {% endfor %}
         </div>
       {% endif %}
@@ -197,7 +197,7 @@
                   {{ _self.uploadTableHeader() }}
                   <tbody class='uploads-sortable' data-groupid=''>
                     {% for upload in defaultUploads %}
-                      {% include 'upload-table-row.html' %}
+                      {% include 'upload-item.html' %}
                     {% endfor %}
                   </tbody>
                 </table>
@@ -218,7 +218,7 @@
                     {{ _self.uploadTableHeader() }}
                     <tbody class='uploads-sortable' data-groupid='{{ group.id }}'>
                       {% for upload in groupUploads %}
-                        {% include 'upload-table-row.html' %}
+                        {% include 'upload-item.html' %}
                       {% endfor %}
                       {% if groupUploads is empty and mode == 'edit' %}
                         <tr class='upload-group-drop-target'><td colspan='5'></td></tr>
@@ -241,7 +241,7 @@
             <div id='upload_group_body_default' data-cy='upload-group-body-default' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_default'>
               <div class='upload-grid uploads-sortable' data-cy='ungrouped-upload-grid' data-groupid=''>
                 {% for upload in defaultUploads %}
-                  {% include 'upload-grid-card.html' %}
+                  {% include 'upload-item.html' %}
                 {% endfor %}
               </div>
               {{ _self.groupUploadButton(null, 'default', mode) }}
@@ -257,7 +257,7 @@
               <div id='upload_group_body_{{ group.id }}' data-cy='upload-group-body-{{ group.id }}' class='step-group-body px-3 py-2' data-save-hidden='upload_group_body_{{ group.id }}'>
                 <div class='upload-grid uploads-sortable {{ groupUploads is empty and mode == 'edit' ? 'upload-group-drop-target' }}' data-groupid='{{ group.id }}'>
                   {% for upload in groupUploads %}
-                    {% include 'upload-grid-card.html' %}
+                    {% include 'upload-item.html' %}
                   {% endfor %}
                 </div>
                 {{ _self.groupUploadButton(group.id, group.id, mode) }}

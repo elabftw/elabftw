@@ -22,7 +22,7 @@ import { adjustHiddenState, collectForm, errorMessage, relativeMoment, reloadEle
 import { showTab } from './tabbed-sections';
 import DOMPurify from 'dompurify';
 import { displayPlasmidViewer } from './ove';
-import { destroyMoleculeViewer, displayMoleculeViewer, setMoleculeStyle } from './3dmol';
+import { displayMoleculeViewer, setMoleculeStyle } from './3dmol';
 import i18next from './i18n';
 import { ApiC } from './api';
 import { marked } from 'marked';
@@ -201,63 +201,96 @@ on('toggle-uploads-show-archived', async el => {
 const gridModal = '#uploadGridModal';
 let openUploadId: string | undefined;
 
-function openUploadGridModal(el: HTMLElement, templateId: string, prepare?: (body: HTMLElement) => void): void {
-  const template = document.getElementById(templateId);
-  if (!(template instanceof HTMLTemplateElement)) return;
-  const body = document.getElementById('uploadGridModalBody');
-  const tile = el.closest('.upload-tile');
-  const filename = tile?.querySelector<HTMLElement>('.upload-tile-name');
-  document.getElementById('uploadGridModalTitle').textContent = filename?.title ?? '';
-  openUploadId = el.dataset.uploadid;
+const openPreviews = new Map<HTMLElement, AbortController>();
+
+function mountUploadDetails(body: HTMLElement, template: HTMLTemplateElement): void {
   body.replaceChildren(document.importNode(template.content, true));
-  prepare?.(body);
+  malleableFilecomment.listen();
+}
+
+async function startUploadPreview(body: HTMLElement): Promise<void> {
+  const request = new AbortController();
+  openPreviews.set(body, request);
+  const { signal } = request;
+  try {
+    const molecule = body.querySelector<HTMLElement>('.upload-molecule-viewer');
+    if (molecule) await displayMoleculeViewer(molecule, signal);
+    if (body.querySelector('.viewer-ove')) await displayPlasmidViewer(entity, body, signal);
+    const preview = body.querySelector<HTMLDivElement>('[data-preview-format]');
+    if (preview) {
+      const download = body.querySelector<HTMLAnchorElement>('[data-upload-download]');
+      await renderFilePreview(preview, download.href, preview.dataset.previewFormat, signal);
+    }
+  } catch (error) {
+    if (!signal.aborted) {
+      request.abort();
+      notify.error(errorMessage(error));
+    }
+  }
+}
+
+function clearUploadDetails(body: HTMLElement): void {
+  openPreviews.get(body)?.abort();
+  openPreviews.delete(body);
+  body.querySelectorAll<HTMLMediaElement>('audio, video').forEach(player => {
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+  });
+  body.replaceChildren();
+}
+
+on('toggle-upload-details', (el: HTMLElement) => {
+  const body = document.getElementById(el.dataset.toggleTarget);
+  const expand = body.hidden;
+  body.hidden = !expand;
+  el.setAttribute('aria-expanded', String(expand));
+  const icon = el.querySelector('i');
+  icon.classList.toggle('fa-caret-down', expand);
+  icon.classList.toggle('fa-caret-right', !expand);
+  if (!expand) {
+    clearUploadDetails(body);
+    return;
+  }
+  const template = el.closest('tr').querySelector<HTMLTemplateElement>('template');
+  mountUploadDetails(body, template);
+  void startUploadPreview(body);
+});
+
+function openUploadGridModal(el: HTMLElement): void {
+  const tile = el.closest<HTMLElement>('.upload-tile');
+  const template = tile?.querySelector<HTMLTemplateElement>('template[id^="uploadDetails_"]');
+  if (!tile || !template || openUploadId) return;
+  const body = document.getElementById('uploadGridModalBody');
+  const filename = tile.querySelector<HTMLElement>('.upload-tile-name');
+  document.getElementById('uploadGridModalTitle').textContent = filename.title;
+  openUploadId = tile.dataset.uploadItem;
+  mountUploadDetails(body, template);
+  if (el.dataset.action === 'replace-upload') {
+    document.getElementById('replaceUploadForm_' + openUploadId).hidden = false;
+  }
+
   const trigger = el.closest('.dropdown')?.querySelector<HTMLElement>('[data-toggle="dropdown"]') ?? el;
+  onModalEventOnce(gridModal, 'shown', () => {
+    if (el.matches('.upload-tile-comment')) body.querySelector<HTMLElement>('.file-comment.editable')?.click();
+    // Canvas viewers need the final dimensions of the visible modal.
+    void startUploadPreview(body);
+  });
   onModalEventOnce(gridModal, 'hidden', () => {
     openUploadId = undefined;
-    destroyMoleculeViewer();
-    body.querySelectorAll<HTMLMediaElement>('audio, video').forEach(player => {
-      player.pause();
-      player.removeAttribute('src');
-      player.load();
-    });
-    body.replaceChildren();
+    clearUploadDetails(body);
     if (trigger.isConnected) trigger.focus();
-    else document.getElementById('upload-filename_' + el.dataset.uploadid)?.focus();
+    else document.getElementById(filename.id)?.focus();
   });
   showModal(gridModal);
 }
 
 on('replace-upload', (el: HTMLElement) => {
-  const id = 'replaceUploadForm_' + el.dataset.uploadid;
-  if (el.closest('.upload-tile')) {
-    openUploadGridModal(el, 'uploadDetails_' + el.dataset.uploadid, () => {
-      document.getElementById(id).hidden = false;
-      malleableFilecomment.listen();
-    });
-  } else {
-    document.getElementById(id).hidden = false;
-  }
+  if (el.closest('.upload-tile')) openUploadGridModal(el);
+  else document.getElementById('replaceUploadForm_' + el.dataset.uploadid).hidden = false;
 });
 
-on('more-info-upload', (el: HTMLElement) => {
-  openUploadGridModal(el, 'uploadDetails_' + el.dataset.uploadid, body => {
-    malleableFilecomment.listen();
-    if (el.matches('.upload-tile-comment')) {
-      onModalEventOnce(gridModal, 'shown', () => body.querySelector<HTMLElement>('.file-comment.editable')?.click());
-    }
-  });
-});
-
-on('preview-upload-media', (el: HTMLElement) => {
-  openUploadGridModal(el, 'uploadMedia_' + el.dataset.uploadid, body => {
-    onModalEventOnce(gridModal, 'shown', () => {
-      // Canvas viewers need the final dimensions of the visible modal.
-      const molecule = body.querySelector<HTMLElement>('.upload-molecule-viewer');
-      if (molecule) void displayMoleculeViewer(molecule).catch(error => notify.error(errorMessage(error)));
-      if (body.querySelector('.viewer-ove')) void displayPlasmidViewer(entity).catch(error => notify.error(errorMessage(error)));
-    });
-  });
-});
+on('more-info-upload', openUploadGridModal);
 
 on('open-in-nmrium', (el: HTMLElement) => {
   ApiC.get(`${entity.type}/${entity.id}/${Model.Upload}/${el.dataset.uploadid}?format=binary`).then(response => {
@@ -281,7 +314,8 @@ on('save-mol-as-png', (el: HTMLElement) => {
 
 // CHANGE 3DMOL FILES VISUALIZATION STYLE
 on('set-3dmol-style', (el: HTMLElement) => {
-  setMoleculeStyle(el.dataset.style);
+  const molecule = el.closest('.upload-details-preview').querySelector<HTMLElement>('.upload-molecule-viewer');
+  setMoleculeStyle(molecule, el.dataset.style);
 });
 
 // LOAD SPREADSHEET FILE
@@ -317,50 +351,48 @@ on('destroy-upload', (el: HTMLElement) => {
   }
 });
 
+async function renderFilePreview(container: HTMLDivElement, url: string, format: string, signal?: AbortSignal): Promise<void> {
+  const response = await fetch(url, {signal});
+  if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
+  if (format === 'table') {
+    await blob2table(await response.blob(), container);
+    return;
+  }
+
+  const text = await response.text();
+  if (format === 'md') {
+    container.innerHTML = DOMPurify.sanitize(await marked(text), {
+      USE_PROFILES: {html: true},
+      FORBID_TAGS: ['style', 'script', 'iframe', 'form'],
+      ALLOW_DATA_ATTR: false,
+    });
+  } else if (format === 'json') {
+    const pre = document.createElement('pre');
+    const code = document.createElement('code');
+    code.className = 'language-json';
+    try {
+      code.textContent = JSON.stringify(JSON.parse(text), null, 2);
+    } catch {
+      code.textContent = text;
+    }
+    pre.append(code);
+    container.replaceChildren(pre);
+    Prism.highlightElement(code);
+  } else {
+    container.innerText = text;
+  }
+}
+
+// Table view retains its standalone preview.
 on('toggle-modal', async (el: HTMLElement) => {
   if (el.dataset.target !== 'plainTextModal') return;
-  // the modal is reused: don't show the previous file under the new title while this one loads
-  const plainTextContentDiv = document.getElementById('plainTextContentDiv');
-  plainTextContentDiv.replaceChildren();
-  // set the title for modal window
+  const container = document.getElementById('plainTextContentDiv') as HTMLDivElement;
+  container.replaceChildren();
   document.getElementById('plainTextModalLabel').textContent = el.dataset.name;
-  // get the file content
-  const params = new URLSearchParams({
-    storage: el.dataset.storage,
-    f: el.dataset.path,
-  });
-  const accessKey = new URLSearchParams(
-    window.location.search,
-  ).get('access_key');
-
-  if (accessKey) {
-    params.set('access_key', accessKey);
-  }
-
-  const response = await fetch(
-    `app/download.php?${params.toString()}`,
-  );
-  if (el.dataset.ext === 'md') {
-    plainTextContentDiv.innerHTML = DOMPurify.sanitize(await marked(await response.text()), { USE_PROFILES: { html: true }, FORBID_TAGS: ['style', 'script', 'iframe', 'form'] });
-  } else if (el.dataset.ext === 'json') {
-    const preBlock = document.createElement('pre');
-    preBlock.classList.add('language-json');
-    const codeBlock = document.createElement('code');
-    codeBlock.classList.add('language-json');
-    preBlock.appendChild(codeBlock);
-    response.json().then(content => {
-      // use prismjs to display highlighted pretty-printed json content
-      codeBlock.innerHTML = `${Prism.highlight(JSON.stringify(content, null, 2), Prism.languages.json, 'json')}`;
-      // make sure to blank any previous content before appending
-      plainTextContentDiv.innerHTML = '';
-      plainTextContentDiv.appendChild(preBlock);
-    });
-  } else if (el.dataset.ext === 'table') {
-    const blob = await response.blob();
-    blob2table(blob, plainTextContentDiv as HTMLDivElement);
-  } else { // TXT
-    response.text().then(content => plainTextContentDiv.innerText = content);
-  }
+  const params = new URLSearchParams({storage: el.dataset.storage, f: el.dataset.path});
+  const accessKey = new URLSearchParams(window.location.search).get('access_key');
+  if (accessKey) params.set('access_key', accessKey);
+  await renderFilePreview(container, `app/download.php?${params}`, el.dataset.ext);
 });
 
 displayPlasmidViewer(entity);
@@ -377,9 +409,12 @@ const malleableFilecomment = new Malle({
     const tile = document.getElementById('uploadDiv_' + uploadid);
     const template = tile?.querySelector<HTMLTemplateElement>('#uploadDetails_' + uploadid);
     const saved = template?.content.querySelector<HTMLElement>('.file-comment');
-    if (saved) {
-      saved.dataset.isempty = original.dataset.isempty;
-      saved.textContent = label;
+    // Keep the summary column, expanded row and inert template in sync.
+    const comments = Array.from(tile?.querySelectorAll<HTMLElement>('.file-comment') ?? []);
+    for (const target of [saved, ...comments]) {
+      if (!target || target === original) continue;
+      target.dataset.isempty = original.dataset.isempty;
+      target.textContent = label;
     }
     const button = tile?.querySelector<HTMLButtonElement>('.upload-tile-comment');
     if (button) {
@@ -387,8 +422,12 @@ const malleableFilecomment = new Malle({
       const summary = button.querySelector('span');
       summary.textContent = comment || summary.dataset.emptyLabel;
     }
-    const preview = tile?.querySelector<HTMLElement>('[data-fancybox]');
-    if (preview) preview.dataset.caption = comment || tile.querySelector<HTMLAnchorElement>('.upload-tile-name').title;
+    const caption = comment || template?.content.querySelector<HTMLAnchorElement>('[data-upload-download]')?.download || '';
+    const preview = template?.content.querySelector<HTMLElement>('[data-fancybox]');
+    if (preview) preview.dataset.caption = caption;
+    const container = openUploadId === String(uploadid) ? document.getElementById('uploadGridModalBody') : tile;
+    const visible = container?.querySelector<HTMLElement>('[data-fancybox]');
+    if (visible) visible.dataset.caption = caption;
     return label;
   },
   inputClasses: ['form-control'],
@@ -424,11 +463,19 @@ malleableUploadGroupTitle.listen();
 
 const uploadsDiv = document.getElementById('uploadsDiv');
 const uploadsEndpoint = `${entity.type}/${entity.id}/${Model.Upload}`;
+// The filename button is the keyboard entry point. Leave independent controls alone.
+uploadsDiv.addEventListener('click', event => {
+  const target = event.target;
+  if (!(target instanceof Element) || target.closest('a, button, input, label, .dropdown, [contenteditable]')) return;
+  const filename = target.closest('.upload-tile')?.querySelector<HTMLElement>('.upload-tile-name');
+  if (filename && !filename.hidden) openUploadGridModal(filename);
+});
+
 const uploadSelection = initUploadSelection(uploadsDiv, uploadsEndpoint, reloadUploads);
 const initUploadGroupSortables = createGroupedSortables({
   itemContainerSelector: '.uploads-sortable',
   itemHandleSelector: '.upload-sortable-handle, .upload-sortable-content',
-  itemCancelSelector: '.upload-tile-controls, input, select, option, textarea, [contenteditable]',
+  itemCancelSelector: '.upload-tile-controls, .upload-tile-actions, input, select, option, textarea, [contenteditable]',
   itemDragDistance: 5,
   itemIdPrefix: 'uploadDiv_',
   itemIdsKey: 'upload_ids',
@@ -538,6 +585,9 @@ function fancyboxCaption(this: HTMLElement | JQuery): string {
 $('[data-fancybox]').fancybox({ caption: fancyboxCaption });
 
 new MutationObserver(() => {
+  for (const body of openPreviews.keys()) {
+    if (!body.isConnected) clearUploadDetails(body);
+  }
   // A background upload can refresh the entire grid while another file is open.
   if (openUploadId && !uploadsDiv.contains(document.getElementById('uploadDiv_' + openUploadId))) {
     hideModal(gridModal);

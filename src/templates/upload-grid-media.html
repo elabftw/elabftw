@@ -1,4 +1,14 @@
-{% if isMolecule %}
+{% if isImage %}
+  {% if ext in ['bmp', 'jpg', 'jpeg', 'png', 'gif', 'webp'] %}
+    <a href='{{ downloadUrl }}' data-fancybox data-caption='{{ upload.comment ?: upload.real_name }}'>
+      <img class='img-fluid' src='{{ downloadUrl }}' alt='{{ upload.real_name }}'>
+    </a>
+  {% else %}
+    <img class='img-fluid' src='{{ thumbnail }}' alt='{{ upload.real_name }}'>
+  {% endif %}
+{% elseif isSheet or ext in ['txt', 'md', 'json'] %}
+  <div class='text-left overflow-auto' data-preview-format='{{ isSheet ? 'table' : ext }}'></div>
+{% elseif isMolecule %}
   {# build control dropdown to change the representation style #}
   <div style='padding-bottom: 5px' class='btn-group'>
     <button type='button'
@@ -30,7 +40,7 @@
   <div class='upload-molecule-viewer' data-href='{{ downloadUrl }}'></div>
 {% elseif isDna %}
   <div class='viewer-ove'
-    data-href='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}'
+    data-href='{{ downloadUrl }}'
     data-real-name='{{ upload.real_name|e('html_attr') }}'
     id='OVE_{{ upload.id }}'>
   </div>

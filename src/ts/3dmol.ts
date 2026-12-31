@@ -8,42 +8,29 @@
 
 import type { GLViewer } from '3dmol';
 
-// Only one attachment can be displayed in the grid modal at a time.
-let viewer: GLViewer | undefined;
-let request: AbortController | undefined;
+const viewers = new WeakMap<HTMLElement, GLViewer>();
 
-export function destroyMoleculeViewer(): void {
-  request?.abort();
-  request = undefined;
-  viewer?.destroy();
-  viewer = undefined;
+export function setMoleculeStyle(element: HTMLElement, style: string): void {
+  viewers.get(element)?.setStyle({}, {[style]: style === 'cartoon' ? {color: 'spectrum'} : {}}).render();
 }
 
-export function setMoleculeStyle(style: string): void {
-  viewer?.setStyle({}, {[style]: style === 'cartoon' ? {color: 'spectrum'} : {}}).render();
-}
-
-export async function displayMoleculeViewer(element: HTMLElement): Promise<void> {
-  destroyMoleculeViewer();
+export async function displayMoleculeViewer(element: HTMLElement, signal: AbortSignal): Promise<void> {
   if (!element.dataset.href) return;
   const url = new URL(element.dataset.href, window.location.href);
-  request = new AbortController();
-  const { signal } = request;
-  try {
-    const [library, response] = await Promise.all([import('3dmol'), fetch(url, {signal})]);
-    if (!response.ok) throw new Error(`Could not load molecule: ${response.status}`);
-    const molecule = await response.text();
-    if (signal.aborted || !element.isConnected) return;
+  const [library, response] = await Promise.all([import('3dmol'), fetch(url, {signal})]);
+  if (!response.ok) throw new Error(`Could not load molecule: ${response.status}`);
+  const molecule = await response.text();
+  if (signal.aborted || !element.isConnected) return;
 
-    viewer = library.createViewer(element, {backgroundColor: 'white'});
-    const extension = url.searchParams.get('name')?.split('.').pop()?.toLowerCase();
-    viewer.addModel(molecule, extension);
-    viewer.setStyle({}, extension === 'pdb' ? {cartoon: {color: 'spectrum'}} : {stick: {}});
-    viewer.zoomTo();
-    viewer.render();
-  } catch (error) {
-    if (signal.aborted) return;
-    destroyMoleculeViewer();
-    throw error;
-  }
+  const viewer = library.createViewer(element, {backgroundColor: 'white'});
+  viewers.set(element, viewer);
+  signal.addEventListener('abort', () => {
+    viewers.delete(element);
+    viewer.destroy();
+  }, {once: true});
+  const extension = url.searchParams.get('name')?.split('.').pop()?.toLowerCase();
+  viewer.addModel(molecule, extension);
+  viewer.setStyle({}, extension === 'pdb' ? {cartoon: {color: 'spectrum'}} : {stick: {}});
+  viewer.zoomTo();
+  viewer.render();
 }

@@ -90,7 +90,7 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
     render();
   });
 
-  // Fancybox handles clicks on the preview link before Sortable's bubbling click listener.
+  // A drag ending on the tile must not also open the details dialog.
   root.addEventListener('click', event => {
     if (event.detail > 0 && draggedTile && draggedTile.contains(event.target as Node)) {
       event.preventDefault();

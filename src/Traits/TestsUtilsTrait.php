@@ -72,6 +72,18 @@ trait TestsUtilsTrait
         );
     }
 
+    /** @param callable(): void $callback */
+    protected function runAndRollBack(callable $callback): void
+    {
+        $Db = Db::getConnection();
+        $Db->beginTransaction();
+        try {
+            $callback();
+        } finally {
+            $Db->rollBack();
+        }
+    }
+
     /**
      * The value of a can column (canread, canwrite, canbook) shared with these teams, teamgroups or users
      *

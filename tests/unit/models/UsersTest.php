@@ -98,9 +98,7 @@ class UsersTest extends \PHPUnit\Framework\TestCase
 
     public function testReadFromQueryOnlyActiveInGivenTeam(): void
     {
-        $Db = Db::getConnection();
-        $Db->beginTransaction();
-        try {
+        $this->runAndRollBack(function (): void {
             $email = 'titi@yopmail.com';
             $userid = $this->getUserIdFromEmail($email);
             // active in team 1, archived in team 2
@@ -109,18 +107,14 @@ class UsersTest extends \PHPUnit\Framework\TestCase
             $this->assertCount(1, $this->Users->readFromQuery($email, 1, onlyActive: true));
             $this->assertCount(0, $this->Users->readFromQuery($email, 2, onlyActive: true));
             $this->assertCount(1, $this->Users->readFromQuery($email, 0, onlyActive: true));
-        } finally {
-            $Db->rollBack();
-        }
+        });
     }
 
     #[TestWith(array(false))]
     #[TestWith(array(true))]
     public function testCannotDemoteSelf(bool $isSysadmin): void
     {
-        $Db = Db::getConnection();
-        $Db->beginTransaction();
-        try {
+        $this->runAndRollBack(function () use ($isSysadmin): void {
             $requester = $isSysadmin ? $this->getFreshSysadminInTeam(1) : $this->getFreshAdminInTeam(1);
             $user = new Users($requester->getUserid(), 1, $requester);
             $this->expectException(ForbiddenException::class);
@@ -130,16 +124,12 @@ class UsersTest extends \PHPUnit\Framework\TestCase
             } else {
                 $user->patch(Action::PatchUser2Team, array('team' => 1, 'target' => 'is_admin', 'content' => 0));
             }
-        } finally {
-            $Db->rollBack();
-        }
+        });
     }
 
     public function testSysadminCanDropOwnTeamAdminRole(): void
     {
-        $Db = Db::getConnection();
-        $Db->beginTransaction();
-        try {
+        $this->runAndRollBack(function (): void {
             $requester = $this->getFreshSysadminInTeam(1);
             $userid = $requester->getUserid();
             $this->setTeamMembership($userid, 1, isAdmin: 1);
@@ -148,9 +138,7 @@ class UsersTest extends \PHPUnit\Framework\TestCase
             $response = $user->patch(Action::PatchUser2Team, array('team' => 1, 'target' => 'is_admin', 'content' => 0));
             $this->assertSame(1, $response['is_sysadmin']);
             $this->assertFalse((new Users($userid, 1))->isAdmin());
-        } finally {
-            $Db->rollBack();
-        }
+        });
     }
 
     public function testUpdateAccount(): void
@@ -710,9 +698,7 @@ class UsersTest extends \PHPUnit\Framework\TestCase
     #[TestWith(array(2))]
     public function testSelfArchiveOnlyOutsideCurrentTeam(int $team): void
     {
-        $Db = Db::getConnection();
-        $Db->beginTransaction();
-        try {
+        $this->runAndRollBack(function () use ($team): void {
             $userid = $this->getFreshAdminInTeam(1)->getUserid();
             $this->setTeamMembership($userid, 2, isAdmin: 1);
             $token = CookieToken::fromScratch();
@@ -728,9 +714,7 @@ class UsersTest extends \PHPUnit\Framework\TestCase
             $this->assertTrue(new TeamsHelper(1)->isActiveUserInTeam($userid));
             $this->assertFalse(new TeamsHelper(2)->isActiveUserInTeam($userid));
             $this->assertSame($token->getTokenHash(), $user->readOneFull()['token_hash']);
-        } finally {
-            $Db->rollBack();
-        }
+        });
     }
 
     public function testArchiveWithoutPermission(): void

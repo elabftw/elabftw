@@ -100,7 +100,18 @@
   </div>
 
   <div class='row mt-2 mx-0' id='uploadsDiv' data-count-for='uploadsCount' data-save-hidden='uploadsDiv'>
-    <div id='uploadsViewToggler' class='w-100 text-right'>
+    <div id='uploadsViewToggler' class='w-100 d-flex justify-content-end align-items-center'>
+      <button type='button' class='btn btn-transparent' data-action='search-uploads' title='{{ 'Search'|trans }}' aria-label='{{ 'Search'|trans }}' aria-controls='uploadSearch'>
+        <i class='fas fa-fw fa-magnifying-glass' aria-hidden='true'></i>
+      </button>
+      <div id='uploadSearch' class='input-group input-group-sm' hidden>
+        <input type='text' role='searchbox' class='form-control' id='uploadSearchInput' autocomplete='off' placeholder='{{ 'Filter'|trans }}' aria-label='{{ 'Filter'|trans }}'>
+        <div class='input-group-append'>
+          <button type='button' class='btn btn-secondary' data-action='close-upload-search' title='{{ 'Clear'|trans }}' aria-label='{{ 'Clear'|trans }}'>
+            <i class='fas fa-times fa-fw' aria-hidden='true'></i>
+          </button>
+        </div>
+      </div>
       <button type='button' title='{{ 'Switch layout'|trans }}' aria-label='{{ 'Switch layout'|trans }}' class='btn btn-transparent' data-action='toggle-uploads-layout' data-target-layout='{{ App.Users.userData.uploads_layout ? 0 : 1 }}'>
         <i class='fas fa-fw fa-list fa-flip-horizontal {{ App.Users.userData.uploads_layout == 0 ? 'text-primary' }}' aria-hidden='true'></i>
         <i class='fas fa-fw fa-table-cells {{ App.Users.userData.uploads_layout != 0 ? 'text-primary' }}' aria-hidden='true'></i>
@@ -165,7 +176,6 @@
     {% if uploadGroups is empty %}
       {# Keep the current flat uploads UI until the first group is created. #}
       {% if App.Users.userData.uploads_layout == 0 and Entity.entityData.uploads %}
-        {% include 'filter-input-snippet.html' with {'target': 'uploadsTable'} %}
         <div class='table'>
           <table class='table mt-3' aria-label='{{ 'Attached files'|trans }}' data-table-sort='true'>
             {{ _self.uploadTableHeader() }}
@@ -186,7 +196,6 @@
     {% elseif App.Users.userData.uploads_layout == 0 %}
       {# GROUPED TABLE LAYOUT #}
       <div class='w-100' id='uploadsGrouped'>
-        {% include 'filter-input-snippet.html' with {'target': 'uploadsGrouped', 'targetType': '.countable'} %}
 
         {% if defaultUploads is not empty %}
           <div class='step-group step-group-card mt-3 mb-3 upload-group'>

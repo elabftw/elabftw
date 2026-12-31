@@ -1,7 +1,7 @@
 {% set editSheet = mode == 'edit' and isSheet %}
 {% set editChem = mode == 'edit' and ext in constant('Elabftw\\Elabftw\\Extensions::CHEM_EDITOR') %}
 {% set viewLabel = editSheet ? 'Spreadsheet editor'|trans : (editChem ? 'Load in chemical editor'|trans : 'View'|trans) %}
-<div class='upload-tile upload-grid-card countable {{ archived ? 'is-archived' }}' id='uploadDiv_{{ upload.id }}' data-cy='upload-grid-item' data-upload-item='{{ upload.id }}'>
+<div class='upload-tile upload-grid-card countable {{ archived ? 'is-archived' }}' id='uploadDiv_{{ upload.id }}' data-cy='upload-grid-item' data-upload-item='{{ upload.id }}' data-upload-date='{{ upload.created_at }}' data-upload-comment='{{ upload.comment }}'>
   <div class='upload-tile-controls'>
     {% if mode == 'edit' %}
       {% include 'upload-selection-checkbox.html' %}
@@ -39,11 +39,6 @@
       {{ upload.created_at|slice(0, 10) }}
     </small>
   </div>
-  {% if not upload.immutable or upload.comment %}
-    {% set commentLabel = upload.comment ?: 'Click to add a comment'|trans %}
-    <button type='button' class='btn btn-transparent upload-tile-comment text-truncate' data-action='more-info-upload' data-uploadid='{{ upload.id }}' title='{{ commentLabel }}'>
-      <i class='fas fa-comment mr-1' aria-hidden='true'></i><span data-empty-label='{{ 'Add a comment'|trans }}'>{{ upload.comment ?: 'Add a comment'|trans }}</span>
-    </button>
-  {% endif %}
+  {{ commentButton }}
   {{ details }}
 </div>

@@ -18,7 +18,7 @@ import {
   sendSpreadsheetMessage,
 } from './spreadsheet-utils';
 import type { SpreadsheetWorkbook } from './spreadsheet-utils';
-import { adjustHiddenState, collectForm, errorMessage, relativeMoment, reloadElements } from './misc';
+import { adjustHiddenState, collectForm, errorMessage, relativeMoment, reloadElements, toggleIcon } from './misc';
 import { showTab } from './tabbed-sections';
 import DOMPurify from 'dompurify';
 import { displayPlasmidViewer } from './ove';
@@ -240,22 +240,47 @@ function clearUploadDetails(body: HTMLElement): void {
   body.replaceChildren();
 }
 
-on('toggle-upload-details', (el: HTMLElement) => {
-  const body = document.getElementById(el.dataset.toggleTarget);
-  const expand = body.hidden;
-  body.hidden = !expand;
+// Sorting and drag-and-drop move file rows independently of expanded details.
+const detailsObserver = new MutationObserver(records => {
+  const sections = new Set(records.map(record => record.target as HTMLTableSectionElement));
+  for (const section of sections) {
+    section.querySelectorAll<HTMLTableRowElement>(':scope > .upload-details-row').forEach(details => {
+      const file = document.getElementById(details.dataset.fileRow);
+      if (file && file.nextElementSibling !== details) file.after(details);
+    });
+  }
+});
+
+function toggleUploadDetails(el: HTMLElement): void {
+  const id = el.dataset.toggleTarget;
+  const body = document.getElementById(id);
+  const expand = !body;
   el.setAttribute('aria-expanded', String(expand));
   const icon = el.querySelector('i');
   icon.classList.toggle('fa-caret-down', expand);
   icon.classList.toggle('fa-caret-right', !expand);
-  if (!expand) {
+  if (body) {
     clearUploadDetails(body);
+    body.closest('tr').remove();
+    el.removeAttribute('aria-controls');
     return;
   }
-  const template = el.closest('tr').querySelector<HTMLTemplateElement>('template');
-  mountUploadDetails(body, template);
-  void startUploadPreview(body);
-});
+
+  const file = el.closest('tr');
+  const details = document.createElement('tr');
+  details.className = 'upload-details-row';
+  details.dataset.fileRow = file.id;
+  const cell = details.insertCell();
+  cell.colSpan = file.cells.length;
+  cell.id = id;
+  file.after(details);
+  el.setAttribute('aria-controls', id);
+  detailsObserver.observe(file.parentElement, {childList: true});
+  mountUploadDetails(cell, file.querySelector<HTMLTemplateElement>('template'));
+  void startUploadPreview(cell);
+}
+
+on('toggle-upload-details', toggleUploadDetails);
 
 function openUploadGridModal(el: HTMLElement): void {
   const tile = el.closest<HTMLElement>('.upload-tile');
@@ -290,7 +315,12 @@ on('replace-upload', (el: HTMLElement) => {
   else document.getElementById('replaceUploadForm_' + el.dataset.uploadid).hidden = false;
 });
 
-on('more-info-upload', openUploadGridModal);
+on('more-info-upload', (el: HTMLElement) => {
+  const toggle = el.closest('tr[data-upload-item]')?.querySelector<HTMLElement>('[data-action="toggle-upload-details"]');
+  if (!toggle) return openUploadGridModal(el);
+  if (toggle.getAttribute('aria-expanded') !== 'true') toggleUploadDetails(toggle);
+  document.getElementById(toggle.dataset.toggleTarget)?.querySelector<HTMLElement>('.file-comment.editable')?.click();
+});
 
 on('open-in-nmrium', (el: HTMLElement) => {
   ApiC.get(`${entity.type}/${entity.id}/${Model.Upload}/${el.dataset.uploadid}?format=binary`).then(response => {
@@ -409,9 +439,9 @@ const malleableFilecomment = new Malle({
     const tile = document.getElementById('uploadDiv_' + uploadid);
     const template = tile?.querySelector<HTMLTemplateElement>('#uploadDetails_' + uploadid);
     const saved = template?.content.querySelector<HTMLElement>('.file-comment');
-    // Keep the summary column, expanded row and inert template in sync.
-    const comments = Array.from(tile?.querySelectorAll<HTMLElement>('.file-comment') ?? []);
-    for (const target of [saved, ...comments]) {
+    // The preview may have been reopened while the comment was saving.
+    const container = document.getElementById(openUploadId === String(uploadid) ? 'uploadGridModalBody' : 'moreinfoDiv_' + uploadid);
+    for (const target of [saved, container?.querySelector<HTMLElement>('.file-comment')]) {
       if (!target || target === original) continue;
       target.dataset.isempty = original.dataset.isempty;
       target.textContent = label;
@@ -419,13 +449,15 @@ const malleableFilecomment = new Malle({
     const button = tile?.querySelector<HTMLButtonElement>('.upload-tile-comment');
     if (button) {
       button.title = label;
-      const summary = button.querySelector('span');
-      summary.textContent = comment || summary.dataset.emptyLabel;
+      button.querySelector('span').textContent = label;
+    }
+    if (tile) {
+      tile.dataset.uploadComment = comment || '';
+      if (uploadQuery) filterUploads();
     }
     const caption = comment || template?.content.querySelector<HTMLAnchorElement>('[data-upload-download]')?.download || '';
     const preview = template?.content.querySelector<HTMLElement>('[data-fancybox]');
     if (preview) preview.dataset.caption = caption;
-    const container = openUploadId === String(uploadid) ? document.getElementById('uploadGridModalBody') : tile;
     const visible = container?.querySelector<HTMLElement>('[data-fancybox]');
     if (visible) visible.dataset.caption = caption;
     return label;
@@ -435,7 +467,6 @@ const malleableFilecomment = new Malle({
   onBlur: MalleAction.Submit,
   onEdit: (original, event, input) => {
     // remove the default text
-    // we use a data-isempty attribute so "Click to add comment" can be translated
     if (original.dataset.isempty === '1') {
       input.value = '';
       return true;
@@ -472,6 +503,56 @@ uploadsDiv.addEventListener('click', event => {
 });
 
 const uploadSelection = initUploadSelection(uploadsDiv, uploadsEndpoint, reloadUploads);
+
+// Keep the query when a layout change or archive toggle replaces the toolbar.
+let uploadQuery: string | undefined;
+
+function filterUploads(): void {
+  const query = uploadQuery?.trim().toLowerCase();
+  uploadsDiv.querySelectorAll<HTMLElement>('[data-upload-item]').forEach(item => {
+    const filename = item.querySelector('[data-upload-filename]')?.textContent;
+    item.hidden = !!query && ![filename, item.dataset.uploadDate, item.dataset.uploadComment]
+      .some(value => value?.toLowerCase().includes(query));
+  });
+  uploadsDiv.querySelectorAll<HTMLElement>('.upload-group').forEach(group => {
+    group.hidden = !!query && !group.querySelector('[data-upload-item]:not([hidden])');
+    const body = group.querySelector<HTMLElement>('.step-group-body');
+    // Reveal matching files without writing to the user's saved group preferences.
+    if (group.hidden || (query ? !body.hidden : !body.hasAttribute('data-search-expanded'))) return;
+    body.toggleAttribute('data-search-expanded', !!query);
+    body.hidden = !query;
+    const toggle = group.querySelector<HTMLElement>('[data-toggle-target]');
+    toggle.setAttribute('aria-expanded', String(!body.hidden));
+    toggleIcon(toggle, body.hidden);
+  });
+  uploadSelection.refresh();
+}
+
+function showUploadSearch(query?: string, focus = true): void {
+  uploadQuery = query;
+  const button = uploadsDiv.querySelector<HTMLButtonElement>('[data-action="search-uploads"]');
+  const input = document.getElementById('uploadSearchInput') as HTMLInputElement;
+  button.hidden = query !== undefined;
+  document.getElementById('uploadSearch').hidden = !button.hidden;
+  input.value = query ?? '';
+  if (focus) (button.hidden ? input : button).focus();
+  filterUploads();
+}
+
+on('search-uploads', () => showUploadSearch(''));
+on('close-upload-search', () => showUploadSearch());
+uploadsDiv.addEventListener('input', event => {
+  if (!(event.target instanceof HTMLInputElement) || event.target.id !== 'uploadSearchInput') return;
+  uploadQuery = event.target.value;
+  filterUploads();
+});
+uploadsDiv.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !(event.target instanceof HTMLInputElement) || event.target.id !== 'uploadSearchInput') return;
+  event.preventDefault();
+  event.stopPropagation();
+  showUploadSearch();
+}, true);
+
 const initUploadGroupSortables = createGroupedSortables({
   itemContainerSelector: '.uploads-sortable',
   itemHandleSelector: '.upload-sortable-handle, .upload-sortable-content',
@@ -585,6 +666,7 @@ function fancyboxCaption(this: HTMLElement | JQuery): string {
 $('[data-fancybox]').fancybox({ caption: fancyboxCaption });
 
 new MutationObserver(() => {
+  detailsObserver.disconnect();
   for (const body of openPreviews.keys()) {
     if (!body.isConnected) clearUploadDetails(body);
   }
@@ -592,7 +674,8 @@ new MutationObserver(() => {
   if (openUploadId && !uploadsDiv.contains(document.getElementById('uploadDiv_' + openUploadId))) {
     hideModal(gridModal);
   }
-  uploadSelection.refresh();
+  if (uploadQuery === undefined) uploadSelection.refresh();
+  else queueMicrotask(() => showUploadSearch(uploadQuery, false));
   malleableFilecomment.listen();
   malleableUploadGroupTitle.listen();
   initUploadGroupSortables();

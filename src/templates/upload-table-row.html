@@ -1,4 +1,4 @@
-<tr class='countable' id='uploadDiv_{{ upload.id }}' data-upload-item='{{ upload.id }}'>
+<tr class='countable' id='uploadDiv_{{ upload.id }}' data-upload-item='{{ upload.id }}' data-upload-date='{{ upload.created_at }}' data-upload-comment='{{ upload.comment }}'>
   <td>
     {% if mode == 'edit' %}
       {% include 'upload-selection-checkbox.html' %}
@@ -9,19 +9,18 @@
       </button>
     {% endif %}
     {# keep btn-ghost border-0 here because in table with zebra #}
-    <button type='button' class='btn btn-ghost border-0 mr-1' data-action='toggle-upload-details' aria-controls='moreinfoDiv_{{ upload.id }}' data-toggle-target='moreinfoDiv_{{ upload.id }}' aria-expanded='false' title='{{ 'More information'|trans }}' aria-label='{{ 'More information'|trans }}'>
+    <button type='button' class='btn btn-ghost border-0 mr-1' data-action='toggle-upload-details' data-toggle-target='moreinfoDiv_{{ upload.id }}' aria-expanded='false' title='{{ 'More information'|trans }}' aria-label='{{ 'More information'|trans }}'>
       <i class='fas fa-caret-right fa-fw'></i>
     </button>
     {% if archived %}
       {# use a span as title doesn't work directly on i element #}
       <span title='{{ 'Archived'|trans }}'><i class='fas fa-box-archive mr-1'></i></span>
     {% endif %}
-    <span id='upload-filename_{{ upload.id }}' class='text-break'>{{ upload.real_name }}</span>
+    <span id='upload-filename_{{ upload.id }}' class='text-break' data-upload-filename>{{ upload.real_name }}</span>
     {{ details }}
-    <div class='mt-2' id='moreinfoDiv_{{ upload.id }}' hidden></div>
   </td>
   {# COMMENT #}
-  <td>{% include('upload-comment.html') %}</td>
+  <td class='text-left'>{{ commentButton }}</td>
   {# CREATED AT #}
   <td><span class='relative-moment' title='{{ upload.created_at }}'></span></td>
   {# FILESIZE #}

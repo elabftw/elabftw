@@ -12,6 +12,15 @@
 {% endif %}
 
 {% set tableLayout = App.Users.userData.uploads_layout == 0 %}
+{% set commentButton %}
+  {% if not upload.immutable or upload.comment %}
+    {% set commentLabel = upload.comment ?: 'Add a comment'|trans %}
+    <button type='button' class='btn btn-transparent upload-tile-comment text-truncate {{ tableLayout ? 'text-left' }}' data-action='more-info-upload' data-uploadid='{{ upload.id }}' title='{{ commentLabel }}'>
+      <i class='fas fa-comment mr-1' aria-hidden='true'></i><span>{{ commentLabel }}</span>
+    </button>
+  {% endif %}
+{% endset %}
+
 {# Keep media inert until the card or row is opened. #}
 {% set details %}
   <template id='uploadDetails_{{ upload.id }}'>

@@ -69,7 +69,8 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
   }
 
   function refresh(): void {
-    const available = new Set(items().map(item => item.dataset.uploadItem));
+    // Hidden search results must not be affected by a bulk action.
+    const available = new Set(items().filter(item => !item.hidden).map(item => item.dataset.uploadItem));
     selected.forEach(id => {
       if (!available.has(id)) selected.delete(id);
     });

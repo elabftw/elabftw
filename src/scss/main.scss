@@ -823,6 +823,11 @@ tr:first-child td {
   overflow: visible;
 }
 
+#uploadSearch {
+  max-width: 20rem;
+  min-width: 0;
+}
+
 .upload-grid {
   padding: 0.25rem;
   width: 100%;
@@ -951,7 +956,12 @@ tr:first-child td {
   }
 }
 
-// A large image or spreadsheet must not widen the filename column.
+// Filtering hides the file row. Its preview follows without becoming a filter result.
+tr[data-upload-item][hidden] + .upload-details-row {
+  display: none;
+}
+
+// Keep wide spreadsheets inside the table.
 td .upload-details-preview {
   contain: inline-size;
 }
@@ -982,9 +992,16 @@ td .upload-details-preview {
   font-size: 0.875rem;
 }
 
+td .upload-tile-comment {
+  max-width: 20rem;
+}
+
 .upload-tile-comment {
   font-size: 0.875rem;
   padding: 0.125rem 0;
+}
+
+.upload-tile .upload-tile-comment {
   width: 100%;
 }
 

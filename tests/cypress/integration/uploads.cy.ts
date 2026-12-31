@@ -179,26 +179,74 @@ describe('Uploads', () => {
   });
 
   it('loads independent previews only while More information is expanded in list mode', () => {
-    cy.get('[data-action="toggle-uploads-layout"]').click();
+    cy.request('PATCH', '/api/v2/users/me', {uploads_layout: 0});
+    cy.reload();
     cy.contains('tr[data-upload-item]', 'first.json').as('first');
     cy.contains('tr[data-upload-item]', 'second.json').as('second');
     const toggle = '[data-action="toggle-upload-details"]';
-    const details = '[id^="moreinfoDiv_"]';
-    cy.get('@first').find(details).should('be.empty');
+    const details = 'tr.upload-details-row';
+    cy.get(details).should('not.exist');
     cy.get('@first').find(toggle).click().should('have.attr', 'aria-expanded', 'true');
-    cy.get('@first').find(details).within(() => {
+    cy.get('@first').next(details).within(() => {
+      cy.get('td[colspan="5"]').should('be.visible');
       cy.get('pre code').should('have.text', '{}');
       cy.get('[data-upload-download]').should('have.attr', 'download', 'first.json');
       cy.get('.file-comment').should('be.visible');
       cy.get('.fa-fingerprint').should('exist');
     });
     cy.get('@second').find(toggle).click();
-    cy.get('@second').find('pre code').should('have.text', '{}');
+    cy.get('@second').next(details).find('pre code').should('have.text', '{}');
+    cy.get('[data-action="search-uploads"]').click();
+    cy.get('#uploadSearchInput').type('second.json');
+    cy.get('@first').next(details).should('not.be.visible');
+    cy.get('@second').next(details).should('be.visible');
+    cy.get('[data-action="close-upload-search"]').click();
+    cy.get('#uploadsTable').siblings('thead').find('th:first-child button').click();
+    cy.get('@first').next(details).find('a[download]').should('have.attr', 'download', 'first.json');
+    cy.get('@second').next(details).find('a[download]').should('have.attr', 'download', 'second.json');
     cy.get('@first').find(toggle).click().should('have.attr', 'aria-expanded', 'false');
-    cy.get('@first').find(details).should('be.empty');
-    cy.get('@second').find('pre code').should('be.visible');
+    cy.get(details).should('have.length', 1);
+    cy.get('@second').next(details).find('pre code').should('be.visible');
     cy.get('@first').find(toggle).click();
-    cy.get('@first').find('pre code').should('have.text', '{}');
+    cy.get('@first').next(details).find('pre code').should('have.text', '{}');
+    cy.get('#uploadGridModal').should('not.be.visible');
+  });
+
+  it('filters both layouts by filename, upload date and saved comment', () => {
+    const search = '#uploadSearchInput';
+    const visible = '[data-upload-item]:visible';
+    cy.contains('[data-upload-filename]', 'first.json').closest('[data-upload-item]').as('first');
+    cy.get('@first').find('.upload-tile-comment').click();
+    cy.get('#uploadGridModalBody .form-control:visible').type('Sample preparation').blur();
+    cy.get('@first').find('.upload-tile-comment').should('contain.text', 'Sample preparation');
+    cy.get('#uploadGridModal .close').click();
+    cy.get('[data-action="search-uploads"]').click();
+    cy.get(search).should('have.focus').type('SECOND.JSON');
+    cy.get(visible).should('have.length', 1).and('contain.text', 'second.json');
+    cy.get(search).clear().type('Add a comment');
+    cy.get(visible).should('not.exist');
+    cy.get('@first').then($file => {
+      cy.get(search).clear().type(($file.attr('data-upload-date') ?? '').slice(0, 10));
+      cy.get('@first').should('be.visible');
+    });
+    cy.get(search).clear().type('PREPARATION');
+    cy.get(visible).should('have.length', 1).and('contain.text', 'first.json');
+    cy.get('[data-action="toggle-uploads-layout"]').click();
+    cy.get('tr[data-upload-item]:visible').should('have.length', 1).and('contain.text', 'first.json');
+    cy.get(search).should('have.value', 'PREPARATION').type('{esc}');
+    cy.get('[data-action="search-uploads"]').should('have.focus');
+    cy.get(visible).should('have.length', 2);
+    cy.get('tr[data-upload-item] .upload-tile-comment').should('have.css', 'text-align', 'left');
+  });
+
+  it('opens the inline editor from the list comment button and reuses an expanded preview', () => {
+    cy.get('[data-action="toggle-uploads-layout"]').click();
+    cy.contains('tr[data-upload-item]', 'first.json').as('file');
+    cy.get('@file').find('button.upload-tile-comment').should('contain.text', 'Add a comment').click();
+    cy.get('@file').next('.upload-details-row').find('.form-control:visible').type('My note').blur();
+    cy.get('@file').find('button.upload-tile-comment').should('contain.text', 'My note').click();
+    cy.get('@file').next('.upload-details-row').find('.form-control:visible').should('have.value', 'My note').clear().blur();
+    cy.get('@file').find('button.upload-tile-comment').should('contain.text', 'Add a comment');
     cy.get('#uploadGridModal').should('not.be.visible');
   });
 

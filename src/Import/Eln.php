@@ -34,6 +34,7 @@ use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\AbstractTemplateEntity;
 use Elabftw\Models\Comments;
 use Elabftw\Models\Compounds;
+use Elabftw\Models\ImmutableComments;
 use Elabftw\Models\StepGroups;
 use Elabftw\Models\Steps;
 use Elabftw\Models\Reactions;
@@ -45,6 +46,7 @@ use Elabftw\Models\UploadGroups;
 use Elabftw\Models\Uploads;
 use Elabftw\Models\Users\ExistingUser;
 use Elabftw\Models\Users\Users;
+use Elabftw\Params\CommentParam;
 use Elabftw\Params\ContentParams;
 use Elabftw\Params\EntityParams;
 use Elabftw\Params\TagParam;
@@ -54,6 +56,7 @@ use League\Flysystem\FilesystemOperator;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Override;
+use PDO;
 use ZipArchive;
 
 use function array_column;
@@ -93,6 +96,7 @@ use function substr;
 use function ucfirst;
 use function usort;
 use function is_int;
+use function is_bool;
 
 /**
  * Import a .eln file.
@@ -851,6 +855,9 @@ class Eln extends AbstractZip
                             // resolve the id to get the full node content
                             $comment = $this->getNodeFromId($comment['@id']);
                         }
+                        if ($this->importImmutableComment($comment)) {
+                            continue;
+                        }
                         $author = $this->getNodeFromId($comment['author']['@id']);
                         $content = sprintf(
                             "Imported comment from %s %s (%s)\n\n%s",
@@ -1021,6 +1028,8 @@ class Eln extends AbstractZip
             $this->importPart($this->getNodeFromId($part['@id']));
         }
         $this->restoreUploadOrdering();
+        $this->restoreTimestamp($dataset);
+        $this->restoreSignatures($dataset);
 
         // Prepare the original changelog; restore it once all imported entity IDs are known
         if (!empty($dataset['subjectOf'])) {
@@ -1348,6 +1357,7 @@ class Eln extends AbstractZip
             $file['name'] ?? basename($file['@id']),
             $filepath,
             $this->transformIfNecessary($file['description'] ?? '', true) ?: null,
+            immutable: $this->isImmutable($file) ? 1 : 0,
             state: ($file['creativeWorkStatus'] ?? '') === State::Archived->name ? State::Archived : State::Normal,
         ), groupId: $groupId);
         $this->importedUploads[$file['@id']] = array(
@@ -1364,6 +1374,139 @@ class Eln extends AbstractZip
             $newBody = str_replace(array(rawurlencode($file['alternateName']), $file['alternateName']), $Uploads->uploadData['long_name'], $currentBody);
             $this->Entity->patch(Action::Update, array('body' => $newBody));
         }
+    }
+
+    /**
+     * Restore the original timestamp information: no new timestamp is requested
+     * Invalid information is ignored as a whole, so the entry is never partially restored
+     */
+    private function restoreTimestamp(array $dataset): void
+    {
+        // crates from older versions or other software have no timestamp information
+        if (!array_key_exists(MakeEln::TIMESTAMP_PROPERTY, $dataset)) {
+            return;
+        }
+        $value = $dataset[MakeEln::TIMESTAMP_PROPERTY]['@value'] ?? null;
+        $timestamp = is_array($value) ? $value : array();
+        $timestampedAt = $this->getImportedDate($timestamp['timestamped_at'] ?? null);
+        // only look for the user once the rest is valid: the CLI would create them
+        $timestampedBy = $timestampedAt === null ? null : $this->getImportedUserid($timestamp['timestamped_by'] ?? null);
+        if ($timestampedBy === null) {
+            $this->logger->warning(sprintf('Ignoring invalid timestamp information of %s during ELN import.', $dataset['@id']));
+            return;
+        }
+        $sql = sprintf(
+            'UPDATE %s SET timestamped = 1, timestampedby = :userid, timestamped_at = :timestamped_at WHERE id = :id',
+            $this->Entity->entityType->value,
+        );
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':userid', $timestampedBy, PDO::PARAM_INT);
+        $req->bindValue(':timestamped_at', $timestampedAt);
+        $req->bindValue(':id', $this->Entity->id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+    }
+
+    /**
+     * Restore the original signature information: nothing is signed again
+     * Invalid information is ignored as a whole, so the entry is never partially restored
+     */
+    private function restoreSignatures(array $dataset): void
+    {
+        // crates from older versions or other software have no signature information
+        if (!array_key_exists(MakeEln::SIGNATURE_PROPERTY, $dataset)) {
+            return;
+        }
+        $value = $dataset[MakeEln::SIGNATURE_PROPERTY]['@value'] ?? null;
+        $signature = is_array($value) ? $value : array();
+        $count = $signature['signature_count'] ?? null;
+        $lastSignedAt = $this->getImportedDate($signature['last_signed_at'] ?? null);
+        // only look for the user once the rest is valid: the CLI would create them
+        $lastSignedBy = is_int($count) && $count > 0 && $lastSignedAt !== null
+            ? $this->getImportedUserid($signature['last_signed_by'] ?? null)
+            : null;
+        if ($lastSignedBy === null) {
+            $this->logger->warning(sprintf('Ignoring invalid signature information of %s during ELN import.', $dataset['@id']));
+            return;
+        }
+        $sql = sprintf(
+            'UPDATE %s SET signature_count = :count, last_signed_at = :last_signed_at, last_signed_by = :userid WHERE id = :id',
+            $this->Entity->entityType->value,
+        );
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':count', $count, PDO::PARAM_INT);
+        $req->bindValue(':last_signed_at', $lastSignedAt);
+        $req->bindValue(':userid', $lastSignedBy, PDO::PARAM_INT);
+        $req->bindValue(':id', $this->Entity->id, PDO::PARAM_INT);
+        $this->Db->execute($req);
+    }
+
+    /**
+     * A signature comment keeps its original text, author and date, and stays immutable
+     * Without a valid text, author or date, it is imported like any other comment
+     */
+    private function importImmutableComment(array $comment): bool
+    {
+        if (!$this->isImmutable($comment)) {
+            return false;
+        }
+        $text = $comment['text'] ?? null;
+        $createdAt = $this->getImportedDate($comment['dateCreated'] ?? null);
+        if (is_string($text) && $text !== '' && $createdAt !== null) {
+            $userid = $this->getImportedUserid($comment['author'] ?? null);
+            if ($userid !== null) {
+                new ImmutableComments($this->Entity)->createForImport(new CommentParam($this->transformIfNecessary($text, true)), $userid, $createdAt);
+                return true;
+            }
+        }
+        $this->logger->warning(sprintf('Invalid immutable comment %s: imported as a regular comment.', $comment['@id'] ?? ''));
+        return false;
+    }
+
+    /**
+     * Only an explicit true makes a file or a comment immutable: never its name or its content
+     */
+    private function isImmutable(array $node): bool
+    {
+        $isImmutable = $node[MakeEln::IS_IMMUTABLE_PROPERTY] ?? false;
+        if (!is_bool($isImmutable)) {
+            $this->logger->warning(sprintf('Ignoring invalid immutability of %s during ELN import.', $node['@id'] ?? ''));
+            return false;
+        }
+        return $isImmutable;
+    }
+
+    /**
+     * An exported ATOM date, converted for the database, or null if it is not valid
+     */
+    private function getImportedDate(mixed $date): ?string
+    {
+        if (!is_string($date)) {
+            return null;
+        }
+        $parsed = DateTimeImmutable::createFromFormat(DateTimeImmutable::ATOM, $date);
+        // getLastErrors() also reports the overflows that createFromFormat() silently accepts, like a 13th month
+        if ($parsed === false || DateTimeImmutable::getLastErrors() !== false) {
+            return null;
+        }
+        // the range of a TIMESTAMP column: a date outside it would make the query fail
+        if ($parsed->getTimestamp() < 1 || $parsed->getTimestamp() > 2147483647) {
+            return null;
+        }
+        return date('Y-m-d H:i:s', $parsed->getTimestamp());
+    }
+
+    /**
+     * The user of this instance for a Person node, with the same rules as the users of extra fields and permissions:
+     * an existing user from the web interface, an existing or created user from the CLI (TrustedEln)
+     */
+    private function getImportedUserid(mixed $person): ?int
+    {
+        $personId = is_array($person) ? ($person['@id'] ?? null) : null;
+        if (!is_string($personId) || $personId === '') {
+            return null;
+        }
+        $userid = $this->getMetadataUserReference($personId);
+        return $userid === null || $userid === self::UNKNOWN_USERID ? null : $userid;
     }
 
     private function part2html(array $part): string

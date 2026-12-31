@@ -177,6 +177,12 @@ abstract class AbstractEntityController implements ControllerInterface
         return array();
     }
 
+    // empty by default because only for items
+    protected function getUpcomingBookingsArr(): array
+    {
+        return array();
+    }
+
     /**
      * View mode (one item displayed)
      */
@@ -199,6 +205,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'entityRequestActionsArr' => $RequestActions->readAllFull(),
             'pageTitle' => $this->getPageTitle(),
             'mode' => 'view',
+            'upcomingBookingsArr' => $this->getUpcomingBookingsArr(),
             'hideTitle' => true,
             'teamsArr' => $this->App->Teams->readAllVisible(),
             'allTeamgroupsArr' => $this->readAllTeamgroups(),

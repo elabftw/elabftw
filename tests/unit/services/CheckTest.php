@@ -19,6 +19,7 @@ use Elabftw\Exceptions\UnprocessableContentException;
 use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\Users\Users;
 use Elabftw\Models\Config;
+use PHPUnit\Framework\Attributes\TestWith;
 
 class CheckTest extends \PHPUnit\Framework\TestCase
 {
@@ -52,6 +53,36 @@ class CheckTest extends \PHPUnit\Framework\TestCase
         $this->expectException(ImproperActionException::class);
         $this->expectExceptionMessage('The color attribute is invalid.');
         Check::color('pwet');
+    }
+
+    public function testBookingHours(): void
+    {
+        $this->assertSame(array(), Check::bookingHours(array()));
+        // slots are sorted by day and start time, and touching slots are allowed
+        $this->assertSame(
+            array(
+                array('day' => 1, 'start' => '08:00', 'end' => '12:00'),
+                array('day' => 1, 'start' => '12:00', 'end' => '18:00'),
+                array('day' => 5, 'start' => '09:00', 'end' => '10:00'),
+            ),
+            Check::bookingHours(array(
+                array('day' => 5, 'start' => '09:00', 'end' => '10:00'),
+                array('day' => 1, 'start' => '12:00', 'end' => '18:00'),
+                array('day' => 1, 'start' => '08:00', 'end' => '12:00'),
+            )),
+        );
+    }
+
+    #[TestWith(array('[{"day": 1, "start": "08:00", "end": "18:00"}]'), 'not decoded')]
+    #[TestWith(array(array('day' => 1, 'start' => '08:00', 'end' => '18:00')), 'not a list')]
+    #[TestWith(array(array(array('day' => 8, 'start' => '08:00', 'end' => '18:00'))), 'day 8')]
+    #[TestWith(array(array(array('day' => 1, 'start' => "08:00\n", 'end' => '18:00'))), 'time with trailing newline')]
+    #[TestWith(array(array(array('day' => 1, 'start' => '08:00', 'end' => '08:00'))), 'start equals end')]
+    #[TestWith(array(array(array('day' => 1, 'start' => '08:00', 'end' => '12:00'), array('day' => 1, 'start' => '11:00', 'end' => '14:00'))), 'overlapping slots')]
+    public function testInvalidBookingHours(mixed $bookingHours): void
+    {
+        $this->expectException(ImproperActionException::class);
+        Check::bookingHours($bookingHours);
     }
 
     public function testVisibility(): void

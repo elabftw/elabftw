@@ -65,6 +65,16 @@ export const getInput = (id: string): HTMLInputElement => {
   return element;
 };
 
+export const getSelect = (id: string): HTMLSelectElement => {
+  const element = getSafeElementById(id);
+
+  if (!(element instanceof HTMLSelectElement)) {
+    throw new Error(`Select element not found: ${id}`);
+  }
+
+  return element;
+};
+
 // DISPLAY TIME RELATIVE TO NOW
 // the datetime is taken from the title of the element so mouse hover will show raw datetime
 export function relativeMoment(): void {
@@ -87,6 +97,24 @@ export function toRelative(title: string, locale: string, timezone = document.ge
       .fromFormat(title, 'yyyy-MM-dd HH:mm:ss', {'locale': locale, 'zone': timezone})
       .toRelative() ?? ''
   );
+}
+
+export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly';
+
+// Returns the recurrence frequency and interval, e.g. "Every week" or "Every 2 months"
+export function getRecurrenceCadence(frequency: RecurrenceFrequency, interval: number, locale: string): string {
+  const unit = { daily: 'day', weekly: 'week', monthly: 'month' }[frequency];
+  if (interval === 1) {
+    return i18next.t(`booking-every-${unit}`);
+  }
+  const duration = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(interval);
+  return i18next.t('booking-repeats-every', { interval: duration });
+}
+
+// Returns the number of occurrences and recurrence cadence, e.g. "Occurrences: 3 · Every week"
+export function getBookingRecurrenceSummary(occurrences: number, frequency: RecurrenceFrequency | null, interval: number | null, locale: string): string {
+  const count = i18next.t('booking-occurrences', { num: occurrences });
+  return frequency ? `${count} · ${getRecurrenceCadence(frequency, interval || 1, locale)}` : count;
 }
 
 export const SQL_DATETIME_FORMAT = 'yyyy-MM-dd HH:mm:ss';

@@ -153,7 +153,7 @@ describe('Chemical editor attachments', () => {
         cy.reload();
         cy.get('[data-cy="chem-save-attachment"]', { timeout: 60000 }).should('be.enabled');
         cy.get('[data-cy="body-tab-main"]').click();
-        cy.get(`#uploadDiv_${uploadId} .viewer_3Dmoljs`).should('not.exist');
+        cy.get(`#uploadDiv_${uploadId} .upload-molecule-viewer`).should('not.exist');
         cy.get(`#uploadDiv_${uploadId} .icon-overlay[data-action="chem-load-file"]`)
           .should('have.class', 'edit-overlay').click();
         cy.get('#chemEditorDiv').should('be.visible');

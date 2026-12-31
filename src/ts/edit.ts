@@ -23,6 +23,7 @@ import { Uploader } from './uploader';
 import { getRecoveryData, removeRecoveryData } from './recovery';
 import { entity } from './getEntity';
 import { on } from './handlers';
+import { hideModal } from './common';
 import { enableMarkdownImagePaste } from './pasteImage';
 
 initReactionsList();
@@ -245,6 +246,9 @@ document.getElementById('container')?.addEventListener('submit', event => {
     formData.set('extraParam', 'noRedirect');
     formData.append('action', Action.Replace);
     ApiC.post(`${entity.type}/${entity.id}/${Model.Upload}/${el.dataset.uploadid}`, formData).then(resp => {
+      // The old version can still be visible when showing archived files.
+      // Only dismiss the form that submitted this replacement.
+      if (el.isConnected && el.closest('#uploadGridModal')) hideModal('#uploadGridModal');
       return ApiC.getJson(`${entity.type}/${entity.id}/${Model.Upload}/${getNewIdFromPostRequest(resp)}`);
     }).then(newUpload => {
       // the server already pointed the stored body to the new file, but the editor can hold unsaved changes

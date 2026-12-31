@@ -6,6 +6,7 @@
 import $ from 'jquery';
 import { ApiC } from './api';
 import { on } from './handlers';
+import { errorMessage } from './misc';
 import { notify } from './notify';
 import { Action } from './interfaces';
 
@@ -202,14 +203,18 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
           selected.delete(id);
           saved++;
         } catch (error) {
-          firstError ??= (error as Error).message;
+          firstError ??= errorMessage(error);
         }
       }
       if (saved > 0) {
-        notify.success();
-        await reload();
+        try {
+          await reload();
+        } catch (error) {
+          firstError ??= errorMessage(error);
+        }
       }
-      if (firstError) notify.error(firstError);
+      if (firstError !== undefined) notify.error(firstError);
+      else notify.success();
     });
   }
 

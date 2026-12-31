@@ -22,7 +22,7 @@ import { adjustHiddenState, collectForm, errorMessage, relativeMoment, reloadEle
 import { showTab } from './tabbed-sections';
 import DOMPurify from 'dompurify';
 import { displayPlasmidViewer } from './ove';
-import { displayMoleculeViewer, get3dmol } from './3dmol';
+import { destroyMoleculeViewer, displayMoleculeViewer, setMoleculeStyle } from './3dmol';
 import i18next from './i18n';
 import { ApiC } from './api';
 import { marked } from 'marked';
@@ -199,6 +199,7 @@ on('toggle-uploads-show-archived', async el => {
 });
 
 const gridModal = '#uploadGridModal';
+let openUploadId: string | undefined;
 
 function openUploadGridModal(el: HTMLElement, templateId: string, prepare?: (body: HTMLElement) => void): void {
   const template = document.getElementById(templateId);
@@ -207,17 +208,21 @@ function openUploadGridModal(el: HTMLElement, templateId: string, prepare?: (bod
   const tile = el.closest('.upload-tile');
   const filename = tile?.querySelector<HTMLElement>('.upload-tile-name');
   document.getElementById('uploadGridModalTitle').textContent = filename?.title ?? '';
+  openUploadId = el.dataset.uploadid;
   body.replaceChildren(document.importNode(template.content, true));
   prepare?.(body);
   const trigger = el.closest('.dropdown')?.querySelector<HTMLElement>('[data-toggle="dropdown"]') ?? el;
   onModalEventOnce(gridModal, 'hidden', () => {
+    openUploadId = undefined;
+    destroyMoleculeViewer();
     body.querySelectorAll<HTMLMediaElement>('audio, video').forEach(player => {
       player.pause();
       player.removeAttribute('src');
       player.load();
     });
     body.replaceChildren();
-    trigger.focus();
+    if (trigger.isConnected) trigger.focus();
+    else document.getElementById('upload-filename_' + el.dataset.uploadid)?.focus();
   });
   showModal(gridModal);
 }
@@ -247,7 +252,8 @@ on('preview-upload-media', (el: HTMLElement) => {
   openUploadGridModal(el, 'uploadMedia_' + el.dataset.uploadid, body => {
     onModalEventOnce(gridModal, 'shown', () => {
       // Canvas viewers need the final dimensions of the visible modal.
-      if (body.querySelector('.viewer_3Dmoljs')) void displayMoleculeViewer().catch(error => notify.error(errorMessage(error)));
+      const molecule = body.querySelector<HTMLElement>('.upload-molecule-viewer');
+      if (molecule) void displayMoleculeViewer(molecule).catch(error => notify.error(errorMessage(error)));
       if (body.querySelector('.viewer-ove')) void displayPlasmidViewer(entity).catch(error => notify.error(errorMessage(error)));
     });
   });
@@ -275,14 +281,7 @@ on('save-mol-as-png', (el: HTMLElement) => {
 
 // CHANGE 3DMOL FILES VISUALIZATION STYLE
 on('set-3dmol-style', (el: HTMLElement) => {
-  const targetStyle = el.dataset.style;
-  let options = {};
-  const style = {};
-  if (targetStyle === 'cartoon') {
-    options = { color: 'spectrum' };
-  }
-  style[targetStyle] = options;
-  get3dmol().then(($3Dmol) => $3Dmol.viewers[el.dataset.divid].setStyle(style).render());
+  setMoleculeStyle(el.dataset.style);
 });
 
 // LOAD SPREADSHEET FILE
@@ -365,7 +364,6 @@ on('toggle-modal', async (el: HTMLElement) => {
 });
 
 displayPlasmidViewer(entity);
-displayMoleculeViewer();
 
 // MAKE FILE COMMENTS EDITABLE
 const malleableFilecomment = new Malle({
@@ -540,7 +538,10 @@ function fancyboxCaption(this: HTMLElement | JQuery): string {
 $('[data-fancybox]').fancybox({ caption: fancyboxCaption });
 
 new MutationObserver(() => {
-  hideModal(gridModal);
+  // A background upload can refresh the entire grid while another file is open.
+  if (openUploadId && !uploadsDiv.contains(document.getElementById('uploadDiv_' + openUploadId))) {
+    hideModal(gridModal);
+  }
   uploadSelection.refresh();
   malleableFilecomment.listen();
   malleableUploadGroupTitle.listen();

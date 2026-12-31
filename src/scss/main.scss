@@ -1608,8 +1608,7 @@ tr.upload-group-drop-target td {
 }
 
 /* fix the canvas for 3Dmoljs uploaded files */
-/* stylelint-disable-next-line selector-class-pattern */
-.viewer_3Dmoljs {
+.upload-molecule-viewer {
   height: 250px;
   position: relative;
   width: 100%;

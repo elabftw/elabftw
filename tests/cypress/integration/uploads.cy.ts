@@ -214,6 +214,14 @@ describe('Uploads', () => {
       cy.get(`${body} .fa-file-audio`).parent().click();
       cy.get('#uploadGridModal audio').should('be.visible').and('have.prop', 'controls', true);
       cy.get('#uploadGridModal audio').its('0.readyState').should('be.gte', 1);
+      // A late fragment refresh replaces every tile, but must keep the live player.
+      cy.get('#uploadGridModal audio').then($player => {
+        cy.get('[data-action="toggle-uploads-show-archived"]').click({force: true});
+        cy.get('[data-action="toggle-uploads-show-archived"]').should('have.class', 'btn-secondary');
+        cy.get('#uploadGridModal audio').should('be.visible').and($current => {
+          expect($current[0]).to.equal($player[0]);
+        });
+      });
       cy.get('#uploadGridModal .close').click();
       cy.get('#uploadGridModal audio').should('not.exist');
       cy.get(`${body} .fa-file-video`).parent().click();
@@ -223,7 +231,33 @@ describe('Uploads', () => {
       cy.get('#uploadGridModal video').should('not.exist');
       cy.get(`${body} .fa-file-audio`).parent().click();
       cy.get('#uploadGridModal audio').its('0.readyState').should('be.gte', 1);
+      // Simulate another client removing the file, then refresh the list.
+      cy.get(`${body} .fa-file-audio`).closest('[data-upload-item]').then($tile => {
+        cy.request('DELETE', `/api/v2/experiments/${experimentId}/uploads/${$tile.attr('data-upload-item')}`);
+      });
+      cy.get('[data-action="toggle-uploads-show-archived"]').click({force: true});
+      cy.get('#uploadGridModal').should('not.be.visible');
+      cy.get('#uploadGridModal audio').should('not.exist');
     });
+  });
+
+  it('keeps only failed files selected and reports one error for a partial archive', () => {
+    cy.contains('[data-upload-filename]', 'second.json').closest('[data-upload-item]').then($tile => {
+      const id = $tile.attr('data-upload-item');
+      cy.intercept('PATCH', `**/api/v2/experiments/${experimentId}/uploads/${id}`, {
+        statusCode: 400,
+        body: {message: 'Archive rejected'},
+      }).as('rejected');
+    });
+    cy.get('[data-upload-checkbox]').check({force: true});
+    cy.contains('[data-upload-batch-menu] button', 'Actions').click();
+    cy.get('[data-action="set-selected-uploads-state"][data-upload-state="2"]').click();
+    cy.wait('@rejected');
+    cy.get('.overlay-error').should('have.length', 1).and('contain.text', 'Archive rejected');
+    cy.get('.overlay-success').should('not.exist');
+    cy.get('[data-upload-item]').should('have.length', 1).and('contain.text', 'second.json');
+    cy.get('[data-upload-checkbox]').should('be.checked');
+    cy.get(`${toolbar} button`).first().should('be.enabled');
   });
 
   it('archives, restores and deletes both files without groups', () => {

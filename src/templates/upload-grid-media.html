@@ -9,33 +9,25 @@
     </button>
 
     <ul class='dropdown-menu clickable'>
-      {% set moldivId = '3Dmol_' ~ upload.id %}
       <li>
-        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='cartoon'>{{ 'Cartoon (proteins only)'|trans }}</button>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-style='cartoon'>{{ 'Cartoon (proteins only)'|trans }}</button>
       </li>
       <li>
-        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='cross'>{{ 'Cross'|trans }}</button>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-style='cross'>{{ 'Cross'|trans }}</button>
       </li>
       <li>
-        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='line'>{{ 'Line'|trans }}</button>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-style='line'>{{ 'Line'|trans }}</button>
       </li>
       <li>
-        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='sphere'>{{ 'Sphere'|trans }}</button>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-style='sphere'>{{ 'Sphere'|trans }}</button>
       </li>
       <li>
-        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-divid='{{ moldivId }}' data-style='stick'>{{ 'Stick'|trans }}</button>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-style='stick'>{{ 'Stick'|trans }}</button>
       </li>
     </ul>
   </div>
 
-  {# IMPORTANT: here the data-href has the storage first and the filename last or 3Dmol will get confused with the format #}
-  <div class='viewer_3Dmoljs'
-    data-href='app/download.php?storage={{ upload.storage }}&amp;f={{ upload.long_name|e('url') }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}'
-    data-style="{{ ext == 'pdb' ? 'cartoon:color=spectrum' : 'stick' }}"
-    data-backgroundcolor='0xffffff'
-    id='3Dmol_{{ upload.id }}'>
-  </div>
-
+  <div class='upload-molecule-viewer' data-href='{{ downloadUrl }}'></div>
 {% elseif isDna %}
   <div class='viewer-ove'
     data-href='app/download.php?f={{ upload.long_name|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}'

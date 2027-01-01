@@ -171,9 +171,10 @@ describe('Uploads', () => {
     cy.get('@card').find('.upload-tile-name').should('have.focus');
     cy.get('@card').find('.upload-tile-preview > :is(i, svg)').should('be.visible');
 
-    cy.get('@card').find('.upload-tile-actions a').focus();
+    cy.get('@card').find('.upload-tile-actions button').focus();
     cy.press(Cypress.Keyboard.Keys.TAB);
-    cy.get('@card').find('.upload-tile-actions button').should('have.focus').and('be.visible').click();
+    cy.get('@card').find('.upload-tile-actions a').should('have.focus').and('be.visible');
+    cy.get('@card').find('.upload-tile-actions button').click();
     cy.get('#uploadGridModal .file-comment').should('be.visible');
     cy.get('#uploadGridModal .close').click();
 

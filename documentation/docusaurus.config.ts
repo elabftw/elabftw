@@ -196,7 +196,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: `Copyright © 2026 Deltablot SAS. Built with Docusaurus.`,
+      copyright: `Copyright © ${new Date().getFullYear()} Deltablot SAS. Built with Docusaurus.`,
     },
     prism: {
       theme: prismThemes.github,

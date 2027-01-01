@@ -33,7 +33,7 @@
         <label class='mr-2 mb-0'><input type='checkbox' name='green' checked /> {{ 'Green'|trans }}</label>
         <label class='mr-2 mb-0'><input type='checkbox' name='blue' checked /> {{ 'Blue'|trans }}</label>
       </fieldset>
-      <canvas hidden width='256' height='48' class='tiff-histogram mr-2 bg-dark' data-cy='tiff-histogram' aria-label='{{ 'Intensity histogram for all pages (log scale)'|trans }}' title='{{ 'Drag the red lines to adjust the black and white points.'|trans }}'></canvas>
+      <canvas hidden width='256' height='48' class='tiff-histogram mr-2 bg-dark' data-cy='tiff-histogram' title='{{ 'Drag the red lines to adjust the black and white points.'|trans }}'>{{ 'Intensity histogram for all pages (log scale)'|trans }}</canvas>
       <label class='mr-2 mb-0'>{{ 'Black point'|trans }}
         <input class='form-control form-control-sm' name='low' type='number' step='any' required />
       </label>

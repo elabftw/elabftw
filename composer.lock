@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6af90483930ca1b13a62fc20f97fb1b6",
+    "content-hash": "a2f4091abbf116d04d755eceb2be76e4",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -380,16 +380,16 @@
         },
         {
             "name": "directorytree/ldaprecord",
-            "version": "v3.8.6",
+            "version": "v4.1.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/DirectoryTree/LdapRecord.git",
-                "reference": "a1cab9f078eb4756fc6fad58caea1e3d11cad0ec"
+                "reference": "fea32e75fc7f8afa6ce197bcf7e16d7e41a3191c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/DirectoryTree/LdapRecord/zipball/a1cab9f078eb4756fc6fad58caea1e3d11cad0ec",
-                "reference": "a1cab9f078eb4756fc6fad58caea1e3d11cad0ec",
+                "url": "https://api.github.com/repos/DirectoryTree/LdapRecord/zipball/fea32e75fc7f8afa6ce197bcf7e16d7e41a3191c",
+                "reference": "fea32e75fc7f8afa6ce197bcf7e16d7e41a3191c",
                 "shasum": ""
             },
             "require": {
@@ -405,7 +405,6 @@
             },
             "require-dev": {
                 "fakerphp/faker": "^1.21",
-                "laravel/pint": "^1.6",
                 "mockery/mockery": "^1.0",
                 "phpunit/phpunit": "^9.0",
                 "spatie/ray": "^1.24"
@@ -452,8 +451,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-03-19T20:55:30+00:00",
-            "published-time": "2026-03-19T20:56:45+00:00"
+            "time": "2026-12-23T14:52:47+00:00",
+            "published-time": "2026-12-23T14:54:36+00:00"
         },
         {
             "name": "doctrine/lexer",

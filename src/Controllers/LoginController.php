@@ -744,7 +744,7 @@ final class LoginController implements ControllerInterface
             'base_dn' => $this->config['ldap_base_dn'],
             'username' => $this->config['ldap_username'],
             'password' => $ldapPassword,
-            'use_tls' => (bool) $this->config['ldap_use_tls'],
+            'use_starttls' => (bool) $this->config['ldap_use_tls'],
         );
 
         return new Ldap(

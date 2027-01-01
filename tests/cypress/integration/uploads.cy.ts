@@ -160,7 +160,9 @@ describe('Uploads', () => {
       cy.get('#uploadGridModalBody [data-upload-download]').should('have.prop', 'href', $link.prop('href'));
     });
     cy.get('#uploadGridModal .file-comment').should('be.visible');
-    cy.get('#uploadGridModal .fa-fingerprint').should('exist');
+    cy.get('@card').invoke('attr', 'data-upload-item').then(id => {
+      cy.get('#uploadGridModal [data-cy="upload-api-link"]').should('have.attr', 'href', `/api/v2/experiments/${experimentId}/uploads/${id}`);
+    });
     cy.get('#uploadGridModal pre code').should('have.text', '{}');
     cy.get('#uploadGridModal .close').click();
 
@@ -198,7 +200,7 @@ describe('Uploads', () => {
       cy.get('pre code').should('have.text', '{}');
       cy.get('[data-upload-download]').should('have.attr', 'download', 'first.json');
       cy.get('.file-comment').should('be.visible');
-      cy.get('.fa-fingerprint').should('exist');
+      cy.get('[data-cy="upload-api-link"]').should('be.visible').find('.fa-hashtag').should('exist');
     });
     cy.get('@second').find(toggle).click();
     cy.get('@second').next(details).find('pre code').should('have.text', '{}');

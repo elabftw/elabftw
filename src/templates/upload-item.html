@@ -29,13 +29,13 @@
         {% include 'upload-grid-media.html' %}
       </div>
     {% endif %}
-    <p>
-      <a class='btn btn-sm btn-secondary text-nowrap mr-2' data-upload-download href='{{ downloadUrl }}' download='{{ upload.real_name }}'>
+    <p class='d-flex flex-wrap align-items-center mb-2 small'>
+      <a class='btn btn-sm btn-secondary text-nowrap mr-2 my-1' data-upload-download href='{{ downloadUrl }}' download='{{ upload.real_name }}'>
         <i class='fas fa-download mr-1' aria-hidden='true'></i>{{ 'Download'|trans }}
       </a>
       {{ upload.filesize|default('0')|formatBytes }} · {{ upload.created_at }}
     </p>
-    <div class='mb-2'>{% include 'upload-comment.html' %}</div>
+    {% include 'upload-comment.html' %}
     {% include 'upload-more-info.html' %}
     {% if not tableLayout %}{% include 'upload-replace-form.html' %}{% endif %}
   </template>

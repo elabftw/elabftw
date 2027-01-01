@@ -200,6 +200,4 @@ jobs:
           exit-code: '1'
           ignore-unfixed: true
           vuln-type: 'os,library'
-          # use only the vuln scanner to avoid OOM kill with secrets scanning
-          #not working: scanners: 'vuln'
           severity: 'CRITICAL,HIGH'

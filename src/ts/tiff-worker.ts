@@ -33,8 +33,9 @@ const maxPixels = 16 * 1024 * 1024;
 let samples: Samples;
 let frame: TiffFrame;
 
-async function decode(url: string) {
-  const response = await fetch(url);
+async function decode(query: string) {
+  // The worker lives in web/assets. Only the download parameters come from the viewer.
+  const response = await fetch(`../app/download.php?${query}`, { mode: 'same-origin', redirect: 'error' });
   if (!response.ok) throw new Error();
   if (Number(response.headers.get('Content-Length')) > maxBytes) throw new RangeError();
   const file = await response.blob();
@@ -152,10 +153,13 @@ function render(planes: number[], low: number, high: number, colors: number[]) {
   return rgba;
 }
 
-self.onmessage = async ({ data }) => {
+self.onmessage = async event => {
+  // Dedicated workers receive messages through an implicit MessagePort with an empty origin.
+  if (!event.isTrusted || event.origin !== '') return;
+  const { data } = event;
   try {
-    if (data.url) {
-      await decode(data.url);
+    if (typeof data.query === 'string') {
+      await decode(data.query);
       self.postMessage(frame);
     } else if (data.x !== undefined) {
       const { width, height, components } = frame;

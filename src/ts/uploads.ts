@@ -223,7 +223,7 @@ async function startUploadPreview(body: HTMLElement): Promise<void> {
       const format = preview.dataset.previewFormat;
       if (format === 'tiff') {
         const { viewTiff } = await import('./tiff-viewer');
-        if (!signal.aborted) viewTiff(preview, download.href, signal);
+        if (!signal.aborted) viewTiff(preview, download.search.slice(1), signal);
       } else {
         await renderFilePreview(preview, download.href, format, signal);
       }

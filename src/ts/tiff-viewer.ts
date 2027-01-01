@@ -5,7 +5,7 @@
 import { readSeries, type Series } from './tiff-axes';
 import type { TiffFrame } from './tiff-worker';
 
-export function viewTiff(viewer: HTMLDivElement, url: string, signal: AbortSignal): void {
+export function viewTiff(viewer: HTMLDivElement, query: string, signal: AbortSignal): void {
   const template = document.querySelector<HTMLTemplateElement>('#tiff-viewer-template');
   viewer.replaceChildren(document.importNode(template.content, true));
   const section = viewer.querySelector('section');
@@ -175,5 +175,5 @@ export function viewTiff(viewer: HTMLDivElement, url: string, signal: AbortSigna
     if (series.length) selectSeries();
     else refresh();
   };
-  worker.postMessage({ url });
+  worker.postMessage({ query });
 }

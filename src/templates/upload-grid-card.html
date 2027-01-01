@@ -16,14 +16,20 @@
         <i class='fas {{ ext2icon(ext) }}' aria-hidden='true'></i>
       {% endif %}
       <div class='upload-tile-actions'>
-        <button type='button' class='btn btn-secondary' data-uploadid='{{ upload.id }}' title='{{ viewLabel }}' aria-label='{{ viewLabel }}'
-          {% if editSheet or editChem %}
-            data-action='{{ editSheet ? 'xls-load-file' : 'chem-load-file' }}' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name }}' data-name='{{ upload.real_name }}'
-          {% else %}
-            data-action='more-info-upload' aria-haspopup='dialog'
-          {% endif %}>
-          <i class='fas fa-fw {{ editSheet or editChem ? 'fa-pencil-alt' : 'fa-eye' }}' aria-hidden='true'></i>
-        </button>
+        {% if ext == 'pdf' %}
+          <a class='btn btn-secondary' data-cy='view-pdf' href='{{ downloadUrl }}' target='_blank' rel='noopener' draggable='false' title='{{ viewLabel }}' aria-label='{{ viewLabel }}'>
+            <i class='fas fa-fw fa-eye' aria-hidden='true'></i>
+          </a>
+        {% else %}
+          <button type='button' class='btn btn-secondary' data-uploadid='{{ upload.id }}' title='{{ viewLabel }}' aria-label='{{ viewLabel }}'
+            {% if editSheet or editChem %}
+              data-action='{{ editSheet ? 'xls-load-file' : 'chem-load-file' }}' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name }}' data-name='{{ upload.real_name }}'
+            {% else %}
+              data-action='more-info-upload' aria-haspopup='dialog'
+            {% endif %}>
+            <i class='fas fa-fw {{ editSheet or editChem ? 'fa-pencil-alt' : 'fa-eye' }}' aria-hidden='true'></i>
+          </button>
+        {% endif %}
         <a class='btn btn-secondary' href='{{ downloadUrl }}' download='{{ upload.real_name }}' draggable='false' title='{{ 'Download'|trans }}' aria-label='{{ 'Download'|trans }}'>
           <i class='fas fa-download fa-fw' aria-hidden='true'></i>
         </a>

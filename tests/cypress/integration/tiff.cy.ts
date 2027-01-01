@@ -1,6 +1,52 @@
-import { readSeries } from '../../../src/ts/tiff-axes';
+import { readSeries, setAxis } from '../../../src/ts/tiff-axes';
+import { readTiffFile } from '../../../src/ts/tiff-file';
+
+describe('TIFF download limits', () => {
+  it('accepts a file exactly at the limit', async () => {
+    const file = await readTiffFile(new Response(Uint8Array.of(1, 2, 3)), 3);
+    expect(Array.from(file)).to.deep.equal([1, 2, 3]);
+  });
+
+  it('cancels oversized streams with missing or incorrect lengths', async () => {
+    for (const length of [null, '2', '8']) {
+      let cancelled = false;
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(Uint8Array.of(1, 2));
+          controller.enqueue(Uint8Array.of(3, 4));
+        },
+        cancel() { cancelled = true; },
+      });
+      const headers = new Headers();
+      if (length) headers.set('Content-Length', length);
+      const error = await readTiffFile(new Response(body, { headers }), 3).catch(reason => reason);
+      expect(error).to.be.instanceOf(RangeError);
+      expect(cancelled).to.equal(true);
+    }
+  });
+});
 
 describe('TIFF plane mapping', () => {
+  it('keeps hidden axes valid when switching series', () => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '1';
+    input.required = true;
+    label.append(document.createElement('span'), input);
+    for (const value of ['-1', '0.5', '', '3']) {
+      input.value = value;
+      setAxis(input, 1);
+      expect(label.hidden).to.equal(true);
+      expect(input.valueAsNumber).to.equal(1);
+      expect(input.checkValidity()).to.equal(true);
+    }
+    input.value = '2';
+    setAxis(input, 3);
+    expect(label.hidden).to.equal(false);
+    expect(input.valueAsNumber).to.equal(2);
+  });
+
   const shape = { width: 10, height: 20, components: 1 };
   const series = (ifd: number) => `<Image Name="Field ${ifd}">
     <Pixels SizeX="10" SizeY="20" SizeC="5" SizeT="2" SizeZ="3" DimensionOrder="XYZCT">

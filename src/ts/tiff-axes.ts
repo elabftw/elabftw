@@ -12,6 +12,15 @@ export type Series = {
   planes: (time: number, depth: number) => number[];
 };
 
+// A hidden axis must still pass validation after switching series.
+export function setAxis(input: HTMLInputElement, count: number) {
+  input.max = String(count);
+  const value = input.valueAsNumber;
+  input.valueAsNumber = Number.isInteger(value) ? Math.max(1, Math.min(value, count)) : 1;
+  input.parentElement.hidden = count === 1;
+  input.parentElement.querySelector('span').textContent = `/ ${count}`;
+}
+
 const palette = [0xff4040, 0x40ff40, 0x4080ff, 0xff40ff, 0x40ffff, 0xffff40];
 
 function channels(count: number, elements: Element[] = []) {

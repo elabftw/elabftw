@@ -148,6 +148,22 @@ describe('Uploads', () => {
     });
   });
 
+  it('opens a PDF in a separate tab and keeps the filename for details', () => {
+    cy.get('#elabftw-dropzone.dz-clickable').selectFile('tests/_data/digicert.pdf', { action: 'drag-drop' });
+    cy.contains('[data-upload-filename]', 'digicert.pdf').closest('[data-upload-item]').as('pdf');
+    cy.get('@pdf').find('a[download]').then($download => {
+      cy.get('@pdf').find('[data-cy="view-pdf"]').should($view => {
+        expect($view.prop('href')).to.equal($download.prop('href'));
+        expect($view).to.have.attr('target', '_blank');
+        expect($view).to.have.attr('rel', 'noopener');
+        expect($view).not.to.have.attr('download');
+      });
+    });
+    cy.get('@pdf').find('[data-upload-filename]').click();
+    cy.get('#uploadGridModalTitle').should('be.visible').and('have.text', 'digicert.pdf');
+    cy.get('#uploadGridModal .close').click();
+  });
+
   it('opens the same preview and details from the card, filename, View and comment', () => {
     cy.contains('[data-upload-filename]', 'first.json').closest('[data-upload-item]').as('card');
     cy.get('@card').find('[data-upload-checkbox]').check();

@@ -2,7 +2,8 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import { readSeries, type Series } from './tiff-axes';
+import { readSeries, setAxis, type Series } from './tiff-axes';
+import { maxTiffBytes } from './tiff-file';
 import type { TiffFrame } from './tiff-worker';
 
 export function viewTiff(viewer: HTMLDivElement, query: string, signal: AbortSignal): void {
@@ -23,6 +24,14 @@ export function viewTiff(viewer: HTMLDivElement, query: string, signal: AbortSig
   let series: Series[] = [];
   const pixel = viewer.querySelector('[data-pixel]');
   const status = viewer.querySelector<HTMLElement>('[role=status]');
+  function showError(reason: 'size' | 'decode') {
+    status.hidden = true;
+    section.hidden = true;
+    viewer.querySelector<HTMLElement>(`[data-error=${reason}]`).hidden = false;
+  }
+
+  if (Number(viewer.dataset.filesize) > maxTiffBytes) return showError('size');
+
   const worker = new Worker(new URL('./tiff-worker.ts', import.meta.url));
   const observer = new ResizeObserver(resize);
   const timeout = window.setTimeout(() => fail('decode'), 60000);
@@ -35,9 +44,7 @@ export function viewTiff(viewer: HTMLDivElement, query: string, signal: AbortSig
 
   function fail(reason: 'size' | 'decode') {
     stop();
-    status.hidden = true;
-    section.hidden = true;
-    viewer.querySelector<HTMLElement>(`[data-error=${reason}]`).hidden = false;
+    showError(reason);
   }
 
   worker.onerror = () => fail('decode');
@@ -50,13 +57,6 @@ export function viewTiff(viewer: HTMLDivElement, query: string, signal: AbortSig
   }
   zoom.onchange = resize;
   signal.addEventListener('abort', stop, { once: true });
-
-  function setAxis(input: HTMLInputElement, count: number) {
-    input.max = String(count);
-    input.valueAsNumber = Math.min(input.valueAsNumber || 1, count);
-    input.parentElement.hidden = count === 1;
-    input.parentElement.querySelector('span').textContent = `/ ${count}`;
-  }
 
   let planes = [0];
   let imageInfo = '';
@@ -102,12 +102,12 @@ export function viewTiff(viewer: HTMLDivElement, query: string, signal: AbortSig
     const bars = plot.getContext('2d');
     const scale = plot.height / Math.log1p(Math.max(...histogram));
     const clamp = (n: number) => Math.max(0, Math.min(1, n));
-    const positionOf = (input: HTMLInputElement) => clamp((input.valueAsNumber - min) / (max - min));
+    const markerPosition = (input: HTMLInputElement) => clamp((input.valueAsNumber - min) / (max - min));
     plot.onpointerdown = event => {
       if (event.button !== 0 || plot.onpointermove) return;
       const { left, width } = plot.getBoundingClientRect();
       const fraction = (e: PointerEvent) => clamp((e.clientX - left) / width);
-      const input = fraction(event) <= (positionOf(low) + positionOf(high)) / 2 ? low : high;
+      const input = fraction(event) <= (markerPosition(low) + markerPosition(high)) / 2 ? low : high;
       plot.setPointerCapture(event.pointerId);
       plot.onpointermove = move => {
         if (move.pointerId !== event.pointerId) return;
@@ -127,7 +127,7 @@ export function viewTiff(viewer: HTMLDivElement, query: string, signal: AbortSig
       histogram.forEach((count, x) => bars.fillRect(x, plot.height, 1, -scale * Math.log1p(count)));
       bars.fillStyle = 'red';
       for (const input of [low, high]) {
-        const x = Math.round(positionOf(input) * (plot.width - 1));
+        const x = Math.round(markerPosition(input) * (plot.width - 1));
         bars.fillRect(Math.max(0, Math.min(plot.width - 3, x - 1)), 0, 3, plot.height);
       }
     };

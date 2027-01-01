@@ -2,6 +2,8 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import { maxTiffBytes, readTiffFile } from './tiff-file';
+
 declare const TIFF_ASSET: string;
 
 const types = {
@@ -28,7 +30,6 @@ export type TiffFrame = {
   description: string;
 };
 
-const maxBytes = 128 * 1024 * 1024;
 const maxPixels = 16 * 1024 * 1024;
 let samples: Samples;
 let frame: TiffFrame;
@@ -36,10 +37,7 @@ let frame: TiffFrame;
 async function decode(query: string) {
   // The worker lives in web/assets. Only the download parameters come from the viewer.
   const response = await fetch(`../app/download.php?${query}`, { mode: 'same-origin', redirect: 'error' });
-  if (!response.ok) throw new Error();
-  if (Number(response.headers.get('Content-Length')) > maxBytes) throw new RangeError();
-  const file = await response.blob();
-  if (file.size > maxBytes) throw new RangeError();
+  const file = await readTiffFile(response);
 
   // Use ITK's generated TIFF pipeline directly so the samples stay in WASM
   // memory. Only the displayed plane crosses the worker boundary.
@@ -48,7 +46,7 @@ async function decode(query: string) {
   const wasm = await fetch(base + '.wasm');
   if (!wasm.ok) throw new Error();
   const itk = await createReader({ wasmBinary: await wasm.arrayBuffer() });
-  itk.fs_writeFile('image.tif', new Uint8Array(await file.arrayBuffer()));
+  itk.fs_writeFile('image.tif', file);
   const read = (info: boolean): Header => {
     // ITK output 0 is the readability flag, output 1 is the image.
     const args = ['image.tif', '0', '1', '--memory-io'];
@@ -64,7 +62,7 @@ async function decode(query: string) {
   const count = width * height * pages * components;
   if (!ArrayType || size.length > 3 || !size.every(n => Number.isSafeInteger(n) && n > 0)
     || ![1, 3, 4].includes(components) || !['Scalar', 'RGB', 'RGBA'].includes(pixelType)) throw new Error();
-  if (width > 16384 || height > 16384 || width * height > maxPixels || count * ArrayType.BYTES_PER_ELEMENT > maxBytes) {
+  if (width > 16384 || height > 16384 || width * height > maxPixels || count * ArrayType.BYTES_PER_ELEMENT > maxTiffBytes) {
     throw new RangeError();
   }
 

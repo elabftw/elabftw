@@ -1,16 +1,17 @@
+import Translate, {translate} from '@docusaurus/Translate';
 import type {ReactNode} from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import {useLatestVersion} from '@docusaurus/plugin-content-docs/client';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import HomepageFeatures from '@site/src/components/HomepageFeatures';
 import Heading from '@theme/Heading';
 
 import styles from './index.module.css';
 
+const title = translate({message: "eLabFTW Documentation"});
+
 function HomepageHeader(): ReactNode {
-  const {siteConfig} = useDocusaurusContext();
   const version = useLatestVersion(undefined);
 
   const getDocPath = (id: string): string => {
@@ -29,22 +30,22 @@ function HomepageHeader(): ReactNode {
     <header className={clsx('hero hero--primary', styles.heroBanner)}>
       <div className="container">
         <Heading as="h1" className="hero__title">
-          {siteConfig.title}
+          {title}
         </Heading>
 
-        <p className="hero__subtitle">{siteConfig.tagline}</p>
+        <p className="hero__subtitle"><Translate>Official documentation</Translate></p>
 
         <div className={styles.buttons}>
           <Link
             className="button button--secondary button--lg"
             to={getDocPath('install/intro')}>
-            Install it
+            <Translate>Install it</Translate>
           </Link>
 
           <Link
             className="button button--secondary button--lg"
             to={getDocPath('usage/intro')}>
-            Use it
+            <Translate>Use it</Translate>
           </Link>
         </div>
       </div>
@@ -53,12 +54,10 @@ function HomepageHeader(): ReactNode {
 }
 
 export default function Home(): ReactNode {
-  const {siteConfig} = useDocusaurusContext();
-
   return (
     <Layout
-      title={siteConfig.title}
-      description="Official eLabFTW documentation">
+      title={title}
+      description={translate({message: "Official eLabFTW documentation"})}>
       <HomepageHeader />
 
       <main>

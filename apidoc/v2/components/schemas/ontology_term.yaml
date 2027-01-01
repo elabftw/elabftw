@@ -1,0 +1,32 @@
+type: object
+properties:
+  iri:
+    type: string
+    description: The durable identifier of the term.
+    example: http://purl.obolibrary.org/obo/GO_0005634
+  label:
+    type: string
+    example: nucleus
+  ontology:
+    type: string
+    description: ID of the ontology this result comes from.
+    example: go
+  ontology_prefix:
+    type: string
+    example: GO
+  obo_id:
+    type: string
+    example: 'GO:0005634'
+  short_form:
+    type: string
+    example: GO_0005634
+  description:
+    type: string
+  is_obsolete:
+    type: boolean
+  provider_id:
+    type: integer
+    description: ID of the ontology provider that returned this result.
+  provider_name:
+    type: string
+    example: EMBL-EBI OLS4

@@ -12,11 +12,22 @@ import { entity } from './getEntity';
 import { on } from './handlers';
 import i18next from './i18n';
 import { Action, Model } from './interfaces';
-import { reloadElements } from './misc';
+import { getBookingRecurrenceSummary, reloadElements } from './misc';
+import type { RecurrenceFrequency } from './misc';
 import { setSectionCollapsed, showTab } from './tabbed-sections';
 import { initReactionsList } from './reaction-summary';
 
 initReactionsList();
+
+// the occurrences and the cadence of the recurring bookings of a resource, see view.html
+document.querySelectorAll<HTMLElement>('#scheduledBookings [data-occurrences]').forEach(link => {
+  link.append(` · ${getBookingRecurrenceSummary(
+    Number(link.dataset.occurrences),
+    link.dataset.recurrenceFrequency as RecurrenceFrequency,
+    Number(link.dataset.recurrenceInterval),
+    i18next.language.replace('_', '-'),
+  )}`);
+});
 
 // UPDATE MALLEABLE COMMENT
 const malleableComments = new Malle({

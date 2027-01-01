@@ -5,58 +5,51 @@
 import { readSeries, type Series } from './tiff-axes';
 import type { TiffFrame } from './tiff-worker';
 
-export function viewTiff(url: string) {
+export function viewTiff(viewer: HTMLDivElement, url: string, signal: AbortSignal): void {
   const template = document.querySelector<HTMLTemplateElement>('#tiff-viewer-template');
-  const dialog = template.content.querySelector('dialog').cloneNode(true) as HTMLDialogElement;
-  const section = dialog.querySelector('section');
-  const canvas = dialog.querySelector<HTMLCanvasElement>('.tiff-stage canvas');
+  viewer.replaceChildren(document.importNode(template.content, true));
+  const section = viewer.querySelector('section');
+  const canvas = viewer.querySelector<HTMLCanvasElement>('.tiff-stage canvas');
   const context = canvas.getContext('2d');
-  const zoom = dialog.querySelector('select');
-  const page = dialog.querySelector<HTMLInputElement>('[name=page]');
-  const low = dialog.querySelector<HTMLInputElement>('[name=low]');
-  const high = dialog.querySelector<HTMLInputElement>('[name=high]');
-  const channels = dialog.querySelector('fieldset');
+  const zoom = viewer.querySelector('select');
+  const page = viewer.querySelector<HTMLInputElement>('[name=page]');
+  const low = viewer.querySelector<HTMLInputElement>('[name=low]');
+  const high = viewer.querySelector<HTMLInputElement>('[name=high]');
+  const channels = viewer.querySelector('fieldset');
   const bands = channels.querySelector<HTMLElement>('[data-bands]');
-  const position = dialog.querySelector<HTMLSelectElement>('[name=position]');
-  const time = dialog.querySelector<HTMLInputElement>('[name=time]');
-  const depth = dialog.querySelector<HTMLInputElement>('[name=depth]');
+  const position = viewer.querySelector<HTMLSelectElement>('[name=position]');
+  const time = viewer.querySelector<HTMLInputElement>('[name=time]');
+  const depth = viewer.querySelector<HTMLInputElement>('[name=depth]');
   let series: Series[] = [];
-  const pixel = dialog.querySelector('[data-pixel]');
-  const status = dialog.querySelector<HTMLElement>('[role=status]');
-  dialog.querySelector('strong').textContent = new URL(url).searchParams.get('name');
-  document.body.append(dialog);
-  dialog.showModal();
+  const pixel = viewer.querySelector('[data-pixel]');
+  const status = viewer.querySelector<HTMLElement>('[role=status]');
   const worker = new Worker(new URL('./tiff-worker.ts', import.meta.url));
+  const observer = new ResizeObserver(resize);
   const timeout = window.setTimeout(() => fail('decode'), 60000);
 
   function stop() {
     clearTimeout(timeout);
     worker.terminate();
+    observer.disconnect();
   }
 
   function fail(reason: 'size' | 'decode') {
     stop();
     status.hidden = true;
     section.hidden = true;
-    dialog.querySelector<HTMLElement>(`[data-error=${reason}]`).hidden = false;
+    viewer.querySelector<HTMLElement>(`[data-error=${reason}]`).hidden = false;
   }
 
-  dialog.querySelector('button').onclick = () => dialog.close();
-  dialog.onclose = () => {
-    stop();
-    dialog.remove();
-  };
   worker.onerror = () => fail('decode');
 
-  const resize = () => {
+  function resize() {
     const stage = canvas.parentElement;
     const scale = Number(zoom.value) || Math.min(stage.clientWidth / canvas.width, stage.clientHeight / canvas.height);
     canvas.style.width = `${canvas.width * scale}px`;
     canvas.style.height = `${canvas.height * scale}px`;
-  };
+  }
   zoom.onchange = resize;
-  const observer = new ResizeObserver(resize);
-  dialog.addEventListener('close', () => observer.disconnect());
+  signal.addEventListener('abort', stop, { once: true });
 
   function setAxis(input: HTMLInputElement, count: number) {
     input.max = String(count);
@@ -69,7 +62,7 @@ export function viewTiff(url: string) {
   let imageInfo = '';
   let frameComponents = 1;
   function showInfo(count: number) {
-    dialog.querySelector('[data-info]').textContent = `${imageInfo} × ${count}`;
+    viewer.querySelector('[data-info]').textContent = `${imageInfo} × ${count}`;
   }
 
   function selectSeries() {

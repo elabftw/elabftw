@@ -1,0 +1,53 @@
+{% if ext in ['tif', 'tiff'] %}
+  <div class='tiff-viewer text-left' data-preview-format='tiff' data-cy='tiff-viewer'></div>
+{% elseif isImage %}
+  {% if ext in ['bmp', 'jpg', 'jpeg', 'png', 'gif', 'webp'] %}
+    <a href='{{ downloadUrl }}' data-fancybox data-caption='{{ upload.comment ?: upload.real_name }}'>
+      <img class='img-fluid' src='{{ downloadUrl }}' alt='{{ upload.real_name }}'>
+    </a>
+  {% else %}
+    <img class='img-fluid' src='{{ thumbnail }}' alt='{{ upload.real_name }}'>
+  {% endif %}
+{% elseif isSheet or ext in ['txt', 'md', 'json'] %}
+  <div class='text-left overflow-auto' data-preview-format='{{ isSheet ? 'table' : ext }}'></div>
+{% elseif isMolecule %}
+  {# build control dropdown to change the representation style #}
+  <div style='padding-bottom: 5px' class='btn-group'>
+    <button type='button'
+      class='btn btn-secondary btn-xs dropdown-toggle'
+      data-toggle='dropdown'
+      aria-haspopup='true'
+      aria-expanded='false'>{{ 'Style'|trans }} <span class='caret'></span>
+    </button>
+
+    <ul class='dropdown-menu clickable'>
+      <li>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-style='cartoon'>{{ 'Cartoon (proteins only)'|trans }}</button>
+      </li>
+      <li>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-style='cross'>{{ 'Cross'|trans }}</button>
+      </li>
+      <li>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-style='line'>{{ 'Line'|trans }}</button>
+      </li>
+      <li>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-style='sphere'>{{ 'Sphere'|trans }}</button>
+      </li>
+      <li>
+        <button type='button' class='dropdown-item' data-action='set-3dmol-style' data-style='stick'>{{ 'Stick'|trans }}</button>
+      </li>
+    </ul>
+  </div>
+
+  <div class='upload-molecule-viewer' data-href='{{ downloadUrl }}'></div>
+{% elseif isDna %}
+  <div class='viewer-ove'
+    data-href='{{ downloadUrl }}'
+    data-real-name='{{ upload.real_name|e('html_attr') }}'
+    id='OVE_{{ upload.id }}'>
+  </div>
+{% elseif isVideo %}
+  <video controls playsinline class='w-100' preload='metadata' src='{{ downloadUrl }}'></video>
+{% elseif isAudio %}
+  <audio controls class='w-100' preload='metadata' src='{{ downloadUrl }}'></audio>
+{% endif %}

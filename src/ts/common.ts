@@ -145,11 +145,13 @@ const exportOptions = new Map<string, string[]>([
     'links',
     'pdfa',
     'classification',
+    'cjk_font',
   ]],
   ['zip', [
     'changelog',
     'pdfa',
     'json',
+    'cjk_font',
   ]],
   ['eln', [
     'changelog',
@@ -508,9 +510,12 @@ if (entity.type !== EntityType.Other && (pageMode === 'view' || pageMode === 'ed
 document.querySelectorAll('input[data-filter-target]').forEach((input: HTMLInputElement) => {
   const target = document.getElementById(input.dataset.filterTarget);
   const targetType = input.dataset.targetType;
+  // a row can contain another table: its rows are shown or hidden along with the row they are in
+  const getRows = () => Array.from(target.querySelectorAll<HTMLElement>(`#${input.dataset.filterTarget} ${targetType}`))
+    .filter(row => !target.contains(row.parentElement.closest('tr')));
   // FIRST LISTENER is to filter the rows
   input.addEventListener('keyup', () => {
-    target.querySelectorAll(`#${input.dataset.filterTarget} ${targetType}`).forEach((row: HTMLTableRowElement|HTMLUListElement) => {
+    getRows().forEach(row => {
       // show or hide the row if it matches the query
       if (row.innerText.toLowerCase().includes(input.value.toLowerCase())) {
         row.removeAttribute('hidden');
@@ -523,7 +528,7 @@ document.querySelectorAll('input[data-filter-target]').forEach((input: HTMLInput
   input.nextElementSibling.addEventListener('click', () => {
     input.value = '';
     input.focus();
-    target.querySelectorAll(`#${input.dataset.filterTarget} ${targetType}`).forEach((row: HTMLTableRowElement) => {
+    getRows().forEach(row => {
       row.removeAttribute('hidden');
     });
   });
@@ -642,46 +647,160 @@ on('toggle-pin', (el: HTMLElement) => {
   });
 });
 
-/*
- * Enable/disable dependent container based on its toggle
- * example usage:
- * <input type='checkbox' data-action='toggle-dependent' data-target-toggle='divToDisable' />
- * <div id='divToDisable'><input type='text' value='abcd'></div>
- */
-on('toggle-dependent', (el: HTMLInputElement) => {
-  const targetId = el.dataset.targetToggle;
-  if (!targetId) return;
-  const container = document.getElementById(targetId);
-  if (!container) return;
-  const disabled = !el.checked;
-  container.style.opacity = disabled ? '0.5' : '';
-  container
-    .querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea')
-    .forEach(input => {
-      input.disabled = disabled;
-    });
-});
-
 // The approvers select is a regular users TomSelect (see initPermissionsTomSelects).
 // Keep its enabled state in sync with the booking switches: selections are preserved when disabled.
 function getBookingApproversSelect(): (HTMLSelectElement & { tomselect?: TomSelect }) | null {
   return document.getElementById('bookingApprovers_select_users') as (HTMLSelectElement & { tomselect?: TomSelect }) | null;
 }
 
-function syncBookingApproversState(): void {
-  const select = getBookingApproversSelect();
-  if (!select?.tomselect) return;
-  const required = document.getElementById('requiresApprovalSwitch') as HTMLInputElement | null;
-  const bookable = document.getElementById('isBookableSwitch') as HTMLInputElement | null;
-  if (required?.checked && bookable?.checked) {
-    select.tomselect.enable();
+// hidden parts keep their values, and disabled inputs are not saved: see collectForm() and getBookingHours()
+function setBookingPart(id: string, shown: boolean, enabled: boolean = shown): void {
+  const part = document.getElementById(id);
+  part.hidden = !shown;
+  part.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input:not(.ts-wrapper input), select:not([data-tom-select])').forEach(input => {
+    input.disabled = !enabled;
+  });
+}
+
+// Show and enable the parts of the booking settings modal that depend on a switch
+function syncBookingSettingsState(): void {
+  const bookable = getInput('isBookableSwitch').checked;
+  const approval = getInput('requiresApprovalSwitch').checked;
+  const restrict = getInput('restrictBookingHoursSwitch').checked;
+  const cancellable = getInput('isCancellableSwitch').checked;
+  // the other tabs stay visible, with their inputs disabled, so the values can be seen before making the resource bookable
+  setBookingPart('bookingLimitsPane', true, bookable);
+  setBookingPart('bookingCostsPane', true, bookable);
+  document.querySelectorAll<HTMLElement>('#bookingParamsModal [data-shown-when-not-bookable]').forEach(note => {
+    note.hidden = bookable;
+  });
+  setBookingPart('bookingOptionsDiv', bookable);
+  // the approval switch is always saved (see save-booking-settings), so it is left enabled
+  getInput('requiresApprovalSwitch').disabled = false;
+  setBookingPart('bookingHoursDiv', restrict, bookable && restrict);
+  syncBookingWeekdays(bookable && restrict);
+  setBookingPart('bookingApproversDiv', approval, bookable && approval);
+  setBookingPart('bookCancelMinutesDiv', cancellable, bookable && cancellable);
+  // Scheduler ignores overlapping slots while approval is required: keep the stored value, but don't let it look active
+  getInput('canOverlapSwitch').disabled = !bookable || approval;
+  document.getElementById('canOverlapNote').hidden = !approval;
+  const approvers = getBookingApproversSelect()?.tomselect;
+  if (bookable && approval) {
+    approvers?.enable();
   } else {
-    select.tomselect.disable();
+    approvers?.disable();
   }
 }
 
-$(document).on('shown.bs.modal', '#bookingParamsModal', syncBookingApproversState);
-$(document).on('change', '#requiresApprovalSwitch, #isBookableSwitch', syncBookingApproversState);
+// A closed day keeps its time slots, hidden and not saved, for when it is opened again
+function syncBookingWeekdays(enabled: boolean): void {
+  document.querySelectorAll<HTMLElement>('#bookingHoursDiv .booking-weekday').forEach(row => {
+    const daySwitch = row.querySelector<HTMLInputElement>('.booking-weekday-switch');
+    daySwitch.disabled = !enabled;
+    const isOpen = daySwitch.checked;
+    row.querySelector<HTMLElement>('.booking-weekday-slots').hidden = !isOpen;
+    row.querySelector<HTMLElement>('.booking-weekday-actions').hidden = !isOpen;
+    row.querySelector<HTMLElement>('.booking-weekday-closed').hidden = isOpen;
+    row.querySelectorAll<HTMLInputElement>('.booking-slot input').forEach(input => {
+      input.disabled = !enabled || !isOpen;
+    });
+  });
+}
+
+interface BookingSlot {
+  day: number;
+  start: string;
+  end: string;
+}
+
+// The time slots of the open days, see Check::bookingHours(). Returns null to keep the stored slots, and an empty list to remove the restriction
+function getBookingHours(): BookingSlot[] | null {
+  const restrict = getInput('restrictBookingHoursSwitch');
+  // like collectForm(), skip disabled inputs: the switch is disabled while the resource is not bookable
+  if (restrict.disabled) return null;
+  if (!restrict.checked) return [];
+  return Array.from(document.querySelectorAll<HTMLElement>('#bookingHoursDiv .booking-weekday'))
+    .filter(row => row.querySelector<HTMLInputElement>('.booking-weekday-switch').checked)
+    .flatMap(row => Array.from(row.querySelectorAll<HTMLElement>('.booking-slot'), slot => ({
+      day: Number(row.dataset.weekday),
+      start: slot.querySelector<HTMLInputElement>('[data-slot="start"]').value,
+      end: slot.querySelector<HTMLInputElement>('[data-slot="end"]').value,
+    })));
+}
+
+on('booking-hours-add-slot', (el: HTMLElement) => {
+  const slots = el.closest('.booking-weekday').querySelector('.booking-weekday-slots');
+  // a clone keeps the inputs, and the new slot starts when the previous one ends
+  const slot = slots.lastElementChild.cloneNode(true) as HTMLElement;
+  const start = slot.querySelector<HTMLInputElement>('[data-slot="start"]');
+  const end = slot.querySelector<HTMLInputElement>('[data-slot="end"]');
+  start.value = end.value;
+  end.value = '';
+  slots.append(slot);
+  end.focus();
+});
+
+on('booking-hours-remove-slot', (el: HTMLElement) => {
+  const row = el.closest('.booking-weekday');
+  // the last slot of a day stays for when it is opened again: removing it closes the day
+  if (row.querySelectorAll('.booking-slot').length === 1) {
+    row.querySelector<HTMLInputElement>('.booking-weekday-switch').checked = false;
+    syncBookingSettingsState();
+    return;
+  }
+  el.closest('.booking-slot').remove();
+});
+
+// copy the time slots of a day to the other open days
+on('booking-hours-copy', (el: HTMLElement) => {
+  const row = el.closest('.booking-weekday');
+  const slots = row.querySelector('.booking-weekday-slots');
+  document.querySelectorAll<HTMLElement>('#bookingHoursDiv .booking-weekday').forEach(other => {
+    if (other !== row && other.querySelector<HTMLInputElement>('.booking-weekday-switch').checked) {
+      // cloned inputs keep their current value
+      other.querySelector('.booking-weekday-slots').replaceWith(slots.cloneNode(true));
+    }
+  });
+});
+
+// A native reset cannot restore removed time slots or TomSelect selections.
+function snapshotBookingSettings(form: HTMLFormElement): () => void {
+  const inputs = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="checkbox"], input[type="number"]'),
+    input => ({ input, checked: input.checked, value: input.value }));
+  const currency = form.querySelector<HTMLSelectElement>('#booking_hourly_rate_currency');
+  const currencyValue = currency.value;
+  const slots = Array.from(form.querySelectorAll('.booking-weekday-slots'), row => row.cloneNode(true));
+  const select = getBookingApproversSelect()?.tomselect;
+  const approvers = select?.items.slice() ?? [];
+  return () => {
+    inputs.forEach(({ input, checked, value }) => {
+      if (input.type === 'checkbox') input.checked = checked;
+      else input.value = value;
+    });
+    currency.value = currencyValue;
+    form.querySelectorAll('.booking-weekday-slots').forEach((row, i) => row.replaceWith(slots[i].cloneNode(true)));
+    select?.setValue(approvers, true);
+    select?.setTextboxValue('');
+    form.querySelectorAll('.border-danger').forEach(el => el.classList.remove('border-danger'));
+  };
+}
+
+let restoreBookingSettings: (() => void) | undefined;
+$(document).on('show.bs.modal', '#bookingParamsModal', () => {
+  if (restoreBookingSettings) {
+    restoreBookingSettings();
+  } else {
+    restoreBookingSettings = snapshotBookingSettings(document.getElementById('editBookingParamsForm') as HTMLFormElement);
+  }
+  // always open on the first tab, see tabbed-sections.ts
+  document.getElementById('bookingMainTab')?.click();
+  syncBookingSettingsState();
+});
+document.getElementById('bookingParamsModal')?.addEventListener('change', event => {
+  if ((event.target as HTMLInputElement).type === 'checkbox') {
+    syncBookingSettingsState();
+  }
+});
 
 on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
   e.preventDefault();
@@ -698,11 +817,28 @@ on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
     notify.error('error-approver-required');
     return;
   }
+  const bookingHours = getBookingHours();
+  // an empty list removes the restriction, which is not what a checked switch means
+  if (getInput('restrictBookingHoursSwitch').checked && bookingHours?.length === 0) {
+    notify.error('error-booking-day-required');
+    return;
+  }
+  // collectForm() reports the first invalid input: show its tab first, an inactive pane cannot display it
+  const invalidPane = form.querySelector<HTMLElement>('input:invalid:enabled')?.closest<HTMLElement>('[role="tabpanel"]');
+  if (invalidPane) {
+    document.querySelector<HTMLElement>(`[role="tab"][aria-controls="${invalidPane.id}"]`)?.click();
+  }
   const params = collectForm(form);
   if (requiredInput) {
     Object.assign(params, { requires_booking_approval: requiredInput.checked ? 1 : 0, approvers });
   }
+  if (bookingHours !== null) {
+    Object.assign(params, { booking_hours: bookingHours });
+  }
+  // The modal may be dismissed while saving. Only commit the submitted snapshot on success.
+  const submitted = snapshotBookingSettings(form);
   await ApiC.patch(`items/${form.dataset.itemId}`, params);
+  restoreBookingSettings = submitted;
   reloadElements(['topToolbar', 'permissionsDiv']);
   $('#bookingParamsModal').modal('hide');
 });
@@ -2106,19 +2242,16 @@ on('delete-compounds', (el: HTMLElement) => {
   document.dispatchEvent(new CustomEvent('dataReload'));
 });
 
+// Show more / Show less of the scheduled bookings of the dashboard and of a resource
 on('toggle-scheduled-bookings', (el: HTMLElement) => {
   const scheduledBookings = el.closest('#scheduledBookings');
-  if (!scheduledBookings) {
-    return;
-  }
-  const expanded = el.dataset.expanded === 'true';
+  const expanded = el.getAttribute('aria-expanded') === 'true';
   scheduledBookings.querySelectorAll<HTMLElement>('.scheduled-booking-extra')
     .forEach(booking => booking.classList.toggle('d-none', expanded));
   scheduledBookings.querySelector<HTMLElement>('.scheduled-booking-limit')
     ?.classList.toggle('rounded-bottom', expanded);
   el.querySelector('[data-role="show-more"]')?.classList.toggle('d-none', !expanded);
   el.querySelector('[data-role="show-less"]')?.classList.toggle('d-none', expanded);
-  el.dataset.expanded = String(!expanded);
   el.setAttribute('aria-expanded', String(!expanded));
 });
 

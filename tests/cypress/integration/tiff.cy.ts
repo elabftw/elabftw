@@ -55,54 +55,61 @@ describe('TIFF attachments', () => {
     }, { action: 'drag-drop' });
 
     const checkPixel = (expected: number) => {
-      cy.get<HTMLCanvasElement>('.tiff-stage canvas').should('be.visible').should(canvas => {
+      cy.get<HTMLCanvasElement>('[data-cy="tiff-canvas"]').should('be.visible').should(canvas => {
         expect(canvas[0].getContext('2d').getImageData(1, 0, 1, 1).data[0]).to.eq(expected);
       });
     };
-    cy.get('[data-action="view-tiff"]').click();
-    cy.get('.tiff-viewer fieldset').should('not.be.visible');
+    cy.get('[data-cy="tiff-viewer"]').should('not.exist');
+    cy.contains('[data-cy="upload-grid-item"] [data-upload-filename]', 'stack.TIFF').click();
+    cy.get('[data-cy="tiff-channels"]').should('not.be.visible');
     checkPixel(36);
-    cy.get('.tiff-viewer [name=page]').clear().type('2').blur();
+    cy.get('[data-cy="tiff-viewer"] [name=page]').clear().type('2').blur();
     checkPixel(182);
-    cy.get('.tiff-viewer [name=high]').clear().type('5000').blur();
+    cy.get('[data-cy="tiff-viewer"] [name=high]').clear().type('5000').blur();
     checkPixel(255);
-    cy.get('.tiff-viewer section button').click();
+    cy.get('[data-cy="tiff-reset"]').click();
     checkPixel(182);
-    cy.get('.tiff-viewer button[autofocus]').click();
-    cy.get('.tiff-viewer').should('not.exist');
+    cy.get('#uploadGridModal .close').click();
+    cy.get('[data-cy="tiff-viewer"]').should('not.exist');
     cy.get('[data-action="toggle-uploads-layout"]').click();
-    cy.get('tr [data-action="view-tiff"]').click();
+    const toggle = '[data-action="toggle-upload-details"]';
+    cy.get(toggle).click();
     checkPixel(36);
-    cy.get('.tiff-viewer button[autofocus]').click();
+    cy.get(toggle).click();
+    cy.get('[data-cy="tiff-viewer"]').should('not.exist');
+    cy.get(toggle).click();
+    checkPixel(36);
+    cy.get(toggle).click();
   });
 
   it('masks RGB channels independently and keeps the original sample values', () => {
     // All four pixels have the same RGB value (40, 80, 120).
     const rgb = Cypress.Buffer.from('SUkqAAgAAAAOAAABBAABAAAAAgAAAAEBBAABAAAAAgAAAAIBAwADAAAAtgAAAAMBAwABAAAAAQAAAAYBAwABAAAAAgAAABEBBAABAAAA4AAAABUBAwABAAAAAwAAABYBBAABAAAAAgAAABcBBAABAAAADAAAABoBBQABAAAAvAAAABsBBQABAAAAxAAAABwBAwABAAAAAQAAACgBAwABAAAAAQAAADEBAgAMAAAAzAAAAAAAAAAIAAgACAABAAAAAQAAAAEAAAABAAAAdGlmZmZpbGUucHkAAAAAAAAAAAAoUHgoUHgoUHgoUHg=', 'base64');
     cy.login();
+    cy.request('PATCH', '/api/v2/users/me', { uploads_layout: 1 });
     cy.request('POST', '/api/v2/experiments', { title: 'TIFF channels' })
       .then(response => cy.extractIdFromLocation(response))
       .then(id => cy.visit(`/experiments.php?mode=edit&id=${id}`));
     cy.get('#elabftw-dropzone.dz-clickable').selectFile({
       contents: rgb, fileName: 'color.tif', mimeType: 'image/tiff',
     }, { action: 'drag-drop' });
-    cy.get('[data-action="view-tiff"]').click();
+    cy.contains('[data-cy="upload-grid-item"] [data-upload-filename]', 'color.tif').click();
     const checkColor = (expected: number[]) => {
-      cy.get<HTMLCanvasElement>('.tiff-stage canvas').should('be.visible').should(canvas => {
+      cy.get<HTMLCanvasElement>('[data-cy="tiff-canvas"]').should('be.visible').should(canvas => {
         expect(Array.from(canvas[0].getContext('2d').getImageData(0, 0, 1, 1).data)).to.deep.eq([...expected, 255]);
       });
     };
     checkColor([40, 80, 120]);
-    cy.get('.tiff-viewer [name=green]').uncheck();
+    cy.get('[data-cy="tiff-viewer"] [name=green]').uncheck();
     checkColor([40, 0, 120]);
-    cy.get('.tiff-viewer [name=blue]').uncheck();
+    cy.get('[data-cy="tiff-viewer"] [name=blue]').uncheck();
     checkColor([40, 0, 0]);
-    cy.get('.tiff-stage canvas').trigger('pointermove', { eventConstructor: 'PointerEvent' });
-    cy.get('.tiff-viewer [data-pixel]').should('contain.text', '[40, 80, 120]');
-    cy.get('.tiff-viewer [name=red]').uncheck();
+    cy.get('[data-cy="tiff-canvas"]').trigger('pointermove', { eventConstructor: 'PointerEvent' });
+    cy.get('[data-cy="tiff-viewer"] [data-pixel]').should('contain.text', '[40, 80, 120]');
+    cy.get('[data-cy="tiff-viewer"] [name=red]').uncheck();
     checkColor([0, 0, 0]);
-    cy.get('.tiff-viewer fieldset input').check();
+    cy.get('[data-cy="tiff-channels"] input').check();
     checkColor([40, 80, 120]);
-    cy.get('.tiff-viewer button[autofocus]').click();
+    cy.get('#uploadGridModal .close').click();
   });
 });

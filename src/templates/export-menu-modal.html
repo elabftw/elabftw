@@ -76,6 +76,18 @@
           </select>
         </div>
 
+        {# CJK FONT #}
+        <div class='mb-2' hidden id='exportToggleDiv_cjk_font'>
+          <label for='exportToggle_cjk_font'>{{ 'Font for Chinese, Japanese and Korean text'|trans }}</label>
+          <p class='smallgray'>{{ 'Kanji, hanzi and hanja are drawn differently in each language. By default, the language of the interface is used.'|trans }}</p>
+          <select id='exportToggle_cjk_font' class='form-control'>
+            <option value=''>{{ 'Default'|trans }}</option>
+            {% for value, text in cjkFontArr|default([]) %}
+              <option value='{{ value }}'>{{ text }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
         {# JSON #}
         <div hidden id='exportToggleDiv_json'>
           <div class='d-flex justify-content-between mb-2'>

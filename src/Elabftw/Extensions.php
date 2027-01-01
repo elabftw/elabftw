@@ -29,15 +29,16 @@ final class Extensions
         'tar',
     );
 
+    public const array PREVIEW_VIDEO = array('mp4', 'webm', 'ogv', 'mov');
+
     public const array AUDIO = array(
         'aac',
         'flac',
         'm4a',
         'mp3',
-        'mp4',
         'ogg',
+        'opus',
         'wav',
-        'webm',
     );
 
     public const array CODE = array(
@@ -129,7 +130,7 @@ final class Extensions
     );
 
     public const array VIDEO = array(
-        'mov',
+        ...self::PREVIEW_VIDEO,
         'avi',
         'wmv',
         'mpeg',
@@ -191,6 +192,21 @@ final class Extensions
         }
         if (in_array($ext, self::VIDEO, true)) {
             return 'fa-file-video';
+        }
+        if (in_array($ext, self::AUDIO, true)) {
+            return 'fa-file-audio';
+        }
+        if (in_array($ext, array(...self::MOLECULE, ...self::CHEM_EDITOR), true)) {
+            return 'fa-atom';
+        }
+        if (in_array($ext, self::DNA, true)) {
+            return 'fa-dna';
+        }
+        if ($ext === 'json') {
+            return 'fa-file-code';
+        }
+        if (in_array($ext, array('txt', 'md'), true)) {
+            return 'fa-file-lines';
         }
         if (in_array($ext, self::DOCUMENT, true)) {
             return 'fa-file-word';

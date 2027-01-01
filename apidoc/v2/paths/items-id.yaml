@@ -118,6 +118,17 @@ get:
         second:
           summary: Generate PDF exports that do not include the changelog.
           value: false
+    - name: cjk_font
+      in: query
+      schema:
+        type: string
+        enum: ['ja', 'ko', 'zh']
+      description: |
+        Font used for Chinese, Japanese and Korean text in PDF exports (pdf, pdfa, zip, zipa): "ja" for Japanese, "ko" for Korean, "zh" for Chinese. Kanji, hanzi and hanja are drawn differently in each language. By default, the font follows the language of the user.
+      examples:
+        japanese:
+          summary: Use Japanese glyphs, whatever the language of the user
+          value: ja
     - name: permissions
       in: query
       schema:

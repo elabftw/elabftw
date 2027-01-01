@@ -5,15 +5,15 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"3dmol@npm:^2.5.5":
-  version: 2.5.5
-  resolution: "3dmol@npm:2.5.5"
+"3dmol@npm:^3.0.0":
+  version: 3.0.0
+  resolution: "3dmol@npm:3.0.0"
   dependencies:
     iobuffer: "npm:^5.0.0"
     netcdfjs: "npm:^3.0.0"
     pako: "npm:^2.1.0"
     upng-js: "npm:^2.1.0"
-  checksum: 10c0/ce4dc449fd7b3ce17efac88bbb3eec5e3d822d66258db663306c122b9e8fd7100069c1682b4b4b750eb3f1bd9f0e57e640ede08acac4c2e33d98095a098dd025
+  checksum: 10c0/28bea82cf82110c0532cfa41129bbcf896e14f713a7062b2536fd8df93d5311517454d786582e9b7c6ed290e8c398f4d2cc7824dc618215186e8dd903842a9a6
   languageName: node
   linkType: hard
 
@@ -6475,7 +6475,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "elabftw@workspace:."
   dependencies:
-    3dmol: "npm:^2.5.5"
+    3dmol: "npm:^3.0.0"
     "@babel/core": "npm:^8.1.0"
     "@babel/preset-env": "npm:^8.0.7"
     "@babel/preset-react": "npm:^8.0.1"

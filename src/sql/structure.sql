@@ -1398,7 +1398,6 @@ CREATE TABLE `users` (
   `default_write_base` TINYINT UNSIGNED NOT NULL DEFAULT 20,
   `default_read` JSON NOT NULL,
   `default_write` JSON NOT NULL,
-  `cjk_fonts` tinyint UNSIGNED NOT NULL DEFAULT 0,
   `orderby` varchar(255) NOT NULL DEFAULT 'lastchange',
   `sort` varchar(255) NOT NULL DEFAULT 'desc',
   `use_markdown` tinyint UNSIGNED NOT NULL DEFAULT 0,
@@ -1464,6 +1463,47 @@ CREATE TABLE `mfa_rate_limits` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `webauthn_credentials`
+--
+
+CREATE TABLE `webauthn_credentials` (
+  `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `users_id` int(10) UNSIGNED NOT NULL,
+  -- base64url encoded, so case-sensitive
+  `credential_id` VARCHAR(1400) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `public_key` TEXT NOT NULL,
+  `sign_count` int(10) UNSIGNED NULL DEFAULT NULL,
+  `name` VARCHAR(255) NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `last_used_at` datetime NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `unique_webauthn_credential_id` (`credential_id`),
+  KEY `idx_webauthn_credentials_users_id` (`users_id`),
+  CONSTRAINT `fk_webauthn_credentials_users_userid`
+    FOREIGN KEY (`users_id`) REFERENCES `users` (`userid`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `webauthn_user_handles`
+--
+
+CREATE TABLE `webauthn_user_handles` (
+  `users_id` int(10) UNSIGNED NOT NULL,
+  -- random, base64url encoded, so case-sensitive
+  `user_handle` VARCHAR(86) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  PRIMARY KEY (`users_id`),
+  UNIQUE KEY `unique_webauthn_user_handle` (`user_handle`),
+  CONSTRAINT `fk_webauthn_user_handles_users_userid`
+    FOREIGN KEY (`users_id`) REFERENCES `users` (`userid`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `users2team_groups`
 --
 
@@ -1488,6 +1528,19 @@ CREATE TABLE `items_booking_approvers` (
   INDEX `idx_items_booking_approvers_userid` (`userid`),
   CONSTRAINT `fk_items_booking_approvers_item` FOREIGN KEY (`entity_id`) REFERENCES `items` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_items_booking_approvers_user` FOREIGN KEY (`userid`) REFERENCES `users` (`userid`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+-- Time slots during which a resource can be booked: a resource without any slot has no restriction. See Check::bookingHours()
+CREATE TABLE `items_booking_hours` (
+  `entity_id` INT UNSIGNED NOT NULL,
+  -- ISO weekday, from 1 (Monday) to 7 (Sunday), see the Weekday enum
+  `weekday` TINYINT UNSIGNED NOT NULL,
+  `start_time` TIME NOT NULL,
+  `end_time` TIME NOT NULL,
+  PRIMARY KEY (`entity_id`, `weekday`, `start_time`),
+  CONSTRAINT `fk_items_booking_hours_item` FOREIGN KEY (`entity_id`) REFERENCES `items` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `chk_items_booking_hours_weekday` CHECK (`weekday` BETWEEN 1 AND 7),
+  CONSTRAINT `chk_items_booking_hours_end_after_start` CHECK (`end_time` > `start_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
@@ -3274,6 +3327,48 @@ CREATE TABLE `items_types_body_revisions` (
   CONSTRAINT `fk_items_types_body_revisions_users_userid`
     FOREIGN KEY (`users_id`) REFERENCES `users` (`userid`)
     ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+--
+-- Table structure for table `ontology_providers`
+-- OLS4-compatible ontology services, configured by Sysadmin
+--
+
+CREATE TABLE `ontology_providers` (
+  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(255) NOT NULL,
+  `base_url` VARCHAR(1024) NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `modified_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+--
+-- Table structure for table `ontology_cache`
+-- instance-level cache of normalized ontology lookups: an optimization only, it can be emptied at any time
+--
+
+CREATE TABLE `ontology_cache` (
+  `cache_key` CHAR(64) NOT NULL,
+  `provider_id` INT UNSIGNED NOT NULL,
+  `payload` MEDIUMTEXT NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `expires_at` DATETIME NOT NULL,
+  PRIMARY KEY (`cache_key`),
+  KEY `idx_ontology_cache_expires_at` (`expires_at`),
+  CONSTRAINT `fk_ontology_cache_provider_id` FOREIGN KEY (`provider_id`) REFERENCES `ontology_providers` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+CREATE TABLE `saml_sessions` (
+  `id` CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `binding_hash` BINARY(32) NOT NULL,
+  `token_hash` BINARY(32) DEFAULT NULL,
+  `revoked` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `last_seen` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_saml_sessions_binding` (`binding_hash`),
+  UNIQUE KEY `idx_saml_sessions_token` (`token_hash`),
+  KEY `idx_saml_sessions_seen` (`last_seen`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
 COMMIT;

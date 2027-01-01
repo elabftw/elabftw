@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Services;
 
+use Elabftw\Enums\WebhookScope;
 use Elabftw\Models\Webhooks;
 use Elabftw\Models\WebhooksQueue;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -147,7 +148,7 @@ final class WebhookDispatcher
             // the address checks are redone here, not just when the webhook was configured:
             // the row may have been queued minutes ago, and dns for a host that was public
             // then can answer with an internal address now
-            $resolved = $this->getResolveList($url);
+            $resolved = $this->getResolveList($url, WebhookScope::from((int) $row['scope']));
             $response = $this->httpGetter->post($url, $this->getOptions($row, $body, $resolved));
             $status = $response->getStatusCode();
             if ($status >= 200 && $status < 300) {
@@ -232,7 +233,7 @@ final class WebhookDispatcher
      *
      * @return array<int, string>
      */
-    private function getResolveList(string $url): array
+    private function getResolveList(string $url, WebhookScope $scope): array
     {
         $parts = parse_url($url);
         if ($parts === false || empty($parts['host'])) {
@@ -241,13 +242,15 @@ final class WebhookDispatcher
         $host = strtolower(trim($parts['host'], '[]'));
         // an address literal has no name to rebind, so there is nothing to pin: curl resolves
         // it to itself. Building an entry here would only hand curl a host part containing
-        // colons, which it cannot read.
+        // colons, which it cannot read. It is still checked: the allowed private targets come
+        // from the environment, and an operator who removes one expects deliveries to stop.
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
+            $this->validator->resolve($host, $scope);
             return array();
         }
         $port = $parts['port'] ?? (strtolower($parts['scheme'] ?? 'https') === 'http' ? 80 : 443);
         $addresses = array();
-        foreach ($this->validator->resolve($host) as $address) {
+        foreach ($this->validator->resolve($host, $scope) as $address) {
             // curl splits the entry on colons, so an ipv6 address has to be bracketed or the
             // entry is misread and the pinning quietly stops working
             $addresses[] = str_contains($address, ':') ? sprintf('[%s]', $address) : $address;

@@ -223,6 +223,40 @@ class StepsTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testDeadlineWithExplicitReminder(): void
+    {
+        $Steps = $this->Steps;
+        $Steps->setId($Steps->postAction(Action::Create, array('body' => 'deadline step')));
+        $params = array('deadline_notif' => 1, 'deadline' => '2030-06-10 14:00:23');
+        $Steps->patch(Action::Update, $params);
+        $before = $this->readDeadlineNotifications($Steps);
+        $this->assertCount(1, $before);
+        $step = $Steps->patch(Action::Update, $params);
+        $this->assertSame(1, $step['deadline_notif']);
+        $this->assertSame($before, $this->readDeadlineNotifications($Steps));
+
+        $params['deadline_notif'] = 0;
+        $step = $Steps->patch(Action::Update, $params);
+        $this->assertSame($params['deadline'], $step['deadline']);
+        $this->assertSame(0, $step['deadline_notif']);
+        $this->assertSame(array(), $this->readDeadlineNotifications($Steps));
+    }
+
+    public function testInvalidReminderRollsBackDeadline(): void
+    {
+        $Steps = $this->Steps;
+        $Steps->setId($Steps->postAction(Action::Create, array('body' => 'deadline step')));
+        $before = $Steps->patch(Action::Update, array('deadline' => '2030-06-10 14:00:00', 'deadline_notif' => 1));
+        $notifications = $this->readDeadlineNotifications($Steps);
+        try {
+            $Steps->patch(Action::Update, array('deadline' => null, 'deadline_notif' => 1));
+            $this->fail('A reminder without a deadline must be rejected.');
+        } catch (ImproperActionException) {
+            $this->assertSame($before, $Steps->readOne());
+            $this->assertSame($notifications, $this->readDeadlineNotifications($Steps));
+        }
+    }
+
     public function testToggleNotif(): void
     {
         $Steps = $this->Steps;

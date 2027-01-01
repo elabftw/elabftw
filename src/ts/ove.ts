@@ -21,8 +21,8 @@ import { ApiC } from './api';
 import { notify } from './notify';
 
 // DISPLAY Plasmids FILES
-export async function displayPlasmidViewer(entity: Entity): Promise<void> {
-  const elements = document.getElementsByClassName('viewer-ove');
+export async function displayPlasmidViewer(entity: Entity, root: ParentNode = document, signal?: AbortSignal): Promise<void> {
+  const elements = root.querySelectorAll<HTMLElement>('.viewer-ove');
   if (elements.length < 1) {
     return;
   }
@@ -30,7 +30,8 @@ export async function displayPlasmidViewer(entity: Entity): Promise<void> {
   /* eslint-disable-next-line */
   const editor: any = {};
   Array.from(elements).forEach(el => {
-    const oveDivDataset = (el as HTMLDivElement).dataset;
+    if (signal?.aborted || !el.isConnected) return;
+    const oveDivDataset = el.dataset;
     const viewerID = el.id;
     const isSnapGeneFile = (new URL(oveDivDataset.href, window.location.origin)).searchParams.get('f').slice(-4) === '.dna';
     const filename = oveDivDataset.href;
@@ -62,6 +63,7 @@ export async function displayPlasmidViewer(entity: Entity): Promise<void> {
         fileName: realName,
         guessIfProtein: true,
       });
+      if (signal?.aborted || !el.isConnected) return;
       // we always return an array of results because some files my contain multiple sequences
       // parsedData[0].success //either true or false
       // parsedData[0].messages //either an array of strings giving any warnings or errors generated during the parsing process
@@ -198,7 +200,7 @@ export async function displayPlasmidViewer(entity: Entity): Promise<void> {
         },
       };
 
-      editor[viewerID] = window.createVectorEditor(document.getElementById(viewerID), editorProps);
+      editor[viewerID] = window.createVectorEditor(el, editorProps);
 
       const editorState = {
         // note, sequence data passed here will be coerced to fit the Teselagen data model
@@ -246,7 +248,7 @@ export async function displayPlasmidViewer(entity: Entity): Promise<void> {
     }
 
     // load DNA data either as File (.dna files Snapgene) or as String
-    fetch(filename).then(response => {
+    fetch(filename, {signal}).then(response => {
       if (response.ok) {
         if (isSnapGeneFile) {
           return response.blob().then(blob => parseFile(blobToFile(blob, realName)));
@@ -256,6 +258,8 @@ export async function displayPlasmidViewer(entity: Entity): Promise<void> {
       }
 
       return Promise.reject(response.status);
-    }).catch(error => console.error(error));
+    }).catch(error => {
+      if (!signal?.aborted) console.error(error);
+    });
   });
 }

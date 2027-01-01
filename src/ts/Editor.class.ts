@@ -108,3 +108,48 @@ export function getEditor(): EditorInterface {
   }
   return new TinyEditor();
 }
+
+function stepHref(entityId: number, stepId: number): string {
+  return `?mode=view&id=${entityId}&highlightstep=${stepId}#step_view_${stepId}`;
+}
+
+export function stepLink(entityId: number, stepId: number, title: string, isMarkdown: boolean): string {
+  const href = stepHref(entityId, stepId);
+  if (isMarkdown) {
+    const label = title.replace(/[\\[\]<>`*_]/g, char => '\\' + char);
+    return `[${label}](${href})`;
+  }
+  const link = document.createElement('a');
+  link.setAttribute('href', href);
+  link.textContent = title;
+  return link.outerHTML;
+}
+
+// Preserve custom labels and edits made while the step was saving.
+export function renameStepLinks(entityId: number, stepId: number, previous: string, title: string): void {
+  if (previous === title || !document.getElementById('entityBodyEditorDiv')) return;
+  const href = stepHref(entityId, stepId);
+  const editor = getEditor();
+  if (editor.type === 'md') {
+    const content = editor.getContent();
+    const replacement = stepLink(entityId, stepId, title, true);
+    // Older versions inserted Markdown labels without escaping them.
+    const originals = new Set([stepLink(entityId, stepId, previous, true), `[${previous}](${href})`]);
+    let updated = content;
+    for (const original of originals) {
+      updated = updated.replaceAll(original, (match, offset) => updated[offset - 1] === '!' ? match : replacement);
+    }
+    if (updated !== content) editor.replaceContent(updated);
+    return;
+  }
+
+  const tiny = tinymce.get('body_area');
+  if (!tiny?.getBody()) return;
+  const target = new URL(href, window.location.href).href;
+  const links = Array.from(tiny.getBody().querySelectorAll<HTMLAnchorElement>('a[href*="highlightstep="]'))
+    .filter(link => link.textContent === previous && (link.getAttribute('href') === href || link.href === target));
+  if (!links.length) return;
+  tiny.undoManager.transact(() => {
+    links.forEach(link => link.textContent = title);
+  });
+}

@@ -11,11 +11,18 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
+use Elabftw\Auth\KeyChangeProof;
+use Elabftw\Auth\MfaEnrollment;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Exceptions\DemoModeException;
+use Elabftw\Exceptions\ImproperActionException;
+use Elabftw\Exceptions\InvalidMfaCodeException;
+use Elabftw\Exceptions\InvalidWebAuthnResponseException;
+use Elabftw\Exceptions\TooManyMfaAttemptsException;
 use Elabftw\Params\UserParams;
 use Elabftw\Services\MfaHelper;
+use Elabftw\Services\WebAuthnHelper;
 use Exception;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
@@ -31,6 +38,32 @@ $Response = new RedirectResponse('/ucp.php?tab=2');
 try {
     if ($App->demoMode) {
         throw new DemoModeException();
+    }
+    $params = $App->Request->request;
+    if ($params->has('confirm_key_change') || $params->has('webauthn_response') || $params->has('webauthn_delete')) {
+        $proof = new KeyChangeProof($App->Session);
+        $helper = new WebAuthnHelper($App->Session);
+        $userid = $App->Users->getUserid();
+        try {
+            if ($params->has('confirm_key_change')) {
+                $response = match (true) {
+                    $params->has('current_password') => $params->getString('current_password'),
+                    $params->has('mfa_code') => $params->getString('mfa_code'),
+                    default => $params->getString('webauthn_response'),
+                };
+                $proof->confirm($App->Users, $helper, $response);
+            } elseif ($params->has('webauthn_delete')) {
+                new MfaEnrollment($userid)->removeKey($params->getInt('webauthn_delete'), $proof);
+                $App->Session->getFlashBag()->add('ok', _('The security key has been deleted.'));
+            } else {
+                $key = $helper->verifyRegistration($userid, $params->getString('webauthn_response'), WebAuthnHelper::CONTEXT_SETTINGS);
+                new MfaEnrollment($userid)->addKey($key, $params->getString('webauthn_name'), $proof);
+                $App->Session->getFlashBag()->add('ok', _('The security key has been registered.'));
+            }
+        } catch (ImproperActionException | InvalidMfaCodeException | InvalidWebAuthnResponseException | TooManyMfaAttemptsException $e) {
+            $App->Session->getFlashBag()->add('ko', $e->getMessage());
+        }
+        return;
     }
     $postData = $App->Request->request->all();
     // TAB 2 : ACCOUNT

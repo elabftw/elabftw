@@ -16,6 +16,7 @@ use Elabftw\Elabftw\App;
 use Elabftw\Elabftw\Metadata;
 use Elabftw\Elabftw\PermissionsHelper;
 use Elabftw\Enums\AccessType;
+use Elabftw\Enums\CjkFont;
 use Elabftw\Enums\Classification;
 use Elabftw\Enums\Currency;
 use Elabftw\Enums\EntityType;
@@ -176,6 +177,12 @@ abstract class AbstractEntityController implements ControllerInterface
         return array();
     }
 
+    // empty by default because only for items
+    protected function getUpcomingBookingsArr(): array
+    {
+        return array();
+    }
+
     /**
      * View mode (one item displayed)
      */
@@ -190,6 +197,7 @@ abstract class AbstractEntityController implements ControllerInterface
         // the mode parameter is for the uploads tpl
         $renderArr = array(
             'categoryArr' => $this->categoryArr,
+            'cjkFontArr' => CjkFont::getParamsHuman(),
             'classificationArr' => $this->classificationArr,
             'currencyArr' => $this->currencyArr,
             'Entity' => $this->Entity,
@@ -197,6 +205,7 @@ abstract class AbstractEntityController implements ControllerInterface
             'entityRequestActionsArr' => $RequestActions->readAllFull(),
             'pageTitle' => $this->getPageTitle(),
             'mode' => 'view',
+            'upcomingBookingsArr' => $this->getUpcomingBookingsArr(),
             'hideTitle' => true,
             'teamsArr' => $this->App->Teams->readAllVisible(),
             'allTeamgroupsArr' => $this->readAllTeamgroups(),
@@ -246,6 +255,7 @@ abstract class AbstractEntityController implements ControllerInterface
         $DisplayParamsItemsTypes = new DisplayParams($this->App->Users, EntityType::ItemsTypes);
         $renderArr = array(
             'categoryArr' => $this->categoryArr,
+            'cjkFontArr' => CjkFont::getParamsHuman(),
             'classificationArr' => $this->classificationArr,
             'currencyArr' => $this->currencyArr,
             'Entity' => $this->Entity,

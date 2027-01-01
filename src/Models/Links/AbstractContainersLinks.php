@@ -33,7 +33,6 @@ use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Params\ContentParams;
 use Override;
 use PDO;
-use Throwable;
 
 use function array_column;
 use function array_key_exists;
@@ -320,13 +319,11 @@ abstract class AbstractContainersLinks extends AbstractLinks
     {
         $this->Entity->canOrExplode(AccessType::Write);
 
+        $storageId = $this->id ?? throw new ImproperActionException('Missing storage unit id');
         // the guard's row lock has to be held until this insert commits, so both live in one transaction
-        $this->Db->beginTransaction();
-        try {
+        return $this->Db->transaction(function () use ($storageId, $qty, $unit, $enforceCapacity): int {
             if ($enforceCapacity) {
-                new StorageUnits($this->Entity->Users, false)->assertHasRoom(
-                    $this->id ?? throw new ImproperActionException('Missing storage unit id'),
-                );
+                new StorageUnits($this->Entity->Users, false)->assertHasRoom($storageId);
             }
             $this->Entity->touch();
 
@@ -335,7 +332,7 @@ abstract class AbstractContainersLinks extends AbstractLinks
                 VALUES(:item_id, :storage, :qty_stored, :qty_unit)';
             $req = $this->Db->prepare($sql);
             $req->bindParam(':item_id', $this->Entity->id, PDO::PARAM_INT);
-            $req->bindParam(':storage', $this->id, PDO::PARAM_INT);
+            $req->bindValue(':storage', $storageId, PDO::PARAM_INT);
             $req->bindParam(':qty_stored', $qty);
             $req->bindParam(':qty_unit', $unit);
 
@@ -350,18 +347,13 @@ abstract class AbstractContainersLinks extends AbstractLinks
                         'Added container with %s %s at "%s" (container #%d)',
                         number_format((float) $qty, 2, '.', ''),
                         $unit,
-                        $this->getStoragePath($this->id),
+                        $this->getStoragePath($storageId),
                         $containerId,
                     ),
                 ));
             }
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
-
-        return $this->id;
+            return $storageId;
+        });
     }
 
     #[Override]
@@ -421,8 +413,7 @@ abstract class AbstractContainersLinks extends AbstractLinks
         $this->Entity->touch();
 
         // the row and its audit entry go together: a lost changelog must not leave a deleted container behind
-        $this->Db->beginTransaction();
-        try {
+        return $this->Db->transaction(function () use ($current, $storagePath, $reasonSuffix): bool {
             $sql = 'DELETE FROM ' . $this->getTable() . ' WHERE id = :id AND item_id = :item_id';
             $req = $this->Db->prepare($sql);
             $req->bindParam(':id', $this->id, PDO::PARAM_INT);
@@ -442,12 +433,8 @@ abstract class AbstractContainersLinks extends AbstractLinks
                     ),
                 ));
             }
-            $this->Db->commit();
             return $result;
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+        });
     }
 
     /**
@@ -510,8 +497,7 @@ abstract class AbstractContainersLinks extends AbstractLinks
         $oldPath = $this->getStoragePath($oldStorageId);
 
         // a move is an add to the destination; the source is never checked, as freeing a slot needs no permission
-        $this->Db->beginTransaction();
-        try {
+        $this->Db->transaction(function () use ($Destination, $newStorageId, $oldPath, $destinationData): void {
             $Destination->assertHasRoom($newStorageId);
             $this->update('storage_id', $newStorageId);
             $this->Entity->touch();
@@ -525,11 +511,7 @@ abstract class AbstractContainersLinks extends AbstractLinks
                     $this->id ?? -1,
                 ),
             ));
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
+        });
     }
 
     // full_path for changelog messages; read-only, so no edit rights required

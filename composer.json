@@ -22,7 +22,7 @@
     "ext-zstd": "*",
     "defuse/php-encryption": "^2.4.0",
     "mpdf/mpdf": "^8.1.0",
-    "onelogin/php-saml": "^4.0.0",
+    "onelogin/php-saml": "^4.5.0",
     "guzzlehttp/guzzle": "^7.4.5",
     "symfony/http-foundation": "^6.0",
     "twig/twig": "^3.21.1",
@@ -57,10 +57,10 @@
     "psr/log": "^3.0",
     "setasign/fpdi": "^2.6",
     "symfony/validator": "^7.3",
-    "league/flysystem-ziparchive": "^3.31"
+    "league/flysystem-ziparchive": "^3.31",
+    "lbuchs/webauthn": "^2.2"
   },
   "require-dev": {
-    "roave/security-advisories": "dev-master",
     "phpunit/phpunit": "^13.4",
     "pyrech/composer-changelogs": "^2.0.0",
     "friendsofphp/php-cs-fixer": "^3.0.0",
@@ -96,6 +96,9 @@
     "phpstan": "@php ./vendor/bin/phpstan analyse --no-progress --memory-limit 4G -c src/tools/phpstan.neon"
   },
   "config": {
+    "platform": {
+      "php": "8.4.29"
+    },
     "allow-plugins": {
       "pyrech/composer-changelogs": true
     }

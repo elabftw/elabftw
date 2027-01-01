@@ -17,6 +17,7 @@ use Elabftw\AuditEvent\TosAccepted;
 use Elabftw\AuditEvent\UserAttributeChanged;
 use Elabftw\AuditEvent\UserDeleted;
 use Elabftw\AuditEvent\UserRegister;
+use Elabftw\Auth\MfaEnrollment;
 use Elabftw\Auth\Local;
 use Elabftw\Elabftw\BuildInfo;
 use Elabftw\Elabftw\Db;
@@ -58,12 +59,12 @@ use PDO;
 use Symfony\Component\HttpFoundation\Request;
 use Override;
 use RuntimeException;
-use Throwable;
 
 use function _;
 use function array_column;
 use function array_diff;
 use function array_filter;
+use function array_key_exists;
 use function array_map;
 use function array_values;
 use function implode;
@@ -265,8 +266,7 @@ class Users extends AbstractRest
         $requiresValidation = (bool) Config::getConfig()->configArr['admin_validate'];
         $userid = $this->getUserid();
 
-        $this->Db->beginTransaction();
-        try {
+        return $this->Db->transaction(function () use ($teamId, $userid, $requiresValidation, $TeamsHelper): bool {
             // Serialize requests for this user so concurrent submissions cannot
             // associate the same account with several teams.
             $lockReq = $this->Db->prepare(
@@ -331,13 +331,8 @@ class Users extends AbstractRest
             if ($requiresValidation) {
                 new SelfNeedValidation($this)->create();
             }
-            $this->Db->commit();
-        } catch (Throwable $e) {
-            $this->Db->rollBack();
-            throw $e;
-        }
-
-        return $requiresValidation;
+            return $requiresValidation;
+        });
     }
 
     /**
@@ -384,7 +379,7 @@ class Users extends AbstractRest
           u.modified_at,
           u.orgid,
           u.email,
-          (u.mfa_secret IS NOT NULL)       AS has_mfa_enabled,
+          (u.mfa_secret IS NOT NULL OR EXISTS (SELECT 1 FROM webauthn_credentials AS wc WHERE wc.users_id = u.userid)) AS has_mfa_enabled,
           u.validated,
           u.last_login,
           u.valid_until,
@@ -673,6 +668,11 @@ class Users extends AbstractRest
                     if (!$this->requester->isSysadmin() && $this->getUserid() !== $this->requester->getUserid() && $this->isSysadmin()) {
                         throw new ForbiddenException('A sysadmin level account is required to edit another sysadmin account.');
                     }
+                    if ($this->isSelf() && $this->isSysadmin() && array_key_exists('is_sysadmin', $params)
+                        && Filter::toBinary((string) $params['is_sysadmin']) === 0
+                    ) {
+                        throw new ForbiddenException(_('You cannot demote yourself.'));
+                    }
                     $Config = Config::getConfig();
                     foreach ($params as $target => $content) {
                         if ($target === 'mfa_secret') {
@@ -910,7 +910,7 @@ class Users extends AbstractRest
                 LEFT(IFNULL(u.firstname, 'Anonymous'), 1),
                 LEFT(IFNULL(u.lastname, 'Anonymous'), 1)
             ) AS initials,
-          (u.mfa_secret IS NOT NULL)       AS has_mfa_enabled,
+          (u.mfa_secret IS NOT NULL OR EXISTS (SELECT 1 FROM webauthn_credentials AS wc WHERE wc.users_id = u.userid)) AS has_mfa_enabled,
           JSON_ARRAYAGG(
              JSON_OBJECT(
                'id',   u2t.teams_id,
@@ -1110,12 +1110,15 @@ class Users extends AbstractRest
         return new self($res);
     }
 
-    private function disable2fa(): array
+    private function disable2fa(): void
     {
-        // only sysadmin or same user can disable 2fa
-        if ($this->isSelf() || $this->requester->isSysadmin()) {
+        if ($this->isSelf()) {
             $this->update(new UserParams('mfa_secret', null));
-            return $this->readOne();
+            return;
+        }
+        if ($this->requester->isSysadmin()) {
+            new MfaEnrollment($this->getUserid())->resetAll($this->requester->getUserid());
+            return;
         }
         throw new ForbiddenException('User tried to disable 2fa but is not sysadmin or same user.');
     }

@@ -31,6 +31,13 @@ if (window.location.pathname === '/ucp.php') {
   );
 }
 
+if (document.querySelector('[data-webauthn-context]')) {
+  void import(
+    /* webpackChunkName: 'webauthn' */
+    './webauthn'
+  );
+}
+
 if (window.location.pathname === '/scheduler.php') {
   void import(
     /* webpackChunkName: 'scheduler' */
@@ -140,5 +147,12 @@ if (document.getElementById('stepsPanel') && !core.isAnon) {
   void import(
     /* webpackChunkName: 'unfinished-steps' */
     './unfinished-steps'
+  );
+}
+
+if (document.querySelector('[data-svelte-component="webhooks"]')) {
+  void import(
+    /* webpackChunkName: 'webhooks' */
+    './webhooks'
   );
 }

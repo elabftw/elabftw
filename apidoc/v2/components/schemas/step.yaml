@@ -19,8 +19,11 @@ properties:
     type: string
   deadline:
     type: string
+    nullable: true
   deadline_notif:
     type: integer
+    enum: [0, 1]
+    description: Whether the step has a deadline reminder.
   is_immutable:
     description: Only editable via templates. Immutability persists on derived experiments or resources.
     enum: [ 0, 1 ]

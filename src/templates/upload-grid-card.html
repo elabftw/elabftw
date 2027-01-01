@@ -1,14 +1,14 @@
 {% set editSheet = mode == 'edit' and isSheet %}
 {% set editChem = mode == 'edit' and ext in constant('Elabftw\\Elabftw\\Extensions::CHEM_EDITOR') %}
 {% set viewLabel = editSheet ? 'Spreadsheet editor'|trans : (editChem ? 'Load in chemical editor'|trans : 'View'|trans) %}
-<div class='upload-tile upload-grid-card countable {{ archived ? 'is-archived' }}' id='uploadDiv_{{ upload.id }}' data-cy='upload-grid-item' data-upload-item='{{ upload.id }}' data-upload-date='{{ upload.created_at }}' data-upload-comment='{{ upload.comment }}'>
+<div class='upload-tile countable {{ archived ? 'is-archived' }}' id='uploadDiv_{{ upload.id }}' data-cy='upload-grid-item' data-upload-item='{{ upload.id }}' data-upload-date='{{ upload.created_at }}' data-upload-comment='{{ upload.comment }}'>
   <div class='upload-tile-controls'>
     {% if mode == 'edit' %}
       {% include 'upload-selection-checkbox.html' %}
     {% endif %}
     {% include 'upload-dropdown-menu.html' with {layout: 'dropdown', compact: true} %}
   </div>
-  <div class='upload-tile-content {{ mode == 'edit' and uploadGroups is not empty ? 'upload-sortable-content' }}'>
+  <div{% if mode == 'edit' and uploadGroups is not empty %} class='upload-sortable-content'{% endif %}>
     <div class='upload-tile-preview'>
       {% if isImage %}
         <img src='{{ thumbnail }}' alt='' loading='lazy' draggable='false'>

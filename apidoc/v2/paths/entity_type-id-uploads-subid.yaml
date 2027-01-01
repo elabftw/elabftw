@@ -71,6 +71,11 @@ post:
             comment:
               type: string
               description: Optional file comment.
+            action:
+              type: string
+              enum: ['replace', 'create']
+              default: replace
+              description: Omit this field or use `replace` to archive the existing file and replace it. Use `create` to add a separate upload and leave the existing file unchanged.
   responses:
     '201':
       description: The file has been uploaded.

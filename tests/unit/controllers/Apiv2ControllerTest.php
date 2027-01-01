@@ -771,7 +771,6 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         self::assertNotContains($eventId, $ids);
     }
 
-    // the action is optional: the openapi spec doesn't have it for this endpoint
     #[TestWith(array(array(), State::Archived))]
     #[TestWith(array(array('action' => 'replace'), State::Archived))]
     #[TestWith(array(array('action' => 'create'), State::Normal))]

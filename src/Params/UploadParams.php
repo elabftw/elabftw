@@ -18,6 +18,8 @@ use Elabftw\Elabftw\Tools;
 use Elabftw\Enums\State;
 use Override;
 
+use function trim;
+
 final class UploadParams extends ContentParams
 {
     #[Override]
@@ -25,7 +27,7 @@ final class UploadParams extends ContentParams
     {
         return match ($this->target) {
             'real_name' => $this->getRealName(),
-            'comment' => Filter::title($this->asString()),
+            'comment' => trim($this->asString()) === '' ? '' : Filter::title($this->asString()),
             'state' => $this->getEnum(State::class, $this->asInt())->value,
             'userid' => $this->asInt(),
             default => throw new ImproperActionException('Incorrect upload parameter.'),

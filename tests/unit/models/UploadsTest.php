@@ -212,6 +212,18 @@ class UploadsTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals($newOwner->userid, $updated['userid']);
     }
 
+    public function testClearUploadComment(): void
+    {
+        $id = $this->Entity->Uploads->createFromString(FileFromString::Json, 'test.json', '{}');
+        $Uploads = new Uploads($this->Entity, $id);
+        foreach (array('', " \t\n") as $blank) {
+            $saved = $Uploads->patch(Action::Update, array('comment' => 'My note'));
+            $this->assertSame('My note', $saved['comment']);
+            $updated = $Uploads->patch(Action::Update, array('comment' => $blank));
+            $this->assertSame('', $updated['comment']);
+        }
+    }
+
     public function testArchiveRejectsDeletedTarget(): void
     {
         $id = $this->Entity->Uploads->createFromString(FileFromString::Json, 'test.json', '{}');

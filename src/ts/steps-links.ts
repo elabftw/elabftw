@@ -9,6 +9,7 @@ import $ from 'jquery';
 import { Malle } from '@deltablot/malle';
 import { DateTime, Duration } from 'luxon';
 import Step from './Step.class';
+import { renameStepLinks } from './Editor.class';
 import i18next from './i18n';
 import {
   adjustHiddenState,
@@ -112,6 +113,7 @@ if (stepEditor) {
     title.textContent = el.dataset.label;
     bodyField.hidden = !isBody;
     body.disabled = !isBody;
+    body.defaultValue = stepTitle;
     body.value = stepTitle;
     dateField.hidden = isBody;
     date.disabled = isBody;
@@ -148,7 +150,9 @@ if (stepEditor) {
     const content = dateValue === date.defaultValue ? storedDate : localInputToServer(dateValue).toFormat(SQL_DATETIME_FORMAT);
     try {
       if (target === Target.Body) {
-        await StepC.update(stepId, body.value.trim());
+        const response = await StepC.update(stepId, body.value.trim());
+        const saved = await response.json();
+        renameStepLinks(entity.id, stepId, body.defaultValue, saved.body);
       } else if (target === Target.Deadline) {
         await StepC.setDeadline(stepId, clearDeadline ? null : content, !clearDeadline && wantsReminder);
       } else {

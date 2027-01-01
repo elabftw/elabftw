@@ -15,7 +15,7 @@ import { Target, Model, Action } from './interfaces';
 import './doodle';
 import './tabbed-sections';
 import { initReactionsList } from './reaction-summary';
-import { getEditor } from './Editor.class';
+import { getEditor, stepLink } from './Editor.class';
 import tinymce from 'tinymce/tinymce';
 import DOMPurify from 'dompurify';
 import { ApiC } from './api';
@@ -160,12 +160,7 @@ on('import-link-body', (el: HTMLElement) => {
 });
 on('import-step-body', (el: HTMLElement) => {
   ApiC.getJson(`${entity.type}/${entity.id}/${Model.Step}/${el.dataset.stepid}`).then(json => {
-    let content = `<a href='?mode=view&id=${entity.id}&highlightstep=${el.dataset.stepid}#step_view_${el.dataset.stepid}'>${json.body}</a>`;
-    // markdown
-    if (editor.type === 'md') {
-      content = `[${json.body}](?mode=view&id=${entity.id}&highlightstep=${el.dataset.stepid}#step_view_${el.dataset.stepid})`;
-    }
-    return editor.setContent(content);
+    editor.setContent(stepLink(entity.id, Number(el.dataset.stepid), json.body, editor.type === 'md'));
   });
 });
 

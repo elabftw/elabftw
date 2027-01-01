@@ -8,7 +8,6 @@
 import { Model, Target, Action } from './interfaces';
 import type { Entity } from './interfaces';
 import { ApiC } from './api';
-import { getEditor } from './Editor.class';
 import i18next from './i18n';
 import { reloadElements } from './misc';
 import { entity } from './getEntity';
@@ -27,17 +26,7 @@ export default class Step {
   }
 
   update(id: number, content: string|null, target = Target.Body): Promise<Response> {
-    const params = {};
-    params[target] = content;
-    // if we edit the body of the step, also change it in the editor body
-    if (target === Target.Body) {
-      const editor = getEditor();
-      // read the old step and replace it in the entity body
-      ApiC.getJson(`${this.entity.type}/${this.entity.id}/${this.model}/${id}`).then(json => {
-        editor.replaceContent(editor.getContent().replace(json.body, content));
-      });
-    }
-    return ApiC.patch(`${this.entity.type}/${this.entity.id}/${this.model}/${id}`, params);
+    return ApiC.patch(`${this.entity.type}/${this.entity.id}/${this.model}/${id}`, {[target]: content});
   }
 
   setDeadline(id: number, deadline: string|null, reminder: boolean): Promise<Response> {

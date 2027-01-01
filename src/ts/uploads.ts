@@ -45,6 +45,7 @@ let spreadsheetSaving = false;
 const spreadsheetIframe = document.getElementById('spreadsheetIframe') as HTMLIFrameElement;
 const replaceSpreadsheetButton = document.getElementById('spreadsheetReplaceAttachment') as HTMLButtonElement;
 const saveSpreadsheetButton = document.getElementById('spreadsheetSaveAsAttachment') as HTMLButtonElement;
+const uploadsEndpoint = `${entity.type}/${entity.id}/${Model.Upload}`;
 const uploadGroupsEndpoint = `${entity.type}/${entity.id}/upload_groups`;
 
 async function reloadUploads(elementIds: string[] = ['uploadsDiv']): Promise<void> {
@@ -143,7 +144,7 @@ document.getElementById('uploadsDiv')?.addEventListener('change', async event =>
       formData.append('group_id', groupId);
     }
     try {
-      await ApiC.post(`${entity.type}/${entity.id}/${Model.Upload}`, formData);
+      await ApiC.post(uploadsEndpoint, formData);
       uploaded = true;
     } catch {
       break;
@@ -163,7 +164,7 @@ on('destroy-upload-group', (el: HTMLElement) => {
 
 on('duplicate-upload', (el: HTMLElement) => {
   const uploadId = parseInt(el.dataset.uploadid, 10);
-  ApiC.post(`${entity.type}/${entity.id}/${Model.Upload}/${uploadId}`, { action: Action.Duplicate })
+  ApiC.post(`${uploadsEndpoint}/${uploadId}`, { action: Action.Duplicate })
     .then(() => reloadUploads());
 });
 
@@ -323,7 +324,7 @@ on('more-info-upload', (el: HTMLElement) => {
 });
 
 on('open-in-nmrium', (el: HTMLElement) => {
-  ApiC.get(`${entity.type}/${entity.id}/${Model.Upload}/${el.dataset.uploadid}?format=binary`).then(response => {
+  ApiC.get(`${uploadsEndpoint}/${el.dataset.uploadid}?format=binary`).then(response => {
     response.text().then(content => {
       window.open(`https://www.nmrium.org/nmrium#?rawJcamp=${encodeURIComponent(content)}`, '_blank');
     });
@@ -338,7 +339,7 @@ on('save-mol-as-png', (el: HTMLElement) => {
     'real_name': el.dataset.name + '.png',
     'content': (document.getElementById(el.dataset.canvasid) as HTMLCanvasElement).toDataURL(),
   };
-  ApiC.post(`${entity.type}/${entity.id}/${Model.Upload}`, params)
+  ApiC.post(uploadsEndpoint, params)
     .then(() => reloadUploads());
 });
 
@@ -368,7 +369,7 @@ on('xls-load-file', async (el: HTMLElement) => {
 // ARCHIVE UPLOAD
 on('archive-upload', (el: HTMLElement) => {
   const uploadid = parseInt(el.dataset.uploadid, 10);
-  ApiC.patch(`${entity.type}/${entity.id}/${Model.Upload}/${uploadid}`, {action: Action.Archive})
+  ApiC.patch(`${uploadsEndpoint}/${uploadid}`, {action: Action.Archive})
     .then(() => reloadUploads());
 });
 
@@ -376,7 +377,7 @@ on('archive-upload', (el: HTMLElement) => {
 on('destroy-upload', (el: HTMLElement) => {
   const uploadid = parseInt(el.dataset.uploadid, 10);
   if (confirm(i18next.t('generic-delete-warning'))) {
-    ApiC.delete(`${entity.type}/${entity.id}/${Model.Upload}/${uploadid}`)
+    ApiC.delete(`${uploadsEndpoint}/${uploadid}`)
       .then(() => reloadUploads());
   }
 });
@@ -432,19 +433,23 @@ const malleableFilecomment = new Malle({
   formClasses: ['d-inline-flex'],
   fun: async (value, original) => {
     const uploadid = parseInt(original.dataset.id, 10);
-    const response = await ApiC.patch(`${entity.type}/${entity.id}/${Model.Upload}/${uploadid}`, {'comment': value});
+    const response = await ApiC.patch(`${uploadsEndpoint}/${uploadid}`, {'comment': value});
     const { comment } = await response.json();
     const label = comment || original.dataset.emptyLabel;
     original.dataset.isempty = comment ? '0' : '1';
     const tile = document.getElementById('uploadDiv_' + uploadid);
     const template = tile?.querySelector<HTMLTemplateElement>('#uploadDetails_' + uploadid);
-    const saved = template?.content.querySelector<HTMLElement>('.file-comment');
     // The preview may have been reopened while the comment was saving.
     const container = document.getElementById(openUploadId === String(uploadid) ? 'uploadGridModalBody' : 'moreinfoDiv_' + uploadid);
-    for (const target of [saved, container?.querySelector<HTMLElement>('.file-comment')]) {
-      if (!target || target === original) continue;
-      target.dataset.isempty = original.dataset.isempty;
-      target.textContent = label;
+    const caption = comment || template?.content.querySelector<HTMLAnchorElement>('[data-upload-download]')?.download || '';
+    for (const root of [template?.content, container]) {
+      const target = root?.querySelector<HTMLElement>('.file-comment');
+      if (target && target !== original) {
+        target.dataset.isempty = original.dataset.isempty;
+        target.textContent = label;
+      }
+      const preview = root?.querySelector<HTMLElement>('[data-fancybox]');
+      if (preview) preview.dataset.caption = caption;
     }
     const button = tile?.querySelector<HTMLButtonElement>('.upload-tile-comment');
     if (button) {
@@ -455,11 +460,6 @@ const malleableFilecomment = new Malle({
       tile.dataset.uploadComment = comment || '';
       if (uploadQuery) filterUploads();
     }
-    const caption = comment || template?.content.querySelector<HTMLAnchorElement>('[data-upload-download]')?.download || '';
-    const preview = template?.content.querySelector<HTMLElement>('[data-fancybox]');
-    if (preview) preview.dataset.caption = caption;
-    const visible = container?.querySelector<HTMLElement>('[data-fancybox]');
-    if (visible) visible.dataset.caption = caption;
     return label;
   },
   inputClasses: ['form-control'],
@@ -493,7 +493,6 @@ const malleableUploadGroupTitle = new Malle({
 malleableUploadGroupTitle.listen();
 
 const uploadsDiv = document.getElementById('uploadsDiv');
-const uploadsEndpoint = `${entity.type}/${entity.id}/${Model.Upload}`;
 // The filename button is the keyboard entry point. Leave independent controls alone.
 uploadsDiv.addEventListener('click', event => {
   const target = event.target;

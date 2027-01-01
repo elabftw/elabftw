@@ -873,18 +873,6 @@ tr:first-child td {
   }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .upload-tile-controls {
-    opacity: 0;
-  }
-
-  .upload-tile:hover .upload-tile-controls,
-  .upload-tile:focus-within .upload-tile-controls,
-  .upload-tile.upload-selected .upload-tile-controls {
-    opacity: 1;
-  }
-}
-
 .uploads-sortable .upload-sortable-content {
   cursor: grab;
   user-select: none;
@@ -923,6 +911,15 @@ tr:first-child td {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .upload-tile-controls {
+    opacity: 0;
+  }
+
+  .upload-tile:is(:hover, :has(:focus-visible), .upload-selected) .upload-tile-controls,
+  .upload-tile-controls:has(.dropdown.show) {
+    opacity: 1;
+  }
+
   .upload-tile-preview {
     position: relative;
   }
@@ -933,7 +930,8 @@ tr:first-child td {
     position: absolute;
   }
 
-  .upload-tile:is(:hover, :focus-within) {
+  // Restoring focus after a mouse click should leave the thumbnail visible.
+  .upload-tile:is(:hover, :has(.upload-tile-actions :focus-visible)) {
     .upload-tile-preview > :is(img, i, svg) {
       visibility: hidden;
     }

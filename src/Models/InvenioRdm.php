@@ -178,7 +178,7 @@ final class InvenioRdm extends AbstractRest
         if (empty($data['id'])) {
             throw new ImproperActionException('InvenioRDM did not return a record ID.');
         }
-        return (string) $data['id'];
+        return HttpGetter::encodeComponent((string) $data['id']);
     }
 
     private function initiateFileUpload(string $recordId, string $filename): void

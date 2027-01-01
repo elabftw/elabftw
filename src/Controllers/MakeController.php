@@ -43,6 +43,7 @@ use Elabftw\Models\ProcurementRequests;
 use Elabftw\Models\Scheduler;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users\AnonymousUser;
+use Elabftw\Services\Filter;
 use Elabftw\Services\MpdfProvider;
 use Elabftw\Services\MpdfQrProvider;
 use Symfony\Component\HttpFoundation\Response;
@@ -156,20 +157,20 @@ final class MakeController extends AbstractController
                 if ($format === ExportFormat::QrSvg) {
                     return new MakeQrSvg(
                         $this->entityArr[0],
-                        $this->Request->query->getInt('size'),
+                        Filter::intFromBag($this->Request->query, 'size'),
                         $withTitle,
-                        $this->Request->query->getInt('titleLines'),
-                        $this->Request->query->getInt('titleChars'),
-                        $this->Request->query->getInt('titleFontSize'),
+                        Filter::intFromBag($this->Request->query, 'titleLines'),
+                        Filter::intFromBag($this->Request->query, 'titleChars'),
+                        Filter::intFromBag($this->Request->query, 'titleFontSize'),
                     )->getResponse();
                 }
                 return (new MakeQrPng(
                     new MpdfQrProvider(),
                     $this->entityArr[0],
-                    $this->Request->query->getInt('size'),
+                    Filter::intFromBag($this->Request->query, 'size'),
                     $withTitle,
-                    $this->Request->query->getInt('titleLines'),
-                    $this->Request->query->getInt('titleChars'),
+                    Filter::intFromBag($this->Request->query, 'titleLines'),
+                    Filter::intFromBag($this->Request->query, 'titleChars'),
                 ))->getResponse();
 
             case ExportFormat::SchedulerReport:

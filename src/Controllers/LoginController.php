@@ -482,6 +482,13 @@ final class LoginController implements ControllerInterface
         );
     }
 
+    /**
+     * Only local absolute paths pass the checks below.
+     *
+     * @psalm-taint-escape redirect
+     * @psalm-taint-escape url_component
+     * @psalm-taint-escape url_path
+     */
     private function getPostLoginRedirect(
         UserLoginContext|AnonymousLoginContext $context,
     ): string {

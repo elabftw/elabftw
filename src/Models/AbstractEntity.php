@@ -225,7 +225,7 @@ abstract class AbstractEntity extends AbstractRest
                     $metadata = null;
                     if (!empty($reqBody['metadata'])) {
                         $metadata = is_string($reqBody['metadata'])
-                            ? $reqBody['metadata'] ?? '{}'
+                            ? $reqBody['metadata']
                             : json_encode($reqBody['metadata'], JSON_THROW_ON_ERROR);
                     }
 
@@ -557,7 +557,7 @@ abstract class AbstractEntity extends AbstractRest
                 WHERE tags2entity.item_type = :type
                     AND tags2entity.item_id IN (%s)
                 ORDER by tag',
-            implode(',', array_column($items, 'id'))
+            implode(',', array_map('intval', array_column($items, 'id')))
         );
         $req = $this->Db->prepare($sql);
         $req->bindValue(':type', $this->entityType->value);
@@ -1070,7 +1070,7 @@ abstract class AbstractEntity extends AbstractRest
         $Changelog = new Changelog($this);
         $Changelog->create($params);
         // getColumn cannot be malicious here because of the previous switch
-        $sql = 'UPDATE ' . $this->entityType->value . ' SET ' . $params->getColumn() . ' = :content, lastchangeby = :userid WHERE id = :id';
+        $sql = 'UPDATE ' . $this->entityType->value . ' SET ' . Db::quoteIdentifier($params->getColumn()) . ' = :content, lastchangeby = :userid WHERE id = :id';
         $req = $this->Db->prepare($sql);
         $req->bindValue(':content', $content);
         $req->bindParam(':id', $this->id, PDO::PARAM_INT);

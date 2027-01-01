@@ -52,14 +52,14 @@ final class RevertSchema extends Command
         $identifier = $input->getArgument('migration');
         $Sql = new Sql($this->fs, $output);
 
-        if ($identifier !== null && ctype_digit((string) $identifier)) {
+        if ($identifier !== null && ctype_digit($identifier)) {
             $Sql->execFile(sprintf('schema%d-down.sql', (int) $identifier), $input->getOption('force'));
             return Command::SUCCESS;
         }
 
         $Migrations = new Migrations($this->fs, $this->useBuildInfo);
         if ($identifier !== null) {
-            return $this->revertMigration((string) $identifier, $Migrations, $Sql, $input->getOption('force'), $output);
+            return $this->revertMigration($identifier, $Migrations, $Sql, $input->getOption('force'), $output);
         }
 
         $batch = $Migrations->getLastBatch();

@@ -12,7 +12,6 @@ declare(strict_types=1);
 
 namespace Elabftw\Commands;
 
-use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Services\Populate;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -25,7 +24,6 @@ use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 use Override;
 
-use function is_string;
 use function floor;
 use function microtime;
 use function sprintf;
@@ -54,12 +52,8 @@ final class PopulateDatabase extends Command
     {
         $start = microtime(true);
         try {
-            $file = $input->getArgument('file');
-            if (!is_string($file)) {
-                throw new ImproperActionException('Could not read file from provided file path!');
-            }
-            $yaml = Yaml::parseFile($file);
-        } catch (ParseException | ImproperActionException $e) {
+            $yaml = Yaml::parseFile($input->getArgument('file'));
+        } catch (ParseException $e) {
             $output->writeln(sprintf('Error parsing the file: %s', $e->getMessage()));
             return 1;
         }
@@ -77,7 +71,7 @@ final class PopulateDatabase extends Command
             }
         }
 
-        $fast = (bool) $input->getOption('fast');
+        $fast = $input->getOption('fast');
         $iter = null;
         // string 0 is falsy in php!
         if ($input->getOption('iterations') || $input->getOption('iterations') === '0') {

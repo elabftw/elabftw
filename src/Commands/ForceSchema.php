@@ -49,7 +49,7 @@ final class ForceSchema extends Command
     #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $identifier = (string) $input->getArgument('identifier');
+        $identifier = $input->getArgument('identifier');
         if (ctype_digit($identifier)) {
             $schemaNumber = (int) $identifier;
             $Config = Config::getConfig();

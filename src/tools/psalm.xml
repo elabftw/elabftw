@@ -27,9 +27,6 @@
             <file name="../../src/Services/AdvancedSearchQuery/Grammar/Parser.php" />
         </ignoreFiles>
     </projectFiles>
-    <stubs>
-        <file name="InputBag.phpstub" />
-    </stubs>
     <globals>
         <var name="App" type="Elabftw\Elabftw\App" />
     </globals>

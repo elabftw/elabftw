@@ -59,6 +59,7 @@ final class SamlSloRequestGuard
 
     public static function getErrorResponse(string $message, int $code): Response
     {
+        /** @psalm-suppress TaintedHtml This response is served as plain text. */
         return new Response($message . "\n", $code, array('Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store'));
     }
 }

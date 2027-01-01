@@ -46,8 +46,10 @@ use function filter_var;
 use function implode;
 use function in_array;
 use function is_array;
+use function is_string;
 use function json_decode;
 use function json_encode;
+use function preg_match;
 use function sprintf;
 use function array_column;
 
@@ -165,6 +167,7 @@ final class Reactions extends AbstractRest
         if ($png === false || $png === '') {
             throw new ResourceNotFoundException();
         }
+        /** @psalm-suppress TaintedHtml The preview is served as image/png. */
         return new Response($png, Response::HTTP_OK, array(
             'Content-Type' => 'image/png',
             'Cache-Control' => 'private, no-cache',
@@ -295,7 +298,7 @@ final class Reactions extends AbstractRest
                 }
                 // the JSON column does not give back the text it was given: compare the documents
                 $drawingChanged = $current['rxn'] !== $fields['rxn'] || self::decodeScheme($current['scheme']) != self::decodeScheme($fields['scheme']);
-                $assignments = implode(', ', array_map(static fn(string $field): string => $field . ' = :' . $field, array_keys($fields)));
+                $assignments = implode(', ', array_map(static fn(string $field): string => $field . ' = :' . $field, self::fieldNames($fields)));
                 $req = $this->Db->prepare('UPDATE reactions SET ' . $assignments . ', version = version + 1 WHERE id = :id');
                 $this->bindFields($req, $fields);
                 $req->bindValue(':id', $this->id, PDO::PARAM_INT);
@@ -574,10 +577,27 @@ final class Reactions extends AbstractRest
         );
     }
 
+    /**
+     * Field names are used both as SQL identifiers and as PDO parameter names.
+     *
+     * @return list<string>
+     * @psalm-taint-escape sql
+     */
+    private static function fieldNames(array $fields): array
+    {
+        $names = array_keys($fields);
+        foreach ($names as $name) {
+            if (!is_string($name) || !preg_match('/^[a-z_][a-z0-9_]*$/iD', $name)) {
+                throw new ImproperActionException('Invalid reaction field name.');
+            }
+        }
+        return $names;
+    }
+
     /** Only called with internal table/column names, never request keys. */
     private function insert(string $table, array $fields): int
     {
-        $columns = array_keys($fields);
+        $columns = self::fieldNames($fields);
         $placeholders = array_map(static fn(string $name): string => ':' . $name, $columns);
         $req = $this->Db->prepare(sprintf('INSERT INTO %s (%s) VALUES (%s)', $table, implode(', ', $columns), implode(', ', $placeholders)));
         $this->bindFields($req, $fields);

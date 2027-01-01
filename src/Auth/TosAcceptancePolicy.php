@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Auth;
 
 use function hash;
+use function hash_equals;
 use function trim;
 
 /**
@@ -45,6 +46,6 @@ final readonly class TosAcceptancePolicy
         if ($currentHash === null) {
             return false;
         }
-        return $acceptedHash !== $currentHash;
+        return $acceptedHash === null || !hash_equals($currentHash, $acceptedHash);
     }
 }

@@ -38,6 +38,7 @@ use Monolog\Handler\ErrorLogHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
@@ -200,7 +201,7 @@ final class App
             );
         } catch (RuntimeException $e) {
             echo '<h1>Error writing to twig cache directory. Check folder permissions.</h1>';
-            echo '<h2>Error message: ' . $e->getMessage() . '</h2>';
+            echo '<h2>Error message: ' . Tools::eLabHtmlspecialchars($e->getMessage()) . '</h2>';
             exit;
         }
     }
@@ -266,6 +267,11 @@ final class App
                 : $e->getMessage();
 
             return $this->getErrorResponse($message, $e->getHttpCode(), $requestId);
+        }
+
+        // thrown by InputBag when a parameter doesn't have the expected type
+        if ($e instanceof BadRequestException) {
+            return $this->getErrorResponse($e->getMessage(), Response::HTTP_BAD_REQUEST, $requestId);
         }
 
         $this->Log->error('', array(

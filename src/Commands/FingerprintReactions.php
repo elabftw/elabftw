@@ -44,7 +44,7 @@ final class FingerprintReactions extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $Fingerprints = new ReactionComponentFingerprints();
-        $components = $Fingerprints->getComponents((bool) $input->getOption('force'));
+        $components = $Fingerprints->getComponents($input->getOption('force'));
         $output->writeln(sprintf('Found %d reaction components to process...', count($components)));
         if (count($components) === 0 || $input->getOption('dry-run')) {
             return Command::SUCCESS;

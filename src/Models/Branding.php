@@ -66,10 +66,14 @@ final class Branding extends AbstractRest
     public function readBinary(): Response
     {
         $branding = $this->selectOne();
+        if (!in_array($branding['content_type'], self::ALLOWED_BRANDING_CONTENT_TYPES, true)) {
+            throw new ImproperActionException('Invalid branding content type.');
+        }
 
+        /** @psalm-suppress TaintedHtml Only allowlisted image formats are stored. */
         return new Response($branding['data'], Response::HTTP_OK, array(
             'Content-Type' => $branding['content_type'],
-            'Content-Length' => (string) $branding['filesize'],
+            'Content-Length' => (string) (int) $branding['filesize'],
             'Cache-Control' => 'public, no-cache, must-revalidate',
             'ETag' => sprintf(
                 '"%s"',

@@ -215,7 +215,7 @@ const GridExample = () => {
       teamParam = 0;
       currentTeam = 0;
     }
-    const queryParams = `&onlyArchived=${params.get('onlyArchived')}&team=${teamParam}&currentTeam=${currentTeam}`;
+    const queryParams = `&onlyArchived=${params.get('onlyArchived') || 0}&team=${teamParam || 0}&currentTeam=${currentTeam}`;
     try {
       const users = await ApiC.getJson(`users?limit=999999${queryParams}`);
       setRowData(users);

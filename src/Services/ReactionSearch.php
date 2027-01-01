@@ -92,6 +92,7 @@ final class ReactionSearch
     /** The criteria on the reaction itself (key, text), for the candidates of a SMARTS search too */
     private string $reactionSql = '';
 
+    /** @param InputBag<*> $query */
     public function __construct(
         private EntityType $entityType,
         InputBag $query,
@@ -306,8 +307,9 @@ final class ReactionSearch
         $hashesBySmiles = array();
         foreach ($rows as $row) {
             $smiles = ReactionIdentity::normalizeSmiles((string) $row['smiles']);
-            if ($smiles !== '' && preg_match('/^[0-9a-f]{64}$/', (string) $row['smiles_hash']) === 1) {
-                $hashesBySmiles[$smiles][] = $row['smiles_hash'];
+            $hash = (string) $row['smiles_hash'];
+            if ($smiles !== '' && preg_match('/^[0-9a-f]{64}$/D', $hash) === 1) {
+                $hashesBySmiles[$smiles][] = $hash;
             }
         }
         $structures = array_keys($hashesBySmiles);
@@ -321,6 +323,7 @@ final class ReactionSearch
         return sprintf(" AND SHA2(c.smiles, 256) IN ('%s')", implode("', '", $hashes));
     }
 
+    /** @param InputBag<*> $query */
     private function getId(InputBag $query, string $name): ?int
     {
         $value = $query->getString($name);

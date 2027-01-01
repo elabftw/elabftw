@@ -102,6 +102,8 @@ use Elabftw\Services\UnifiedLinks;
 use Exception;
 use GuzzleHttp\Client;
 use JsonException;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -183,6 +185,14 @@ final class Apiv2Controller extends AbstractApiController
                 'description' => $e->getDescription(),
             );
             return new JsonResponse($error, $e->getHttpCode());
+        } catch (BadRequestException $e) {
+            // thrown by InputBag when a parameter doesn't have the expected type
+            $error = array(
+                'code' => Response::HTTP_BAD_REQUEST,
+                'message' => 'Invalid parameter',
+                'description' => $e->getMessage(),
+            );
+            return new JsonResponse($error, $error['code']);
         } catch (Exception $e) {
             $message = $e->getMessage();
             if ($e->getPrevious() !== null) {
@@ -268,9 +278,7 @@ final class Apiv2Controller extends AbstractApiController
         // special case for POST/uploads where we get the information from the "files" attribute
         if (($this->Model instanceof Uploads || $this->Model instanceof ImportHandler) && $this->action === Action::Create) {
             $file = $this->Request->files->get('file');
-            // this was added to prevent: Uncaught Error: Call to a member function getClientOriginalName() on null
-            // not sure what triggers it though
-            if ($file === null) {
+            if (!$file instanceof UploadedFile) {
                 throw new ImproperActionException('Error reading file!');
             }
             $this->reqBody['real_name'] = $file->getClientOriginalName();
@@ -420,6 +428,8 @@ final class Apiv2Controller extends AbstractApiController
                     $Config = Config::getConfig();
                     $proxy = Env::asBool('DSPACE_USE_PROXY') ? $Config->configArr['proxy'] : '';
                     $httpGetter = new HttpGetter(new Client(), $proxy, !Env::asBool('DEV_MODE'));
+                    // Repository endpoint configured by the sysadmin.
+                    /** @psalm-taint-escape ssrf */
                     $host = $Config->configArr['dspace_host'] ?? '';
                     $user = $Config->configArr['dspace_user'] ?? '';
                     $password = $Config->configArr['dspace_password'] ?? '';
@@ -430,6 +440,8 @@ final class Apiv2Controller extends AbstractApiController
                 function () {
                     $Config = Config::getConfig();
                     $httpGetter = new HttpGetter(new Client(), $Config->configArr['proxy'], !Env::asBool('DEV_MODE'));
+                    // Repository endpoint configured by the sysadmin.
+                    /** @psalm-taint-escape ssrf */
                     $host = $Config->configArr['inveniordm_host'] ?? '';
                     return new InvenioRdm($this->requester, $httpGetter, $host);
                 }

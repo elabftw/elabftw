@@ -63,6 +63,13 @@ $destroySession = new LogoutCleanup(
 
 // now if we are logged in through external auth, hit the external auth url
 if ((int) ($loggedInUser->userData['auth_service'] ?? 0) === AuthMethod::External->value) {
+    /**
+     * The sysadmin may configure an external logout endpoint.
+     *
+     * @psalm-taint-escape redirect
+     * @psalm-taint-escape url_component
+     * @psalm-taint-escape url_path
+     */
     $redirectUrl = $App->Config->configArr['logout_url'];
     if (empty($redirectUrl)) {
         $redirectUrl = '/login.php';

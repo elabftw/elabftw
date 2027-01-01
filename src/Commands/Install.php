@@ -64,7 +64,7 @@ final class Install extends Command
     {
         $Db = Db::getConnection();
 
-        $req = $Db->q('SELECT COUNT(*) AS cnt FROM information_schema.tables WHERE table_schema = "' . Env::asString('DB_NAME') . '"');
+        $req = $Db->q('SELECT COUNT(*) AS cnt FROM information_schema.tables WHERE table_schema = DATABASE()');
         $res = $req->fetch();
         if ((int) $res['cnt'] > 1 && !$input->getOption('reset')) {
             $output->writeln('<info>→ Database structure already present. Skipping initialization. Use "-r" to override.</info>');
@@ -90,9 +90,10 @@ final class Install extends Command
 
         if ($input->getOption('reset')) {
             $output->writeln('<info>→ Resetting MySQL database...</info>');
-            $Db->q('DROP DATABASE ' . Env::asString('DB_NAME'));
-            $Db->q('CREATE DATABASE ' . Env::asString('DB_NAME') . ' CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
-            $Db->q('USE ' . Env::asString('DB_NAME'));
+            $database = Db::quoteIdentifier(Env::asString('DB_NAME'));
+            $Db->q('DROP DATABASE ' . $database);
+            $Db->q('CREATE DATABASE ' . $database . ' CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+            $Db->q('USE ' . $database);
         }
 
         $output->writeln('<info>→ Initializing MySQL database...</info>');
@@ -137,8 +138,9 @@ final class Install extends Command
 
     private function getPassword(InputInterface $input, OutputInterface $output): string
     {
-        if ($input->getOption('password')) {
-            return $input->getOption('password');
+        $password = $input->getOption('password');
+        if ($password) {
+            return $password;
         }
         if ($input->getOption('ask-password')) {
             /** @var QuestionHelper */

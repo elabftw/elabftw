@@ -196,12 +196,7 @@ final class StorageUnits extends AbstractRest
         if ($queryParams->getLimit() > 0) {
             $sql .= sprintf(' LIMIT %d', $queryParams->getLimit());
         }
-        $req = $this->Db->prepare($sql);
-        $req->bindValue(':query', '%' . $queryParams->getQuery()->getString('q') . '%');
-        $req->bindValue(':userid', $this->requester->userid, PDO::PARAM_INT);
-        $this->Db->execute($req);
-
-        return $req->fetchAll();
+        return $this->search($sql, $queryParams->getQuery()->getString('q'));
     }
 
     public function readEverythingWithNoLimit(): array
@@ -590,6 +585,21 @@ final class StorageUnits extends AbstractRest
         if (!$this->canWrite()) {
             throw new ForbiddenException();
         }
+    }
+
+    /**
+     * The recursive CTE only reads inventory rows.
+     *
+     * @psalm-database-query $sql rows readonly
+     */
+    private function search(string $sql, string $query): array
+    {
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':query', '%' . $query . '%');
+        $req->bindValue(':userid', $this->requester->userid, PDO::PARAM_INT);
+        $this->Db->execute($req);
+
+        return $req->fetchAll();
     }
 
     /**

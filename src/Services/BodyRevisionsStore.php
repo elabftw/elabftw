@@ -21,6 +21,7 @@ use PDO;
 
 use function count;
 use function hash;
+use function hash_equals;
 use function sprintf;
 use function zstd_compress;
 use function zstd_uncompress;
@@ -211,7 +212,7 @@ final class BodyRevisionsStore
 
     private function verify(string $body, string $sha256, int $id): void
     {
-        if (hash('sha256', $body) !== $sha256) {
+        if (!hash_equals($sha256, hash('sha256', $body))) {
             throw new AppException(sprintf('Body revision %d of %s is corrupted.', $id, $this->entityType->value));
         }
     }

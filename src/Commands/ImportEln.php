@@ -66,16 +66,17 @@ final class ImportEln extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $teamid = (int) $input->getArgument('teamid');
-        $filePath = $this->Fs->getPath((string) $input->getArgument('file'));
+        $filePath = $this->Fs->getPath($input->getArgument('file'));
 
         $logger = new ConsoleLogger($output);
         $UploadedFile = new UploadedFile($filePath, 'input.eln', test: true);
         $user = new UltraAdmin(team: $teamid);
         $infoTrailer = '';
         $requesterIsAuthor = false;
-        if ($input->getOption('userid')) {
-            $user = new Users((int) $input->getOption('userid'), $teamid);
-            $infoTrailer = sprintf(' and User with ID %s', $input->getOption('userid'));
+        $userid = $input->getOption('userid');
+        if ($userid) {
+            $user = new Users((int) $userid, $teamid);
+            $infoTrailer = sprintf(' and User with ID %s', $userid);
             $requesterIsAuthor = true;
         }
         $entityType = null;
@@ -95,8 +96,8 @@ final class ImportEln extends Command
             CompoundsFactory::getCompounds($user),
             $entityType,
             category: $defaultCategory,
-            verifyChecksum: (bool) $input->getOption('checksum'),
-            checksumErrorSkip: (bool) $input->getOption('checksum-error-skip'),
+            verifyChecksum: $input->getOption('checksum'),
+            checksumErrorSkip: $input->getOption('checksum-error-skip'),
         );
         try {
             $Importer->prepare();
@@ -116,7 +117,7 @@ final class ImportEln extends Command
         $helper = $this->getHelper('question');
         $question = new ConfirmationQuestion('[*] Delete ELN file? (y/N) ', false);
         if ($helper->ask($input, $output, $question)) {
-            $this->Fs->getFs()->delete((string) $input->getArgument('file'));
+            $this->Fs->getFs()->delete($input->getArgument('file'));
             $logger->info(sprintf('Deleted input file: %s', $filePath));
         }
 

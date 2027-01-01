@@ -76,6 +76,7 @@ final class CookieToken
         return new self(self::generate());
     }
 
+    /** @psalm-taint-escape cookie */
     private static function check(string $token): string
     {
         // filter out any non hexit

@@ -70,6 +70,7 @@ abstract class AbstractMakeTrustedTimestamp extends AbstractMakeTimestamp implem
         $this->updateTimestamp($this->formatResponseTime($tsResponse->getTimestampFromResponseFile()));
 
         $ZipArchive = new ZipArchive();
+        /** @psalm-suppress TaintedFile AbstractEntity::timestamp generates this ZIP path with FsTools::getCacheFile(). */
         $ZipArchive->open($create->getFilePath(), ZipArchive::CREATE);
         $ZipArchive->addFile($tsResponse->dataPath, $dataName);
         $ZipArchive->addFile($tsResponse->tokenPath, $tokenName);

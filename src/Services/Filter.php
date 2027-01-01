@@ -17,6 +17,7 @@ use Elabftw\Elabftw\FsTools;
 use Elabftw\Exceptions\ImproperActionException;
 use HTMLPurifier;
 use HTMLPurifier_HTML5Config;
+use Symfony\Component\HttpFoundation\InputBag;
 use ValueError;
 
 use function filter_var;
@@ -200,6 +201,17 @@ final class Filter
         } catch (ValueError) {
             return _('Untitled');
         }
+    }
+
+    /**
+     * Read an int from the request. An empty value (?scope=) is the same as no value: 0.
+     * InputBag::getInt() throws on an empty string since Symfony 7.
+     *
+     * @param InputBag<*> $bag
+     */
+    public static function intFromBag(InputBag $bag, string $name): int
+    {
+        return ($bag->all()[$name] ?? '') === '' ? 0 : $bag->getInt($name);
     }
 
     public static function intOrNull(string|int $input): ?int

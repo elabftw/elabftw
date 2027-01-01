@@ -508,8 +508,8 @@ class Users extends AbstractRest
     {
         $Request = Request::createFromGlobals();
 
-        $team = $Request->query->getInt('team', 0);
-        $currentTeam = $Request->query->getInt('currentTeam');
+        $team = Filter::intFromBag($Request->query, 'team');
+        $currentTeam = Filter::intFromBag($Request->query, 'currentTeam');
         if ($currentTeam === 1) {
             $team = $this->requester->team ?? 0;
         } else {

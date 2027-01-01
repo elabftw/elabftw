@@ -13,6 +13,8 @@ namespace Elabftw\Elabftw;
 
 use Elabftw\Enums\MessageLevels;
 
+use function json_encode;
+
 class TwigFiltersTest extends \PHPUnit\Framework\TestCase
 {
     public function testDisplayMessage(): void
@@ -228,6 +230,25 @@ class TwigFiltersTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('<p><input class="d-block" disabled type="checkbox"></p>', $result);
         $this->assertStringContainsString('<p><span data-replace-with-title="true" data-id="12" data-endpoint="compounds">12</span></p>', $result);
         $this->assertStringContainsString('<p><span data-replace-with-title="true" data-id="34" data-endpoint="compounds">34</span></p>', $result);
+    }
+
+    public function testFormatMetadataOnlyLinksSafeUrls(): void
+    {
+        $metadataJson = json_encode(array('extra_fields' => array(
+            'urls' => array(
+                'type' => 'url',
+                'allow_multi_values' => true,
+                'value' => array('HTTPS://example.com', 'ftp://example.com', 'javascript:alert(1)', 'example.com'),
+            ),
+        )), JSON_THROW_ON_ERROR);
+
+        $result = TwigFilters::formatMetadata($metadataJson);
+
+        $this->assertStringContainsString('<a href="HTTPS://example.com"', $result);
+        $this->assertStringContainsString('<a href="ftp://example.com"', $result);
+        // the other values are displayed, but not as a link
+        $this->assertStringContainsString('<p>javascript:alert(1)</p>', $result);
+        $this->assertStringContainsString('<p>example.com</p>', $result);
     }
 
     public function testFormatMetadataFailed(): void

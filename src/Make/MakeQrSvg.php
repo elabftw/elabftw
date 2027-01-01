@@ -103,9 +103,6 @@ final class MakeQrSvg extends AbstractMake implements StringMakerInterface
         }
 
         $content = $svg->asXML() ?: throw new RuntimeException('Could not generate QR SVG image.');
-        if ($content === true) {
-            throw new RuntimeException('Could not generate QR SVG image.');
-        }
         $this->contentSize = strlen($content);
         return $content;
     }

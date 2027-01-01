@@ -82,6 +82,17 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(Response::HTTP_OK, $res->getStatusCode());
     }
 
+    public function testEmptyAndInvalidIntParams(): void
+    {
+        $user = $this->getRandomUserInTeam(1);
+        // an empty value is the same as no value
+        $res = new Apiv2Controller($user, Request::create('/api/v2/experiments_templates/?fastq&scope=&limit=&offset=&related=', 'GET'))->getResponse();
+        $this->assertSame(Response::HTTP_OK, $res->getStatusCode());
+        // an invalid one is an error of the client
+        $res = new Apiv2Controller($user, Request::create('/api/v2/experiments_templates/?scope=nope', 'GET'))->getResponse();
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
+    }
+
     public function testDeleteEntityWithContainers(): void
     {
         $Item = $this->getFreshItem();

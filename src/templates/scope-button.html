@@ -4,7 +4,7 @@
 - optional btnId: to change the id attr of main div
 - optional setQueryParam: to add scope=X in query params upon change through a data attribute
 #}
-{% set scopeValue = App.Request.query.has('scope') ? App.Request.query.getInt('scope') : App.Users.userData[target] %}
+{% set scopeValue = App.Request.query.get('scope') is not empty ? App.Request.query.getInt('scope') : App.Users.userData[target] %}
 {% set setQueryParam = setQueryParam|default(0) %}
 {% set withLabel = withLabel|default('') %}
 {% set scopeLabels = {

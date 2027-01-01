@@ -19,10 +19,11 @@ use Override;
 use PDO;
 
 use function _;
-use function array_keys;
+use function array_fill;
 use function array_map;
 use function array_unique;
 use function array_values;
+use function count;
 use function implode;
 use function sprintf;
 
@@ -80,16 +81,16 @@ final class GhsStatements extends AbstractRest
         if ($codes === array()) {
             return;
         }
-        $placeholders = array_map(static fn(int $key): string => ':code' . $key, array_keys($codes));
+        $placeholders = array_fill(0, count($codes), '?');
         $sql = sprintf(
             'INSERT IGNORE INTO compounds2ghs_statements (compound_id, statement_id)
-                SELECT :compound_id, id FROM ghs_statements WHERE code IN (%s)',
+                SELECT ?, id FROM ghs_statements WHERE code IN (%s)',
             implode(', ', $placeholders),
         );
         $req = $this->Db->prepare($sql);
-        $req->bindValue(':compound_id', $compoundId, PDO::PARAM_INT);
+        $req->bindValue(1, $compoundId, PDO::PARAM_INT);
         foreach ($codes as $key => $code) {
-            $req->bindValue(':code' . $key, $code);
+            $req->bindValue($key + 2, $code);
         }
         $this->Db->execute($req);
     }
@@ -107,7 +108,7 @@ final class GhsStatements extends AbstractRest
         if ($compoundIds === array()) {
             return array();
         }
-        $placeholders = array_map(static fn(int $key): string => ':id' . $key, array_keys($compoundIds));
+        $placeholders = array_fill(0, count($compoundIds), '?');
         $sql = sprintf(
             'SELECT c2gs.compound_id, gs.id, gs.code, gs.kind, gs.statement, gs.is_deprecated
                 FROM compounds2ghs_statements AS c2gs
@@ -118,7 +119,7 @@ final class GhsStatements extends AbstractRest
         );
         $req = $this->Db->prepare($sql);
         foreach ($compoundIds as $key => $id) {
-            $req->bindValue(':id' . $key, $id, PDO::PARAM_INT);
+            $req->bindValue($key + 1, $id, PDO::PARAM_INT);
         }
         $this->Db->execute($req);
         $byCompound = array();

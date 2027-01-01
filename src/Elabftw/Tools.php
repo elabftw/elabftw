@@ -20,6 +20,7 @@ use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\MarkdownConverter;
 use Symfony\Component\HttpFoundation\Request;
 
+use function array_map;
 use function bin2hex;
 use function date;
 use function htmlspecialchars;
@@ -130,7 +131,7 @@ final class Tools
     public static function getIdFilterSql(array $idArr): string
     {
         if (!empty($idArr)) {
-            return ' AND entity.id IN (' . implode(',', $idArr) . ')';
+            return ' AND entity.id IN (' . implode(',', array_map('intval', $idArr)) . ')';
         }
         return ' AND entity.id IN (0)';
     }

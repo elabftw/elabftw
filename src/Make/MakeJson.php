@@ -46,6 +46,9 @@ class MakeJson extends AbstractMake implements StringMakerInterface
     /**
      * Loop over each id and add it to the JSON
      * This could be called the main function.
+     * The content is served as application/json with nosniff: a browser never renders it as HTML.
+     *
+     * @psalm-taint-escape html
      */
     #[Override]
     public function getFileContent(): string

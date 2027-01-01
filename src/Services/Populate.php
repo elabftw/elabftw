@@ -751,9 +751,10 @@ final class Populate
     private function dropAndInitDb(): void
     {
         $Db = Db::getConnection();
-        $Db->q('DROP database ' . Env::asString('DB_NAME'));
-        $Db->q('CREATE database ' . Env::asString('DB_NAME'));
-        $Db->q('USE ' . Env::asString('DB_NAME'));
+        $database = Db::quoteIdentifier(Env::asString('DB_NAME'));
+        $Db->q('DROP database ' . $database);
+        $Db->q('CREATE database ' . $database);
+        $Db->q('USE ' . $database);
 
         // load structure
         $sqlFs = new Fs(new LocalFilesystemAdapter(dirname(__DIR__) . '/sql'));

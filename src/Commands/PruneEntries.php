@@ -61,7 +61,7 @@ final class PruneEntries extends Command
         $only = $input->getOption('only');
         if ($only !== null) {
             $types = array();
-            $onlyArr = array_map('trim', explode(',', (string) $only));
+            $onlyArr = array_map('trim', explode(',', $only));
             foreach ($onlyArr as $typeStr) {
                 foreach (EntityType::cases() as $type) {
                     if ($type->value === $typeStr) {

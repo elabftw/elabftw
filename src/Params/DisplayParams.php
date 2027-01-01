@@ -23,6 +23,7 @@ use Elabftw\Enums\State;
 use Elabftw\Models\Tags2Entity;
 use Elabftw\Models\Users\Users;
 use Elabftw\Services\Check;
+use Elabftw\Services\Filter;
 use Elabftw\Services\ReactionSearch;
 use Override;
 use PDOStatement;
@@ -76,6 +77,7 @@ final class DisplayParams extends BaseQueryParams
     // names of the custom fields (metadata.extra_fields keys) to include as additional columns
     private array $extraFieldsColumns = array();
 
+    /** @param InputBag<*>|null $query */
     public function __construct(
         private Users $requester,
         public EntityType $entityType,
@@ -195,7 +197,7 @@ final class DisplayParams extends BaseQueryParams
         if (!empty($query->get('extended'))) {
             $this->extendedQuery = trim($query->getString('extended'));
         }
-        if ($query->getInt('full') === 1) {
+        if (Filter::intFromBag($query, 'full') === 1) {
             $this->full = true;
         }
         $this->extraFieldsColumns = $this->getExtraFieldsColumnsFromQuery($query);
@@ -203,8 +205,8 @@ final class DisplayParams extends BaseQueryParams
         // SCOPE FILTER
         // default scope is the user setting, but can be overridden by query param
         $scopeInt = $this->requester->userData['scope_' . $this->entityType->value] ?? Scope::Everything->value;
-        if (Check::id($query->getInt('scope')) !== false) {
-            $scopeInt = $query->getInt('scope');
+        if (Check::id(Filter::intFromBag($query, 'scope')) !== false) {
+            $scopeInt = Filter::intFromBag($query, 'scope');
         }
         $scope = Scope::from($scopeInt);
 
@@ -228,8 +230,8 @@ final class DisplayParams extends BaseQueryParams
         }
 
         // RELATED FILTER
-        if (Check::id($query->getInt('related')) !== false) {
-            $this->appendFilterSql(FilterableColumn::Related, $query->getInt('related'));
+        if (Check::id(Filter::intFromBag($query, 'related')) !== false) {
+            $this->appendFilterSql(FilterableColumn::Related, Filter::intFromBag($query, 'related'));
             $this->relatedOrigin = EntityType::tryFrom($query->getAlpha('related_origin')) ?? $this->entityType;
         }
 
@@ -237,13 +239,13 @@ final class DisplayParams extends BaseQueryParams
         // use the compounds link table so only entries actually linked to the compound are returned,
         // and not entries where a compound property happens to match a text search
         // a compound the requester cannot read matches nothing: its links must not be revealed by enumerating ids
-        if (Check::id($query->getInt('compound')) !== false) {
+        if (Check::id(Filter::intFromBag($query, 'compound')) !== false) {
             $this->addEntityFilterSql(sprintf(
                 ' AND entity.id IN (SELECT c2e_filter.entity_id FROM compounds2%s AS c2e_filter
                     INNER JOIN compounds AS compound_filter ON (compound_filter.id = c2e_filter.compound_id)
                     WHERE c2e_filter.compound_id = %d AND %s)',
                 $this->entityType->value,
-                $query->getInt('compound'),
+                Filter::intFromBag($query, 'compound'),
                 new CompoundPermissions($this->requester)->getCanCondition('compound_filter'),
             ));
         }
@@ -325,6 +327,8 @@ final class DisplayParams extends BaseQueryParams
     /**
      * Read the extra_fields[] query parameter. It is lenient: invalid names are ignored
      * instead of failing the whole listing, as they only add optional columns.
+     *
+     * @param InputBag<*> $query
      */
     private function getExtraFieldsColumnsFromQuery(InputBag $query): array
     {

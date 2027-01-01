@@ -30,7 +30,6 @@ use function json_decode;
 use function ksort;
 use function mb_stripos;
 use function min;
-use function rawurlencode;
 use function sprintf;
 use function strtoupper;
 use function trim;
@@ -111,7 +110,7 @@ final class Ols4Client
             'ontology',
             array('ontology' => $ontology),
             self::ONTOLOGIES_TTL,
-            fn(): array => self::normalizeOntology($this->getJson(sprintf('/api/ontologies/%s', rawurlencode($ontology)))),
+            fn(): array => self::normalizeOntology($this->getJson(sprintf('/api/ontologies/%s', HttpGetter::encodeComponent($ontology)))),
         );
     }
 
@@ -167,7 +166,7 @@ final class Ols4Client
             function () use ($iri, $ontology): array {
                 if ($ontology !== null) {
                     // OLS expects the IRI to be url-encoded twice in the path
-                    $path = sprintf('/api/ontologies/%s/terms/%s', rawurlencode($ontology), rawurlencode(rawurlencode($iri)));
+                    $path = sprintf('/api/ontologies/%s/terms/%s', HttpGetter::encodeComponent($ontology), HttpGetter::encodeComponent(HttpGetter::encodeComponent($iri)));
                     $term = self::normalizeTerm($this->getJson($path));
                 } else {
                     $json = $this->getJson('/api/terms', array('iri' => $iri));
@@ -320,6 +319,8 @@ final class Ols4Client
 
     private function getJson(string $path, array $query = array(), int $timeout = self::REQUEST_TIMEOUT): array
     {
+        // The sysadmin selects the provider. Paths start with /api/.
+        /** @psalm-taint-escape ssrf */
         $url = $this->baseUrl . $path;
         try {
             $res = $this->client->get($url, array(

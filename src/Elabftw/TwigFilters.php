@@ -30,6 +30,7 @@ use function is_string;
 use function json_decode;
 use function sprintf;
 use function nl2br;
+use function preg_match;
 use function _;
 use function array_key_exists;
 use function in_array;
@@ -242,6 +243,10 @@ final class TwigFilters
             return nl2br(Tools::eLabHtmlspecialchars($value));
         }
         if ($metadataType === 'url') {
+            // same schemes as getSafeHref() in misc.ts: anything else (javascript:, data:...) could run code on click
+            if (preg_match('/^(?:https?|ftp|mailto):/i', $value) !== 1) {
+                return Tools::eLabHtmlspecialchars($value);
+            }
             return sprintf(
                 '<a href="%1$s"%2$s>%1$s</a>',
                 Tools::eLabHtmlspecialchars($value),

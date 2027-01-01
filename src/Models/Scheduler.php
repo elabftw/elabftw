@@ -253,15 +253,17 @@ final class Scheduler extends AbstractRest
         $this->filterSqlParts = array();
         $this->filterBindings = array();
         $query = $queryParams?->getQuery();
-        $statuses = $query?->getString('approval_status') ?? '';
-        if ($statuses !== '' && array_diff(explode(',', $statuses), array_column(BookingApprovalStatus::cases(), 'value'))) {
+        $filter = $query?->getString('approval_status') ?? '';
+        $statuses = $filter === '' ? array() : explode(',', $filter);
+        if (array_diff($statuses, array_column(BookingApprovalStatus::cases(), 'value'))) {
             throw new ImproperActionException('Invalid approval_status filter.');
         }
         $userid = $query?->getInt('userid') ?? 0;
         $approver = $query?->getInt('approver') ?? 0;
-        $isRequestList = $statuses !== '' || $userid > 0 || $approver > 0;
+        $isRequestList = $statuses !== array() || $userid > 0 || $approver > 0;
         // By default exclude rejected bookings from the calendar.
-        $this->filterSqlParts[] = 'AND team_events.approval_status IN (' . ($statuses !== '' ? $statuses : BookingApprovalStatus::slotBlockingSqlList()) . ')';
+        $statusList = $statuses === array() ? BookingApprovalStatus::slotBlockingSqlList() : implode(',', array_map('intval', $statuses));
+        $this->filterSqlParts[] = 'AND team_events.approval_status IN (' . $statusList . ')';
         $this->appendFilterSql('team_events.userid', 'booking_userid', $userid);
         if ($approver > 0) {
             $this->filterBindings['approver'] = $approver;
@@ -698,7 +700,7 @@ final class Scheduler extends AbstractRest
             return;
         }
         $placeholders = array();
-        foreach ($itemsIds as $index => $id) {
+        foreach (array_values($itemsIds) as $index => $id) {
             $key = "itemid$index";
             $placeholders[] = ":$key";
             $this->filterBindings[$key] = $id;

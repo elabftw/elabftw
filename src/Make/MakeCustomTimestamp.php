@@ -32,6 +32,11 @@ final class MakeCustomTimestamp extends AbstractMakeTrustedTimestamp
         return $password;
     }
 
+    /**
+     * The TSA endpoint is configured by the sysadmin
+     *
+     * @psalm-taint-escape ssrf
+     */
     #[Override]
     protected function getUrl(): string
     {

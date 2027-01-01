@@ -70,7 +70,7 @@ function syncTemplateRadios(): void {
   });
 }
 
-function setTypeRadio(type: EntityType, scope: string = '') {
+function setTypeRadio(type: EntityType) {
   const createBtn = document.getElementById('createNewSubmitBtn');
   // set type on create button
   createBtn.dataset.type = type;
@@ -98,7 +98,8 @@ function setTypeRadio(type: EntityType, scope: string = '') {
     createNewTemplatesDiv.setAttribute('hidden', 'hidden');
   } else {
     document.getElementById('tplCreateNewTable').replaceChildren();
-    ApiC.getJson(`${templatesEndpoint}/?fastq&scope=${scope}`).then(templates => {
+    // no scope here: the one from the user settings is used
+    ApiC.getJson(`${templatesEndpoint}/?fastq`).then(templates => {
       renderTemplates(templates);
       toggleCategoryList(type);
     });

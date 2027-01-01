@@ -43,7 +43,7 @@ final class MfaCode extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // remove spaces from input so we don't have to do it manually
-        $secret = str_replace(' ', '', (string) $input->getArgument('secret'));
+        $secret = str_replace(' ', '', $input->getArgument('secret'));
         $output->writeln(sprintf('2FA code: %s', new MfaHelper($secret)->getCode()));
         return Command::SUCCESS;
     }

@@ -15,6 +15,8 @@ use DateTimeImmutable;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Traits\TestsUtilsTrait;
 use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpFoundation\InputBag;
 
 use function str_repeat;
 use function hash;
@@ -168,6 +170,17 @@ class FilterTest extends \PHPUnit\Framework\TestCase
     {
         $this->assertNull(Filter::intOrNull(''));
         $this->assertSame(42, Filter::intOrNull('42'));
+    }
+
+    public function testIntFromBag(): void
+    {
+        $bag = new InputBag(array('empty' => '', 'zero' => '0', 'scope' => '3', 'invalid' => 'nope'));
+        $this->assertSame(0, Filter::intFromBag($bag, 'absent'));
+        $this->assertSame(0, Filter::intFromBag($bag, 'empty'));
+        $this->assertSame(0, Filter::intFromBag($bag, 'zero'));
+        $this->assertSame(3, Filter::intFromBag($bag, 'scope'));
+        $this->expectException(BadRequestException::class);
+        Filter::intFromBag($bag, 'invalid');
     }
 
     public function testBodyPreservesTinyMceAccordionClass(): void

@@ -28,7 +28,7 @@ require_once 'app/init.inc.php';
 $Response = new Response();
 try {
     $Response->prepare($Request);
-    $id = Filter::intOrNull($Request->query->getInt('id'));
+    $id = Filter::intOrNull(Filter::intFromBag($Request->query, 'id'));
     $bypassReadPermission = false;
     // if we have an access_key we get the id from that
     if ($App->Request->query->has('access_key')) {

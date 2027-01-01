@@ -1,0 +1,8 @@
+{% set total = Entity.entityData.steps|length %}
+{% set completed = Entity.entityData.steps|filter(s => s.finished)|length %}
+{% if total %}
+  <div class='d-flex flex-wrap align-items-center small text-muted px-2 pt-2 pb-1'>
+    <progress data-cy='step-progress' class='step-progress mr-2' max='{{ total }}' value='{{ completed }}' aria-label='{{ 'Completed steps'|trans }}'></progress>
+    <span>{{ completed }} / {{ total }} {{ 'completed'|trans }}</span>
+  </div>
+{% endif %}

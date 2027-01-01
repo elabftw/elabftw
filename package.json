@@ -27,7 +27,7 @@
     "diff": "^5.2.2"
   },
   "devDependencies": {
-    "3dmol": "^2.5.5",
+    "3dmol": "^3.0.0",
     "@babel/core": "^8.1.0",
     "@babel/preset-env": "^8.0.7",
     "@babel/preset-react": "^8.0.1",

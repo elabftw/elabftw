@@ -881,18 +881,23 @@ function reloadTomSelects(ts: Element): void {
   }
 }
 
-export async function reloadElements(elementIds: string[]): Promise<void> {
-  elementIds = elementIds.filter((elementId: string): boolean => {
-    if (!document.getElementById(elementId)) {
-      console.warn(`Could not find element with id ${elementId} to reload!`);
-      return false;
-    }
-    return true;
-  });
+// Independent fragments can refresh concurrently. Only the newest request for
+// each element may replace its contents, even if an earlier fetch finishes last.
+const latestReload = new WeakMap<HTMLElement, symbol>();
 
-  if (elementIds.length === 0) {
-    return;
+export async function reloadElements(elementIds: string[]): Promise<void> {
+  const request = Symbol();
+  const elements: HTMLElement[] = [];
+  for (const id of elementIds) {
+    const element = document.getElementById(id);
+    if (!element) {
+      console.warn(`Could not find element with id ${id} to reload!`);
+      continue;
+    }
+    latestReload.set(element, request);
+    elements.push(element);
   }
+  if (!elements.length) return;
 
   let html: Document;
   try {
@@ -904,8 +909,12 @@ export async function reloadElements(elementIds: string[]): Promise<void> {
     }
     throw error;
   }
-  elementIds.forEach(elementId => {
-    const currentElement = document.getElementById(elementId);
+  const current = elements.filter(el => el.isConnected && latestReload.get(el) === request);
+  if (!current.length) return;
+  current.forEach(currentElement => {
+    // Replacing a parent (e.g. uploadsDiv) also replaces its nested controls.
+    if (!currentElement.isConnected) return;
+    const elementId = currentElement.id;
     const newElement = html.getElementById(elementId);
     if (!newElement) {
       console.warn(`Could not find element with id ${elementId} anymore, removing it`);

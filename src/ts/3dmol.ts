@@ -6,57 +6,31 @@
  * @package elabftw
  */
 
-export async function displayMoleculeViewer(): Promise<void> {
-  const elements = document.querySelectorAll<HTMLElement>(
-    '.viewer_3Dmoljs:not([data-initialized])',
-  );
+import type { GLViewer } from '3dmol';
 
-  if (elements.length === 0) {
-    return;
-  }
+const viewers = new WeakMap<HTMLElement, GLViewer>();
 
-  const $3Dmol = await get3dmol();
-
-  await Promise.all(Array.from(elements).map(async element => {
-    element.dataset.initialized = '1';
-    try {
-      const response = await fetch(element.dataset.href);
-      if (!response.ok) {
-        throw new Error(`Could not load molecule: ${response.status}`);
-      }
-
-      const molecule = await response.text();
-
-      const viewer = $3Dmol.createViewer(element, {
-        backgroundColor: 'white',
-      });
-
-      $3Dmol.viewers[element.id] = viewer;
-
-      const extension = new URL(
-        element.dataset.href,
-        window.location.href,
-      ).searchParams.get('name')?.split('.').pop();
-
-      viewer.addModel(molecule, extension);
-
-      viewer.setStyle(
-        {},
-        extension === 'pdb'
-          ? { cartoon: { color: 'spectrum' } }
-          : { stick: {} },
-      );
-
-      viewer.zoomTo();
-      viewer.render();
-    } catch (error) {
-      delete element.dataset.initialized;
-      throw error;
-    }
-  }));
+export function setMoleculeStyle(element: HTMLElement, style: string): void {
+  viewers.get(element)?.setStyle({}, {[style]: style === 'cartoon' ? {color: 'spectrum'} : {}}).render();
 }
 
-export function get3dmol()
-{
-  return import('3dmol');
+export async function displayMoleculeViewer(element: HTMLElement, signal: AbortSignal): Promise<void> {
+  if (!element.dataset.href) return;
+  const url = new URL(element.dataset.href, window.location.href);
+  const [library, response] = await Promise.all([import('3dmol'), fetch(url, {signal})]);
+  if (!response.ok) throw new Error(`Could not load molecule: ${response.status}`);
+  const molecule = await response.text();
+  if (signal.aborted || !element.isConnected) return;
+
+  const viewer = library.createViewer(element, {backgroundColor: 'white'});
+  viewers.set(element, viewer);
+  signal.addEventListener('abort', () => {
+    viewers.delete(element);
+    viewer.destroy();
+  }, {once: true});
+  const extension = url.searchParams.get('name')?.split('.').pop()?.toLowerCase();
+  viewer.addModel(molecule, extension);
+  viewer.setStyle({}, extension === 'pdb' ? {cartoon: {color: 'spectrum'}} : {stick: {}});
+  viewer.zoomTo();
+  viewer.render();
 }

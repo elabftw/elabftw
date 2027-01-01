@@ -151,8 +151,8 @@ class DatabaseMigrationCommandsTest extends TestCase
         $current = (int) Config::getConfig()->configArr['schema'];
         $this->assertSame(SchemaVersionChecker::REQUIRED_SCHEMA, $current);
         $app = new Application();
-        $app->add(new CheckDatabase($current, new Migrations($this->fs, useBuildInfo: false)));
-        $app->add(new UpdateDatabase($this->fs, useBuildInfo: false));
+        $app->addCommand(new CheckDatabase($current, new Migrations($this->fs, useBuildInfo: false)));
+        $app->addCommand(new UpdateDatabase($this->fs, useBuildInfo: false));
 
         $tester = new CommandTester($app->find('db:update'));
         $tester->execute(array());
@@ -174,8 +174,8 @@ class DatabaseMigrationCommandsTest extends TestCase
             }
         };
         $app = new Application();
-        $app->add($check);
-        $app->add(new UpdateDatabase($this->fs, useBuildInfo: false));
+        $app->addCommand($check);
+        $app->addCommand(new UpdateDatabase($this->fs, useBuildInfo: false));
 
         try {
             $tester = new CommandTester($app->find('db:update'));

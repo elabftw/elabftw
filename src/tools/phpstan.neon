@@ -1,5 +1,7 @@
 parameters:
   level: 7
+  stubFiles:
+    - InputBag.phpstub
   treatPhpDocTypesAsCertain: false
   ignoreErrors:
     - message: '#Call to method PHPUnit\\Framework\\Assert::.* with .* will always evaluate to true#'

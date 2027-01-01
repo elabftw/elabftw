@@ -41,7 +41,7 @@ final class SendNotifications extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $Notifications = new EmailNotifications($this->Email);
         $count = $Notifications->sendEmails($output);

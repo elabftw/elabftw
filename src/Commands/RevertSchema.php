@@ -47,7 +47,7 @@ final class RevertSchema extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $identifier = $input->getArgument('migration');
         $Sql = new Sql($this->fs, $output);

@@ -41,7 +41,7 @@ final class UpdateTo34 extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $output->writeln(array(
             'Preparing database for 3.4 update',

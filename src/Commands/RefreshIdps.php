@@ -46,7 +46,7 @@ final class RefreshIdps extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $requester = new UltraAdmin();
         $IdpsSources = new IdpsSources($requester);

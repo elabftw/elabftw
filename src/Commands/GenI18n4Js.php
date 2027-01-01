@@ -36,7 +36,7 @@ final class GenI18n4Js extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $fs = FsTools::getFs(dirname(__DIR__) . '/ts/langs');
         $i18n4Js = new i18n4Js($fs);

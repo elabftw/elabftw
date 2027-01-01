@@ -1,0 +1,10 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Symfony\Component\HttpFoundation;
+
+// Symfony 8.2 only uses TInput in the return type of get().
+// Allow Request::$query (InputBag<string>) wherever a scalar input bag is read.
+/** @template-covariant TInput of scalar|null = scalar|null */
+final class InputBag {}

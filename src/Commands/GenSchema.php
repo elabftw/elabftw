@@ -46,7 +46,7 @@ final class GenSchema extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $uuid = Migrations::generateUuidV7();
         $slug = $this->slugify((string) $input->getArgument('name'));

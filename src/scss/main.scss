@@ -2596,6 +2596,12 @@ div > .sticky-navbar {
     width: 9em;
   }
 
+  .tiff-histogram {
+    cursor: ew-resize;
+    max-width: 100%;
+    touch-action: none;
+  }
+
   .tiff-stage {
     display: flex;
     height: 50vh;

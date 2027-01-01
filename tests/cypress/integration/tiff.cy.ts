@@ -69,6 +69,26 @@ describe('TIFF attachments', () => {
     checkPixel(255);
     cy.get('[data-cy="tiff-reset"]').click();
     checkPixel(182);
+    cy.get<HTMLCanvasElement>('[data-cy="tiff-histogram"]').should('be.visible').then($plot => {
+      const plot = $plot[0];
+      const win = plot.ownerDocument.defaultView as Window & typeof globalThis;
+      const { left, width } = plot.getBoundingClientRect();
+      cy.stub(plot, 'setPointerCapture');
+      const send = (type: string, x: number) => plot.dispatchEvent(new win.PointerEvent(type, {
+        pointerId: 1, clientX: left + width * x,
+      }));
+      send('pointerdown', 0);
+      send('pointermove', 0.25);
+      send('pointerup', 0.25);
+      send('pointerdown', 1);
+      send('pointermove', 0.75);
+      send('pointerup', 0.75);
+    });
+    cy.get('[data-cy="tiff-viewer"] [name=low]').should('have.value', '1750');
+    cy.get('[data-cy="tiff-viewer"] [name=high]').should('have.value', '5250');
+    checkPixel(237);
+    cy.get('[data-cy="tiff-reset"]').click();
+    checkPixel(182);
     cy.get('#uploadGridModal .close').click();
     cy.get('[data-cy="tiff-viewer"]').should('not.exist');
     cy.get('[data-action="toggle-uploads-layout"]').click();

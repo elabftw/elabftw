@@ -96,11 +96,59 @@ export function viewTiff(viewer: HTMLDivElement, query: string, signal: AbortSig
   }
   position.onchange = selectSeries;
 
+  function setupHistogram(histogram: Uint32Array, min: number, max: number) {
+    const plot = section.querySelector<HTMLCanvasElement>('.tiff-histogram');
+    plot.hidden = false;
+    const bars = plot.getContext('2d');
+    const scale = plot.height / Math.log1p(Math.max(...histogram));
+    const clamp = (n: number) => Math.max(0, Math.min(1, n));
+    const positionOf = (input: HTMLInputElement) => clamp((input.valueAsNumber - min) / (max - min));
+    plot.onpointerdown = event => {
+      if (event.button !== 0 || plot.onpointermove) return;
+      const { left, width } = plot.getBoundingClientRect();
+      const fraction = (e: PointerEvent) => clamp((e.clientX - left) / width);
+      const input = fraction(event) <= (positionOf(low) + positionOf(high)) / 2 ? low : high;
+      plot.setPointerCapture(event.pointerId);
+      plot.onpointermove = move => {
+        if (move.pointerId !== event.pointerId) return;
+        const value = min + fraction(move) * (max - min);
+        if (input === low ? value >= high.valueAsNumber : value <= low.valueAsNumber) return;
+        input.valueAsNumber = value;
+        refresh();
+      };
+      plot.onpointerup = plot.onpointercancel = plot.onlostpointercapture = end => {
+        if (end.pointerId === event.pointerId) plot.onpointermove = null;
+      };
+    };
+
+    return () => {
+      bars.clearRect(0, 0, plot.width, plot.height);
+      bars.fillStyle = 'white';
+      histogram.forEach((count, x) => bars.fillRect(x, plot.height, 1, -scale * Math.log1p(count)));
+      bars.fillStyle = 'red';
+      for (const input of [low, high]) {
+        const x = Math.round(positionOf(input) * (plot.width - 1));
+        bars.fillRect(Math.max(0, Math.min(plot.width - 3, x - 1)), 0, 3, plot.height);
+      }
+    };
+  }
+
+  let drawHistogram: () => void;
+  let rendering = false;
+  let pending = false;
   function refresh() {
     const valid = low.valueAsNumber < high.valueAsNumber;
     low.classList.toggle('is-invalid', !valid);
     high.classList.toggle('is-invalid', !valid);
-    if (!valid || ![page, time, depth].every(input => input.checkValidity())) return;
+    if (!valid) return;
+    drawHistogram?.();
+    if (![page, time, depth].every(input => input.checkValidity())) return;
+    // Keep only the latest settings while the worker renders a large plane.
+    if (rendering) {
+      pending = true;
+      return;
+    }
+    rendering = true;
     const current = series[position.selectedIndex];
     planes = current ? current.planes(time.valueAsNumber - 1, depth.valueAsNumber - 1) : [page.valueAsNumber - 1];
     const colors = Array.from(channels.querySelectorAll('input'), (input, i) => {
@@ -132,6 +180,11 @@ export function viewTiff(viewer: HTMLDivElement, query: string, signal: AbortSig
       return;
     }
     if ('rgba' in data) {
+      rendering = false;
+      if (pending) {
+        pending = false;
+        refresh();
+      }
       clearTimeout(timeout);
       context.putImageData(new ImageData(data.rgba, canvas.width, canvas.height), 0, 0);
       if (section.hidden) {
@@ -154,15 +207,10 @@ export function viewTiff(viewer: HTMLDivElement, query: string, signal: AbortSig
     imageInfo = `${width} × ${height} px · ${componentType}`;
     frameComponents = components;
     showInfo(components);
-    if (data.histogram) {
-      const plot = section.querySelector('canvas');
-      plot.hidden = false;
-      const bars = plot.getContext('2d');
-      bars.fillStyle = 'white';
-      const scale = plot.height / Math.log1p(Math.max(...data.histogram));
-      data.histogram.forEach((count, x) => bars.fillRect(x, plot.height, 1, -scale * Math.log1p(count)));
+    const { low: min, high: max, histogram } = data;
+    if (histogram) {
+      drawHistogram = setupHistogram(histogram, min, max);
     }
-    const { low: min, high: max } = data;
     const reset = () => {
       low.valueAsNumber = min;
       high.valueAsNumber = max;

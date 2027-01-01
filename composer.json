@@ -68,7 +68,7 @@
     "phpstan/phpstan": "^2.1",
     "symfony/css-selector": "^8.1",
     "symfony/dom-crawler": "^8.1",
-    "vimeo/psalm": "^6.5.1"
+    "vimeo/psalm": "^7.24.1"
   },
   "autoload": {
     "psr-4": {

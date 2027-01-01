@@ -52,7 +52,7 @@ describe('download.php', () => {
             const url = `/app/download.php?f=${resp1.body.long_name}&name=${resp1.body.real_name}`;
             cy.request(url).then(resp => {
               expect(resp.status).to.eq(200);
-              expect(resp.headers['content-type']).to.eq('text/plain; charset=UTF-8');
+              expect(resp.headers['content-type']).to.eq('text/plain; charset=utf-8');
               expect(resp.headers['content-disposition']).to.eq(`inline; filename=${resp1.body.real_name}`);
             });
           });

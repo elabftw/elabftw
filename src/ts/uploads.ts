@@ -220,7 +220,13 @@ async function startUploadPreview(body: HTMLElement): Promise<void> {
     const preview = body.querySelector<HTMLDivElement>('[data-preview-format]');
     if (preview) {
       const download = body.querySelector<HTMLAnchorElement>('[data-upload-download]');
-      await renderFilePreview(preview, download.href, preview.dataset.previewFormat, signal);
+      const format = preview.dataset.previewFormat;
+      if (format === 'tiff') {
+        const { viewTiff } = await import('./tiff-viewer');
+        if (!signal.aborted) viewTiff(preview, download.search.slice(1), signal);
+      } else {
+        await renderFilePreview(preview, download.href, format, signal);
+      }
     }
   } catch (error) {
     if (!signal.aborted) {

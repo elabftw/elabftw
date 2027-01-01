@@ -1,3 +1,4 @@
+{% include 'tiff-viewer.html' %}
 {% set accessKey = App.Request.query.getString('access_key') %}
 {% set uploadGroups = Entity.entityData.upload_groups|default([]) %}
 {% set defaultUploads = Entity.entityData.uploads|filter(u => u.group_id is null) %}
@@ -87,7 +88,7 @@
 </div>
 
 {# UPLOADED FILES #}
-<div id='filesDiv'>
+<div id='filesDiv' class='d-print-none'>
   <div class='d-flex justify-content-between'>
     <div>{# necessary div for flex #}
       <h3 title='{{ 'Toggle visibility'|trans }}' data-scroll-btn='fa-file-arrow-up' data-scroll-btn-label='{{ 'Attachments'|trans }}' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' data-toggle-target='uploadsDiv' class='d-inline togglable-section-title' tabindex='0' role='button'>
@@ -187,7 +188,7 @@
           </table>
         </div>
       {% else %}
-        <div class='upload-grid w-100'>
+        <div class='upload-grid'>
           {% for upload in Entity.entityData.uploads %}
             {% include 'upload-item.html' %}
           {% endfor %}

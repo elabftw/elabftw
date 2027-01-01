@@ -1,14 +1,14 @@
 {% set editSheet = mode == 'edit' and isSheet %}
 {% set editChem = mode == 'edit' and ext in constant('Elabftw\\Elabftw\\Extensions::CHEM_EDITOR') %}
 {% set viewLabel = editSheet ? 'Spreadsheet editor'|trans : (editChem ? 'Load in chemical editor'|trans : 'View'|trans) %}
-<div class='upload-tile upload-grid-card countable {{ archived ? 'is-archived' }}' id='uploadDiv_{{ upload.id }}' data-cy='upload-grid-item' data-upload-item='{{ upload.id }}' data-upload-date='{{ upload.created_at }}' data-upload-comment='{{ upload.comment }}'>
+<div class='upload-tile countable {{ archived ? 'is-archived' }}' id='uploadDiv_{{ upload.id }}' data-cy='upload-grid-item' data-upload-item='{{ upload.id }}' data-upload-date='{{ upload.created_at }}' data-upload-comment='{{ upload.comment }}'>
   <div class='upload-tile-controls'>
     {% if mode == 'edit' %}
       {% include 'upload-selection-checkbox.html' %}
     {% endif %}
     {% include 'upload-dropdown-menu.html' with {layout: 'dropdown', compact: true} %}
   </div>
-  <div class='upload-tile-content {{ mode == 'edit' and uploadGroups is not empty ? 'upload-sortable-content' }}'>
+  <div{% if mode == 'edit' and uploadGroups is not empty %} class='upload-sortable-content'{% endif %}>
     <div class='upload-tile-preview'>
       {% if isImage %}
         <img src='{{ thumbnail }}' alt='' loading='lazy' draggable='false'>
@@ -16,17 +16,23 @@
         <i class='fas {{ ext2icon(ext) }}' aria-hidden='true'></i>
       {% endif %}
       <div class='upload-tile-actions'>
+        {% if ext == 'pdf' %}
+          <a class='btn btn-secondary' data-cy='view-pdf' href='{{ downloadUrl }}' target='_blank' rel='noopener' draggable='false' title='{{ viewLabel }}' aria-label='{{ viewLabel }}'>
+            <i class='fas fa-fw fa-eye' aria-hidden='true'></i>
+          </a>
+        {% else %}
+          <button type='button' class='btn btn-secondary' data-uploadid='{{ upload.id }}' title='{{ viewLabel }}' aria-label='{{ viewLabel }}'
+            {% if editSheet or editChem %}
+              data-action='{{ editSheet ? 'xls-load-file' : 'chem-load-file' }}' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name }}' data-name='{{ upload.real_name }}'
+            {% else %}
+              data-action='more-info-upload' aria-haspopup='dialog'
+            {% endif %}>
+            <i class='fas fa-fw {{ editSheet or editChem ? 'fa-pencil-alt' : 'fa-eye' }}' aria-hidden='true'></i>
+          </button>
+        {% endif %}
         <a class='btn btn-secondary' href='{{ downloadUrl }}' download='{{ upload.real_name }}' draggable='false' title='{{ 'Download'|trans }}' aria-label='{{ 'Download'|trans }}'>
           <i class='fas fa-download fa-fw' aria-hidden='true'></i>
         </a>
-        <button type='button' class='btn btn-secondary' data-uploadid='{{ upload.id }}' title='{{ viewLabel }}' aria-label='{{ viewLabel }}'
-          {% if editSheet or editChem %}
-            data-action='{{ editSheet ? 'xls-load-file' : 'chem-load-file' }}' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name }}' data-name='{{ upload.real_name }}'
-          {% else %}
-            data-action='more-info-upload' aria-haspopup='dialog'
-          {% endif %}>
-          <i class='fas fa-fw {{ editSheet or editChem ? 'fa-pencil-alt' : 'fa-eye' }}' aria-hidden='true'></i>
-        </button>
       </div>
     </div>
     <div class='upload-tile-caption'>

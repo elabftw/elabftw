@@ -148,6 +148,22 @@ describe('Uploads', () => {
     });
   });
 
+  it('opens a PDF in a separate tab and keeps the filename for details', () => {
+    cy.get('#elabftw-dropzone.dz-clickable').selectFile('tests/_data/digicert.pdf', { action: 'drag-drop' });
+    cy.contains('[data-upload-filename]', 'digicert.pdf').closest('[data-upload-item]').as('pdf');
+    cy.get('@pdf').find('a[download]').then($download => {
+      cy.get('@pdf').find('[data-cy="view-pdf"]').should($view => {
+        expect($view.prop('href')).to.equal($download.prop('href'));
+        expect($view).to.have.attr('target', '_blank');
+        expect($view).to.have.attr('rel', 'noopener');
+        expect($view).not.to.have.attr('download');
+      });
+    });
+    cy.get('@pdf').find('[data-upload-filename]').click();
+    cy.get('#uploadGridModalTitle').should('be.visible').and('have.text', 'digicert.pdf');
+    cy.get('#uploadGridModal .close').click();
+  });
+
   it('opens the same preview and details from the card, filename, View and comment', () => {
     cy.contains('[data-upload-filename]', 'first.json').closest('[data-upload-item]').as('card');
     cy.get('@card').find('[data-upload-checkbox]').check();
@@ -160,7 +176,9 @@ describe('Uploads', () => {
       cy.get('#uploadGridModalBody [data-upload-download]').should('have.prop', 'href', $link.prop('href'));
     });
     cy.get('#uploadGridModal .file-comment').should('be.visible');
-    cy.get('#uploadGridModal .fa-fingerprint').should('exist');
+    cy.get('@card').invoke('attr', 'data-upload-item').then(id => {
+      cy.get('#uploadGridModal [data-cy="upload-api-link"]').should('have.attr', 'href', `/api/v2/experiments/${experimentId}/uploads/${id}`);
+    });
     cy.get('#uploadGridModal pre code').should('have.text', '{}');
     cy.get('#uploadGridModal .close').click();
 
@@ -171,9 +189,10 @@ describe('Uploads', () => {
     cy.get('@card').find('.upload-tile-name').should('have.focus');
     cy.get('@card').find('.upload-tile-preview > :is(i, svg)').should('be.visible');
 
-    cy.get('@card').find('.upload-tile-actions a').focus();
+    cy.get('@card').find('.upload-tile-actions button').focus();
     cy.press(Cypress.Keyboard.Keys.TAB);
-    cy.get('@card').find('.upload-tile-actions button').should('have.focus').and('be.visible').click();
+    cy.get('@card').find('.upload-tile-actions a').should('have.focus').and('be.visible');
+    cy.get('@card').find('.upload-tile-actions button').click();
     cy.get('#uploadGridModal .file-comment').should('be.visible');
     cy.get('#uploadGridModal .close').click();
 
@@ -197,7 +216,7 @@ describe('Uploads', () => {
       cy.get('pre code').should('have.text', '{}');
       cy.get('[data-upload-download]').should('have.attr', 'download', 'first.json');
       cy.get('.file-comment').should('be.visible');
-      cy.get('.fa-fingerprint').should('exist');
+      cy.get('[data-cy="upload-api-link"]').should('be.visible').find('.fa-hashtag').should('exist');
     });
     cy.get('@second').find(toggle).click();
     cy.get('@second').next(details).find('pre code').should('have.text', '{}');

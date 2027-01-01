@@ -1,4 +1,6 @@
-{% if isImage %}
+{% if ext in ['tif', 'tiff'] %}
+  <div class='tiff-viewer text-left' data-preview-format='tiff' data-filesize='{{ upload.filesize }}' data-cy='tiff-viewer'></div>
+{% elseif isImage %}
   {% if ext in ['bmp', 'jpg', 'jpeg', 'png', 'gif', 'webp'] %}
     <a href='{{ downloadUrl }}' data-fancybox data-caption='{{ upload.comment ?: upload.real_name }}'>
       <img class='img-fluid' src='{{ downloadUrl }}' alt='{{ upload.real_name }}'>
@@ -10,7 +12,7 @@
   <div class='text-left overflow-auto' data-preview-format='{{ isSheet ? 'table' : ext }}'></div>
 {% elseif isMolecule %}
   {# build control dropdown to change the representation style #}
-  <div style='padding-bottom: 5px' class='btn-group'>
+  <div class='btn-group upload-molecule-controls'>
     <button type='button'
       class='btn btn-secondary btn-xs dropdown-toggle'
       data-toggle='dropdown'

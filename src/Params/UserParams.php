@@ -71,7 +71,6 @@ final class UserParams extends ContentParams
             UsersColumn::ScSearch->value => Filter::firstLetter($this->asString()),
             UsersColumn::AlwaysShowOwned->value,
             UsersColumn::AppendPdfs->value,
-            UsersColumn::CjkFonts->value,
             UsersColumn::DisableShortcuts->value,
             UsersColumn::IncFilesPdf->value,
             UsersColumn::IsSysadmin->value,

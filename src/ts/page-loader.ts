@@ -149,3 +149,10 @@ if (document.getElementById('stepsPanel') && !core.isAnon) {
     './unfinished-steps'
   );
 }
+
+if (document.querySelector('[data-svelte-component="webhooks"]')) {
+  void import(
+    /* webpackChunkName: 'webhooks' */
+    './webhooks'
+  );
+}

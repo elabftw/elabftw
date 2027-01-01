@@ -1,11 +1,21 @@
 {# required vars:
-  link: the link to display
-  mode: edit edit-template view etc... #}
+  link: the link to display, an element of the unified links array (with entity_type and directionality)
+  mode: edit edit-template view etc...
+  canChangeDirection: true if clicking the arrow changes the direction of the link #}
+{% set directionIcon = {'outgoing': 'fa-arrow-right', 'incoming': 'fa-arrow-left', 'bidirectional': 'fa-arrows-left-right'}[link.directionality] %}
+{% set directionTitle = {'outgoing': 'Outgoing link'|trans, 'incoming': 'Incoming link'|trans, 'bidirectional': 'Bidirectional link'|trans}[link.directionality] %}
 <div class='mt-2 countable hl-hover-superlight p-2 rounded'>
   {% set randomId = random() %}
   <div class='d-flex mb-1 align-items-center' id='parent_{{ randomId }}'>
+    {% if canChangeDirection|default(false) %}
+      <button type='button' data-action='toggle-link-direction' data-directionality='{{ link.directionality }}' data-target-type='{{ link.entity_type }}' data-target='{{ link.entityid }}' title='{{ directionTitle }} - {{ 'Click to change the direction'|trans }}' aria-label='{{ directionTitle }} - {{ 'Click to change the direction'|trans }}' class='btn btn-ghost btn-sm mr-1'>
+        <i class='fas {{ directionIcon }} fa-fw' aria-hidden='true'></i>
+      </button>
+    {% endif %}
     <a href='{{ link.page }}?mode=view&amp;id={{ link.entityid }}' class='mr-auto'>
-      <i class='fas fa-arrow-{{ isRelated|default(false) ? 'left' : 'right' }} fa-fw mr-2' aria-hidden='true'></i>
+      {% if not canChangeDirection|default(false) %}
+        <i class='fas {{ directionIcon }} fa-fw mr-2' title='{{ directionTitle }}' aria-label='{{ directionTitle }}'></i>
+      {% endif %}
       {% if link.link_state == 2 %}<i class='fas fa-fw fa-box-archive fa-fw mr-1'></i>{% endif %}
       {% if link.category_title %}
         <span class='catstat-btn category-btn mr-1' style='--bg: #{{ link.category_color }}; --fg: #{{ link.category_color_fg }}'>{{ link.category_title }}</span>
@@ -29,7 +39,7 @@
         <i class='fas fa-fw fa-lg fa-file-import'></i></button>
     {% endif %}
     {% if not Entity.isReadOnly %}
-      <button type='button' data-action='destroy-{{ isRelated|default(false) ? 'related-' }}link' data-endpoint='{{ link.type }}_links' data-target='{{ link.entityid }}' aria-label='{{ 'Delete'|trans }}' title='{{ 'Delete'|trans }}' class='btn btn-danger-ghost btn-sm'>
+      <button type='button' data-action='destroy-link' data-directionality='{{ link.directionality }}' data-target-type='{{ link.entity_type }}' data-target='{{ link.entityid }}' aria-label='{{ 'Delete'|trans }}' title='{{ 'Delete'|trans }}' class='btn btn-danger-ghost btn-sm'>
         <i class='fas fa-fw fa-lg fa-trash-alt'></i>
       </button>
     {% endif %}

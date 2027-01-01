@@ -182,24 +182,31 @@ abstract class AbstractWebhooks extends AbstractRest
                 throw new ImproperActionException(sprintf('Invalid parameter for webhook: %s', $key));
             }
         }
-        if (array_key_exists('name', $params)) {
-            $this->updateColumn('name', Filter::title((string) $params['name']));
-        }
-        if (array_key_exists('url', $params)) {
-            $this->updateColumn('url', $this->getValidator()->validate((string) $params['url'], $this->getScope()));
-        }
-        if (array_key_exists('events', $params)) {
-            $this->updateColumn('events', json_encode($this->filterEvents($params['events']), JSON_THROW_ON_ERROR));
-        }
-        if (array_key_exists('enabled', $params)) {
-            $enabled = (bool) $params['enabled'];
-            $this->updateColumn('enabled', $enabled ? 1 : 0);
-            // re-enabling is how an admin acknowledges the failures that disabled it
-            if ($enabled) {
-                $this->resetFailures();
+        // URL validation can require a DNS lookup. Keep it outside the transaction.
+        $url = array_key_exists('url', $params)
+            ? $this->getValidator()->validate((string) $params['url'], $this->getScope())
+            : null;
+
+        return $this->Db->transaction(function () use ($params, $url): array {
+            if (array_key_exists('name', $params)) {
+                $this->updateColumn('name', Filter::title((string) $params['name']));
             }
-        }
-        return $this->readOne();
+            if ($url !== null) {
+                $this->updateColumn('url', $url);
+            }
+            if (array_key_exists('events', $params)) {
+                $this->updateColumn('events', json_encode($this->filterEvents($params['events']), JSON_THROW_ON_ERROR));
+            }
+            if (array_key_exists('enabled', $params)) {
+                $enabled = (bool) $params['enabled'];
+                $this->updateColumn('enabled', $enabled ? 1 : 0);
+                // re-enabling is how an admin acknowledges the failures that disabled it
+                if ($enabled) {
+                    $this->resetFailures();
+                }
+            }
+            return $this->readOne();
+        });
     }
 
     private function limitOrExplode(): void

@@ -77,6 +77,18 @@ allOf:
         nullable: true
       lastname:
         type: string
+      links:
+        type: array
+        description: |
+          All the entities and compounds linked to this entity, whatever the direction of the link. This is the preferred way to get every linked entity.
+          It merges the elements of experiments_links, items_links, related_experiments_links, related_items_links and compounds_links, in this order, and keeps the order inside each of them.
+          Each element keeps all its properties and gets entity_type (type of the linked entity) and directionality (relative to this entity).
+          An entity linked in both directions appears only once, with directionality bidirectional, in place of its outgoing link and with the properties of the element of experiments_links or items_links.
+          Entities of different types are never merged, even if they share the same id.
+          Like the arrays it comes from, it only contains linked entities and compounds that the requester can read and that are not deleted.
+          Only present when reading a single entity: GET /experiments/{id}, /items/{id}, /experiments_templates/{id} or /items_types/{id}. Empty array when there are no links.
+        items:
+          $ref: './unified_link.yaml'
       locked:
         type: integer
       lockedby:

@@ -33,7 +33,7 @@ patch:
           properties:
             action:
               type: string
-              enum: ['finish', 'notif', 'update']
+              enum: ['finish', 'notif', 'notifdestroy', 'update']
             is_immutable:
               type: integer
               enum: [ 0, 1 ]
@@ -46,6 +46,35 @@ patch:
               description: Move this step to a group belonging to the entity, or use null for Default group. Appends it at the end of the target group. Omit action when updating this field. Immutable steps in experiments and resources cannot be moved.
             finished:
               type: integer
+            deadline:
+              type: string
+              nullable: true
+              description: Server time in YYYY-MM-DD HH:mm:ss format. Use null to clear the deadline and its reminder.
+            deadline_notif:
+              description: |
+                Send with deadline to set both in one transaction. Use 1 or true to enable the reminder
+                and 0 or false to disable it. Omit to keep the current setting when rescheduling.
+                A reminder requires a non-null deadline.
+              oneOf:
+                - type: integer
+                  enum: [0, 1]
+                - type: boolean
+          anyOf:
+            - not:
+                required: [deadline_notif]
+            - required: [deadline, deadline_notif]
+              properties:
+                action:
+                  type: string
+                  enum: ['update']
+              anyOf:
+                - properties:
+                    deadline:
+                      type: string
+                      minLength: 1
+                - properties:
+                    deadline_notif:
+                      enum: [0, false]
         examples:
           first:
             summary: Make a step "immutable"
@@ -63,6 +92,15 @@ patch:
             summary: Move a step back to Default group
             value:
               group_id: null
+          schedule:
+            summary: Set a deadline and enable its reminder
+            value: {deadline: '2030-06-10 14:00:00', deadline_notif: 1}
+          disableReminder:
+            summary: Keep the deadline and disable its reminder
+            value: {deadline: '2030-06-10 14:00:00', deadline_notif: 0}
+          clearDeadline:
+            summary: Remove the deadline and its reminder
+            value: {deadline: null}
   responses:
     '200':
       description: The updated step.

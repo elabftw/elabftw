@@ -148,6 +148,7 @@ If the line was present, change `/elabftw/exports` to `/var/lib/elabftw/exports`
 Adjust the ownership with our new user:
 
 ~~~bash
+mkdir -p /var/elabftw/exports
 chown -R elabftw-worker:elabftw-worker /var/elabftw/exports
 ~~~
 

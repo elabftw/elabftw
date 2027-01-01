@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
+use Elabftw\Auth\SamlSession;
 use Elabftw\Auth\SelectableTeamsProvider;
 use Elabftw\Auth\TosAcceptancePolicy;
 use Elabftw\Auth\TotpEnrollmentProof;
@@ -128,11 +129,17 @@ try {
         setcookie('token_team', '', $cookieOptions);
 
         $loggedInUser = new Users($App->Session->get('userid'));
-
-        $authService = $loggedInUser->userData['auth_service'] ?? throw new UnauthorizedException();
-        $authMethod = AuthMethod::tryFrom($authService) ?? throw new UnauthorizedException();
-
         $teams = new SelectableTeamsProvider()->getForUser($loggedInUser->getUserid());
+
+        // Another login may have changed users.auth_service since this session started.
+        $binding = $App->Session->remove(SamlSession::ACTIVE);
+        if ($binding !== null) {
+            $App->Session->set(SamlSession::PENDING, $binding);
+            $authMethod = AuthMethod::Saml;
+        } else {
+            $authService = $loggedInUser->userData['auth_service'] ?? throw new UnauthorizedException();
+            $authMethod = AuthMethod::tryFrom($authService) ?? throw new UnauthorizedException();
+        }
 
         $App->Session->set('team_selection_required', true);
         $App->Session->set('team_selection', $teams->all());

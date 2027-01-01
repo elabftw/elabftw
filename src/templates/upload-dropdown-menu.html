@@ -23,7 +23,7 @@
 
 {# Dropdown list is always present #}
 <div class='dropdown d-inline'>
-  <button type='button' class='btn btn-ghost {{ not isGrid ? 'float-right' }}' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}'>
+  <button type='button' class='btn btn-ghost {{ compact|default(false) ? 'btn-sm btn-transparent' : (not isGrid ? 'float-right') }}' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}'>
     <i class='fas fa-ellipsis-v fa-fw'></i>
   </button>
   <div class='dropdown-menu dropdown-menu-right'>
@@ -72,11 +72,11 @@
 
     <div class='dropdown-divider'></div>
     {% endif %}
-    {# Preview #}
-    {% set isPreview = ext matches '/(txt|md|json)$/i' %}
-    <button type='button' class='dropdown-item' {% if not isPreview %}disabled{% endif %} data-action='toggle-modal' data-target='plainTextModal' data-uploadid='{{ upload.id }}' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name|e('html_attr') }}' data-name='{{ upload.real_name|e('html_attr') }}' data-ext='{{ ext }}'><i class='fas fa-fw fa-eye mr-1'></i>{{ 'Preview'|trans }}</button>
-
-    {% if not isGrid %}
+    {% if isGrid %}
+      {# Preview #}
+      {% set isPreview = ext matches '/(txt|md|json)$/i' %}
+      <button type='button' class='dropdown-item' {% if not isPreview %}disabled{% endif %} data-action='toggle-modal' data-target='plainTextModal' data-uploadid='{{ upload.id }}' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name|e('html_attr') }}' data-name='{{ upload.real_name|e('html_attr') }}' data-ext='{{ ext }}'><i class='fas fa-fw fa-eye mr-1'></i>{{ 'Preview'|trans }}</button>
+    {% else %}
       <button type='button' class='dropdown-item' data-action='more-info-upload' data-uploadid='{{ upload.id }}'><i class='fas fa-fw fa-info-circle mr-1'></i>{{ 'More information'|trans }}</button>
       {% if not upload.immutable and not Entity.isReadOnly %}
         <div class='dropdown-divider'></div>

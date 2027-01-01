@@ -21,6 +21,7 @@ const CopyWebpackPlugin = require('copy-webpack-plugin');
 // Resolve through the package that declares Indigo, including with Yarn Plug'n'Play.
 const ketcherRequire = createRequire(require.resolve('ketcher-standalone'));
 const indigoRoot = path.dirname(ketcherRequire.resolve('indigo-ketcher'));
+const tiffAsset = 'itk/tiff-' + require('./src/tools/yarn-plugin-itk').version;
 const mathjaxNewcmRoot = path.resolve(
   path.dirname(
     require.resolve('@mathjax/mathjax-newcm-font/js/svg.js'),
@@ -135,6 +136,7 @@ module.exports = (env, argv) => {
       new webpack.ProvidePlugin({
         process: 'process/browser.js',
       }),
+      new webpack.DefinePlugin({ TIFF_ASSET: JSON.stringify(tiffAsset) }),
       new CopyWebpackPlugin({
         patterns: [
           {
@@ -168,6 +170,8 @@ module.exports = (env, argv) => {
     },
     module: {
       rules:[
+        // Keep the worker's native import of the copied Emscripten module.
+        { test: /tiff-worker\.ts$/, parser: { import: false } },
         { // ts loader
           test: /\.ts$/,
           use: {

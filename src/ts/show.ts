@@ -281,7 +281,11 @@ async function displayEntities(
   relatedOrigin: string = getCurrentUrlParam('related_origin'),
 ) {
   const rootEl = document.getElementById('entityList');
-  if (mode === 'tb') {
+  const layout = document.querySelector('[data-action="toggle-items-layout"]');
+  const isTable = mode === 'tb';
+  layout?.querySelector('.fa-list')?.classList.toggle('text-primary', !isTable);
+  layout?.querySelector('.fa-table')?.classList.toggle('text-primary', isTable);
+  if (isTable) {
     unmountEntityListSv();
     mountEntitiesTable(rootEl, selectedEntities, order, sort, related, relatedOrigin);
     handleInitialLoadDone();

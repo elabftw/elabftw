@@ -12,20 +12,16 @@ declare(strict_types=1);
 
 namespace Elabftw\Auth;
 
+use Elabftw\Traits\SamlTestsTrait;
 use OneLogin\Saml2\Auth;
 use OpenSSLAsymmetricKey;
-use OpenSSLCertificateSigningRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 use function base64_encode;
 use function gmdate;
 use function gzdeflate;
-use function openssl_csr_new;
-use function openssl_csr_sign;
-use function openssl_pkey_new;
 use function openssl_sign;
-use function openssl_x509_export;
 use function parse_str;
 use function preg_replace_callback;
 use function str_replace;
@@ -33,10 +29,11 @@ use function strtolower;
 use function urlencode;
 
 use const OPENSSL_ALGO_SHA256;
-use const OPENSSL_KEYTYPE_RSA;
 
 final class SamlLogoutTest extends TestCase
 {
+    use SamlTestsTrait;
+
     private static OpenSSLAsymmetricKey $key;
 
     private static string $cert;
@@ -44,16 +41,7 @@ final class SamlLogoutTest extends TestCase
     // RSA key generation is slow, so the disposable identity provider is shared by all cases.
     public static function setUpBeforeClass(): void
     {
-        // Generate a disposable identity provider; no installation credentials are used.
-        $key = openssl_pkey_new(array('private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA));
-        self::assertNotFalse($key);
-        $csr = openssl_csr_new(array('commonName' => 'idp.example.test'), $key, array('digest_alg' => 'sha256'));
-        self::assertInstanceOf(OpenSSLCertificateSigningRequest::class, $csr);
-        $certificate = openssl_csr_sign($csr, null, $key, 1, array('digest_alg' => 'sha256'));
-        self::assertNotFalse($certificate);
-        self::assertTrue(openssl_x509_export($certificate, $cert));
-        self::$key = $key;
-        self::$cert = $cert;
+        [self::$key, self::$cert] = self::idpCredentials();
     }
 
     public static function redirectCases(): array

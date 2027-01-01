@@ -38,6 +38,9 @@ enum ApiEndpoint: string
     case InvenioRdm = 'inveniordm';
     case Items = 'items';
     case ItemsTypes = 'items_types';
+    case Ontologies = 'ontologies';
+    case OntologyProviders = 'ontology_providers';
+    case OntologyTerms = 'ontology_terms';
     case Reports = 'reports';
     case StorageUnits = 'storage_units';
 

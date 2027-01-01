@@ -51,6 +51,18 @@ The Users tab allows limited modification of User accounts member of the Team. D
 
 From this page, you can also directly add a new User to your Team, if the Sysadmin allows it. The new User will need to activate the "Reset password" functionality to access their account.
 
+### How to promote someone to Admin
+
+A Team can have several Admins. As an Admin, you can promote a User from your Team.
+
+From the Users tab, double-click the user you wish to promote to display user parameters. Scroll down to the section "Manage teams for user", and toggle the "Is Admin" rights.
+
+
+<figure>
+  <img src="/img/admin-promote.gif" alt="promote an user" />
+  <figcaption>Promoting a user.</figcaption>
+</figure>
+
 ### Restricted users
 An Admin can mark a User of their Team as **Restricted user**. This is useful for Users that should not browse everything the Team produces, such as students or temporary members.
 

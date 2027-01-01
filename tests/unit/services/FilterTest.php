@@ -179,8 +179,22 @@ class FilterTest extends \PHPUnit\Framework\TestCase
         $this->assertSame(0, Filter::intFromBag($bag, 'empty'));
         $this->assertSame(0, Filter::intFromBag($bag, 'zero'));
         $this->assertSame(3, Filter::intFromBag($bag, 'scope'));
+        // the default is used for an absent or empty value, but not for an explicit zero
+        $this->assertSame(20, Filter::intFromBag($bag, 'absent', 20));
+        $this->assertSame(20, Filter::intFromBag($bag, 'empty', 20));
+        $this->assertSame(0, Filter::intFromBag($bag, 'zero', 20));
         $this->expectException(BadRequestException::class);
         Filter::intFromBag($bag, 'invalid');
+    }
+
+    public function testIntFromCookies(): void
+    {
+        $cookies = new InputBag(array('empty' => '', 'valid' => '2', 'invalid' => 'nope', 'array' => array('2')));
+        $this->assertSame(2, Filter::intFromCookies($cookies, 'valid'));
+        // never throw: the user could not get out of it
+        foreach (array('absent', 'empty', 'invalid', 'array') as $name) {
+            $this->assertSame(0, Filter::intFromCookies($cookies, $name));
+        }
     }
 
     public function testBodyPreservesTinyMceAccordionClass(): void

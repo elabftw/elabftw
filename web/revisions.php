@@ -16,6 +16,7 @@ use Elabftw\Enums\EntityType;
 use Elabftw\Enums\AccessType;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\BodyRevisions;
+use Elabftw\Services\Filter;
 use Exception;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -32,7 +33,7 @@ try {
     $Response->prepare($App->Request);
     $entityType = EntityType::tryFrom($App->Request->query->getString('type')) ?? throw new ImproperActionException('Invalid type parameter');
     $Entity = $entityType->toInstance($App->Users);
-    $Entity->setId($App->Request->query->getInt('item_id'));
+    $Entity->setId(Filter::intFromBag($App->Request->query, 'item_id'));
     $Entity->canOrExplode(AccessType::Read);
 
     $revisionsArr = new BodyRevisions($Entity)->readAll();

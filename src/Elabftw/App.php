@@ -31,6 +31,7 @@ use Elabftw\Models\ResourcesCategories;
 use Elabftw\Models\Notifications\UserNotifications;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users\Users;
+use Elabftw\Services\Filter;
 use Elabftw\Services\TeamsHelper;
 use Elabftw\Traits\TwigTrait;
 use Exception;
@@ -42,6 +43,7 @@ use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
+use Twig\Error\RuntimeError;
 
 use function basename;
 use function bindtextdomain;
@@ -270,8 +272,10 @@ final class App
         }
 
         // thrown by InputBag when a parameter doesn't have the expected type
-        if ($e instanceof BadRequestException) {
-            return $this->getErrorResponse($e->getMessage(), Response::HTTP_BAD_REQUEST, $requestId);
+        // Twig wraps the exceptions thrown while rendering a template
+        $cause = $e instanceof RuntimeError ? $e->getPrevious() : $e;
+        if ($cause instanceof BadRequestException) {
+            return $this->getErrorResponse($cause->getMessage(), Response::HTTP_BAD_REQUEST, $requestId);
         }
 
         $this->Log->error('', array(
@@ -291,7 +295,7 @@ final class App
                 ?? ThemeVariant::Auto;
         }
         // 2. anon & guest preference (cookie)
-        $cookie = $this->Request->cookies->getInt('theme_variant');
+        $cookie = Filter::intFromCookies($this->Request->cookies, 'theme_variant');
         return ThemeVariant::tryFrom($cookie) ?? ThemeVariant::Auto;
     }
 

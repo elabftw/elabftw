@@ -30,6 +30,7 @@ use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\Config;
 use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
+use Elabftw\Services\Filter;
 use Elabftw\Services\TeamFinder;
 use Exception;
 use PDOException;
@@ -194,7 +195,7 @@ try {
             $context = new CookieLogin(
                 $cookie,
                 new UserLoginValidator(),
-                $Request->cookies->getInt('token_team'),
+                Filter::intFromCookies($Request->cookies, 'token_team'),
             )->getContext();
 
             new LoginHelper(

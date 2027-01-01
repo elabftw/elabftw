@@ -94,6 +94,7 @@ use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
 use Elabftw\Models\UserUploads;
 use Elabftw\Services\Email;
+use Elabftw\Services\Filter;
 use Elabftw\Services\HttpGetter;
 use Elabftw\Services\MpdfProvider;
 use Elabftw\Services\Ols4Client;
@@ -289,7 +290,7 @@ final class Apiv2Controller extends AbstractApiController
             $this->reqBody['group_id'] = $this->Request->request->get('group_id');
             $this->reqBody['entity_type'] = $this->Request->request->get('entity_type'); // can be null
             $this->reqBody['category'] = $this->Request->request->get('category'); // can be null
-            $this->reqBody['owner'] = $this->Request->request->getInt('owner');
+            $this->reqBody['owner'] = Filter::intFromBag($this->Request->request, 'owner');
             $this->reqBody['template'] = $this->Request->request->get('template'); // can be null
             // not sent when the permissions of the .eln are kept
             $this->reqBody['canread_base'] = $this->Request->request->get('canread_base'); // can be null
@@ -467,7 +468,7 @@ final class Apiv2Controller extends AbstractApiController
             ApiEndpoint::ExtraFieldsKeys => new ExtraFieldsKeys(
                 $this->requester,
                 trim($this->Request->query->getString('q')),
-                $this->Request->query->getInt('limit'),
+                Filter::intFromBag($this->Request->query, 'limit'),
                 $this->getExtraFieldsKeysEntityType(),
             ),
             ApiEndpoint::FavTags => new FavTags($this->requester, $this->id),
@@ -476,7 +477,7 @@ final class Apiv2Controller extends AbstractApiController
                 $this->requester,
                 $this->getPathSegment(4),
                 trim($this->Request->query->getString('q')),
-                $this->Request->query->getInt('limit'),
+                Filter::intFromBag($this->Request->query, 'limit'),
                 $this->getOntologyProviderId(),
             ),
             ApiEndpoint::OntologyProviders => new OntologyProviders($this->requester, $this->id),
@@ -486,7 +487,7 @@ final class Apiv2Controller extends AbstractApiController
                 $this->getOntologyIds(),
                 $this->getNullableQueryString('root'),
                 $this->getNullableQueryString('iri'),
-                $this->Request->query->getInt('limit', Ols4Client::DEFAULT_LIMIT),
+                Filter::intFromBag($this->Request->query, 'limit', Ols4Client::DEFAULT_LIMIT),
                 $this->getOntologyProviderId(),
             ),
             ApiEndpoint::Reports => new ReportsHandler($this->requester),
@@ -552,7 +553,7 @@ final class Apiv2Controller extends AbstractApiController
 
     private function getOntologyProviderId(): ?int
     {
-        $provider = $this->Request->query->getInt('provider');
+        $provider = Filter::intFromBag($this->Request->query, 'provider');
         return $provider > 0 ? $provider : null;
     }
 

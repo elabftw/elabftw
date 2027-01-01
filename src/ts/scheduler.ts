@@ -340,8 +340,9 @@ if (calendarEl) {
     if (categorySelect?.value) {
       params.set('category', categorySelect.value);
     }
-    if (ownerInput?.value.trim()) {
-      const ownerId = ownerInput.value.trim().split(' ')[0];
+    // the value starts with the userid when a suggestion is selected: ignore free text
+    const ownerId = ownerInput?.value.trim().split(' ')[0] ?? '';
+    if (/^[1-9]\d*$/.test(ownerId)) {
       params.set('eventOwner', ownerId);
     }
     return `api/v2/events?${params.toString()}`;

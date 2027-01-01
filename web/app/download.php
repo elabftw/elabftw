@@ -17,7 +17,9 @@ use Elabftw\Enums\Storage;
 use Elabftw\Exceptions\AppException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Models\Config;
+use Elabftw\Services\Filter;
 use Exception;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Response;
 
 use function error_reporting;
@@ -43,7 +45,7 @@ try {
         throw new ImproperActionException('Missing parameter for download');
     }
 
-    $storage = $App->Request->query->getInt('storage');
+    $storage = Filter::intFromBag($App->Request->query, 'storage');
     // backward compatibility: the download links in body won't have the storage param
     if ($storage === 0) {
         // we fallback on the instance's configured storage
@@ -69,7 +71,12 @@ try {
     $Response->send();
 } catch (Exception $e) {
     // an empty 200 would look like a successful download of an empty file
-    $code = $e instanceof AppException ? $e->getHttpCode() : Response::HTTP_INTERNAL_SERVER_ERROR;
+    $code = match (true) {
+        $e instanceof AppException => $e->getHttpCode(),
+        // thrown by InputBag when a parameter doesn't have the expected type
+        $e instanceof BadRequestException => Response::HTTP_BAD_REQUEST,
+        default => Response::HTTP_INTERNAL_SERVER_ERROR,
+    };
     // a streamed response may already have sent its headers: nothing can be changed then
     if (!headers_sent()) {
         http_response_code($code);
@@ -78,6 +85,8 @@ try {
     if ($e instanceof AppException) {
         // client errors are logged as notices, server errors as errors
         $e->emitLog($App->Log, (int) ($App->Session->get('userid') ?? -1));
+    } elseif ($e instanceof BadRequestException) {
+        $App->Log->notice('', array(array('userid' => $App->Session->get('userid')), array('Download error', $e)));
     } else {
         $App->Log->error('', array(array('userid' => $App->Session->get('userid')), array('Download error', $e)));
     }

@@ -16,6 +16,8 @@
   'enable-negative-margins': true,
   // The theme supplies the rule color and paints zebra stripes on rows.
   'hr-opacity': 1,
+  // Makes Bootstrap cancel the a:hover underline on buttons, menu items and nav links.
+  'link-hover-decoration': underline,
   'table-bg': transparent,
   'table-cell-padding-x': 0.75rem,
   'table-cell-padding-y': 0.75rem,
@@ -86,6 +88,8 @@
   --bs-body-bg: var(--white);
   --bs-body-color: var(--mediumstrong);
   --bs-border-color: var(--secondary-muted);
+  // Focus ring of the buttons that are not a Bootstrap variant, same color as the focused inputs
+  --bs-btn-focus-shadow-rgb: 41, 174, 185;
   --bs-secondary-color: var(--medium);
   --bs-tertiary-bg: var(--superlight);
   --navbar-height: 0;
@@ -176,6 +180,11 @@ a,
   border: 1px solid var(--thirdlevel);
   color: var(--strongest);
 
+  // Bootstrap only grays out disabled controls
+  &[readonly] {
+    background-color: var(--superlight);
+  }
+
   &:focus {
     background-color: var(--white);
     border-color: var(--primary);
@@ -249,6 +258,8 @@ a,
   }
 
   &:hover {
+    --bs-btn-active-bg: var(--superlight);
+    --bs-btn-active-color: var(--strongest);
     background-color: var(--superlight);
     color: var(--strongest);
   }
@@ -383,6 +394,9 @@ h5 {
 }
 
 .hover-danger:hover {
+  --bs-btn-active-bg: var(--lightred);
+  --bs-btn-active-border-color: var(--darkred);
+  --bs-btn-active-color: var(--strongest);
   background-color: var(--lightred);
   border-color: var(--darkred);
   color: var(--strongest);
@@ -1190,6 +1204,8 @@ tr:first-child td {
 
 /* TAGS */
 .tag {
+  --bs-btn-hover-bg: var(--firstlevel);
+  --bs-btn-hover-color: var(--mediumstrong);
   background-color: var(--firstlevel);
   /* selected tag will get orange border */
   border: 1px solid transparent;
@@ -1199,6 +1215,7 @@ tr:first-child td {
   padding: 2px 5px;
 
   &:hover {
+    --bs-btn-active-bg: var(--mediumstrong);
     background-color: var(--mediumstrong);
     color: var(--white) !important;
   }
@@ -1785,6 +1802,11 @@ input:user-invalid {
 
 .color-input {
   min-width: 116px;
+
+  // as tall as the other inputs: Bootstrap no longer sets the height of form controls
+  &.form-control {
+    height: calc(1.5em + 0.75rem + 2px);
+  }
 }
 
 .infotip {

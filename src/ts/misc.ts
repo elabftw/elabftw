@@ -428,7 +428,7 @@ export function makeMalleableColumnsGreatAgain() {
   new Malle({
     cancel : i18next.t('cancel'),
     cancelClasses: ['btn', 'btn-danger', 'mt-2', 'ms-1'],
-    inputClasses: ['form-control'],
+    inputClasses: ['form-select'],
     inputType: InputType.Select,
     selectOptions: qtyUnitOptions,
     fun: (value, original) => {

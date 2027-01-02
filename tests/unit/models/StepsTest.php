@@ -24,8 +24,7 @@ use Elabftw\Params\OrderingParams;
 use Elabftw\Traits\TestsUtilsTrait;
 use PDO;
 
-use function array_filter;
-use function array_values;
+use function array_column;
 use function count;
 use function str_repeat;
 use function json_decode;
@@ -392,9 +391,8 @@ class StepsTest extends \PHPUnit\Framework\TestCase
 
     public function testCannotReorderImmutableExperimentStep(): void
     {
-        $first = $this->Steps->postAction(Action::Create, array('body' => 'first'));
+        $first = $this->copyImmutableStep($this->Templates, $this->Experiments)->readOne()['id'];
         $second = $this->Steps->postAction(Action::Create, array('body' => 'second'));
-        $this->Steps->patch(Action::ForceLock, array());
         $params = new OrderingParams(array(
             'table' => 'experiments_steps',
             'ordering' => array('step_' . $second, 'step_' . $first),
@@ -418,38 +416,56 @@ class StepsTest extends \PHPUnit\Framework\TestCase
         $Steps->patch(Action::Update, array('is_immutable' => '1'));
     }
 
-    public function testBatchPatchImmutableSteps(): void
+    public function testBatchPatchImmutableStepsOnTemplates(): void
     {
-        $this->Steps->postAction(Action::Create, array('body' => 'step1'));
-        $this->Steps->postAction(Action::Create, array('body' => 'step2'));
-        $Copy = new Steps($this->Experiments);
-        $Copy->patch(Action::ForceLock, array());
-        $immutableSteps = $Copy->readAll();
-        $this->assertIsArray($immutableSteps);
-        foreach ($immutableSteps as $i => $step) {
-            $this->assertArrayHasKey('is_immutable', $step);
-            $this->assertSame(1, (int) $step['is_immutable'], "Step $i not immutable");
+        foreach (array($this->Templates, $this->getFreshItemType()) as $Template) {
+            $Steps = new Steps($Template);
+            $Steps->postAction(Action::Create, array('body' => 'step1'));
+            $Steps->postAction(Action::Create, array('body' => 'step2'));
+            $Steps->patch(Action::ForceLock, array());
+            $this->assertSame(array(1, 1), array_column($Steps->readAll(), 'is_immutable'));
+            $Steps->patch(Action::ForceUnlock, array());
+            $this->assertSame(array(0, 0), array_column($Steps->readAll(), 'is_immutable'));
         }
+    }
+
+    public function testCannotBatchChangeImmutabilityOnEntries(): void
+    {
+        foreach (array($this->Experiments, $this->getFreshItem()) as $Entity) {
+            $Steps = new Steps($Entity);
+            $Template = $Entity instanceof Experiments ? $this->Templates : $this->getFreshItemType();
+            $this->copyImmutableStep($Template, $Entity);
+            $Steps->postAction(Action::Create, array('body' => 'editable'));
+            foreach (array(Action::ForceLock, Action::ForceUnlock) as $action) {
+                try {
+                    $Steps->patch($action, array());
+                    $this->fail('Changed step immutability on an entry.');
+                } catch (ImproperActionException) {
+                    $this->assertSame(array(1, 0), array_column($Steps->readAll(), 'is_immutable'));
+                }
+            }
+        }
+    }
+
+    public function testCannotDeleteImmutableStepFromExperiment(): void
+    {
+        $Step = $this->copyImmutableStep($this->Templates, $this->Experiments);
+        $this->expectException(ImproperActionException::class);
+        $Step->destroy();
+    }
+
+    public function testCannotDeleteImmutableStepFromResource(): void
+    {
+        $Step = $this->copyImmutableStep($this->getFreshItemType(), $this->getFreshItem());
+        $this->expectException(ImproperActionException::class);
+        $Step->destroy();
     }
 
     public function testCannotPatchImmutableStepsFromExperiment(): void
     {
-        // create a template step and make it immutable
-        $immutableStepId = new Steps($this->Templates)->postAction(Action::Create, array('body' => 'locked from template', 'ordering' => 1));
-        $templateStep = new Steps($this->Templates, $immutableStepId);
-        $templateStep->patch(Action::Update, array('is_immutable' => '1'));
-        // duplicate steps from template -> experiment
-        new Steps($this->Templates)->duplicate($this->Experiments, $this->Templates->id, $this->Experiments->id);
-        // find the copied step in the experiment
-        $copied = array_values(array_filter(new Steps($this->Experiments)->readAll(), function ($step) {
-            return $step['body'] === 'locked from template';
-        }));
-        $this->assertNotEmpty($copied, 'Copied step not found in experiment after duplicate()');
-        $copiedStepId = (int) $copied[0]['id'];
-        // now in the experiments, editing an immutable step must fail
-        $expStep = new Steps($this->Experiments, $copiedStepId);
+        $Step = $this->copyImmutableStep($this->Templates, $this->Experiments);
         $this->expectException(ImproperActionException::class);
-        $expStep->patch(Action::Update, array('body' => 'updated body'));
+        $Step->patch(Action::Update, array('body' => 'updated body'));
     }
 
     public function testImmutableDoesNotBlockUpdateOnTemplates(): void
@@ -461,12 +477,25 @@ class StepsTest extends \PHPUnit\Framework\TestCase
         // template can patch the steps
         $step = $Steps->patch(Action::Update, array('body' => 'updated on template'));
         $this->assertEquals('updated on template', $step['body']);
+        $this->assertTrue($Steps->destroy());
     }
 
     public function testDestroy(): void
     {
-        $Steps = new Steps($this->Experiments, 1);
-        $this->assertTrue($Steps->destroy());
+        $id = $this->Steps->postAction(Action::Create, array('body' => 'editable'));
+        $this->assertTrue(new Steps($this->Experiments, $id)->destroy());
+        $this->assertSame(array(), $this->Steps->readAll());
+    }
+
+    private function copyImmutableStep(Templates|ItemsTypes $Template, Experiments|Items $Entry): Steps
+    {
+        $Steps = new Steps($Template);
+        $id = $Steps->postAction(Action::Create, array('body' => 'locked from template'));
+        new Steps($Template, $id)->patch(Action::Update, array('is_immutable' => '1'));
+        $map = $Steps->duplicate($Entry, $Template->id, $Entry->id);
+        $Step = new Steps($Entry, $map[$id]);
+        $this->assertSame(1, $Step->readOne()['is_immutable']);
+        return $Step;
     }
 
     private function readDeadlineNotifications(Steps $Steps): array

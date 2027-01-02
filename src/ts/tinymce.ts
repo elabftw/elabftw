@@ -6,7 +6,8 @@
  * @package elabftw
  */
 import tinymce from 'tinymce/tinymce';
-import { Editor } from 'tinymce/tinymce';
+import type { Editor } from 'tinymce/tinymce';
+import DOMPurify from 'dompurify';
 import { DateTime } from 'luxon';
 import i18next from './i18n';
 import 'tinymce/models/dom';
@@ -35,7 +36,6 @@ import 'tinymce/plugins/preview';
 import 'tinymce/plugins/save';
 import 'tinymce/plugins/searchreplace';
 import 'tinymce/plugins/table';
-import 'tinymce/plugins/template';
 import 'tinymce/plugins/visualblocks';
 import 'tinymce/plugins/visualchars';
 import '../js/tinymce-langs/ca_ES.js';
@@ -102,7 +102,7 @@ function addDatetimeOnCursor(): void {
 
 function isOverCharLimit(): boolean {
   const body = tinymce.get(0).getBody();
-  const text = tinymce.trim(body.innerText || body.textContent);
+  const text = (body.innerText || body.textContent).trim();
   return text.length > 1000000;
 }
 
@@ -198,9 +198,57 @@ export function getEditorWatermark(): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
+async function openTemplateDialog(editor: Editor, endpoint: EntityType): Promise<void> {
+  const templates = await ApiC.getJson<{ title: string; body: string }[]>(endpoint, { full: 1 });
+  if (editor.removed) {
+    return;
+  }
+  if (!templates.length) {
+    editor.windowManager.alert('No templates defined.');
+    return;
+  }
+
+  // The dialog iframe receives HTML directly, outside the editor's content filter.
+  const preview = (index: string) => DOMPurify.sanitize(templates[Number(index)].body ?? '', {
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: ['style', 'form'],
+  });
+  editor.windowManager.open({
+    title: 'Insert template',
+    size: 'large',
+    body: {
+      type: 'panel',
+      items: [
+        {
+          type: 'listbox',
+          name: 'template',
+          label: 'Templates',
+          items: templates.map((tpl, index) => ({ text: tpl.title, value: String(index) })),
+        },
+        { type: 'iframe', name: 'preview', label: 'Preview', sandboxed: true },
+      ],
+    },
+    initialData: { template: '0', preview: preview('0') },
+    buttons: [
+      { type: 'cancel', text: 'Cancel' },
+      { type: 'submit', text: 'Save', primary: true },
+    ],
+    onChange: (api, details) => {
+      if (details.name === 'template') {
+        api.setData({ preview: preview(api.getData().template) });
+      }
+    },
+    onSubmit: api => {
+      const template = templates[Number(api.getData().template)];
+      api.close();
+      editor.insertContent(template.body ?? '');
+    },
+  });
+}
+
 // options for tinymce to pass to tinymce.init()
 export function getTinymceBaseConfig(page: string): object {
-  let plugins = 'accordion advlist anchor autolink autoresize table searchreplace code fullscreen insertdatetime charmap lists save image media link pagebreak codesample template mention visualblocks visualchars emoticons preview';
+  let plugins = 'accordion advlist anchor autolink autoresize table searchreplace code fullscreen insertdatetime charmap lists save image media link pagebreak codesample mention visualblocks visualchars emoticons preview';
   let toolbar1 = 'preview | undo redo | styles fontsize bold italic underline strikethrough | alignleft aligncenter alignright alignjustify | superscript subscript | bullist numlist outdent indent | forecolor backcolor | charmap emoticons adddate | codesample | link | sort-table';
   let removedMenuItems = 'newdocument, image, anchor';
   let fileMenuItems = 'preview | print';
@@ -232,6 +280,7 @@ export function getTinymceBaseConfig(page: string): object {
 
   return {
     selector: '.mceditable',
+    license_key: 'gpl',
     // content written in sysconfig (e.g. mass email) is displayed outside of this instance: keep absolute urls
     ...(page === 'sysconfig' ? { relative_urls: false, remove_script_host: false } : {}),
     table_default_styles: {
@@ -240,7 +289,8 @@ export function getTinymceBaseConfig(page: string): object {
     // The table width is changed when manipulating columns, the size of other columns is maintained.
     table_column_resizing: 'resizetable',
     browser_spellcheck: true,
-    // location of the skin directory
+    // Webpack hides the script filename. Yarn extracts only the minified skin files.
+    suffix: '.min',
     skin_url: isDark ? '/assets/tinymce_skins_dark' : '/assets/tinymce_skins',
     skin: isDark ? 'oxide-dark' : 'oxide',
     content_css: isDark ? ['/assets/tinymce_content_dark.min.css', '/assets/tinymce_content.min.css'] : ['/assets/tinymce_content.min.css'],
@@ -290,8 +340,6 @@ export function getTinymceBaseConfig(page: string): object {
     pagebreak_split_block: true,
     pagebreak_separator: '<div class="page-break"></div>',
     toolbar1: toolbar1,
-    // this addresses CVE-2024-29881, it defaults to true in 7.0, so can be removed in tiny 7.0 TODO
-    convert_unsafe_embeds: true,
     // disable automatic h1 when using #
     text_patterns: false,
     removed_menuitems: removedMenuItems,
@@ -299,18 +347,6 @@ export function getTinymceBaseConfig(page: string): object {
     images_reuse_filename: false, // if set to true the src url gets a date appended
     images_upload_credentials: true,
     images_upload_handler: imagesUploadHandler,
-    // use undocumented callback function to asynchronously get the templates
-    // see https://github.com/tinymce/tinymce/issues/5637#issuecomment-624982699
-    templates: (callback): void => {
-      // add full param to get the body
-      ApiC.getJson(`${templateEndpoint}?full=1`).then(json => {
-        const res = [];
-        json.forEach(tpl => {
-          res.push({'title': tpl.title, 'description': '', 'content': tpl.body});
-        });
-        callback(res);
-      });
-    },
     paste_data_images: Boolean(page === 'edit'),
     // use the preprocessing function on paste event to fix the bgcolor attribute from libreoffice into proper background-color style
     paste_preprocess: function(plugin, args) {
@@ -396,6 +432,12 @@ export function getTinymceBaseConfig(page: string): object {
       file: { title: 'File', items: fileMenuItems },
     },
     setup: (editor: Editor): void => {
+      editor.ui.registry.addMenuItem('inserttemplate', {
+        text: 'Insert template...',
+        icon: 'template',
+        onAction: () => openTemplateDialog(editor, templateEndpoint),
+      });
+
       // holds the timer setTimeout function
       let typingTimer;
       // Toggle an accordion when clicking its left border.

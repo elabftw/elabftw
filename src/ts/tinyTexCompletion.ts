@@ -50,7 +50,7 @@ export function enableTinyTexCompletion(editor: Editor): void {
       if (!('\\' + command).startsWith(range.toString())) return;
       editor.undoManager.transact(() => {
         // TinyMCE includes the trigger in the range. Keep environments in one paragraph.
-        const { text, caret } = texInsertion(command.replaceAll('\n', ''));
+        const { text, caret } = texInsertion(command, false);
         // A trailing ordinary space collapses at the end of a contenteditable paragraph.
         const node = editor.getDoc().createTextNode('\\' + text.replace(/ $/, '\u00a0'));
         range.deleteContents();

@@ -37,9 +37,38 @@ describe('Complete TeX commands in Markdown', () => {
   });
 
   it('supports bracket delimiters, mouse selection and multiline environments', () => {
-    cy.get(body).type('\\[\\beg');
-    cy.contains(menu + ' li', '\\begin{matrix}').click();
-    cy.get(body).type('x').should('have.value', '\\[\\begin{matrix}\nx\n\\end{matrix}');
+    // In a paragraph, Markdown turns two backslashes into one. Alone on its line, a single one opens display math.
+    for (const opening of ['\\[\n', '\\\\[']) {
+      cy.get(body).clear().type(opening + '\\beg');
+      cy.contains(menu + ' li', '\\begin{matrix}').click();
+      cy.get(body).type('x').should('have.value', opening + '\\begin{matrix}\nx\n\\end{matrix}');
+    }
+  });
+
+  it('keeps environments on one line where a line break would end the block', () => {
+    const table = '| A | B |\n| --- | --- |\n';
+    for (const prefix of [table + '| $', '# $', '> $', '> $$\n> ', '- $']) {
+      cy.get(body).clear().type(prefix + '\\beg');
+      cy.contains(menu + ' li', '\\begin{matrix}').click();
+      cy.get(body).type('x').should('have.value', prefix + '\\begin{matrix}x\\end{matrix}');
+    }
+  });
+
+  it('suggests aligned, which is valid after other content', () => {
+    cy.get(body).type('$x=\\beg');
+    cy.get(menu).find('[aria-selected="true"]').should('have.text', '\\begin{aligned}');
+    cy.contains(menu + ' li', '\\begin{align}').should('not.exist');
+  });
+
+  it('only accepts parenthesis and bracket delimiters that survive Markdown escaping', () => {
+    for (const prefix of ['', '| A |\n| --- |\n| ']) {
+      for (const text of ['\\(\\fr', 'text \\[\\fr', '\\\\(x\\\\) \\fr']) {
+        cy.get(body).clear().type(prefix + text);
+        cy.get(menu).should('not.exist');
+      }
+      cy.get(body).clear().type(prefix + '\\\\(\\fr');
+      cy.get(menu).should('be.visible');
+    }
   });
 
   it('completes commands at the start of display math lines, even after blank lines', () => {
@@ -158,7 +187,7 @@ describe('Complete TeX commands in Markdown', () => {
   });
 
   it('dismisses on Escape, caret movement and input composition', () => {
-    cy.get(body).type('\\(\\a');
+    cy.get(body).type('$\\a');
     cy.get(menu).should('be.visible');
     cy.get(body).type('{esc}');
     cy.get(menu).should('not.exist');
@@ -171,7 +200,7 @@ describe('Complete TeX commands in Markdown', () => {
     cy.get(menu).should('be.visible');
     cy.get(body).type('{leftarrow}');
     cy.get(menu).should('not.exist');
-    cy.get(body).should('have.value', '\\(\\alp');
+    cy.get(body).should('have.value', '$\\alp');
   });
 
   it('ignores prose, closed math, escaped delimiters and Markdown code', () => {

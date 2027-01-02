@@ -7,7 +7,8 @@ import { inTexFormula, isTexTrigger, texInsertion, texLabel, texSuggestions } fr
 
 // Include the unfinished command so the last block always contains the caret.
 // Let the preview lexer handle fences, containers and standalone display delimiters.
-function inMath(markdown: Marked, before: string, value: string): boolean {
+// Return undefined outside math, or whether the insertion may span several lines.
+function mathContext(markdown: Marked, before: string, value: string): { multiline: boolean } | undefined {
   const lexer = new markdown.Lexer({ ...markdown.defaults });
   const block = lexer.blockTokens(before).at(-1);
   // A header only becomes a table once Marked sees the separator below the caret.
@@ -16,10 +17,14 @@ function inMath(markdown: Marked, before: string, value: string): boolean {
     if (next !== -1) {
       const end = value.indexOf('\n', next + 1);
       const header = block.raw + value.slice(before.length, end === -1 ? undefined : end);
-      if (lexer.blockTokens(header).at(-1)?.type === 'table') return inTexFormula(block.raw, 'table');
+      if (lexer.blockTokens(header).at(-1)?.type === 'table') {
+        return inTexFormula(block.raw, 'table') ? { multiline: false } : undefined;
+      }
     }
   }
-  return inMathBlock(block);
+  if (!inMathBlock(block)) return undefined;
+  // A line break would end a table row or heading, and leave a quote or list without its prefix.
+  return { multiline: block.type === 'paragraph' || block.type === 'displayMath' };
 }
 
 function inMathBlock(block: Token | undefined): boolean {
@@ -72,6 +77,7 @@ export function enableMarkdownTexCompletion(
   let end = 0;
   let active = 0;
   let matches: string[] = [];
+  let multiline = false;
   let scrollTop = 0;
 
   function onScroll(event: Event): void {
@@ -95,7 +101,7 @@ export function enableMarkdownTexCompletion(
 
   function choose(index: number): void {
     close();
-    const { text, caret } = texInsertion(matches[index]);
+    const { text, caret } = texInsertion(matches[index], multiline);
     insert(start, end, text, caret);
   }
 
@@ -109,7 +115,10 @@ export function enableMarkdownTexCompletion(
     start = end - query.length;
     if (!isTexTrigger(before.slice(0, start - 1))) return;
     matches = texSuggestions(query);
-    if (!matches.length || !inMath(markdown, before, textarea.value)) return;
+    if (!matches.length) return;
+    const context = mathContext(markdown, before, textarea.value);
+    if (!context) return;
+    multiline = context.multiline;
 
     menu.replaceChildren(...matches.map((command, index) => {
       const option = document.createElement('li');

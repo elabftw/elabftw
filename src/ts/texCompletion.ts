@@ -12,7 +12,8 @@ const commands = [
   'neq', 'approx', 'equiv', 'infty', 'partial', 'nabla', 'in', 'notin', 'subset', 'to',
   'rightarrow', 'Rightarrow', 'leftarrow', 'Leftarrow', 'leftrightarrow', 'ldots', 'cdots',
   'vec{|}', 'hat{|}', 'bar{|}', 'dot{|}', 'ddot{|}', 'text{|}', 'mathrm{|}', 'mathbb{|}', 'ce{|}',
-  ...['align', 'cases', 'matrix', 'pmatrix', 'bmatrix'].map(env => 'begin{' + env + '}\n|\n\\end{' + env + '}'),
+  // aligned, unlike align, is also valid after other content in a formula.
+  ...['aligned', 'cases', 'matrix', 'pmatrix', 'bmatrix'].map(env => 'begin{' + env + '}\n|\n\\end{' + env + '}'),
 ];
 
 // The trigger itself is outside the prefix. Pairs of backslashes are TeX row breaks.
@@ -31,7 +32,8 @@ export function texLabel(command: string): string {
   return '\\' + command.split('\n')[0].replaceAll('|', '');
 }
 
-export function texInsertion(command: string): { text: string; caret: number } {
+export function texInsertion(command: string, multiline: boolean): { text: string; caret: number } {
+  if (!multiline) command = command.replaceAll('\n', '');
   const marker = command.indexOf('|');
   const text = command.replaceAll('|', '') + (marker === -1 ? ' ' : '');
   return { text, caret: marker === -1 ? text.length : marker };
@@ -42,8 +44,10 @@ export function inTexFormula(text: string, context: 'markdown' | 'displayMath' |
   let closing = '';
   // The display renderer escapes the entire block without parsing inline Markdown.
   const inlineMarkdown = context === 'markdown' || context === 'table';
+  // Markdown unescapes \\( to \(, which MathJax then reads as a delimiter. A single \( is only a literal parenthesis.
+  const escape = inlineMarkdown ? '\\\\' : '\\';
   const environments: string[] = [];
-  for (const token of text.matchAll(/<\/?code(?:\s[^<>]*)?>|`+|\\(begin|end)\{([^{}\n]+)\}|\\.|\${1,2}|\||\n/gi)) {
+  for (const token of text.matchAll(/<\/?code(?:\s[^<>]*)?>|`+|\\(begin|end)\{([^{}\n]+)\}|\\\\[()[\]]|\\.|\${1,2}|\||\n/gi)) {
     const [value, action, name] = token;
     if (context === 'table' && (value === '|' || value === '\n')) {
       code = closing = '';
@@ -71,8 +75,8 @@ export function inTexFormula(text: string, context: 'markdown' | 'displayMath' |
       }
     } else if (value === '$' || value === '$$') {
       closing = value;
-    } else if (value === '\\(' || value === '\\[') {
-      closing = value === '\\(' ? '\\)' : '\\]';
+    } else if (value === escape + '(' || value === escape + '[') {
+      closing = escape + (value.endsWith('(') ? ')' : ']');
     }
   }
   return !code && Boolean(closing);

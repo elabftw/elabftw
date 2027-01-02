@@ -11,18 +11,16 @@
   $fa-font-path: $fa-font-path,
 );
 
-/* import this first to be able to modify bootstrap theme */
+// Preserve Bootstrap's complete color map. The neutral button is defined in _buttons.scss.
 @include meta.load-css('bootstrap/scss/bootstrap', $with: (
-  'theme-colors': (
-    'primary': $elabblue,
-    'secondary': $medium,
-    'danger': $dangerred,
-    'neutral': $medium,
-  ),
+  'primary': $elabblue,
+  'secondary': $medium,
+  'danger': $dangerred,
   'dropdown-link-active-bg': var(--primary),
   // Make the non-active link in the navbar have slightly more contrast.
   'navbar-dark-color': var(--chrome-fg),
-  'text-muted': var(--medium),
+  // The toggler SVG cannot resolve custom properties from the page.
+  'navbar-dark-icon-color': $white,
 ));
 @include meta.load-css('prismjs/themes/prism');
 @include meta.load-css('@fancyapps/fancybox/dist/jquery.fancybox');
@@ -77,6 +75,11 @@
 }
 
 :root {
+  --bs-body-bg: var(--white);
+  --bs-body-color: var(--mediumstrong);
+  --bs-border-color: var(--secondary-muted);
+  --bs-secondary-color: var(--medium);
+  --bs-tertiary-bg: var(--superlight);
   --navbar-height: 0;
   --toolbar-height: 0;
 }

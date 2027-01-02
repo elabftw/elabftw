@@ -39,6 +39,7 @@ export const applyTheme = (themeVariant: ThemeVariant): void => {
   case ThemeVariant.Light:
     break;
   }
+  document.documentElement.dataset.bsTheme = isDarkTheme() ? 'dark' : 'light';
 };
 
 export const updateThemeControls = (themeVariant: ThemeVariant): void => {

@@ -5,7 +5,7 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import bootstrapPlugin from '@fullcalendar/bootstrap';
+import bootstrapPlugin from '@fullcalendar/bootstrap5';
 import { Calendar } from '@fullcalendar/core';
 import type { BusinessHoursInput, DateSelectArg } from '@fullcalendar/core';
 import caLocale from '@fullcalendar/core/locales/ca';
@@ -577,7 +577,7 @@ if (calendarEl) {
               'week';
       localStorage.setItem('persistent_schedulerRange', range);
     },
-    themeSystem: 'bootstrap',
+    themeSystem: 'bootstrap5',
     // i18n
     // all available locales
     locales: [ caLocale, csLocale, deLocale, enLocale, esLocale, frLocale, itLocale, idLocale, jaLocale, koLocale, nlLocale, plLocale, ptLocale, ptbrLocale, ruLocale, skLocale, slLocale, zhcnLocale ],

@@ -6,6 +6,20 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+
+// FullCalendar emits Bootstrap Icons classes. Reuse the Font Awesome webfont.
+.fc-theme-bootstrap5 {
+  .bi::before {
+    font: var(--fa-font-solid);
+  }
+
+  .bi-chevron-left::before { content: '\f053'; }
+  .bi-chevron-right::before { content: '\f054'; }
+  .bi-chevron-double-left::before { content: '\f100'; }
+  .bi-chevron-double-right::before { content: '\f101'; }
+  .bi-x-lg::before { content: '\f00d'; }
+}
+
 // Mix the category color with the theme surface so events stay readable without losing category identity
 .fc-event.scheduler-event-colored {
   --scheduler-event-mix-bg: var(--chrome-fg);

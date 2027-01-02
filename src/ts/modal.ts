@@ -6,7 +6,7 @@
  * @package elabftw
  */
 import $ from 'jquery';
-import 'bootstrap/js/src/modal.js';
+import 'bootstrap/js/dist/modal.js';
 
 type ModalTarget = string | HTMLElement;
 type ModalEvent = 'show' | 'shown' | 'hide' | 'hidden';

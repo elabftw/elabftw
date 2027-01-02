@@ -8,7 +8,7 @@
  */
 
 @use 'sass:meta';
-@include meta.load-css('tom-select/dist/css/tom-select.bootstrap4');
+@include meta.load-css('tom-select/dist/css/tom-select.bootstrap5');
 
 .ts-control .item {
   background-color: var(--firstlevel);

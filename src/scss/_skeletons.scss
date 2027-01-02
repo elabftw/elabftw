@@ -59,6 +59,35 @@
   }
 }
 
+// Overlay the editor while it initializes so its height is never counted twice.
+#entityBodyEditorDiv:has(> #editor-skeleton) {
+  min-height: 500px;
+  position: relative;
+
+  &:has(> #editor-skeleton[data-has-content]) {
+    min-height: 150px;
+  }
+}
+
+#editor-skeleton {
+  background: var(--bs-body-bg);
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+
+  [data-skeleton='toolbar'] {
+    height: 1rem;
+    mask-image: repeating-linear-gradient(to right, #000 0 1rem, transparent 1rem 1.5rem);
+    max-width: 17.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-box {
+      animation: none;
+    }
+  }
+}
+
 /* TABLE MODE SKELETON */
 .entity-table-skeleton {
   td {

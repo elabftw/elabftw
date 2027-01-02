@@ -5,11 +5,12 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import tinymce from 'tinymce/tinymce';
+import tinymce from './tinymce-runtime';
 import { getEditorWatermark, getTinymceBaseConfig } from './tinymce';
 import { Target } from './interfaces';
 import type { Entity } from './interfaces';
 import { ApiC } from './api';
+import { notify } from './notify';
 
 interface EditorInterface {
   type: string;
@@ -38,6 +39,12 @@ class TinyEditor extends Editor implements EditorInterface {
     this.typeAsInt = 1;
   }
   init(page: string = 'edit'): void {
+    if (!document.querySelector('.mceditable')) return;
+    if (!tinymce) {
+      document.getElementById('editor-skeleton')?.remove();
+      notify.error('TinyMCE failed to load');
+      return;
+    }
     tinymce.init(getTinymceBaseConfig(page));
   }
   getContent(): string {

@@ -5,67 +5,11 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import tinymce from 'tinymce/tinymce';
+import tinymce from './tinymce-runtime';
 import type { Editor } from 'tinymce/tinymce';
 import DOMPurify from 'dompurify';
 import { DateTime } from 'luxon';
 import i18next from './i18n';
-import 'tinymce/models/dom';
-import 'tinymce/icons/default';
-import 'tinymce/themes/silver';
-// Note about tinymce css stuff: this page https://www.tiny.cloud/docs/tinymce/6/webpack-es6-npm/ just doesn't work as advertised
-// so it's easier to simply copy/extract the css files to web/assets/tinymce_skins instead via the yarn-plugin-tinymce.js
-import 'tinymce/plugins/accordion';
-import 'tinymce/plugins/advlist';
-import 'tinymce/plugins/anchor';
-import 'tinymce/plugins/autolink';
-import 'tinymce/plugins/autoresize';
-import 'tinymce/plugins/autosave';
-import 'tinymce/plugins/charmap';
-import 'tinymce/plugins/code';
-import 'tinymce/plugins/codesample';
-import 'tinymce/plugins/emoticons';
-import 'tinymce/plugins/fullscreen';
-import 'tinymce/plugins/image';
-import 'tinymce/plugins/insertdatetime';
-import 'tinymce/plugins/link';
-import 'tinymce/plugins/lists';
-import 'tinymce/plugins/media';
-import 'tinymce/plugins/pagebreak';
-import 'tinymce/plugins/preview';
-import 'tinymce/plugins/save';
-import 'tinymce/plugins/searchreplace';
-import 'tinymce/plugins/table';
-import 'tinymce/plugins/visualblocks';
-import 'tinymce/plugins/visualchars';
-import '../js/tinymce-langs/ca_ES.js';
-import '../js/tinymce-langs/cs_CZ.js';
-import '../js/tinymce-langs/de_DE.js';
-import '../js/tinymce-langs/el_GR.js';
-import '../js/tinymce-langs/en_GB.js';
-import '../js/tinymce-langs/en_US.js';
-import '../js/tinymce-langs/es_ES.js';
-import '../js/tinymce-langs/et_EE.js';
-import '../js/tinymce-langs/fi_FI.js';
-import '../js/tinymce-langs/fr_FR.js';
-import '../js/tinymce-langs/hr_HR.js';
-import '../js/tinymce-langs/id_ID.js';
-import '../js/tinymce-langs/it_IT.js';
-import '../js/tinymce-langs/ja_JP.js';
-import '../js/tinymce-langs/ko_KR.js';
-import '../js/tinymce-langs/nl_BE.js';
-import '../js/tinymce-langs/pl_PL.js';
-import '../js/tinymce-langs/pt_BR.js';
-import '../js/tinymce-langs/pt_PT.js';
-import '../js/tinymce-langs/ru_RU.js';
-import '../js/tinymce-langs/sk_SK.js';
-import '../js/tinymce-langs/sl_SI.js';
-import '../js/tinymce-langs/sv_SE.js';
-import '../js/tinymce-langs/uk_UA.js';
-import '../js/tinymce-langs/uz_UZ.js';
-import '../js/tinymce-langs/zh_CN.js';
-import '../js/tinymce-langs/zh_TW.js';
-import '../js/tinymce-plugins/mention/plugin.js';
 import { EntityType, Model } from './interfaces';
 import { reloadElements, escapeExtendedQuery, updateEntityBody, getNewIdFromPostRequest } from './misc';
 import { ApiC } from './api';
@@ -262,6 +206,7 @@ export function getTinymceBaseConfig(page: string): object {
   }
 
   const isDark = isDarkTheme();
+  const language = document.getElementById('user-prefs').dataset.lang;
   const templateEndpoint = (entity.type === EntityType.Experiment || entity.type === EntityType.Template)
     ? EntityType.Template
     : EntityType.ItemType;
@@ -382,7 +327,8 @@ export function getTinymceBaseConfig(page: string): object {
       {text: 'YAML', value: 'yaml'},
     ],
     codesample_global_prismjs: true,
-    language: document.getElementById('user-prefs').dataset.lang,
+    // Keep the built-in English UI if the deferred translation failed to load.
+    language: tinymce.util.I18n.hasCode(language) ? language : 'en',
     charmap_append: [
       [0x2640, 'female sign'],
       [0x2642, 'male sign'],
@@ -464,6 +410,9 @@ export function getTinymceBaseConfig(page: string): object {
       });
       // set default line height to 1 (is 1.4 for some reason)
       editor.on('init', () => {
+        if (page === 'edit') {
+          document.getElementById('editor-skeleton')?.remove();
+        }
         // doing this will give focus to the editor, which is OK for entities but on admin page it's not wanted, so avoid it
         // init ends after the page is usable: do not take the focus from what the user already focused
         if (page !== 'admin' && page !== 'sysconfig') {

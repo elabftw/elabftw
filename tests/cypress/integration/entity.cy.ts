@@ -174,6 +174,11 @@ describe('Experiments', () => {
         const endpoint = `/api/v2/experiments/${id}`;
         cy.visit(`/experiments.php?mode=edit&id=${id}`);
         cy.get('#body_area_ifr').should('be.visible');
+        cy.get('#editor-skeleton').should('not.exist');
+        cy.get('#user-prefs').invoke('attr', 'data-lang').then(lang => {
+          cy.get('script[src^="/assets/tinymce-lang-"]').should('have.length', 1)
+            .and('have.attr', 'src').and('include', `tinymce-lang-${lang}.bundle.js`);
+        });
         cy.document().then(doc => {
           cy.intercept({ method: 'PATCH', url: endpoint, times: 1 }, {
             statusCode: 500, body: { message: 'Save rejected' },

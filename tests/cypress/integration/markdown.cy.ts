@@ -20,6 +20,11 @@ describe('Markdown editor', () => {
     if (endpoint) cy.request('DELETE', endpoint);
   });
 
+  it('does not load the rich text editor', () => {
+    cy.window().should('not.have.property', 'tinymce');
+    cy.get('#editor-skeleton, script[src^="/assets/tinymce"], link[rel="preload"][href^="/assets/tinymce"]').should('not.exist');
+  });
+
   it('toggles formatting on the selection and places the caret inside empty delimiters', () => {
     body().type('one two').then(el => el[0].setSelectionRange(4, 7));
     tool('bold').click();

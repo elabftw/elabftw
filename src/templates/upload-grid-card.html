@@ -37,10 +37,10 @@
     </div>
     <div class='upload-tile-caption'>
       <button type='button' id='upload-filename_{{ upload.id }}' class='btn btn-link p-0 upload-tile-name text-truncate' title='{{ upload.real_name }}' data-action='more-info-upload' data-uploadid='{{ upload.id }}' aria-haspopup='dialog'>
-        {% if archived %}<i class='fas fa-box-archive mr-1' aria-label='{{ 'Archived'|trans }}'></i>{% endif %}<span data-upload-filename>{{ upload.real_name }}</span>
+        {% if archived %}<i class='fas fa-box-archive me-1' aria-label='{{ 'Archived'|trans }}'></i>{% endif %}<span data-upload-filename>{{ upload.real_name }}</span>
       </button>
     </div>
-    <small class='upload-tile-meta d-block text-muted text-center' title='{{ upload.created_at }}'>
+    <small class='upload-tile-meta d-block text-body-secondary text-center' title='{{ upload.created_at }}'>
       <span class='d-block'>{{ upload.filesize is not null ? upload.filesize|formatBytes : '–' }}</span>
       {{ upload.created_at|slice(0, 10) }}
     </small>

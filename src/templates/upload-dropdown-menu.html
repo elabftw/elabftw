@@ -6,7 +6,7 @@
 {% endmacro %}
 {% macro dropdown_item(action, icon, label, uploadId, extra='') %}
   <button type='button' class='dropdown-item {{ extra }}' data-action='{{ action }}' data-uploadid='{{ uploadId }}'>
-    <i class='fas fa-fw fa-{{ icon }} mr-1'></i>{{ label }}
+    <i class='fas fa-fw fa-{{ icon }} me-1'></i>{{ label }}
   </button>
 {% endmacro %}
 
@@ -23,7 +23,7 @@
 
 {# Dropdown list is always present #}
 <div class='dropdown d-inline'>
-  <button type='button' class='btn btn-ghost {{ compact|default(false) ? 'btn-sm btn-transparent' : (not isGrid ? 'float-right') }}' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}'>
+  <button type='button' class='btn btn-ghost {{ compact|default(false) ? 'btn-sm btn-transparent' : (not isGrid ? 'float-end') }}' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}'>
     <i class='fas fa-ellipsis-v fa-fw'></i>
   </button>
   <div class='dropdown-menu dropdown-menu-end'>
@@ -38,46 +38,46 @@
     {% endif %}
     {% if mode == 'edit' %}
       {% if not upload.immutable and not Entity.isReadOnly %}
-        <button type='button' class='dropdown-item' data-action='duplicate-upload' data-uploadid='{{ upload.id }}'><i class='fas fa-fw fa-clone mr-1'></i>{{ 'Duplicate'|trans }}</button>
+        <button type='button' class='dropdown-item' data-action='duplicate-upload' data-uploadid='{{ upload.id }}'><i class='fas fa-fw fa-clone me-1'></i>{{ 'Duplicate'|trans }}</button>
       {% endif %}
 
       {% if not upload.immutable %}
-        <button type='button' class='dropdown-item' data-action='replace-upload' data-uploadid='{{ upload.id }}'><i class='fas fa-fw fa-sync-alt mr-1'></i>{{ 'Upload new version'|trans }}</button>
+        <button type='button' class='dropdown-item' data-action='replace-upload' data-uploadid='{{ upload.id }}'><i class='fas fa-fw fa-sync-alt me-1'></i>{{ 'Upload new version'|trans }}</button>
       {% endif %}
 
       {# INSERT IN TEXT in edit mode #}
       {% set isInsertable = ext matches '/(jpg|jpeg|png|gif|svg|bmp|mkv|mp4|ogv|webm|aac|flac|mp3|ogg|opus|wav|txt)$/i' %}
-      <button type='button' class='dropdown-item' {% if not isInsertable %}disabled{% endif %} data-action='insert-in-body' data-ext='{{ ext|e('html_attr') }}' data-name='{{ upload.real_name|e('html_attr') }}' data-storage='{{ upload.storage }}' data-link='{{ upload.long_name|e('html_attr') }}' data-uploadid='{{ upload.id }}'><i class='fas fa-fw fa-arrow-right-to-bracket mr-1'></i>{{ 'Insert in main text'|trans }}</button>
+      <button type='button' class='dropdown-item' {% if not isInsertable %}disabled{% endif %} data-action='insert-in-body' data-ext='{{ ext|e('html_attr') }}' data-name='{{ upload.real_name|e('html_attr') }}' data-storage='{{ upload.storage }}' data-link='{{ upload.long_name|e('html_attr') }}' data-uploadid='{{ upload.id }}'><i class='fas fa-fw fa-arrow-right-to-bracket me-1'></i>{{ 'Insert in main text'|trans }}</button>
 
       <div class='dropdown-divider'></div>
       {# Annotate image #}
       {# ext is already lowercase, see the getExt filter #}
       {% set isAnnotImage = ext in constant('Elabftw\\Elabftw\\Extensions::DOODLE') %}
-      <button type='button' class='dropdown-item' {% if not isAnnotImage %}disabled{% endif %} data-action='annotate-image' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name|e('html_attr') }}'><i class='fas fa-fw fa-paint-brush mr-1'></i>{{ 'Annotate image'|trans }}</button>
+      <button type='button' class='dropdown-item' {% if not isAnnotImage %}disabled{% endif %} data-action='annotate-image' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name|e('html_attr') }}'><i class='fas fa-fw fa-paint-brush me-1'></i>{{ 'Annotate image'|trans }}</button>
 
       {# JSON EDITOR #}
       {% set isJson = ext matches '/(json)$/i' %}
-      <button type='button' class='dropdown-item' {% if not isJson %}disabled{% endif %} data-action='json-load-file' data-uploadid='{{ upload.id }}' data-link='{{ upload.long_name|e('html_attr') }}' data-name='{{ upload.real_name|e('html_attr') }}'><i class='fas fa-fw fa-file-code mr-1'></i>{{ 'Load in JSON editor'|trans }}</button>
+      <button type='button' class='dropdown-item' {% if not isJson %}disabled{% endif %} data-action='json-load-file' data-uploadid='{{ upload.id }}' data-link='{{ upload.long_name|e('html_attr') }}' data-name='{{ upload.real_name|e('html_attr') }}'><i class='fas fa-fw fa-file-code me-1'></i>{{ 'Load in JSON editor'|trans }}</button>
       {# SHEET EDITOR #}
       {% set isSheet = ext in constant('Elabftw\\Elabftw\\Extensions::SPREADSHEET') %}
-      <button type='button' class='dropdown-item' {% if not isSheet %}disabled{% endif %} data-action='xls-load-file' data-uploadid='{{ upload.id }}' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name|e('html_attr') }}' data-name='{{ upload.real_name|e('html_attr') }}'><i class='fas fa-fw fa-file-excel mr-1'></i>{{ 'Spreadsheet editor'|trans }}</button>
+      <button type='button' class='dropdown-item' {% if not isSheet %}disabled{% endif %} data-action='xls-load-file' data-uploadid='{{ upload.id }}' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name|e('html_attr') }}' data-name='{{ upload.real_name|e('html_attr') }}'><i class='fas fa-fw fa-file-excel me-1'></i>{{ 'Spreadsheet editor'|trans }}</button>
 
       {# CHEM EDITOR #}
       {% set isChem = ext in constant('Elabftw\\Elabftw\\Extensions::CHEM_EDITOR') %}
-      <button type='button' class='dropdown-item' {% if not isChem %}disabled{% endif %} data-action='chem-load-file' data-uploadid='{{ upload.id }}' data-name='{{ upload.real_name|e('html_attr') }}'><i class='fas fa-fw fa-flask mr-1'></i>{{ 'Load in chemical editor'|trans }}</button>
+      <button type='button' class='dropdown-item' {% if not isChem %}disabled{% endif %} data-action='chem-load-file' data-uploadid='{{ upload.id }}' data-name='{{ upload.real_name|e('html_attr') }}'><i class='fas fa-fw fa-flask me-1'></i>{{ 'Load in chemical editor'|trans }}</button>
 
       {# NMRium #}
       {% set isJdx = ext matches '/jdx$/i' %}
-      <button type='button' class='dropdown-item' {% if not isJdx %}disabled{% endif %} data-action='open-in-nmrium' data-uploadid='{{ upload.id }}'><i class='fas fa-fw fa-square-poll-vertical mr-1'></i>{{ 'Open in NMRium'|trans }}</button>
+      <button type='button' class='dropdown-item' {% if not isJdx %}disabled{% endif %} data-action='open-in-nmrium' data-uploadid='{{ upload.id }}'><i class='fas fa-fw fa-square-poll-vertical me-1'></i>{{ 'Open in NMRium'|trans }}</button>
 
     <div class='dropdown-divider'></div>
     {% endif %}
     {% if isGrid %}
       {# Preview #}
       {% set isPreview = ext matches '/(txt|md|json)$/i' %}
-      <button type='button' class='dropdown-item' {% if not isPreview %}disabled{% endif %} data-action='toggle-modal' data-target='plainTextModal' data-uploadid='{{ upload.id }}' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name|e('html_attr') }}' data-name='{{ upload.real_name|e('html_attr') }}' data-ext='{{ ext }}'><i class='fas fa-fw fa-eye mr-1'></i>{{ 'Preview'|trans }}</button>
+      <button type='button' class='dropdown-item' {% if not isPreview %}disabled{% endif %} data-action='toggle-modal' data-target='plainTextModal' data-uploadid='{{ upload.id }}' data-storage='{{ upload.storage }}' data-path='{{ upload.long_name|e('html_attr') }}' data-name='{{ upload.real_name|e('html_attr') }}' data-ext='{{ ext }}'><i class='fas fa-fw fa-eye me-1'></i>{{ 'Preview'|trans }}</button>
     {% else %}
-      <button type='button' class='dropdown-item' data-action='more-info-upload' data-uploadid='{{ upload.id }}'><i class='fas fa-fw fa-info-circle mr-1'></i>{{ 'More information'|trans }}</button>
+      <button type='button' class='dropdown-item' data-action='more-info-upload' data-uploadid='{{ upload.id }}'><i class='fas fa-fw fa-info-circle me-1'></i>{{ 'More information'|trans }}</button>
       {% if not upload.immutable and not Entity.isReadOnly %}
         <div class='dropdown-divider'></div>
         {{ ui.dropdown_item('destroy-upload', 'trash-alt', 'Delete'|trans, upload.id, 'text-danger') }}

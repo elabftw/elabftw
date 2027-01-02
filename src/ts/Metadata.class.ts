@@ -393,7 +393,7 @@ export class Metadata {
       const labelWrapper = document.createElement('div');
       labelWrapper.classList.add('mb-1');
       const labelBadge = document.createElement('span');
-      labelBadge.classList.add('badge', 'badge-pill', 'badge-light');
+      labelBadge.classList.add('badge', 'rounded-pill', 'text-bg-light');
       labelBadge.dataset.purpose = 'value-label';
       labelBadge.textContent = label;
       labelWrapper.append(labelBadge);
@@ -539,7 +539,7 @@ export class Metadata {
         const label = properties.value_labels?.[index];
         if (label) {
           const labelBadge = document.createElement('span');
-          labelBadge.classList.add('badge', 'badge-pill', 'badge-light', 'mb-1');
+          labelBadge.classList.add('badge', 'rounded-pill', 'text-bg-light', 'mb-1');
           labelBadge.dataset.purpose = 'value-label';
           labelBadge.textContent = label;
           valueRow.append(labelBadge);
@@ -930,7 +930,7 @@ export class Metadata {
         groupWrapperDiv.append(groupHeader);
 
         const tableContainer = document.createElement('div');
-        tableContainer.classList.add('pl-3', 'table-container');
+        tableContainer.classList.add('ps-3', 'table-container');
         const table = document.createElement('table');
         table.classList.add('table', 'table-sm', 'table-borderless', 'mb-0');
         const tbody = document.createElement('tbody');
@@ -1037,7 +1037,7 @@ export class Metadata {
           groupHeader.dataset.closedIcon='fa-caret-right';
           groupHeader.classList.add('d-inline', 'togglable-section-title');
           const groupHeaderIcon = document.createElement('i');
-          groupHeaderIcon.classList.add('fas', 'fa-caret-down', 'fa-fw', 'mr-2');
+          groupHeaderIcon.classList.add('fas', 'fa-caret-down', 'fa-fw', 'me-2');
           // only add content to the header if there are more than one group
           if (groups.length > 1 && groupHeader instanceof HTMLHeadingElement) {
             groupHeader.textContent = group.name;
@@ -1061,7 +1061,7 @@ export class Metadata {
             label.htmlFor = element.element.id;
             label.innerText = element.name as string;
             if (element.field_name_ontology?.iri) {
-              const icon = ontologyIcon('ml-1', 'smallgray');
+              const icon = ontologyIcon('ms-1', 'smallgray');
               icon.title = ontologyTitle(element.field_name_ontology.iri);
               icon.setAttribute('aria-label', icon.title);
               label.append(icon);
@@ -1078,7 +1078,7 @@ export class Metadata {
             // add a badge indicating the field's type
             const badgeContainer = document.createElement('div');
             const badge = document.createElement('span');
-            badge.classList.add('badge', 'badge-pill', 'badge-light', 'mr-3');
+            badge.classList.add('badge', 'rounded-pill', 'text-bg-light', 'me-3');
             // define input type for badge. This "type" is just indicative for the badge.
             let inputType;
             if (element.element.tagName === 'INPUT' || element.element.tagName === 'SELECT') {
@@ -1101,7 +1101,7 @@ export class Metadata {
             // add a button to set the position of the field
             const handle = document.createElement('div');
             handle.dataset.action = 'metadata-reposition-field';
-            handle.classList.add('btn', 'mr-2');
+            handle.classList.add('btn', 'me-2');
             const handleIconSpan = document.createElement('span');
             handleIconSpan.classList.add('draggable', 'sortableHandle');
             const handleIcon = document.createElement('i');
@@ -1114,7 +1114,7 @@ export class Metadata {
             const editBtn = document.createElement('button');
             editBtn.dataset.action = 'metadata-edit-field';
             editBtn.dataset.target = 'fieldBuilderModal';
-            editBtn.classList.add('btn', 'btn-transparent', 'mr-2');
+            editBtn.classList.add('btn', 'btn-transparent', 'me-2');
             editBtn.type = 'button';
             editBtn.setAttribute('aria-label', i18next.t('edit'));
             editBtn.setAttribute('title', i18next.t('edit'));
@@ -1124,7 +1124,7 @@ export class Metadata {
 
             // add a button to toggle read-only
             const readonlyBtn = document.createElement('button');
-            readonlyBtn.classList.add('btn', 'btn-transparent', 'mr-2');
+            readonlyBtn.classList.add('btn', 'btn-transparent', 'me-2');
             readonlyBtn.type = 'button';
             readonlyBtn.setAttribute('aria-label', i18next.t('readonly'));
             readonlyBtn.setAttribute('title', i18next.t('readonly'));

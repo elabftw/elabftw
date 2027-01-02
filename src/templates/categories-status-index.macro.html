@@ -49,7 +49,7 @@
                   <span class='d-block mb-2'>{{ 'Preview'|trans }}</span>
                   <div class='d-flex align-items-center catstat-preview-content'>
                       <span data-catstat-preview class='catstat-btn category-btn' style='--bg: #{{ cat.color }}; --fg: #{{ cat.color_fg|default('ffffff') }}'>{{ cat.title }}</span>
-                      <span data-catstat-contrast class='small ml-2'></span>
+                      <span data-catstat-contrast class='small ms-2'></span>
                   </div>
               </li>
           {% endif %}
@@ -65,15 +65,15 @@
           {% endif %}
 
           {# MARK AS PRIVATE #}
-          <li class='list-inline-item ml-auto d-flex align-items-center align-self-center'>
-              <div class='d-flex align-items-center catstat-privacy mr-3'>
+          <li class='list-inline-item ms-auto d-flex align-items-center align-self-center'>
+              <div class='d-flex align-items-center catstat-privacy me-3'>
                   {# toggle between locked/unlocked icon for private category #}
-                  <span class='catstat-privacy-indicator mr-2' aria-hidden='true'>
+                  <span class='catstat-privacy-indicator me-2' aria-hidden='true'>
                     <i class='fas fa-lock private-icon'></i>
                     <i class='fas fa-lock-open public-icon'></i>
                   </span>
-                  <label for='expcatIsPrivate_{{ cat.id }}' class='mb-0 mr-2'>{{ 'Mark as private'|trans }}</label>
-                  <label class='switch ucp-align {{ not isAdmin ? 'disabled' }}'><span class='sr-only'>{{ 'Mark as private'|trans }}</span>
+                  <label for='expcatIsPrivate_{{ cat.id }}' class='mb-0 me-2'>{{ 'Mark as private'|trans }}</label>
+                  <label class='switch ucp-align {{ not isAdmin ? 'disabled' }}'><span class='visually-hidden'>{{ 'Mark as private'|trans }}</span>
                       <input type='checkbox' autocomplete='off' data-trigger='change' data-model='teams/current/{{ type }}/{{ cat.id }}' data-target='is_private' {{ cat.is_private ? 'checked="checked"' }} {{ not isAdmin ? 'disabled="disabled"' }} id='expcatIsPrivate_{{ cat.id }}'>
                       <span class='slider'></span>
                   </label>
@@ -92,10 +92,8 @@
   <div class='modal-dialog' role='document'>
     <div class='modal-content'>
       <div class='modal-header'>
-        <h5 class='modal-title' id='createCatStatModalLabel'><i class='fas fa-fw fa-plus-square mr-1'></i>{{ modalTitle }}</h5>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <h5 class='modal-title' id='createCatStatModalLabel'><i class='fas fa-fw fa-plus-square me-1'></i>{{ modalTitle }}</h5>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <form id='createCatStatForm' aria-label='{{ modalTitle }}'>
         <div class='modal-body'>
@@ -116,7 +114,7 @@
             <div class='d-flex justify-content-between'>
               <label for='createCatStatColor' class='col-form-label'>{{ 'Color'|trans }}</label>
               <div class='d-flex flex-row'>
-                <button aria-label='{{ 'Change color'|trans }}' title='{{ 'Change color'|trans }}' type='button' class='btn btn-ghost mr-1' data-action='reload-color'><i class='fas fa-rotate'></i></button>
+                <button aria-label='{{ 'Change color'|trans }}' title='{{ 'Change color'|trans }}' type='button' class='btn btn-ghost me-1' data-action='reload-color'><i class='fas fa-rotate'></i></button>
                 <input class='form-control randomColor col-md-6 color-input' type='color' name='color' id='createCatStatColor' />
               </div>
             </div>

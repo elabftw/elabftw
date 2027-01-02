@@ -116,7 +116,7 @@ const ExtraFieldRenderer = ({ data, colDef }) => {
     return joinRendered(values, value => (
       <>
         <i className={`${value === 'on' ? 'fas fa-square-check' : 'far fa-square'} fa-fw`} aria-hidden='true'></i>
-        <span className='sr-only'>{value}</span>
+        <span className='visually-hidden'>{value}</span>
       </>
     ));
   }
@@ -301,7 +301,7 @@ export const ExtraFieldsColumnsPicker = ({ entityType, columns, onAdd, onRemove 
         onClick={() => (isOpen ? close(false) : open())}
       >
         <i className='fas fa-table-columns fa-fw' aria-hidden='true'></i>
-        {columns.length > 0 && <span className='badge badge-pill badge-secondary ml-1'>{columns.length}</span>}
+        {columns.length > 0 && <span className='badge rounded-pill text-bg-secondary ms-1'>{columns.length}</span>}
       </button>
 
       <div className={`dropdown-menu entities-table-extra-fields-menu${isOpen ? ' show' : ''}`} role='dialog' aria-label={label}>
@@ -319,26 +319,26 @@ export const ExtraFieldsColumnsPicker = ({ entityType, columns, onAdd, onRemove 
             onChange={event => setSearch(event.target.value)}
             onKeyDown={searchKeyDown}
           />
-          {isFull && <small className='form-text text-muted'>{i18next.t('max-custom-field-columns', { max: MAX_EXTRA_FIELDS_COLUMNS })}</small>}
+          {isFull && <small className='form-text text-body-secondary'>{i18next.t('max-custom-field-columns', { max: MAX_EXTRA_FIELDS_COLUMNS })}</small>}
         </div>
 
         {!isFull && (
           <ul className='list-unstyled mb-0 entities-table-extra-fields-list'>
             {keys === null && !loadError && (
-              <li className='dropdown-item-text text-muted'>
-                <i className='fas fa-spinner fa-spin fa-fw mr-2' aria-hidden='true'></i>{i18next.t('loading')}
+              <li className='dropdown-item-text text-body-secondary'>
+                <i className='fas fa-spinner fa-spin fa-fw me-2' aria-hidden='true'></i>{i18next.t('loading')}
               </li>
             )}
             {keys === null && loadError && (
-              <li className='dropdown-item-text text-muted d-flex justify-content-between align-items-center'>
+              <li className='dropdown-item-text text-body-secondary d-flex justify-content-between align-items-center'>
                 <span>{i18next.t('error-fetch-request', { error: i18next.t('custom-fields') })}</span>
-                <button type='button' className='btn btn-sm btn-ghost ml-2' onClick={() => setLoadError(false)}>
-                  <i className='fas fa-rotate-right fa-fw mr-1' aria-hidden='true'></i>{i18next.t('refresh')}
+                <button type='button' className='btn btn-sm btn-ghost ms-2' onClick={() => setLoadError(false)}>
+                  <i className='fas fa-rotate-right fa-fw me-1' aria-hidden='true'></i>{i18next.t('refresh')}
                 </button>
               </li>
             )}
             {keys !== null && availableKeys.length === 0 && (
-              <li className='dropdown-item-text text-muted'>{i18next.t('no-custom-field-found')}</li>
+              <li className='dropdown-item-text text-body-secondary'>{i18next.t('no-custom-field-found')}</li>
             )}
             {availableKeys.map(key => (
               <li key={key.name}>
@@ -349,9 +349,9 @@ export const ExtraFieldsColumnsPicker = ({ entityType, columns, onAdd, onRemove 
                   onClick={() => add(key.name)}
                 >
                   <span className='text-truncate'>
-                    <i className='fas fa-plus fa-fw mr-2' aria-hidden='true'></i>{key.name}
+                    <i className='fas fa-plus fa-fw me-2' aria-hidden='true'></i>{key.name}
                   </span>
-                  <span className='badge badge-pill badge-light ml-2' title={i18next.t('number-of-entries')}>{key.frequency}</span>
+                  <span className='badge rounded-pill text-bg-light ms-2' title={i18next.t('number-of-entries')}>{key.frequency}</span>
                 </button>
               </li>
             ))}
@@ -368,7 +368,7 @@ export const ExtraFieldsColumnsPicker = ({ entityType, columns, onAdd, onRemove 
                   <span className='text-truncate' title={name}>{name}</span>
                   <button
                     type='button'
-                    className='btn btn-sm btn-ghost ml-2'
+                    className='btn btn-sm btn-ghost ms-2'
                     title={`${i18next.t('remove-column')}: ${name}`}
                     aria-label={`${i18next.t('remove-column')}: ${name}`}
                     onClick={() => onRemove(name)}

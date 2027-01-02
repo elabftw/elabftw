@@ -1,4 +1,4 @@
-<div class='input-group ml-2'>
+<div class='input-group ms-2'>
   <div class='input-group-prepend'>
     <span class='input-group-text'><i class='fas fa-magnifying-glass'></i></span>
   </div>
@@ -16,7 +16,7 @@
   {%- endif %}
   {% import 'booking-hours.macro.html' as bookingHours %}
   {# minimal wrapper just for the resource select + its control input #}
-  <div id='itemSelectWrapper' class='input-group-append col-md-6 ml-n3'>
+  <div id='itemSelectWrapper' class='input-group-append col-md-6 ms-n3'>
     <select hidden id='itemSelect' name='items[]' aria-label='{{ 'Select a resource'|trans }}' class='form-control form-inline' multiple>
       <option value=''>{{ 'Select a resource'|trans }}</option>
       {% for item in itemsArr %}

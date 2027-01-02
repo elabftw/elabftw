@@ -161,7 +161,7 @@ describe('Uploads', () => {
     });
     cy.get('@pdf').find('[data-upload-filename]').click();
     cy.get('#uploadGridModalTitle').should('be.visible').and('have.text', 'digicert.pdf');
-    cy.get('#uploadGridModal .close').click();
+    cy.get('#uploadGridModal .btn-close').click();
   });
 
   it('opens the same preview and details from the card, filename, View and comment', () => {
@@ -180,11 +180,11 @@ describe('Uploads', () => {
       cy.get('#uploadGridModal [data-cy="upload-api-link"]').should('have.attr', 'href', `/api/v2/experiments/${experimentId}/uploads/${id}`);
     });
     cy.get('#uploadGridModal pre code').should('have.text', '{}');
-    cy.get('#uploadGridModal .close').click();
+    cy.get('#uploadGridModal .btn-close').click();
 
     cy.get('@card').find('.upload-tile-meta').click();
     cy.get('#uploadGridModalTitle').should('be.visible').and('have.text', 'first.json');
-    cy.get('#uploadGridModal .close').click();
+    cy.get('#uploadGridModal .btn-close').click();
 
     cy.get('@card').find('.upload-tile-name').should('have.focus');
     cy.get('@card').find('.upload-tile-preview > :is(i, svg)').should('be.visible');
@@ -194,12 +194,12 @@ describe('Uploads', () => {
     cy.get('@card').find('.upload-tile-actions a').should('have.focus').and('be.visible');
     cy.get('@card').find('.upload-tile-actions button').click();
     cy.get('#uploadGridModal .file-comment').should('be.visible');
-    cy.get('#uploadGridModal .close').click();
+    cy.get('#uploadGridModal .btn-close').click();
 
     cy.get('@card').find('.upload-tile-comment').click();
     cy.get('#uploadGridModal pre code').should('have.text', '{}');
     cy.get('#uploadGridModalBody .form-control:visible').should('exist');
-    cy.get('#uploadGridModal .close').click();
+    cy.get('#uploadGridModal .btn-close').click();
   });
 
   it('loads independent previews only while More information is expanded in list mode', () => {
@@ -243,7 +243,7 @@ describe('Uploads', () => {
     cy.get('@first').find('.upload-tile-comment').click();
     cy.get('#uploadGridModalBody .form-control:visible').type('Sample preparation').blur();
     cy.get('@first').find('.upload-tile-comment').should('contain.text', 'Sample preparation');
-    cy.get('#uploadGridModal .close').click();
+    cy.get('#uploadGridModal .btn-close').click();
     cy.get('[data-action="search-uploads"]').click();
     cy.get(search).should('have.focus').type('SECOND.JSON');
     cy.get(visible).should('have.length', 1).and('contain.text', 'second.json');
@@ -348,12 +348,12 @@ describe('Uploads', () => {
           expect($current[0]).to.equal($player[0]);
         });
       });
-      cy.get('#uploadGridModal .close').click();
+      cy.get('#uploadGridModal .btn-close').click();
       cy.get('#uploadGridModal audio').should('not.exist');
       cy.get(`${body} .fa-file-video`).closest('[data-upload-item]').find('.upload-tile-name').click();
       cy.get('#uploadGridModal video').should('be.visible').and('have.attr', 'src').and('include', 'name=clip.webm');
       cy.get('#uploadGridModal video').its('0.videoWidth').should('be.gt', 0);
-      cy.get('#uploadGridModal .close').click();
+      cy.get('#uploadGridModal .btn-close').click();
       cy.get('#uploadGridModal video').should('not.exist');
       cy.get(`${body} .fa-file-audio`).closest('[data-upload-item]').find('.upload-tile-name').click();
       cy.get('#uploadGridModal audio').its('0.readyState').should('be.gte', 1);

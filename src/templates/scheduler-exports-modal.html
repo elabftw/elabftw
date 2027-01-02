@@ -3,13 +3,11 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h4 class='modal-title' id='schedulerExportsModalLabel'><i class='fas fa-fw fa-calendar-days'></i>{{ 'Export bookings'|trans }}</h4>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         {# schedulerExports #}
-        <div class='pl-3'>
+        <div class='ps-3'>
           <div class='d-flex justify-content-between'>
             <label for='schedulerDateFrom' class='col-form-label'>{{ 'Start date'|trans }}</label>
             <input id='schedulerDateFrom' name='schedulerDateFrom' type='date' class='form-control col-md-6' value='{{ '1 month ago'|date('Y-m-d') }}'/>
@@ -19,7 +17,7 @@
             <input id='schedulerDateTo' name='schedulerDateTo' type='date' class='form-control col-md-6' value='{{ 'now'|date('Y-m-d') }}'/>
           </div>
         </div>
-        <p class='smallgray pl-3 mt-4'>{{ 'Note: the export reflects the current scheduler view, including all active filters.'|trans }}</p>
+        <p class='smallgray ps-3 mt-4'>{{ 'Note: the export reflects the current scheduler view, including all active filters.'|trans }}</p>
       </div>
       <div class='modal-footer'>
         <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>

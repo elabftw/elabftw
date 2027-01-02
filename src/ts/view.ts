@@ -32,7 +32,7 @@ document.querySelectorAll<HTMLElement>('#scheduledBookings [data-occurrences]').
 // UPDATE MALLEABLE COMMENT
 const malleableComments = new Malle({
   cancel : i18next.t('cancel'),
-  cancelClasses: ['button', 'btn', 'btn-danger', 'mt-2', 'ml-1'],
+  cancelClasses: ['button', 'btn', 'btn-danger', 'mt-2', 'ms-1'],
   inputClasses: ['form-control'],
   fun: async (value, original) => {
     const resp = await ApiC.patch(`${entity.type}/${entity.id}/${Model.Comment}/${original.dataset.id}`, {'comment': value});

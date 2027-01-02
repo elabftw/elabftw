@@ -8,12 +8,12 @@
 {% macro ontologyPicker(prefix, term, provider, title, description) %}
   <div class='d-flex justify-content-between align-items-center mt-2'>
     <label for='{{ prefix }}Switch' class='mb-0'>{{ title }}</label>
-    <label title='{{ title }}' class='switch mb-0'><span class='sr-only'>{{ title }}</span>
+    <label title='{{ title }}' class='switch mb-0'><span class='visually-hidden'>{{ title }}</span>
       <input type='checkbox' autocomplete='off' id='{{ prefix }}Switch' data-toggle-ontology='{{ prefix }}Div'>
       <span class='slider'></span>
     </label>
   </div>
-  <div id='{{ prefix }}Div' class='ontology-form pl-3 border-left' hidden>
+  <div id='{{ prefix }}Div' class='ontology-form ps-3 border-start' hidden>
     <p class='smallgray mb-1'>{{ description }}</p>
     {{ _self.providerFilter(provider) }}
     <label for='{{ prefix }}Input'>{{ 'Filter by ontology (optional)'|trans }}</label>
@@ -34,9 +34,7 @@
       <form id ='newFieldForm' class='new-field-form' aria-label='new extra field'>
         <div class='modal-header'>
           <h5 class='modal-title' id='fieldBuilderLabel'><i class='fas fa-fw fa-trowel'></i> {{ 'Add a custom field'|trans }}</h5>
-          <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-            <span aria-hidden='true'>&times;</span>
-          </button>
+          <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
         </div>
         <div class='modal-body'>
           <details>
@@ -58,7 +56,7 @@
               {% endfor %}
             </div>
             {# ADD GROUP #}
-            <button type='button' class='btn btn-secondary btn-sm' id='newFieldsGroupKeyInputLabel' data-action='toggle-next' data-opened-icon='fa-square-minus' data-closed-icon='fa-square-plus'><i class='fas fa-square-plus fa-fw mr-1'></i>{{ 'Add a group'|trans }}</button>
+            <button type='button' class='btn btn-secondary btn-sm' id='newFieldsGroupKeyInputLabel' data-action='toggle-next' data-opened-icon='fa-square-minus' data-closed-icon='fa-square-plus'><i class='fas fa-square-plus fa-fw me-1'></i>{{ 'Add a group'|trans }}</button>
             <div hidden class='mb-3'>
               <div class='input-group mt-1'>
                 <input type='text' autocomplete='off' placeholder='{{ 'New group name'|trans }}' id='newFieldsGroupKeyInput' class='form-control' aria-labelledby='newFieldsGroupKeyInputLabel'>
@@ -104,7 +102,7 @@
           <label for='newFieldDescriptionInput'>{{ 'Description'|trans }}</label>
           <input type='text' autocomplete='off' placeholder='{{ 'Enter a description for this field'|trans }}' id='newFieldDescriptionInput' class='form-control'>
 
-          <span id='noOntologyProviders' class='sr-only sr-only-focusable' tabindex='0' hidden>{{ 'No ontology providers are configured on this instance.'|trans }}</span>
+          <span id='noOntologyProviders' class='visually-hidden-focusable' tabindex='0' hidden>{{ 'No ontology providers are configured on this instance.'|trans }}</span>
           {# ONTOLOGY TERM DESCRIBING THE FIELD ITSELF, for any type #}
           {{ _self.ontologyPicker(
             'newFieldOntology', 'newFieldOntologyTerm', 'newFieldProvider',
@@ -175,8 +173,8 @@
           <div class='d-flex flex-column gap-3'>
             {# Blank value on duplicate switch #}
             <div class='d-flex justify-content-between align-items-center py-1'>
-              <label class="mr-3" for="blankValueOnDuplicateSwitch">{{ 'Blank value on duplicate'|trans }}</label>
-              <label title='{{ 'Blank value on duplicate'|trans }}' class="switch mb-0"><span class='sr-only'>{{ 'Blank value on duplicate'|trans }}</span>
+              <label class="me-3" for="blankValueOnDuplicateSwitch">{{ 'Blank value on duplicate'|trans }}</label>
+              <label title='{{ 'Blank value on duplicate'|trans }}' class="switch mb-0"><span class='visually-hidden'>{{ 'Blank value on duplicate'|trans }}</span>
                 <input type="checkbox" autocomplete="off" id="blankValueOnDuplicateSwitch">
                 <span class="slider"></span>
               </label>
@@ -184,7 +182,7 @@
             {# required switch #}
             <div class='d-flex justify-content-between align-items-center'>
               <label for='requiredSwitch'>{{ 'Required'|trans }}</label>
-              <label title='{{ 'Required'|trans }}' class='switch'><span class='sr-only'>{{ 'Required'|trans }}</span>
+              <label title='{{ 'Required'|trans }}' class='switch'><span class='visually-hidden'>{{ 'Required'|trans }}</span>
                 <input type='checkbox' autocomplete='off' id='requiredSwitch'>
                 <span class='slider'></span>
               </label>
@@ -193,7 +191,7 @@
             <div id='allowMultiSelectDiv'>
               <div class="d-flex justify-content-between align-items-center">
                 <label for='newFieldAllowMultiSelect'>{{ 'Allow multiple values?'|trans }}</label>
-                <label title='{{ 'Allow multiple values?'|trans }}' class='switch'><span class='sr-only'>{{ 'Allow multiple values?'|trans }}</span>
+                <label title='{{ 'Allow multiple values?'|trans }}' class='switch'><span class='visually-hidden'>{{ 'Allow multiple values?'|trans }}</span>
                   <input type='checkbox' autocomplete='off' id='newFieldAllowMultiSelect'>
                   <span class='slider'></span>
                 </label>
@@ -203,7 +201,7 @@
             <div id='emptyValueDiv' hidden>
               <div class='d-flex justify-content-between align-items-center'>
                 <label for='newFieldEmptyValueCheckbox'>{{ 'Start with empty value'|trans }}</label>
-                <label title='{{ 'Start with empty value'|trans }}' class='switch'><span class='sr-only'>{{ 'Start with empty value'|trans }}</span>
+                <label title='{{ 'Start with empty value'|trans }}' class='switch'><span class='visually-hidden'>{{ 'Start with empty value'|trans }}</span>
                   <input type='checkbox' autocomplete='off' id='newFieldEmptyValueCheckbox'>
                   <span class='slider'></span>
                 </label>
@@ -226,9 +224,7 @@
     <div class='modal-content new-field-form'>
       <div class='modal-header'>
         <h4 class='modal-title' id='fieldLoaderLabel'><i class='fas fa-fw fa-truck-ramp-box'></i> {{ 'Load custom fields'|trans }}</h4>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         <h5 class='mb-3'>{{ 'Load from a resource template'|trans }}</h5>

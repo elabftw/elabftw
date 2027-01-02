@@ -12,7 +12,7 @@
       <div class='vertical-separator'></div>
 
       {# IMPORT FROM FILE #}
-      <button title='{{ 'Import from file'|trans }}' aria-label='{{ 'Import from file'|trans }}' type='button' data-action='json-import-file' class='btn btn-ghost mr-2'>
+      <button title='{{ 'Import from file'|trans }}' aria-label='{{ 'Import from file'|trans }}' type='button' data-action='json-import-file' class='btn btn-ghost me-2'>
         <i class='fas fa-upload fa-fw'></i>
       </button>
       <input type='file' id='jsonImportFileInput' accept='.json' class='d-none' aria-label='{{ 'Import from file'|trans }}'/>
@@ -25,19 +25,19 @@
       <div class='vertical-separator'></div>
 
       {# SAVE AS ATTACHMENT #}
-      <button title='{{ 'Save as attachment'|trans }}' aria-label='{{ 'Save as attachment'|trans }}' type='button' data-action='json-save-file' class='btn btn-ghost mr-2'>
+      <button title='{{ 'Save as attachment'|trans }}' aria-label='{{ 'Save as attachment'|trans }}' type='button' data-action='json-save-file' class='btn btn-ghost me-2'>
         <i class='fas fa-paperclip fa-fw'></i>
       </button>
 
       {# SAVE #}
-      <button title='{{ 'Save'|trans }}' aria-label='{{ 'Save'|trans }}' type='button' data-action='json-save' class='btn btn-ghost mr-2'>
+      <button title='{{ 'Save'|trans }}' aria-label='{{ 'Save'|trans }}' type='button' data-action='json-save' class='btn btn-ghost me-2'>
         <i class='fas fa-save fa-fw'></i>
       </button>
 
       <span hidden id='jsonUnsavedChangesWarningDiv'>{{ 'You have unsaved changes'|trans }}</span>
 
       {# CLEAR #}
-      <button title='{{ 'Clear'|trans }}' aria-label='{{ 'Clear'|trans }}' type='button' data-action='json-clear' class='btn btn-danger-ghost ml-auto'>
+      <button title='{{ 'Clear'|trans }}' aria-label='{{ 'Clear'|trans }}' type='button' data-action='json-clear' class='btn btn-danger-ghost ms-auto'>
         <i class='fas fa-trash-alt fa-fw'></i>
       </button>
     </div>

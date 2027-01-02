@@ -10,13 +10,13 @@
 <div class='row'>
   <div class='col-md-4'>
     <div class='d-flex justify-content-between'>
-      <h3><a href='experiments.php'><i class='fas fa-flask mr-2'></i>{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}</a></h3>
+      <h3><a href='experiments.php'><i class='fas fa-flask me-2'></i>{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}</a></h3>
       <div>
         {% include 'create-new.html' with {'entityType': 'experiments'} %}
       </div>
     </div>
     <form class='mt-2' action='experiments.php' aria-label='{{ 'Quick search experiments'|trans }}'>
-      <label for='dashboard-search-experiments' class='sr-only'>{{ 'Search experiments'|trans }}</label>
+      <label for='dashboard-search-experiments' class='visually-hidden'>{{ 'Search experiments'|trans }}</label>
       <div class='input-group'>
         <input id='dashboard-search-experiments' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' aria-label='{{ 'Search'|trans }}' />
         <div class='input-group-append'>
@@ -29,7 +29,7 @@
       <h4>{{ 'Browse by category'|trans }}</h4>
       <div class='d-flex my-2 flex-wrap lh-150'>
         {% for category in App.experimentsCategoryArr|filter(c => c.is_current_team == 1) -%}
-          <a href='experiments.php?mode=show&amp;category={{ category.id }}' class='btn mr-2 catstat-btn category-btn mb-1' style='--bg: #{{ category.color }}; --fg: #{{ category.color_fg }}'>{{ category.title }}</a>
+          <a href='experiments.php?mode=show&amp;category={{ category.id }}' class='btn me-2 catstat-btn category-btn mb-1' style='--bg: #{{ category.color }}; --fg: #{{ category.color_fg }}'>{{ category.title }}</a>
         {%- endfor %}
       </div>
       <hr>
@@ -38,7 +38,7 @@
       <h4>{{ 'Browse by status'|trans }}</h4>
       <div class='d-flex my-2 flex-wrap lh-150'>
         {% for status in experimentsStatusArr|filter(c => c.is_current_team == 1) -%}
-          <a href='experiments.php?mode=show&amp;status={{ status.id }}' class='btn mr-2 catstat-btn status-btn mb-1' style='--bg: #{{ status.color }}'><i class='fas fa-circle fa-fw' style='--bg:#{{ status.color }}'></i> {{ status.title }}</a>
+          <a href='experiments.php?mode=show&amp;status={{ status.id }}' class='btn me-2 catstat-btn status-btn mb-1' style='--bg: #{{ status.color }}'><i class='fas fa-circle fa-fw' style='--bg:#{{ status.color }}'></i> {{ status.title }}</a>
         {%- endfor %}
       </div>
       <hr>
@@ -51,7 +51,7 @@
       {% for experiment in experimentsArr %}
         <a href='experiments.php?mode=view&amp;id={{ experiment.id }}' class='list-group-item breakable'>
           {%- if experiment.category_title -%}
-            <span style='--bg: #{{ experiment.category_color }}; --fg: #{{ experiment.category_color_fg }}' class='d-inline-block catstat-btn category-btn mr-2'>{{ experiment.category_title }}</span>
+            <span style='--bg: #{{ experiment.category_color }}; --fg: #{{ experiment.category_color_fg }}' class='d-inline-block catstat-btn category-btn me-2'>{{ experiment.category_title }}</span>
           {%- endif -%}
           {{- experiment.title }} <span title='{{ experiment.modified_at }}' class='relative-moment text-nowrap smallgray'></span>
         </a>
@@ -60,13 +60,13 @@
   </div>
   <div class='col-md-4 mt-2 mt-md-0'>
     <div class='d-flex justify-content-between'>
-      <h3><a href='database.php'><i class='fas fa-cubes-stacked mr-2'></i>{% trans %}Resource{% plural 2 %}Resources{% endtrans %}</a></h3>
+      <h3><a href='database.php'><i class='fas fa-cubes-stacked me-2'></i>{% trans %}Resource{% plural 2 %}Resources{% endtrans %}</a></h3>
       <div>
         {% include 'create-new.html' with {'entityType': 'items'} %}
       </div>
     </div>
     <form class='mt-2' action='database.php' aria-label='{{ 'Quick search resources'|trans }}'>
-      <label for='dashboard-search-resources' class='sr-only'>{{ 'Search resources'|trans }}</label>
+      <label for='dashboard-search-resources' class='visually-hidden'>{{ 'Search resources'|trans }}</label>
       <div class='input-group'>
         <input id='dashboard-search-resources' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' />
         <div class='input-group-append'>
@@ -78,7 +78,7 @@
     <h4>{{ 'Browse by category'|trans }}</h4>
     <div class='d-flex my-2 flex-wrap lh-150'>
       {% for category in App.itemsCategoryArr|filter(c => c.is_current_team == 1) -%}
-        <a href='database.php?mode=show&amp;category={{ category.id }}' class='btn mr-2 catstat-btn category-btn lh-normal mb-1' style='--bg: #{{ category.color }}; --fg: #{{ category.color_fg }}'>{{ category.title }}</a>
+        <a href='database.php?mode=show&amp;category={{ category.id }}' class='btn me-2 catstat-btn category-btn lh-normal mb-1' style='--bg: #{{ category.color }}; --fg: #{{ category.color_fg }}'>{{ category.title }}</a>
       {%- endfor %}
     </div>
     <hr>
@@ -86,7 +86,7 @@
       <h4>{{ 'Browse by status'|trans }}</h4>
       <div class='d-flex my-2 flex-wrap lh-150'>
         {% for status in itemsStatusArr|filter(c => c.is_current_team == 1) -%}
-          <a href='database.php?mode=show&amp;status={{ status.id }}' class='btn mr-2 catstat-btn status-btn lh-normal border-0 mb-1' style='--bg: #{{ status.color }}'><i class='fas fa-circle fa-fw' style='--bg:#{{ status.color }}'></i> {{ status.title }}</a>
+          <a href='database.php?mode=show&amp;status={{ status.id }}' class='btn me-2 catstat-btn status-btn lh-normal border-0 mb-1' style='--bg: #{{ status.color }}'><i class='fas fa-circle fa-fw' style='--bg:#{{ status.color }}'></i> {{ status.title }}</a>
         {%- endfor %}
       </div>
       <hr>
@@ -99,7 +99,7 @@
       {% for item in itemsArr %}
         <a href='database.php?mode=view&amp;id={{ item.id }}' class='list-group-item breakable'>
           {% if item.category_title %}
-            <span style='--bg: #{{ item.category_color }}; --fg: #{{ item.category_color_fg }}' class='d-inline-block catstat-btn category-btn mr-2'>{{ item.category_title }}</span>
+            <span style='--bg: #{{ item.category_color }}; --fg: #{{ item.category_color_fg }}' class='d-inline-block catstat-btn category-btn me-2'>{{ item.category_title }}</span>
           {% endif %}
           {{ item.title }} <span title='{{ item.modified_at }}' class='relative-moment text-nowrap smallgray'></span>
         </a>
@@ -108,7 +108,7 @@
   </div>
   <div class='col-md-4 mt-2 mt-md-0'>
     <div class='d-flex justify-content-between'>
-      <h3><a href='scheduler.php'><i class='far fa-calendar-alt mr-2'></i>{{ 'Scheduled bookings'|trans }}</a></h3>
+      <h3><a href='scheduler.php'><i class='far fa-calendar-alt me-2'></i>{{ 'Scheduled bookings'|trans }}</a></h3>
       <div>
         {% include 'scope-button.html' with {'btnId': 'scopeEvent', 'reload': 'scheduledBookings,scopeEvent', 'target': 'scope_events'} %}
         <a href='scheduler.php' class='btn btn-secondary'>{{ 'Scheduler'|trans }}</a>
@@ -126,22 +126,22 @@
             class='list-group-item breakable{% if loop.index > bookingLimit %} scheduled-booking-extra d-none{% elseif loop.index == bookingLimit and sortedBookings|length > bookingLimit %} scheduled-booking-limit rounded-bottom{% endif %}'
           >
             {% if booking.items_category_title and category %}
-              <span style='--bg: #{{ category.color }}; --fg: #{{ category.color_fg }}' class='d-inline-block catstat-btn category-btn mr-2'>{{ booking.items_category_title }}</span>
+              <span style='--bg: #{{ category.color }}; --fg: #{{ category.color_fg }}' class='d-inline-block catstat-btn category-btn me-2'>{{ booking.items_category_title }}</span>
             {% endif %}
             {% if booking.approval_status == 1 %}
-              <span class='badge badge-warning mr-2'>{{ 'Pending'|trans }}</span>
+              <span class='badge text-bg-warning me-2'>{{ 'Pending'|trans }}</span>
             {% endif %}
             {{ booking.title }} <span title='{{ booking.start|date('Y-m-d H:i:s') }}' class='relative-moment text-nowrap smallgray'></span>
           </a>
         {% endfor %}
       </div>
       {% if sortedBookings|length > bookingLimit %}
-        <button type='button' class='btn btn-ghost btn-block mt-2' data-action='toggle-scheduled-bookings' aria-expanded='false'>
+        <button type='button' class='btn btn-ghost w-100 mt-2' data-action='toggle-scheduled-bookings' aria-expanded='false'>
           <span data-role='show-more'>
-            {{ 'Show more'|trans }} <i class='fas fa-chevron-down fa-fw ml-1'></i>
+            {{ 'Show more'|trans }} <i class='fas fa-chevron-down fa-fw ms-1'></i>
           </span>
           <span data-role='show-less' class='d-none'>
-            {{ 'Show less'|trans }} <i class='fas fa-chevron-up fa-fw ml-1'></i>
+            {{ 'Show less'|trans }} <i class='fas fa-chevron-up fa-fw ms-1'></i>
           </span>
         </button>
       {% endif %}

@@ -135,7 +135,7 @@ describe('TIFF attachments', () => {
     checkPixel(237);
     cy.get('[data-cy="tiff-reset"]').click();
     checkPixel(182);
-    cy.get('#uploadGridModal .close').click();
+    cy.get('#uploadGridModal .btn-close').click();
     cy.get('[data-cy="tiff-viewer"]').should('not.exist');
     cy.get('[data-action="toggle-uploads-layout"]').click();
     const toggle = '[data-action="toggle-upload-details"]';
@@ -176,6 +176,6 @@ describe('TIFF attachments', () => {
     checkColor([0, 0, 0]);
     cy.get('[data-cy="tiff-channels"] input').check();
     checkColor([40, 80, 120]);
-    cy.get('#uploadGridModal .close').click();
+    cy.get('#uploadGridModal .btn-close').click();
   });
 });

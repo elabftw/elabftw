@@ -4,9 +4,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='importFromPubChemModalLabel'><i class='fas fa-fw fa-cloud-arrow-down'></i> {{ 'Import from PubChem'|trans }}</h5>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         <div class='mb-2'>
@@ -54,8 +52,8 @@
 
       <div class='modal-footer'>
         {# PERMISSIONS: chosen before the compounds are imported, sent with them #}
-        <button type='button' title='{{ 'Permissions'|trans }}' aria-label='{{ 'Permissions'|trans }}' class='btn btn-ghost mr-auto' data-action='compound-permissions' data-from='importFromPubChemModal' data-cy='compound-permissions-import'>
-          <i class='fas fa-share-nodes fa-fw mr-1' aria-hidden='true'></i>{{ 'Permissions'|trans }}
+        <button type='button' title='{{ 'Permissions'|trans }}' aria-label='{{ 'Permissions'|trans }}' class='btn btn-ghost me-auto' data-action='compound-permissions' data-from='importFromPubChemModal' data-cy='compound-permissions-import'>
+          <i class='fas fa-share-nodes fa-fw me-1' aria-hidden='true'></i>{{ 'Permissions'|trans }}
         </button>
         <button type='button' class='btn btn-ghost' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
       </div>

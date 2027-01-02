@@ -58,7 +58,7 @@ const AgGridTableOptions = ({ gridApi, storageKey }) => {
           className='btn btn-dropdown-item dropdown-item'
           onClick={autoSizeColumns}
         >
-          <i className='fas fa-arrows-left-right fa-fw mr-2'></i>
+          <i className='fas fa-arrows-left-right fa-fw me-2'></i>
           {i18next.t('auto-size-columns')}
         </button>
 
@@ -67,7 +67,7 @@ const AgGridTableOptions = ({ gridApi, storageKey }) => {
           className='btn btn-dropdown-item dropdown-item'
           onClick={fitColumns}
         >
-          <i className='fas fa-expand fa-fw mr-2'></i>
+          <i className='fas fa-expand fa-fw me-2'></i>
           {i18next.t('fit-columns-to-table')}
         </button>
 
@@ -78,7 +78,7 @@ const AgGridTableOptions = ({ gridApi, storageKey }) => {
           className='btn btn-dropdown-item dropdown-item'
           onClick={restoreDefaultLayout}
         >
-          <i className='fas fa-rotate-left fa-fw mr-2'></i>
+          <i className='fas fa-rotate-left fa-fw me-2'></i>
           {i18next.t('restore-default-layout')}
         </button>
       </div>

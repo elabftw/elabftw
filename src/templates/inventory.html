@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 
 {% block body %}
-  <div class='pl-3 mb-5'>
+  <div class='ps-3 mb-5'>
     <div class='d-flex flex-wrap align-items-center justify-content-between mb-2'>
       <h4 class='mb-0'><label class='mb-0' for='storageSearchInput'>{{ 'Search containers or locations'|trans }}</label></h4>
       <a class='btn btn-secondary' href='/api/v2/reports?scope=inventory&format=csv'>{{ 'Export'|trans }}</a>
@@ -22,7 +22,7 @@
     {# Rows are aggregated server-side to one entry per (resource, location); see InventoryController::aggregateContainers #}
     {% for container in containersArr %}
       <li class='list-group-item'>
-        {% if container.entity_custom_id %}<span class='mr-1'>{{ container.entity_custom_id }}</span>{% endif %}<a href='{{ container.page }}.php?mode=view&id={{ container.entity_id }}'>{{ container.entity_title }}</a>
+        {% if container.entity_custom_id %}<span class='me-1'>{{ container.entity_custom_id }}</span>{% endif %}<a href='{{ container.page }}.php?mode=view&id={{ container.entity_id }}'>{{ container.entity_title }}</a>
         {% if container.container_count > 1 %}
           {% if container.qty_mixed_units %}
             {{ '%d containers (mixed units) in %s'|trans|format(container.container_count, container.full_path) }}
@@ -37,15 +37,15 @@
     </ul>
   </div>
 
-  <div class='pl-3 mb-5'>
+  <div class='ps-3 mb-5'>
     {% if App.Config.configArr.inventory_require_edit_rights == 1 %}
       <p>{{ 'Note: only users who were given permission to edit the inventory locations can modify the locations (add/edit/remove).'|trans }}</p>
     {% endif %}
     {% set inventoryDisabled = App.Users.userData.can_manage_inventory_locations == 0 and App.Config.configArr.inventory_require_edit_rights == 1 %}
     <div class='d-flex'>
       <h4>{{ 'Browse inventory locations'|trans }}</h4>
-      <div class='ml-auto'>
-        <button type='button' {{ inventoryDisabled ? 'disabled' }} class='btn btn-secondary btn-sm' data-parent-id='' data-action='add-storage-children'><i class='fas fa-plus-circle mr-1'></i>{{ 'Add root element'|trans }}</button>
+      <div class='ms-auto'>
+        <button type='button' {{ inventoryDisabled ? 'disabled' }} class='btn btn-secondary btn-sm' data-parent-id='' data-action='add-storage-children'><i class='fas fa-plus-circle me-1'></i>{{ 'Add root element'|trans }}</button>
       </div>
     </div>
     {% include 'storage-list.html' with {'storage_editable': not inventoryDisabled, 'is_entity': false} %}

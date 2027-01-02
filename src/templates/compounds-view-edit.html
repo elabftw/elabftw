@@ -48,7 +48,7 @@
           {% if attribute(compound, property) %}
             {# wrapped in a <span> to allow the tooltip to appear on hover #}
             <span title='{{ data.alt|trans }}'>
-              <i class='fas fa-2x fa-{{ data.icon }} mr-2'></i>
+              <i class='fas fa-2x fa-{{ data.icon }} me-2'></i>
             </span>
           {% endif %}
         {% endfor %}
@@ -78,8 +78,8 @@
 {% endmacro %}
 
 {# COMPOUNDS #}
-<h4 title='{{ 'Toggle visibility'|trans }}' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='ml-3 d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Compounds'|trans }} (<span id='compoundsCount'>{{ Entity.entityData.compounds_links|length }}</span>)</h4>
-<div data-save-hidden='compoundDiv' data-count-for='compoundsCount' class='ml-4'>
+<h4 title='{{ 'Toggle visibility'|trans }}' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='ms-3 d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true'><i class='fas fa-caret-down fa-fw me-2'></i>{{ 'Compounds'|trans }} (<span id='compoundsCount'>{{ Entity.entityData.compounds_links|length }}</span>)</h4>
+<div data-save-hidden='compoundDiv' data-count-for='compoundsCount' class='ms-4'>
   <div class='mb-2' id='compoundDiv'>
     {% if Entity.entityData.compounds_links %}
       {% for fp in Entity.entityData.compounds_links %}
@@ -88,7 +88,7 @@
           <summary>
             <h5 class='d-inline togglable-section-title'>{{ fp.name|default('Name unset'|trans) }} {{ _self.compoundPicto(fp) }}</h5>
             {% if fp.ghs_signal_word %}
-              <span class='badge {{ fp.ghs_signal_word == 'Danger' ? 'badge-danger' : 'badge-warning' }} align-middle'>{{ fp.ghs_signal_word|trans }}</span>
+              <span class='badge {{ fp.ghs_signal_word == 'Danger' ? 'text-bg-danger' : 'text-bg-warning' }} align-middle'>{{ fp.ghs_signal_word|trans }}</span>
             {% endif %}
           </summary>
           <ul class='mt-2 list-group'>
@@ -103,13 +103,13 @@
           <li class='list-group-item'>
             <div class='d-flex justify-content-between'>
               {% if fp.smiles %}
-                <a target='_blank' class='btn btn-ghost mr-1' rel='noopener' href='/compounds.php?q={{ ('smiles:' ~ fp.smiles)|url_encode }}'>
+                <a target='_blank' class='btn btn-ghost me-1' rel='noopener' href='/compounds.php?q={{ ('smiles:' ~ fp.smiles)|url_encode }}'>
                   {{ 'Search similar compounds'|trans }}
                 </a>
               {% endif %}
-              <a target='_blank' class='btn btn-ghost mr-1' rel='noopener' href='/api/v2/compounds/{{ fp.id }}'>{{ 'View in JSON'|trans }}</a>
+              <a target='_blank' class='btn btn-ghost me-1' rel='noopener' href='/api/v2/compounds/{{ fp.id }}'>{{ 'View in JSON'|trans }}</a>
               {% if fp.pubchem_cid %}
-                <a target='_blank' class='btn btn-ghost mr-1 external-link' rel='noopener' href='https://pubchem.ncbi.nlm.nih.gov/compound/{{ fp.pubchem_cid }}'>
+                <a target='_blank' class='btn btn-ghost me-1 external-link' rel='noopener' href='https://pubchem.ncbi.nlm.nih.gov/compound/{{ fp.pubchem_cid }}'>
                   {{ 'View on PubChem'|trans }}
                 </a>
               {% endif %}

@@ -58,14 +58,14 @@ function renderOccupancy(unit: StorageUnitRow): HTMLElement | null {
   if (unit.capacity === null && unit.occupancy === 0) {
     return null;
   }
-  const badge = el('span', 'storage-occupancy ml-1');
+  const badge = el('span', 'storage-occupancy ms-1');
   if (unit.capacity !== null) {
     badge.classList.toggle('storage-full', isFull(unit));
     badge.title = i18next.t('storage-occupancy-capacity-title');
-    badge.append(icon('fa-box mr-1'), `${unit.occupancy} / ${unit.capacity}`);
+    badge.append(icon('fa-box me-1'), `${unit.occupancy} / ${unit.capacity}`);
   } else {
     badge.title = i18next.t('storage-occupancy-title');
-    badge.append(icon('fa-box mr-1'), String(unit.occupancy));
+    badge.append(icon('fa-box me-1'), String(unit.occupancy));
   }
   return badge;
 }
@@ -85,7 +85,7 @@ function renderStepper(unit: StorageUnitRow): HTMLElement[] {
   if (isFull(unit)) {
     // no input at all: anything typed here would be refused on submit
     const full = el('span', 'smallgray');
-    full.append(icon('fa-ban mr-1'), i18next.t(unit.capacity === 0 ? 'storage-holds-no-containers' : 'storage-full'));
+    full.append(icon('fa-ban me-1'), i18next.t(unit.capacity === 0 ? 'storage-holds-no-containers' : 'storage-full'));
     return [full];
   }
   const group = el('div', 'input-group input-group-sm mt-1');
@@ -124,7 +124,7 @@ function renderStepper(unit: StorageUnitRow): HTMLElement[] {
   notice.hidden = true;
   notice.dataset.batchFullNotice = '1';
   notice.dataset.storageId = String(unit.id);
-  notice.append(icon('fa-ban mr-1'), i18next.t('storage-batch-full-notice'));
+  notice.append(icon('fa-ban me-1'), i18next.t('storage-batch-full-notice'));
 
   return [group, notice];
 }
@@ -159,12 +159,12 @@ function renderRoot(root: StorageUnitRow, grouped: Map<string, StorageUnitRow[]>
   box.dataset.rootId = String(root.id);
   const line = el('div', 'd-flex');
   const nameDiv = el('div');
-  nameDiv.append(icon('fa-location-dot mr-2'), el('span', 'p-1 rounded font-weight-bold', root.name));
+  nameDiv.append(icon('fa-location-dot me-2'), el('span', 'p-1 rounded fw-bold', root.name));
   const occupancy = renderOccupancy(root);
   if (occupancy) {
     nameDiv.append(occupancy);
   }
-  const stepperDiv = el('div', 'ml-auto');
+  const stepperDiv = el('div', 'ms-auto');
   stepperDiv.append(...renderStepper(root));
   line.append(nameDiv, stepperDiv);
   box.append(el('p', 'smallgray', i18next.t('storage-inventory-location')), line, el('hr'));

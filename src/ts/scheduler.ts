@@ -404,7 +404,7 @@ if (calendarEl) {
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.ariaLabel = i18next.t('filter-delete-warning');
-    removeBtn.className = 'ml-2 close';
+    removeBtn.className = 'ms-2 close';
     const removeBtnIcon = document.createElement('i');
     removeBtnIcon.classList.add('fas', 'fa-xmark', 'fa-fw');
     removeBtn.appendChild(removeBtnIcon);
@@ -432,10 +432,10 @@ if (calendarEl) {
     const restricted = resources.filter(resource => resource.summary);
     list.hidden = restricted.length === 0;
     list.replaceChildren(...restricted.map(resource => {
-      const icon = element('i', 'fas fa-clock fa-fw mr-1');
+      const icon = element('i', 'fas fa-clock fa-fw me-1');
       icon.setAttribute('aria-hidden', 'true');
       const line = element('li', 'd-flex align-items-baseline');
-      line.append(icon, element('strong', 'mr-1', `${resource.name}:`), element('span', '', resource.summary));
+      line.append(icon, element('strong', 'me-1', `${resource.name}:`), element('span', '', resource.summary));
       return line;
     }));
   }
@@ -457,7 +457,7 @@ if (calendarEl) {
     plugins: ['no_active_items', 'no_backspace_delete'],
     render: {
       option: (data, escape) =>
-        `<div class='d-flex justify-content-between'><span>${escape(data.text)}</span><small class='smallgray ml-2'>${escape(data.categoryTitle ?? '')}</small></div>`,
+        `<div class='d-flex justify-content-between'><span>${escape(data.text)}</span><small class='smallgray ms-2'>${escape(data.categoryTitle ?? '')}</small></div>`,
     },
     onChange: renderBookSlot,
   });
@@ -480,7 +480,7 @@ if (calendarEl) {
     getSafeElementById('bookSlotChips').replaceChildren(...selected.map(option => {
       const chip = element('span', 'booking-chip');
       const color = String(option.color ?? '');
-      const dot = element('i', 'fas fa-circle fa-fw mr-1');
+      const dot = element('i', 'fas fa-circle fa-fw me-1');
       dot.style.color = color.startsWith('#') ? color : `#${color || '0c58ab'}`;
       const link = element('a', '', option.text);
       link.href = `database.php?mode=view&id=${encodeURIComponent(option.value)}`;
@@ -488,9 +488,9 @@ if (calendarEl) {
       link.rel = 'noopener';
       chip.append(dot, link);
       if (option.approval === '1') {
-        chip.appendChild(element('small', 'ml-2', bookSlotModal.dataset.approvalLabel));
+        chip.appendChild(element('small', 'ms-2', bookSlotModal.dataset.approvalLabel));
       }
-      const remove = element('button', 'close ml-2', '×');
+      const remove = element('button', 'close ms-2', '×');
       remove.type = 'button';
       remove.setAttribute('aria-label', `${i18next.t('remove')} ${option.text}`);
       remove.addEventListener('click', () => {
@@ -1029,7 +1029,7 @@ function renderBookingSchedule(booking: BookingRequestRow): HTMLElement {
   const container = element('div', 'd-flex flex-column justify-content-center h-100');
   container.style.lineHeight = '1.5';
   const slot = element('div');
-  slot.append(element('strong', 'mr-2', `${startLabel} - ${endLabel}`),
+  slot.append(element('strong', 'me-2', `${startLabel} - ${endLabel}`),
     element('span', 'smallgray', `(${formatBookingDuration(start, end)})`));
   container.append(slot, element('div', 'smallgray', toRelative(booking.start, bookingLocale)));
   if (booking.recurrence_id) {
@@ -1050,7 +1050,7 @@ function renderBookingActions(booking: BookingRequestRow, kind: 'my' | 'pending'
   const actions = element('div', 'd-flex align-items-center pt-2');
   if (kind === 'pending' && Number(booking.canapprove) === 1) {
     for (const [action, style] of [['approve', 'btn-primary'], ['reject', 'btn-danger-ghost']]) {
-      const button = element('button', `btn btn-sm mr-2 ${style}`, i18next.t(action));
+      const button = element('button', `btn btn-sm me-2 ${style}`, i18next.t(action));
       button.type = 'button';
       button.dataset.action = `booking-${action}`;
       button.dataset.eventid = String(booking.id);

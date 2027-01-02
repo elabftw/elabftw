@@ -33,13 +33,13 @@
         {{ 'Users who booked this resource'|trans }}
       </label>
       <div class='d-flex align-items-center mt-2'>
-        <select id='cancelEventRangeDirection' class='form-control col-md-3 mr-2' aria-label='{{ 'Time direction'|trans }}'>
+        <select id='cancelEventRangeDirection' class='form-control col-md-3 me-2' aria-label='{{ 'Time direction'|trans }}'>
           <option value='past'>{{ 'in the last'|trans }}</option>
           <option value='future'>{{ 'in the next'|trans }}</option>
           <option value='both'>{{ 'in the past and next'|trans }}</option>
         </select>
-        <input id='cancelEventRangeValue' type='number' class='form-control col-md-3 mr-2' min='1' value='7' aria-label='{{ 'Number of days'|trans }}'>
-        <select id='cancelEventRangeUnit' class='form-control col-md-3 mr-2' aria-label='{{ 'Time direction'|trans }}'>
+        <input id='cancelEventRangeValue' type='number' class='form-control col-md-3 me-2' min='1' value='7' aria-label='{{ 'Number of days'|trans }}'>
+        <select id='cancelEventRangeUnit' class='form-control col-md-3 me-2' aria-label='{{ 'Time direction'|trans }}'>
           <option value='days'>{{ 'days'|trans }}</option>
           <option value='month'>{{ 'month'|trans }}</option>
           <option value='years'>{{ 'years'|trans }}</option>
@@ -54,7 +54,7 @@
     {% endfor %}
   </div>
   <div class='modal-footer d-flex justify-content-end'>
-    <button type='button' class='btn btn-ghost' data-action='back-to-event'><i class='fas fa-arrow-left fa-fw mr-2'></i>{{ 'Back'|trans }}</button>
+    <button type='button' class='btn btn-ghost' data-action='back-to-event'><i class='fas fa-arrow-left fa-fw me-2'></i>{{ 'Back'|trans }}</button>
     <button type='button' class='btn btn-secondary' data-action='cancel-event' data-id='' data-bs-dismiss='modal'>{{ 'Delete without message'|trans }}</button>
     <button type='button' class='btn btn-danger' data-action='cancel-event-with-message' data-id='' data-bs-dismiss='modal'>{{ 'Delete and notify'|trans }}</button>
   </div>

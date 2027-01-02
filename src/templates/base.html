@@ -5,7 +5,7 @@
 {# TITLE #}
 {%- block title -%}
   {# this can be overridden by child templates #}
-  <h1 id='pageTitle'{% if hasSidebar %} class='sr-only'{% endif %}{% if hideTitle %} hidden{% endif %}>{{ pageTitle|default('eLabFTW') }}</h1>
+  <h1 id='pageTitle'{% if hasSidebar %} class='visually-hidden'{% endif %}{% if hideTitle %} hidden{% endif %}>{{ pageTitle|default('eLabFTW') }}</h1>
 {%- endblock -%}
 
 {# INFO BOX (FLASH MESSAGES) #}
@@ -95,9 +95,7 @@
       <div class='modal-header'>
         {# "placeholder" will be replaced with real title by js upon data-action='show-policy' #}
         <h5 class='modal-title' id='policiesModalLabel'>placeholder</h5>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body' id='policiesModalBody'>
       </div>

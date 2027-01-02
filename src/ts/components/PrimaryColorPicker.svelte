@@ -55,7 +55,7 @@
     <label for='primaryBgInput' class='col-form-label'>{t('background-color')}</label>
     <input
       id='primaryBgInput'
-      class='color-input mr-2'
+      class='color-input me-2'
       type='color'
       bind:value={primaryBg}
       disabled={isSaving}
@@ -69,7 +69,7 @@
     </label>
     <input
       id='primaryFgInput'
-      class='color-input mr-2'
+      class='color-input me-2'
       type='color'
       bind:value={primaryFg}
       disabled={isSaving}

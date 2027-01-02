@@ -2,12 +2,12 @@
     <div style='--left-color: #{{ color }}' class='entity d-flex flex-column p-4'>
       <div class='flex-fill d-flex flex-row justify-content-start align-items-start'>
         <i class='fas fa-{{ icon }} fa-3x' style='color: #{{ color }}'></i>
-        <div class='d-flex align-items-start justify-content-start flex-column ml-3'>
-          <p class='font-weight-bold' style='color: #{{ color }}'>{{ field|trans }}</p>
+        <div class='d-flex align-items-start justify-content-start flex-column ms-3'>
+          <p class='fw-bold' style='color: #{{ color }}'>{{ field|trans }}</p>
           <h3>{{ team|trans }}</h3>
         </div>
       </div>
-      <div class='my-3 d-flex align-items-start justify-content-start text-left'>
+      <div class='my-3 d-flex align-items-start justify-content-start text-start'>
       <p>{{ description|trans }}</p>
       </div>
       <div class='d-flex flex-row justify-content-start'>
@@ -21,7 +21,7 @@
           <input type='hidden' name='auth_type' value='demo'>
           {{ csrf|csrf }}
           <input type='hidden' name='email' value='{{ emailUser }}'>
-            <button class='btn btn-ghost my-2 ml-2' type='submit'>{{ 'Login as User'|trans }}</button>
+            <button class='btn btn-ghost my-2 ms-2' type='submit'>{{ 'Login as User'|trans }}</button>
         </form>
       </div>
     </div>

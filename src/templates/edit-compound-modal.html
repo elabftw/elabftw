@@ -7,12 +7,12 @@
       {% endif %}
       {% if icon %}
         <span title='{{ label|trans }}'>
-          <i class='ml-2 mr-1 fas fa-{{ icon }}'></i>
+          <i class='ms-2 me-1 fas fa-{{ icon }}'></i>
         </span>
       {% endif %}
       {{ label|trans }}</label>
     </div>
-    <label class='switch ucp-align {{ disabled ? 'disabled' }} '><span class='sr-only'>{{ label }}</span>
+    <label class='switch ucp-align {{ disabled ? 'disabled' }} '><span class='visually-hidden'>{{ label }}</span>
       <input name='{{ target }}' type='checkbox' {{ disabled ? 'disabled' }} autocomplete='off' id='addCompound{{ target }}'>
       <span class='slider'></span>
     </label>
@@ -38,9 +38,7 @@
       <div class='modal-header'>
         <h5 class='modal-title' id='editCompoundModalTitle'><i class='fas fa-fw fa-pencil'></i> {{ 'Edit compound'|trans }}</h5>
         {# the clear-form action is repeated on the x icon or it would only work when clicking just next to the x, on the button element #}
-        <button type='button' class='close' data-bs-dismiss='modal' data-action='clear-form' data-target='editCompoundInputs' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true' data-action='clear-form' data-target='editCompoundInputs'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' data-action='clear-form' data-target='editCompoundInputs' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <form aria-label='{{ 'Edit compound'|trans }}' id='editCompoundForm'>
         <div class='modal-body'>
@@ -50,12 +48,12 @@
           </div>
 
           <div class='mt-1'>
-            <button type='button' class='btn btn-primary btn-sm' data-action='toggle-create-modal' data-type='items' data-get-compound-id-from='editCompoundModalSaveBtn'><i class='fas fa-cubes-stacked fa-fw mr-1'></i>{{ 'Create resource linked to compound'|trans }}</button>
-            <button type='button' class='btn btn-primary btn-sm' data-action='toggle-create-modal' data-type='experiments' data-get-compound-id-from='editCompoundModalSaveBtn'><i class='fas fa-flask fa-fw mr-1'></i>{{ 'Create experiment linked to compound'|trans }}</button>
+            <button type='button' class='btn btn-primary btn-sm' data-action='toggle-create-modal' data-type='items' data-get-compound-id-from='editCompoundModalSaveBtn'><i class='fas fa-cubes-stacked fa-fw me-1'></i>{{ 'Create resource linked to compound'|trans }}</button>
+            <button type='button' class='btn btn-primary btn-sm' data-action='toggle-create-modal' data-type='experiments' data-get-compound-id-from='editCompoundModalSaveBtn'><i class='fas fa-flask fa-fw me-1'></i>{{ 'Create experiment linked to compound'|trans }}</button>
           </div>
 
           <div class='mt-1'>
-            <button type='button' class='btn btn-secondary btn-sm' data-action='show-compound-molecule' data-target='compoundMoleculeDiv'><i class='fas fa-atom fa-fw mr-1'></i>{{ 'Show molecule structure'|trans }}</button>
+            <button type='button' class='btn btn-secondary btn-sm' data-action='show-compound-molecule' data-target='compoundMoleculeDiv'><i class='fas fa-atom fa-fw me-1'></i>{{ 'Show molecule structure'|trans }}</button>
             <div id='compoundMoleculeDiv' class='mt-2' hidden></div>
           </div>
           <hr>
@@ -139,7 +137,7 @@
               <summary><h5 class='d-inline'>{{ 'Immutable information'|trans }}</h5></summary>
               <label for='compoundInput-id'>ID</label>
               <input name='id' class='form-control' id='compoundInput-id' readonly disabled />
-              <label for='compoundInput-pubchem_cid'>PubChem CID</label><a id='compoundLink-pubchem' target='_blank' rel='noopener' class='ml-2 external-link'>{{ 'See on PubChem'|trans }}</a>
+              <label for='compoundInput-pubchem_cid'>PubChem CID</label><a id='compoundLink-pubchem' target='_blank' rel='noopener' class='ms-2 external-link'>{{ 'See on PubChem'|trans }}</a>
               <input name='pubchem_cid' class='form-control' id='compoundInput-pubchem_cid' readonly disabled />
               <label for='compoundInput-userid_human'>{{ 'Owner'|trans }}</label>
               <input name='userid_human' class='form-control' id='compoundInput-userid_human' readonly disabled />
@@ -152,8 +150,8 @@
 
         <div class='modal-footer'>
           {# PERMISSIONS: same button as in the toolbar of an entry #}
-          <button type='button' title='{{ 'Permissions'|trans }}' aria-label='{{ 'Permissions'|trans }}' class='btn btn-ghost mr-auto' data-action='compound-permissions' data-from='editCompoundModal' data-cy='compound-permissions-edit'>
-            <i class='fas fa-share-nodes fa-fw mr-1' aria-hidden='true'></i>{{ 'Permissions'|trans }}
+          <button type='button' title='{{ 'Permissions'|trans }}' aria-label='{{ 'Permissions'|trans }}' class='btn btn-ghost me-auto' data-action='compound-permissions' data-from='editCompoundModal' data-cy='compound-permissions-edit'>
+            <i class='fas fa-share-nodes fa-fw me-1' aria-hidden='true'></i>{{ 'Permissions'|trans }}
           </button>
           <button type='button' class='btn btn-ghost' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
           <button type='submit' {{ compoundsDisabled ? 'disabled' }} class='btn btn-primary' id='editCompoundModalSaveBtn' data-action='save-compound'>{{ 'Save'|trans }}</button>

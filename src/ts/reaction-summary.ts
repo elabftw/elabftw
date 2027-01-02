@@ -169,7 +169,7 @@ function renderReaction(reaction: ReactionSummary, entityType: string, entityId:
   if (labels && reaction.reaction_key) {
     const link = element('a');
     link.href = searchUrl({ reaction_key: reaction.reaction_key });
-    link.append(icon('fa-magnifying-glass', 'mr-1'), labels.sameReaction);
+    link.append(icon('fa-magnifying-glass', 'me-1'), labels.sameReaction);
     const p = element('p');
     p.append(link);
     article.append(p);

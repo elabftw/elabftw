@@ -56,7 +56,7 @@
     <div class='d-flex'>
       <button
         type='button'
-        class='btn btn-neutral ml-2'
+        class='btn btn-neutral ms-2'
         aria-label='{{ 'Show full syntax'|trans }}'
         title='{{ 'Show full syntax'|trans }}'
         data-action='toggle-modal'
@@ -65,7 +65,7 @@
         <i class='color-medium fa-regular fa-circle-question'></i>
       </button>
       {# MORE FILTERS POPUP #}
-      <details closed class='suggested-tags ml-1' data-cy='moreFiltersMenu'>
+      <details closed class='suggested-tags ms-1' data-cy='moreFiltersMenu'>
         <summary class='btn btn-secondary' aria-label='{{ 'Show more filters'|trans }}' title='{{ 'Show more filters'|trans }}'>
           <i class='fas fa-filter'></i>
         </summary>
@@ -73,7 +73,7 @@
         <div class='show-more-filters-popover'>
           {# METADATA SEARCH #}
           <div class='filter-section filter-section-wide'>
-            <label class='font-weight-bold mb-1'>{{ 'Custom fields'|trans }}</label>
+            <label class='fw-bold mb-1'>{{ 'Custom fields'|trans }}</label>
 
             <div class='input-group d-flex flex-nowrap'>
               {% if App.devMode -%}<!-- [html-validate-disable prefer-native-element: suppress errors from tom-select] -->{%- endif %}
@@ -117,7 +117,7 @@
 
           {# VISIBILITY FILTER #}
           <div>
-            <label class='font-weight-bold mb-1'>{{ 'Visibility'|trans }}</label>
+            <label class='fw-bold mb-1'>{{ 'Visibility'|trans }}</label>
             <select name='visibility' class='form-control filterHelper' aria-label='{{ 'Filter visibility'|trans }}'>
               <option value=''>{{ 'Filter visibility'|trans }}</option>
               {% for vis in visibilityArr %}
@@ -132,13 +132,13 @@
 
           {# STATE #}
           <div>
-            <label class='font-weight-bold mb-1'>{{ 'State'|trans }}</label>
+            <label class='fw-bold mb-1'>{{ 'State'|trans }}</label>
             {% include 'select-state.html' %}
           </div>
 
           {# LOCK #}
           <div>
-            <label class='font-weight-bold mb-1'>{{ 'Lock'|trans }}</label>
+            <label class='fw-bold mb-1'>{{ 'Lock'|trans }}</label>
             <select name='locked' aria-label='{{ 'Select lock status'|trans }}' class='form-control filterHelper'>
               <option value='' data-action='clear'>{{ 'Select lock status'|trans }}</option>
               <option value='1' {{- Request.query.get('locked') == 'yes' ? ' selected' }}>{{ 'Yes'|trans|lower }}</option>
@@ -148,7 +148,7 @@
 
           {# TIMESTAMPED #}
           <div>
-            <label class='font-weight-bold mb-1'>{{ 'Timestamped'|trans }}</label>
+            <label class='fw-bold mb-1'>{{ 'Timestamped'|trans }}</label>
             <select aria-label='{{ 'Timestamped'|trans }}' name='timestamped' class='form-control filterHelper' data-filter='timestamped'>
               <option value='' data-action='clear'>{{ 'Select timestamp status'|trans }}</option>
               <option value='1' {{- Request.query.get('timestamped') == 'yes' ? ' selected' }}>{{ 'Yes'|trans|lower }}</option>
@@ -158,7 +158,7 @@
 
           {# RATING #}
           <div>
-            <label class='font-weight-bold mb-1'>{{ 'Rating'|trans }}</label>
+            <label class='fw-bold mb-1'>{{ 'Rating'|trans }}</label>
             <select aria-label='{{ 'Rating'|trans }}' id='rating' name='rating' data-filter='rating' class='form-control filterHelper'>
               <option value='' data-action='clear'>{{ 'Select number of stars'|trans }}</option>
               <option value='unrated' {{- Request.query.get('rating') == 'unrated' ? ' selected' }}>{{ 'Unrated'|trans }}</option>
@@ -170,7 +170,7 @@
 
           {# GROUPS filter #}
           <div>
-            <label class='font-weight-bold mb-1'>{{ 'Filter group'|trans }}</label>
+            <label class='fw-bold mb-1'>{{ 'Filter group'|trans }}</label>
             <select aria-label='{{ 'Filter group'|trans }}' name='group' class='form-control filterHelper' data-filter='group'>
               <option value='' data-action='clear'>{{ 'Select group'|trans }}</option>
               {% for group in allTeamgroupsArr %}
@@ -181,7 +181,7 @@
 
           {# DATE FROM #}
           <div>
-            <label class='font-weight-bold mb-1' for='date'>{{ 'Date from'|trans }}</label>
+            <label class='fw-bold mb-1' for='date'>{{ 'Date from'|trans }}</label>
             <div class='input-group'>
               <div class='input-group-prepend'>
                 <select id='dateOperator' aria-label='{{ 'Date operator'|trans }}' name='dateOperator' class='brr-none form-control filterHelper' data-filter='date'>
@@ -200,7 +200,7 @@
 
           {# DATE TO #}
           <div>
-            <label class='font-weight-bold mb-1' for='dateTo'>{{ 'Date to'|trans }}</label>
+            <label class='fw-bold mb-1' for='dateTo'>{{ 'Date to'|trans }}</label>
             <input id='dateTo' name='dateTo' type='date' class='form-control filterHelper' data-filter='date' value='{{ Request.query.get('dateTo') != '' ? Request.query.get('dateTo') }}'/>
           </div>
         </div>
@@ -214,14 +214,14 @@
   {% set rquery = App.Request.query %}
   {% set reactionSearchActive = rquery.get('reaction_q') or rquery.get('reaction_structure') or rquery.get('reaction_key') or rquery.get('reaction_compound') or rquery.get('reaction_item') %}
   <details id='reactionSearch' class='mt-2' {{ reactionSearchActive ? 'open' }}>
-    <summary class='btn btn-ghost btn-sm' data-cy='reactionSearchToggle'><i class='fas fa-flask fa-fw mr-1'></i>{{ 'Search reactions'|trans }}</summary>
+    <summary class='btn btn-ghost btn-sm' data-cy='reactionSearchToggle'><i class='fas fa-flask fa-fw me-1'></i>{{ 'Search reactions'|trans }}</summary>
     <form id='reactionSearchForm' class='form-row align-items-end mt-2' aria-label='{{ 'Search reactions'|trans }}'>
       <div class='col-md-4 mb-2'>
-        <label for='reactionSearchText' class='font-weight-bold mb-1'>{{ 'Reaction or component'|trans }}</label>
+        <label for='reactionSearchText' class='fw-bold mb-1'>{{ 'Reaction or component'|trans }}</label>
         <input id='reactionSearchText' name='reaction_q' type='search' class='form-control' maxlength='255' placeholder='{{ 'Title, conditions, name or formula'|trans }}' value='{{ rquery.get('reaction_q')|e('html_attr') }}' data-cy='reactionSearchText' />
       </div>
       <div class='col-md-4 mb-2'>
-        <label for='reactionSearchStructure' class='font-weight-bold mb-1'>{{ 'Structure'|trans }}</label>
+        <label for='reactionSearchStructure' class='fw-bold mb-1'>{{ 'Structure'|trans }}</label>
         {% set isSmarts = rquery.get('reaction_structure_type') == 'smarts' %}
         <div class='input-group'>
           <div class='input-group-prepend'>
@@ -234,7 +234,7 @@
         </div>
       </div>
       <div class='col-md-2 mb-2'>
-        <label for='reactionSearchRole' class='font-weight-bold mb-1'>{{ 'Role'|trans }}</label>
+        <label for='reactionSearchRole' class='fw-bold mb-1'>{{ 'Role'|trans }}</label>
         <select id='reactionSearchRole' name='reaction_role' class='form-control'>
           <option value=''>{{ 'Any role'|trans }}</option>
           {% for value, label in {'reactant': 'Reactant'|trans, 'reagent': 'Reagent'|trans, 'catalyst': 'Catalyst'|trans, 'solvent': 'Solvent'|trans, 'intermediate': 'Intermediate'|trans, 'product': 'Product'|trans} %}
@@ -252,19 +252,19 @@
       {# criteria set from a link, without a field of their own: show them so they can be removed #}
       <div class='col-12 mb-2' id='reactionSearchLinks'>
         {% if rquery.get('reaction_key') %}
-          <button type='button' class='btn btn-sm btn-ghost mr-2' data-reaction-search-clear='reaction_key'>{{ 'Same transformation as a reaction'|trans }} <span aria-hidden='true'>&times;</span></button>
+          <button type='button' class='btn btn-sm btn-ghost me-2' data-reaction-search-clear='reaction_key'>{{ 'Same transformation as a reaction'|trans }} <span aria-hidden='true'>&times;</span></button>
         {% endif %}
         {% if rquery.get('reaction_compound') %}
-          <button type='button' class='btn btn-sm btn-ghost mr-2' data-reaction-search-clear='reaction_compound'>{{ 'Linked to compound'|trans }} #{{ rquery.getInt('reaction_compound') }} <span aria-hidden='true'>&times;</span></button>
+          <button type='button' class='btn btn-sm btn-ghost me-2' data-reaction-search-clear='reaction_compound'>{{ 'Linked to compound'|trans }} #{{ rquery.getInt('reaction_compound') }} <span aria-hidden='true'>&times;</span></button>
         {% endif %}
         {% if rquery.get('reaction_item') %}
-          <button type='button' class='btn btn-sm btn-ghost mr-2' data-reaction-search-clear='reaction_item'>{{ 'Linked to resource'|trans }} #{{ rquery.getInt('reaction_item') }} <span aria-hidden='true'>&times;</span></button>
+          <button type='button' class='btn btn-sm btn-ghost me-2' data-reaction-search-clear='reaction_item'>{{ 'Linked to resource'|trans }} #{{ rquery.getInt('reaction_item') }} <span aria-hidden='true'>&times;</span></button>
         {% endif %}
       </div>
       <div class='col-12 mb-2'>
         <button type='submit' class='btn btn-primary' data-cy='reactionSearchSubmit'>{{ 'Search'|trans }}</button>
         <button type='button' class='btn btn-ghost' data-reaction-search-clear='all'>{{ 'Clear'|trans }}</button>
-        <small class='text-muted ml-2'>{{ 'A SMILES finds components containing this substructure, an InChIKey finds the same molecule including its stereoisomers. Check "Exact structure" to only find the same structure. A SMARTS pattern finds the components matching it, for instance [OX2H]c for a phenol. The role applies to the structure and to linked compounds or resources.'|trans }}</small>
+        <small class='text-body-secondary ms-2'>{{ 'A SMILES finds components containing this substructure, an InChIKey finds the same molecule including its stereoisomers. Check "Exact structure" to only find the same structure. A SMARTS pattern finds the components matching it, for instance [OX2H]c for a phenol. The role applies to the structure and to linked compounds or resources.'|trans }}</small>
       </div>
       <p id='reactionSearchError' class='col-12 alert alert-danger' role='alert' hidden></p>
     </form>
@@ -303,7 +303,7 @@
         <a title='{{ 'Select all'|trans }}' aria-label='{{ 'Select all'|trans }}' data-action='toggle-select-all-entities' data-target='select' href='#' class='btn btn-transparent'>
           <i class='far fa-square'></i>
         </a>
-        <a hidden title='{{ 'Invert selection'|trans }}' aria-label='{{ 'Invert selection'|trans }}' data-action='invert-entities-selection' href='#' class='ml-2 btn btn-transparent'>
+        <a hidden title='{{ 'Invert selection'|trans }}' aria-label='{{ 'Invert selection'|trans }}' data-action='invert-entities-selection' href='#' class='ms-2 btn btn-transparent'>
           <i class='fas fa-arrows-turn-to-dots'></i>
         </a>
         <div class='vertical-separator'></div>
@@ -316,7 +316,7 @@
     {# RIGHT #}
 
     {# CATEGORY #}
-    <div class='dropdown ml-auto' id='categoryFilterDropdown'>
+    <div class='dropdown ms-auto' id='categoryFilterDropdown'>
       <button
         type='button'
         class='btn btn-ghost dropdown-toggle'
@@ -371,7 +371,7 @@
     </div>
 
     {# STATUS #}
-    <div class='dropdown ml-2' id='statusFilterDropdown'>
+    <div class='dropdown ms-2' id='statusFilterDropdown'>
       <button
         type='button'
         class='btn btn-ghost dropdown-toggle'
@@ -426,7 +426,7 @@
     </div>
 
     {# OWNER #}
-    <div class='dropdown ml-2' id='filterOwnerDropdown'>
+    <div class='dropdown ms-2' id='filterOwnerDropdown'>
       <button
         type='button'
         class='btn btn-ghost dropdown-toggle'
@@ -467,7 +467,7 @@
     </div>
 
     {# SEARCH WITH TAG #}
-    <div class='dropdown ml-2' id='tagFilterDropdown'>
+    <div class='dropdown ms-2' id='tagFilterDropdown'>
       <button
         type='button'
         class='btn btn-ghost dropdown-toggle'
@@ -509,7 +509,7 @@
     </div>
     {# END SEARCH WITH TAG #}
 
-    <div class='ml-2'>
+    <div class='ms-2'>
       {# SCOPE FILTER #}
       {% include 'scope-button.html' with {'reload': 'reloadEntitiesShow,scopeBtn', 'target': 'scope_' ~ Entity.entityType.value, 'setQueryParam': 1} %}
     </div>
@@ -517,7 +517,7 @@
     <div class='vertical-separator'></div>
     <div class='d-flex'>
       {# SWITCH LAYOUT #}
-      <button title='{{ 'Switch layout'|trans }}' aria-label='{{ 'Switch layout'|trans }}' type='button' class='btn btn-transparent mr-1' data-action='toggle-items-layout'>
+      <button title='{{ 'Switch layout'|trans }}' aria-label='{{ 'Switch layout'|trans }}' type='button' class='btn btn-transparent me-1' data-action='toggle-items-layout'>
         <i class='fas fa-fw fa-list'></i>
         <i class='fas fa-fw fa-table'></i>
       </button>
@@ -526,7 +526,7 @@
     <div class='d-flex'>
       {# ORDER (Sort) #}
       <div class='btn-group'>
-        <button class='btn btn-sm dropdown-toggle btn-transparent' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'Sort'|trans }}' title='{{ 'Sort'|trans }}'><i class='fas fa-arrow-down-wide-short fa-fw mr-1'></i></button>
+        <button class='btn btn-sm dropdown-toggle btn-transparent' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'Sort'|trans }}' title='{{ 'Sort'|trans }}'><i class='fas fa-arrow-down-wide-short fa-fw me-1'></i></button>
         <div class='dropdown-menu dropdown-menu-end'>
           <h6 class='dropdown-header'>{{ 'Sort'|trans }}</h6>
           <button type='button' class='btn btn-dropdown-item dropdown-item {{- (App.Request.query.get('order') == 'date' and App.Request.query.get('sort') == 'desc') ? ' active' }}' data-action='query' data-target='date-desc'>{{ 'Newest'|trans }}</button>
@@ -552,7 +552,7 @@
       </div>
       {# LIMIT if there is nothing in the query params, take the user configured one #}
       <div class='btn-group'>
-        <button class='btn btn-sm dropdown-toggle btn-transparent' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'Results per page'|trans }}' title='{{ 'Results per page'|trans }}'><i class='fas fa-list-ol fa-fw mr-1'></i></button>
+        <button class='btn btn-sm dropdown-toggle btn-transparent' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'Results per page'|trans }}' title='{{ 'Results per page'|trans }}'><i class='fas fa-list-ol fa-fw me-1'></i></button>
         <div class='dropdown-menu dropdown-menu-end'>
           <h6 class='dropdown-header'>{{ 'Results per page'|trans }}</h6>
         {% for option in limitOptions(DisplayParams.limit) %}
@@ -584,7 +584,7 @@
           {# First line #}
           <div class='row mx-0 form-inline mb-3'>
             {# Export #}
-            <select aria-label='{{ 'Export'|trans }}' data-action='export-selected-entities' autocomplete='off' class='mr-1 mb-2 form-control'>
+            <select aria-label='{{ 'Export'|trans }}' data-action='export-selected-entities' autocomplete='off' class='me-1 mb-2 form-control'>
               <option selected disabled>{{ 'Export'|trans }}</option>
               <option value='eln'>{{ 'ELN Archive'|trans }}</option>
               <option value='zip'>{{ 'ZIP Archive'|trans }}</option>
@@ -594,21 +594,21 @@
               <option value='json'>{{ 'JSON'|trans }}</option>
             </select>
             {# Action buttons #}
-            <button data-action='patch-selected-entities' data-what='forcelock' type='button' class='btn btn-primary mr-1 mb-2' aria-label='{{ 'Lock the selected entities'|trans }}' title='{{ 'Lock the selected entities'|trans }}'>{{ 'Lock'|trans }}</button>
-            <button data-action='patch-selected-entities' data-what='forceunlock' type='button' class='btn btn-primary mr-1 mb-2' aria-label='{{ 'Unlock the selected entities'|trans }}' title='{{ 'Unlock the selected entities'|trans }}'>{{ 'Unlock'|trans }}</button>
-            <button data-action='patch-selected-entities' data-what='timestamp' type='button' class='btn btn-primary mr-1 mb-2' aria-label='{{ 'Timestamp the selected entities'|trans }}' title='{{ 'Timestamp the selected entities'|trans }}'>{{ 'Timestamp'|trans }}</button>
-            <button data-action='patch-selected-entities' data-what='archive' type='button' class='btn btn-secondary mr-1 mb-2' aria-label='{{ 'Archive the selected entities'|trans }}' title='{{ 'Archive the selected entities'|trans }}'>{{ 'Archive'|trans }}</button>
-            <button data-action='patch-selected-entities' data-what='unarchive' type='button' class='btn btn-secondary mr-1 mb-2' aria-label='{{ 'Unarchive the selected entities'|trans }}' title='{{ 'Unarchive the selected entities'|trans }}'>{{ 'Unarchive'|trans }}</button>
+            <button data-action='patch-selected-entities' data-what='forcelock' type='button' class='btn btn-primary me-1 mb-2' aria-label='{{ 'Lock the selected entities'|trans }}' title='{{ 'Lock the selected entities'|trans }}'>{{ 'Lock'|trans }}</button>
+            <button data-action='patch-selected-entities' data-what='forceunlock' type='button' class='btn btn-primary me-1 mb-2' aria-label='{{ 'Unlock the selected entities'|trans }}' title='{{ 'Unlock the selected entities'|trans }}'>{{ 'Unlock'|trans }}</button>
+            <button data-action='patch-selected-entities' data-what='timestamp' type='button' class='btn btn-primary me-1 mb-2' aria-label='{{ 'Timestamp the selected entities'|trans }}' title='{{ 'Timestamp the selected entities'|trans }}'>{{ 'Timestamp'|trans }}</button>
+            <button data-action='patch-selected-entities' data-what='archive' type='button' class='btn btn-secondary me-1 mb-2' aria-label='{{ 'Archive the selected entities'|trans }}' title='{{ 'Archive the selected entities'|trans }}'>{{ 'Archive'|trans }}</button>
+            <button data-action='patch-selected-entities' data-what='unarchive' type='button' class='btn btn-secondary me-1 mb-2' aria-label='{{ 'Unarchive the selected entities'|trans }}' title='{{ 'Unarchive the selected entities'|trans }}'>{{ 'Unarchive'|trans }}</button>
           {% if not App.isAnonymous() %}
-            <button data-action='toggle-modal' data-target='storageModal' type='button' class='btn btn-primary mr-1 mb-2' aria-label='{{ 'Add container to selected entries'|trans }}' title='{{ 'Add container to selected entries'|trans }}'>{{ 'Add container'|trans }}</button>
+            <button data-action='toggle-modal' data-target='storageModal' type='button' class='btn btn-primary me-1 mb-2' aria-label='{{ 'Add container to selected entries'|trans }}' title='{{ 'Add container to selected entries'|trans }}'>{{ 'Add container'|trans }}</button>
           {% endif %}
-            <button data-action='toggle-modal' data-target='deleteSelectedEntitiesModal' type='button' class='btn btn-danger-ghost mr-1 mb-2' aria-label='{{ 'Delete the selected entities'|trans }}' title='{{ 'Delete the selected entities'|trans }}'>{{ 'Delete'|trans }}</button>
-            <button data-action='patch-selected-entities' data-what='restore' type='button' class='btn btn-primary mr-1 mb-2' aria-label='{{ 'Restore the selected entities'|trans }}' title='{{ 'Restore the selected entities'|trans }}'>{{ 'Restore'|trans }}</button>
+            <button data-action='toggle-modal' data-target='deleteSelectedEntitiesModal' type='button' class='btn btn-danger-ghost me-1 mb-2' aria-label='{{ 'Delete the selected entities'|trans }}' title='{{ 'Delete the selected entities'|trans }}'>{{ 'Delete'|trans }}</button>
+            <button data-action='patch-selected-entities' data-what='restore' type='button' class='btn btn-primary me-1 mb-2' aria-label='{{ 'Restore the selected entities'|trans }}' title='{{ 'Restore the selected entities'|trans }}'>{{ 'Restore'|trans }}</button>
           </div>
 
           <form id='multiChangesForm' class='row mx-0 form-inline'>
             {# CHANGE CATEGORY #}
-            <select aria-label='{{ 'Change category'|trans }}' name='category' autocomplete='off' class='mr-1 mb-2 form-control'>
+            <select aria-label='{{ 'Change category'|trans }}' name='category' autocomplete='off' class='me-1 mb-2 form-control'>
               <option selected disabled value=''>
                 {{ 'Change category'|trans }}
               </option>
@@ -618,7 +618,7 @@
               {% endfor %}
             </select>
             {# CHANGE STATUS #}
-            <select aria-label='{{ 'Change status'|trans }}' name='status' autocomplete='off' class='mr-1 mb-2 form-control'>
+            <select aria-label='{{ 'Change status'|trans }}' name='status' autocomplete='off' class='me-1 mb-2 form-control'>
               <option selected disabled value=''>
                 {{ 'Change status'|trans }}
               </option>
@@ -628,19 +628,19 @@
               {% endfor %}
             </select>
             {# PERMISSIONS #}
-            <button data-action='toggle-modal' data-target='permissionsModal' type='button' class='btn btn-primary mr-1 mb-2'><i class='fas fa-share-nodes fa-fw mr-1' aria-hidden='true'></i>{{ 'Permissions'|trans }}</button>
+            <button data-action='toggle-modal' data-target='permissionsModal' type='button' class='btn btn-primary me-1 mb-2'><i class='fas fa-share-nodes fa-fw me-1' aria-hidden='true'></i>{{ 'Permissions'|trans }}</button>
               {% if pageName == 'database' %}
               {# CANBOOK #}
-              <select aria-label='{{ 'Change book permissions'|trans }}' name='is_bookable' autocomplete='off' class='mr-1 mb-2 form-control'>
+              <select aria-label='{{ 'Change book permissions'|trans }}' name='is_bookable' autocomplete='off' class='me-1 mb-2 form-control'>
                   <option selected disabled value=''>{{ 'Change book permissions'|trans }}</option>
                   <option value='1'>{{ 'Allow booking this resource'|trans }}</option>
                   <option value='0'>{{ 'Do not allow booking this resource'|trans }}</option>
               </select>
               {% endif %}
             {# ADD A TAG #}
-            <input type='text' aria-label='{{ 'Add a tag'|trans }}' id='createTagInputMultiple' name='tags' class='createTagInputMultiple mr-1 mb-2 form-control' data-autocomplete='tags' placeholder='{{ 'Add a tag'|trans }}' />
+            <input type='text' aria-label='{{ 'Add a tag'|trans }}' id='createTagInputMultiple' name='tags' class='createTagInputMultiple me-1 mb-2 form-control' data-autocomplete='tags' placeholder='{{ 'Add a tag'|trans }}' />
             {# ADD A RESOURCE LINK #}
-            <div class='input-group mb-2 mr-2'>
+            <div class='input-group mb-2 me-2'>
               <input type='text' aria-label='{{ 'Link to a resource'|trans }}' id='addLinkItemsInput' name='items_links' class='form-control' placeholder='{{ 'Link to a resource'|trans }}' />
               <div class='input-group-append'>
                 <select data-ignore='1' id='addLinkCatFilter' class='brl-none form-control' aria-label='{{ 'Limit category'|trans }}'>
@@ -652,7 +652,7 @@
               </div>
             </div>
             {# ADD AN EXPERIMENT LINK #}
-            <div class='input-group mb-2 mr-2'>
+            <div class='input-group mb-2 me-2'>
               <input type='text' aria-label='{{ 'Link to an experiment'|trans }}' id='addLinkExpInput' name='experiments_links' class='form-control' placeholder='{{ 'Link to an experiment'|trans }}' />
               <div class='input-group-append'>
                 <select data-ignore='1' id='addLinkOwnerFilter' class='brl-none form-control' aria-label='{{ 'Limit author'|trans }}'>
@@ -664,7 +664,7 @@
               </div>
             </div>
             {# SAVE AND RESET BUTTONS #}
-            <button data-action='save-multi-changes' type='submit' class='btn btn-primary mr-1 mb-2'>{{ 'Save'|trans }}</button>
+            <button data-action='save-multi-changes' type='submit' class='btn btn-primary me-1 mb-2'>{{ 'Save'|trans }}</button>
             <button data-action='clear-form' data-target='multiChangesForm' type='reset' class='btn btn-danger-ghost mb-2'>{{ 'Reset'|trans }}</button>
           </form>
         </div>
@@ -674,20 +674,20 @@
       <div id='itemListSkeleton' class='d-flex flex-column' aria-hidden='true'>
         {% if App.Users.userData.display_mode == 'it' %}
           {% for i in 1..DisplayParams.limit %}
-            <section data-twiglinterstfu='{{ i }}' class='entity entity-skeleton pl-3 py-3 d-flex'>
-              <div class='mt-1 mr-3'>
+            <section data-twiglinterstfu='{{ i }}' class='entity entity-skeleton ps-3 py-3 d-flex'>
+              <div class='mt-1 me-3'>
                 <span class='skeleton-box' data-skeleton='checkbox'></span>
               </div>
 
               <div class='align-self-center flex-grow-1'>
                 <div class='mb-2'>
-                  <span class='skeleton-box mr-1' data-skeleton='pill'></span>
-                  <span class='skeleton-box mr-1' data-skeleton='pill'></span>
+                  <span class='skeleton-box me-1' data-skeleton='pill'></span>
+                  <span class='skeleton-box me-1' data-skeleton='pill'></span>
                   <span class='skeleton-box' data-skeleton='pill-sm'></span>
                 </div>
 
                 <div class='d-flex title flex-nowrap my-2 align-items-center'>
-                  <span class='skeleton-box mr-1' data-skeleton='custom-id'></span>
+                  <span class='skeleton-box me-1' data-skeleton='custom-id'></span>
                   <span class='skeleton-box' data-skeleton='title'></span>
                 </div>
 
@@ -697,15 +697,15 @@
 
                 <p class='my-2'>
                   <span class='d-inline-flex flex-wrap'>
-                    <span class='skeleton-box mr-1' data-skeleton='tag'></span>
-                    <span class='skeleton-box mr-1' data-skeleton='tag'></span>
+                    <span class='skeleton-box me-1' data-skeleton='tag'></span>
+                    <span class='skeleton-box me-1' data-skeleton='tag'></span>
                     <span class='skeleton-box' data-skeleton='tag'></span>
                   </span>
                 </p>
 
                 <div class='d-flex flex-row align-items-start'>
-                  <span class='skeleton-box mr-1' data-skeleton='icon'></span>
-                  <span class='skeleton-box mr-2' data-skeleton='icon'></span>
+                  <span class='skeleton-box me-1' data-skeleton='icon'></span>
+                  <span class='skeleton-box me-2' data-skeleton='icon'></span>
 
                   <div class='d-flex flex-column'>
                     <span class='skeleton-box mb-1' data-skeleton='date'></span>
@@ -714,7 +714,7 @@
                 </div>
               </div>
 
-              <div class='d-flex justify-content-end ml-auto text-nowrap'>
+              <div class='d-flex justify-content-end ms-auto text-nowrap'>
                 <span class='skeleton-box' data-skeleton='icon'></span>
               </div>
             </section>
@@ -734,8 +734,8 @@
                     <td><span class='skeleton-box'></span></td>
                     <td>
                       <span class='d-inline-flex flex-wrap'>
-                        <span class='skeleton-box skeleton-tag mr-1'></span>
-                        <span class='skeleton-box skeleton-tag mr-1'></span>
+                        <span class='skeleton-box skeleton-tag me-1'></span>
+                        <span class='skeleton-box skeleton-tag me-1'></span>
                         <span class='skeleton-box skeleton-tag'></span>
                       </span>
                     </td>

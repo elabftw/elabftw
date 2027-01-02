@@ -4,9 +4,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='destroyUser2teamModalLabel'>{{ 'Remove user from team'|trans }}</h5>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         <dl class='row mb-3'>
@@ -17,7 +15,7 @@
         </dl>
         <p>{{ 'This action removes the association between the user and the team and deletes their API keys for that team. It does not delete the user or their entries.'|trans }}</p>
         <div class='alert alert-warning' role='alert'>
-          <p class='font-weight-bold'>{{ 'Removing a user from a team is not recommended.'|trans }}</p>
+          <p class='fw-bold'>{{ 'Removing a user from a team is not recommended.'|trans }}</p>
           <p>{{ "Existing entries owned by this user may disappear from this team's listings while remaining accessible through direct links or the API."|trans }}</p>
           <span>{{ 'Archive the user in this team instead unless you specifically need to remove the association.'|trans }}</span>
         </div>

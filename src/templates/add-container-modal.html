@@ -6,9 +6,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h4 class='modal-title' id='storageModalLabel'><i class='fas fa-fw fa-warehouse'></i> {{ withSelected ? 'Add container to selected entries'|trans : 'Add container'|trans }}</h4>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         {# STORAGE #}
@@ -35,7 +33,7 @@
             {# shown when the target can never be assigned because the locations are too full #}
             <p class='smallgray' id='containerCapacityNotice' hidden>{{ 'There is not enough room left in these locations for that many containers.'|trans }}</p>
             <div class='d-flex align-items-center'>
-              <span class='mr-auto'>
+              <span class='me-auto'>
                 <span id='containerAssignedCount'>0</span> / <span id='containerTargetCount'>1</span> {{ 'assigned'|trans }}
               </span>
               <button type='button' class='btn btn-primary' id='storeContainersBtn' data-action='store-containers-distributed' disabled>{{ 'Store containers'|trans }}</button>
@@ -50,7 +48,7 @@
               <button type='button' class='btn btn-transparent' data-action='toggle-all-storage' data-expand='1'>{{ 'Expand all'|trans }}</button>
               <button type='button' class='btn btn-transparent' data-action='toggle-all-storage'>{{ 'Collapse all'|trans }}</button>
             </div>
-            <p class='smallgray' data-storage-tree-loading='1'><i class='fas fa-spinner fa-spin mr-1'></i>{{ 'Loading'|trans }}</p>
+            <p class='smallgray' data-storage-tree-loading='1'><i class='fas fa-spinner fa-spin me-1'></i>{{ 'Loading'|trans }}</p>
             <p class='smallgray' data-storage-tree-empty='1' hidden>{{ 'No storage locations exist yet. They can be created from the inventory page.'|trans }}</p>
             <div data-storage-tree-content='1'></div>
           </div>

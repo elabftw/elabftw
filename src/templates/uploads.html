@@ -7,20 +7,20 @@
 
 {% macro groupHeader(groupId, suffix, title, count, mode, zipPath) %}
   <div class='step-group-header d-flex align-items-center px-2 py-1'{% if mode == 'edit' %} data-upload-drop-group='{{ groupId ?? '' }}'{% endif %}>
-    <button class='btn btn-sm btn-transparent mr-2' data-action='toggle-next' data-cy='toggle-upload-group-{{ suffix }}' data-toggle-target='upload_group_body_{{ suffix }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='upload_group_body_{{ suffix }}' title='{{ 'Toggle visibility'|trans }}'>
+    <button class='btn btn-sm btn-transparent me-2' data-action='toggle-next' data-cy='toggle-upload-group-{{ suffix }}' data-toggle-target='upload_group_body_{{ suffix }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='upload_group_body_{{ suffix }}' title='{{ 'Toggle visibility'|trans }}'>
       <i class='fas fa-caret-down fa-fw'></i>
     </button>
-    <i class='far fa-folder fa-fw mr-2 text-muted' aria-hidden='true'></i>
+    <i class='far fa-folder fa-fw me-2 text-body-secondary' aria-hidden='true'></i>
     <strong class='{{ groupId is not null and mode == 'edit' ? 'upload-group-title editable hl-hover rounded' }}' {% if groupId is not null %}data-groupid='{{ groupId }}'{% endif %}>{{ title }}</strong>
-    <span class='text-muted ml-2'>{{ count }} {{ 'Attached files'|trans|lower }}</span>
-    <div class='ml-auto d-flex align-items-center'>
+    <span class='text-body-secondary ms-2'>{{ count }} {{ 'Attached files'|trans|lower }}</span>
+    <div class='ms-auto d-flex align-items-center'>
       {% if zipPath and count > 0 %}
-        <a class='btn btn-sm btn-transparent mr-2' href='{{ zipPath }}{{ groupId ?? 0 }}?format=zip' download title='{{ 'Download all'|trans }}' aria-label='{{ 'Download all'|trans }}'>
-          <i class='fas fa-download fa-fw mr-1'></i>{{ 'Download all'|trans }}
+        <a class='btn btn-sm btn-transparent me-2' href='{{ zipPath }}{{ groupId ?? 0 }}?format=zip' download title='{{ 'Download all'|trans }}' aria-label='{{ 'Download all'|trans }}'>
+          <i class='fas fa-download fa-fw me-1'></i>{{ 'Download all'|trans }}
         </a>
       {% endif %}
       {% if groupId is not null and mode == 'edit' %}
-        <button type='button' class='btn btn-sm btn-transparent draggable upload-group-sortable-handle mr-2' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'>
+        <button type='button' class='btn btn-sm btn-transparent draggable upload-group-sortable-handle me-2' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'>
           <i class='fas fa-sort'></i>
         </button>
         <button class='btn btn-sm btn-danger-ghost' data-action='destroy-upload-group' data-id='{{ groupId }}' title='{{ 'Delete group'|trans }}' aria-label='{{ 'Delete group'|trans }}' type='button'>
@@ -35,7 +35,7 @@
   {% if mode == 'edit' %}
     <div class='mt-2'>
       <button type='button' class='btn btn-sm btn-transparent' data-action='upload-file-to-group' data-inputid='upload_group_file_{{ suffix }}' title='{{ 'Upload new file'|trans }}' aria-label='{{ 'Upload new file'|trans }}'>
-        <i class='fas fa-upload fa-fw mr-1'></i>{{ 'Upload new file'|trans }}
+        <i class='fas fa-upload fa-fw me-1'></i>{{ 'Upload new file'|trans }}
       </button>
       <input hidden multiple type='file' class='upload-group-file-input' id='upload_group_file_{{ suffix }}' data-groupid='{{ groupId is not null ? groupId : '' }}' aria-label='{{ 'Upload new file'|trans }}'>
     </div>
@@ -49,7 +49,7 @@
       <th scope='col'>{{ 'Comment'|trans }}</th>
       <th scope='col'>{{ 'Creation date'|trans }}</th>
       <th scope='col'>{{ 'Filesize'|trans }}</th>
-      <th scope='col'><span class='sr-only'>{{ 'Actions'|trans }}</span></th>
+      <th scope='col'><span class='visually-hidden'>{{ 'Actions'|trans }}</span></th>
     </tr>
   </thead>
 {% endmacro %}
@@ -61,9 +61,7 @@
       <div class='modal-header'>
         {# "placeholder" will be replaced with real file name by js upon data-action='toggle-modal' #}
         <h5 class='modal-title' id='plainTextModalLabel'>placeholder</h5>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body overflow-auto'>
         <div id='plainTextContentDiv'></div>
@@ -80,7 +78,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title breakable' id='uploadGridModalTitle'>{{ 'Attached files'|trans }}</h5>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body' id='uploadGridModalBody'></div>
     </div>
@@ -92,7 +90,7 @@
   <div class='d-flex justify-content-between'>
     <div>{# necessary div for flex #}
       <h3 title='{{ 'Toggle visibility'|trans }}' data-scroll-btn='fa-file-arrow-up' data-scroll-btn-label='{{ 'Attachments'|trans }}' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' data-toggle-target='uploadsDiv' class='d-inline togglable-section-title' tabindex='0' role='button'>
-        <i class='fas fa-caret-down fa-fw mr-2'></i>{% trans %}Attached file
+        <i class='fas fa-caret-down fa-fw me-2'></i>{% trans %}Attached file
         {% plural Entity.entityData.uploads|length %}
         Attached files
         {% endtrans %} (<span id='uploadsCount'>{{ Entity.entityData.uploads|length }}</span>)
@@ -138,19 +136,19 @@
           <span role='status' data-upload-selection-count data-singular='{{ '%d file selected'|trans }}' data-plural='{{ '%d files selected'|trans }}'></span>
           <div class='d-flex flex-wrap align-items-center'>
             {% if not Entity.isReadOnly %}
-              <div class='dropdown mr-2' data-upload-batch-menu>
+              <div class='dropdown me-2' data-upload-batch-menu>
                 <button class='btn btn-sm btn-secondary dropdown-toggle' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>{{ 'Actions'|trans }}</button>
                 <div class='dropdown-menu dropdown-menu-end'>
                   <button class='dropdown-item' type='button' data-action='set-selected-uploads-state' data-upload-state='{{ enum('Elabftw\\Enums\\State').Archived.value }}'>
-                    <i class='fas fa-box-archive fa-fw mr-1' aria-hidden='true'></i>{{ 'Archive'|trans }}
+                    <i class='fas fa-box-archive fa-fw me-1' aria-hidden='true'></i>{{ 'Archive'|trans }}
                   </button>
                   <button class='dropdown-item' type='button' data-action='set-selected-uploads-state' data-upload-state='{{ enum('Elabftw\\Enums\\State').Normal.value }}'>
-                    <i class='fas fa-box-open fa-fw mr-1' aria-hidden='true'></i>{{ 'Unarchive'|trans }}
+                    <i class='fas fa-box-open fa-fw me-1' aria-hidden='true'></i>{{ 'Unarchive'|trans }}
                   </button>
                   <button class='dropdown-item text-danger' type='button' data-action='delete-selected-uploads'
                     data-confirm-one='{{ 'Delete the selected file?'|trans }}'
                     data-confirm-many='{{ 'Delete %d selected files?'|trans }}'>
-                    <i class='fas fa-trash-alt fa-fw mr-1' aria-hidden='true'></i>{{ 'Delete'|trans }}
+                    <i class='fas fa-trash-alt fa-fw me-1' aria-hidden='true'></i>{{ 'Delete'|trans }}
                   </button>
                 </div>
               </div>
@@ -166,7 +164,7 @@
                 </div>
               </div>
             {% endif %}
-            <button class='btn btn-sm btn-transparent ml-1' type='button' data-action='clear-upload-selection' title='{{ 'Clear selection'|trans }}' aria-label='{{ 'Clear selection'|trans }}'>
+            <button class='btn btn-sm btn-transparent ms-1' type='button' data-action='clear-upload-selection' title='{{ 'Clear selection'|trans }}' aria-label='{{ 'Clear selection'|trans }}'>
               <i class='fas fa-times fa-fw' aria-hidden='true'></i>
             </button>
           </div>
@@ -279,8 +277,8 @@
     {% endif %}
 
     {% if mode == 'edit' %}
-      <button type='button' class='btn btn-sm btn-transparent text-muted px-2 add-step-group-toggle' data-action='toggle-next' data-focus-first-input='true' data-toggle-target='addUploadGroupForm' aria-expanded='false' aria-controls='addUploadGroupForm'>
-        <i class='fas fa-plus fa-fw mr-1' aria-hidden='true'></i>{{ 'Add a group'|trans }}
+      <button type='button' class='btn btn-sm btn-transparent text-body-secondary px-2 add-step-group-toggle' data-action='toggle-next' data-focus-first-input='true' data-toggle-target='addUploadGroupForm' aria-expanded='false' aria-controls='addUploadGroupForm'>
+        <i class='fas fa-plus fa-fw me-1' aria-hidden='true'></i>{{ 'Add a group'|trans }}
       </button>
       <form hidden aria-label='{{ 'Add a group'|trans }}' id='addUploadGroupForm' class='mt-2 w-100'>
         <div class='input-group'>

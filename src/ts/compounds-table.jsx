@@ -393,7 +393,7 @@ const GridExample = ({ canManageCompounds, deleteLabel, restoreLabel, searchHelp
         )}
         <button
           type='button'
-          className={'btn btn-sm btn-ghost ml-auto'}
+          className={'btn btn-sm btn-ghost ms-auto'}
           onClick={toggleShowDeleted}
         >
           {showDeleted ? i18next.t('hide-deleted') : i18next.t('show-deleted')}

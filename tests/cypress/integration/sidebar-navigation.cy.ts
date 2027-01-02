@@ -400,7 +400,7 @@ describe('Workspace sidebar', () => {
       ['/resources-templates.php', 'items_types'],
     ]) {
       cy.visit(page);
-      cy.get('h1#pageTitle').should('have.class', 'sr-only');
+      cy.get('h1#pageTitle').should('have.class', 'visually-hidden');
       if (page !== '/dashboard.php') {
         cy.get('[data-action="toggle-create-modal"]').should('have.length', 1);
       }

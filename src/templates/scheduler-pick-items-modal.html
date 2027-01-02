@@ -7,20 +7,18 @@
   <div class='modal-dialog modal-lg modal-dialog-centered' role='document'>
     <form class='modal-content' id='bookSlotForm' aria-labelledby='itemPickerSelectLabel'>
       <div class='modal-header align-items-center'>
-        <div class='booking-modal-icon mr-2' aria-hidden='true'><i class='fas fa-fw fa-calendar'></i></div>
+        <div class='booking-modal-icon me-2' aria-hidden='true'><i class='fas fa-fw fa-calendar'></i></div>
         <div>
           <h5 class='modal-title' id='itemPickerSelectLabel'>{{ 'Book item'|trans }}</h5>
           {# date and time of the slot, formatted in scheduler.ts #}
           <div class='smallgray' id='bookSlotTime'></div>
         </div>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         {# SELECTED RESOURCES #}
         <div class='box sm mt-0 mb-2 booking-master-switch' id='bookSlotSelected' hidden>
-          <div class='font-weight-bold mb-1' id='bookSlotSelectedLabel'>{{ 'Selected resources:'|trans }}</div>
+          <div class='fw-bold mb-1' id='bookSlotSelectedLabel'>{{ 'Selected resources:'|trans }}</div>
           <div class='d-flex flex-wrap' id='bookSlotChips' role='group' aria-labelledby='bookSlotSelectedLabel'></div>
           {# days and hours of the selected resources that cannot be booked at any time #}
           <ul id='bookSlotHours' class='list-unstyled smallgray mt-1 mb-0' aria-label='{{ 'Booking hours'|trans }}' data-cy='bookSlotHours' hidden></ul>
@@ -28,7 +26,7 @@
 
         {# RESOURCE PICKER: search on the left, category filter on the right #}
         <div id='bookSlotPicker'>
-          <label for='bookSlotItems' class='font-weight-bold'>{{ 'Select a resource'|trans }}</label>
+          <label for='bookSlotItems' class='fw-bold'>{{ 'Select a resource'|trans }}</label>
           <div class='booking-picker-bar'>
             {% if App.devMode -%}
               <!-- [html-validate-disable-block input-missing-label, prefer-native-element, no-unused-disable: suppress errors from tom-select] -->
@@ -49,7 +47,7 @@
 
         {# BOOKING DETAILS #}
         <div id='bookSlotDetails' hidden>
-          <label for='bookSlotComment' class='font-weight-bold mt-3'>{{ 'Comment'|trans }}</label>
+          <label for='bookSlotComment' class='fw-bold mt-3'>{{ 'Comment'|trans }}</label>
           <input class='form-control' type='text' id='bookSlotComment' placeholder='{{ 'Add details (optional)…'|trans }}' />
           {% include 'scheduler-recurrence-fields.html' %}
           <p class='smallgray booking-note mb-0' id='bookSlotApprovalNote' hidden>{{ 'Bookings that require approval are sent to the approvers, and hold the slot until their decision.'|trans }}</p>

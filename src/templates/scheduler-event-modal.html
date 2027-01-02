@@ -4,12 +4,10 @@
       <div class='modal-header'>
         <h5 class='modal-title' id='eventModalLabel' data-booked-by='{{ 'Booked by %s'|trans }}'>
           <span id='eventModalResourceTitle'>{{ 'Event'|trans }}</span>
-          <small id='eventModalResourceMeta' class='d-block text-muted font-weight-normal'></small>
-          <small id='eventModalApprovalHelp' class='d-block text-muted font-weight-normal d-none'>{{ 'This booking requires approval, so its dates and resource cannot be changed.'|trans }}</small>
+          <small id='eventModalResourceMeta' class='d-block text-body-secondary fw-normal'></small>
+          <small id='eventModalApprovalHelp' class='d-block text-body-secondary fw-normal d-none'>{{ 'This booking requires approval, so its dates and resource cannot be changed.'|trans }}</small>
         </h5>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       {% include 'scheduler-event-view-modal.html' %}
       {% include 'scheduler-event-delete-modal.html' %}

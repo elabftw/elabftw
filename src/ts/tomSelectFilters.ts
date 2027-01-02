@@ -224,7 +224,7 @@ export function initTomSelectFilters({
   }
 
   function renderOwner(data: TomSelectOptionLike, escape: (s: string) => string): string {
-    const icon = isArchivedOption(data) ? '<i class="fas fa-box-archive mr-1"></i>' : '';
+    const icon = isArchivedOption(data) ? '<i class="fas fa-box-archive me-1"></i>' : '';
     return `<div>${icon}${escape(String(data.text ?? data.name ?? ''))}</div>`;
   }
 
@@ -386,7 +386,7 @@ export function initTomSelectFilters({
 
         const chip = document.createElement('button');
         chip.type = 'button';
-        chip.className = 'btn btn-sm btn-ghost me-2 mb-2 mr-2';
+        chip.className = 'btn btn-sm btn-ghost me-2 mb-2 me-2';
         chip.setAttribute('aria-label', `Remove ${title}: ${label}`);
 
         const chipText = document.createElement('span');
@@ -550,7 +550,7 @@ export function initTomSelectFilters({
       const selected = getEntityFilterParamValues(entry.param);
       links.forEach(link => {
         const active = selected.includes(link.dataset.filterValue ?? '');
-        link.classList.toggle('font-weight-bold', active);
+        link.classList.toggle('fw-bold', active);
         link.classList.toggle('text-primary', active);
       });
     });

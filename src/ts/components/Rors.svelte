@@ -108,13 +108,13 @@
   });
 </script>
 
-<div class='pl-3 mt-2'>
+<div class='ps-3 mt-2'>
 
   {#if isInitialLoading}
     <p>{t('loading')}…</p>
   {:else if rors.length > 0}
     <h3>{t('existing-ror-associations')}</h3>
-    <p class='text-muted'>
+    <p class='text-body-secondary'>
       {#if rorsEndpoint == 'instance/rors'}
         {t('ror-description')}
       {:else if rorsEndpoint.startsWith('teams')}
@@ -129,7 +129,7 @@
           <th scope='col'>ROR</th>
           <th scope='col'>{t('organisation-name')}</th>
           <th scope='col'>{t('association-date')}</th>
-          <th scope='col'><span class='sr-only'>{t('action')}</span></th>
+          <th scope='col'><span class='visually-hidden'>{t('action')}</span></th>
         </tr>
       </thead>
 
@@ -158,7 +158,7 @@
             </td>
 
             <td>
-              <span class='sr-only'>{t('action')}</span>
+              <span class='visually-hidden'>{t('action')}</span>
               <button
                 type='button'
                 class='btn btn-danger-ghost'

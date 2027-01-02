@@ -4,7 +4,7 @@
   <p hidden data-error='decode'>{{ 'Unable to display this TIFF. You can still download the original file.'|trans }}</p>
   <section hidden>
     <div class='d-flex flex-wrap align-items-end mb-2'>
-      <label class='mr-2 mb-0'>{{ 'Zoom'|trans }}
+      <label class='me-2 mb-0'>{{ 'Zoom'|trans }}
         <select class='form-control form-control-sm'>
           <option value='0'>{{ 'Fit'|trans }}</option>
           <option value='0.5'>50%</option>
@@ -14,30 +14,30 @@
           <option value='8'>800%</option>
         </select>
       </label>
-      <label class='mr-2 mb-0' hidden>{{ 'Page'|trans }} <span></span>
+      <label class='me-2 mb-0' hidden>{{ 'Page'|trans }} <span></span>
         <input class='form-control form-control-sm' name='page' type='number' min='1' value='1' required />
       </label>
-      <label class='mr-2 mb-0' hidden>{{ 'Position / series'|trans }}
+      <label class='me-2 mb-0' hidden>{{ 'Position / series'|trans }}
         <select class='form-control form-control-sm' name='position'></select>
       </label>
-      <label class='mr-2 mb-0' hidden>{{ 'Time point'|trans }} <span></span>
+      <label class='me-2 mb-0' hidden>{{ 'Time point'|trans }} <span></span>
         <input class='form-control form-control-sm' name='time' type='number' min='1' value='1' required />
       </label>
-      <label class='mr-2 mb-0' hidden>{{ 'Z slice'|trans }} <span></span>
+      <label class='me-2 mb-0' hidden>{{ 'Z slice'|trans }} <span></span>
         <input class='form-control form-control-sm' name='depth' type='number' min='1' value='1' required />
       </label>
-      <fieldset data-cy='tiff-channels' class='mr-2 mb-0' hidden>
+      <fieldset data-cy='tiff-channels' class='me-2 mb-0' hidden>
         <legend class='mb-0 h6'>{{ 'Visible channels'|trans }}</legend>
         <div data-bands></div>
-        <label class='mr-2 mb-0'><input type='checkbox' name='red' checked /> {{ 'Red'|trans }}</label>
-        <label class='mr-2 mb-0'><input type='checkbox' name='green' checked /> {{ 'Green'|trans }}</label>
-        <label class='mr-2 mb-0'><input type='checkbox' name='blue' checked /> {{ 'Blue'|trans }}</label>
+        <label class='me-2 mb-0'><input type='checkbox' name='red' checked /> {{ 'Red'|trans }}</label>
+        <label class='me-2 mb-0'><input type='checkbox' name='green' checked /> {{ 'Green'|trans }}</label>
+        <label class='me-2 mb-0'><input type='checkbox' name='blue' checked /> {{ 'Blue'|trans }}</label>
       </fieldset>
-      <canvas hidden width='256' height='48' class='tiff-histogram mr-2 bg-dark' data-cy='tiff-histogram' title='{{ 'Drag the red lines to adjust the black and white points.'|trans }}'>{{ 'Intensity histogram for all pages (log scale)'|trans }}</canvas>
-      <label class='mr-2 mb-0'>{{ 'Black point'|trans }}
+      <canvas hidden width='256' height='48' class='tiff-histogram me-2 bg-dark' data-cy='tiff-histogram' title='{{ 'Drag the red lines to adjust the black and white points.'|trans }}'>{{ 'Intensity histogram for all pages (log scale)'|trans }}</canvas>
+      <label class='me-2 mb-0'>{{ 'Black point'|trans }}
         <input class='form-control form-control-sm' name='low' type='number' step='any' required />
       </label>
-      <label class='mr-2 mb-0'>{{ 'White point'|trans }}
+      <label class='me-2 mb-0'>{{ 'White point'|trans }}
         <input class='form-control form-control-sm' name='high' type='number' step='any' required />
       </label>
       <button data-cy='tiff-reset' type='button' class='btn btn-sm btn-secondary'>{{ 'Reset contrast'|trans }}</button>
@@ -45,7 +45,7 @@
     <div class='tiff-stage bg-dark' tabindex='0'>
       <canvas data-cy='tiff-canvas' class='d-block m-auto'>{{ 'TIFF preview'|trans }}</canvas>
     </div>
-    <div class='d-flex justify-content-between flex-wrap mt-2 text-monospace'>
+    <div class='d-flex justify-content-between flex-wrap mt-2 font-monospace'>
       <span data-info></span>
       <span data-pixel></span>
     </div>

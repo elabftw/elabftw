@@ -182,11 +182,11 @@ const UploadsTable = () => {
           type='text'
           placeholder={i18next.t('search')}
           onChange={onQuickFilterChange}
-          className='form-control mr-2'
+          className='form-control me-2'
           aria-label={i18next.t('search')}
         />
         <select
-          className='form-control mr-2 w-auto'
+          className='form-control me-2 w-auto'
           value={state}
           onChange={e => setState(e.target.value)}
           aria-label={i18next.t('state')}
@@ -202,7 +202,7 @@ const UploadsTable = () => {
           disabled={isLoading}
           aria-label={i18next.t('refresh')}
         >
-          <i className={`fas fa-rotate mr-1 ${isLoading ? 'fa-spin' : ''}`}></i>{i18next.t('refresh')}
+          <i className={`fas fa-rotate me-1 ${isLoading ? 'fa-spin' : ''}`}></i>{i18next.t('refresh')}
         </button>
       </div>
       <div

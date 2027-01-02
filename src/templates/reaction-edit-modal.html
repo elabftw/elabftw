@@ -8,7 +8,7 @@
       data-mismatch='{{ 'This compound has a different structure. Choose a matching compound or update the drawing first.'|trans }}'>
       <div class='modal-header'>
         <h5 class='modal-title' id='reactionModalLabel'>{{ 'Reaction'|trans }}</h5>
-        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         <div class='form-group'>
@@ -37,7 +37,7 @@
           <div class='form-group col-md-6'><label for='reactionReference'>{{ 'Reference for equivalents (1 eq)'|trans }}</label><select id='reactionReference' name='reference_component_key' class='form-control'></select></div>
           <div class='form-group col-md-6'><label for='reactionYieldBasis'>{{ 'Yield basis (limiting material)'|trans }}</label><select id='reactionYieldBasis' name='yield_basis_component_key' class='form-control'></select></div>
         </div>
-        <p class='small text-muted'>{{ 'Planned and actual quantities are independent. Solution calculations use stock molarity; neat materials use molar mass, purity and density. Unknown values are left blank.'|trans }}</p>
+        <p class='small text-body-secondary'>{{ 'Planned and actual quantities are independent. Solution calculations use stock molarity; neat materials use molar mass, purity and density. Unknown values are left blank.'|trans }}</p>
         <div class='table-responsive'>
           <table class='table table-sm'>
             <thead><tr><th scope='col'>{{ 'Component'|trans }}</th><th scope='col'>{{ 'Role'|trans }}</th><th scope='col'>{{ 'Planned'|trans }}</th><th scope='col'>{{ 'Actual'|trans }}</th><th scope='col'>{{ 'Calculated'|trans }}</th><th scope='col'>{{ 'Remove'|trans }}</th></tr></thead>

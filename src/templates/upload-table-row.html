@@ -4,23 +4,23 @@
       {% include 'upload-selection-checkbox.html' %}
     {% endif %}
     {% if mode == 'edit' and uploadGroups is not empty %}
-      <button type='button' class='btn btn-transparent draggable upload-sortable-handle mr-1' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'>
+      <button type='button' class='btn btn-transparent draggable upload-sortable-handle me-1' title='{{ 'Drag to reorder'|trans }}' aria-label='{{ 'Drag to reorder'|trans }}'>
         <i class='fas fa-sort'></i>
       </button>
     {% endif %}
     {# keep btn-ghost border-0 here because in table with zebra #}
-    <button type='button' class='btn btn-ghost border-0 mr-1' data-action='toggle-upload-details' data-toggle-target='moreinfoDiv_{{ upload.id }}' aria-expanded='false' title='{{ 'More information'|trans }}' aria-label='{{ 'More information'|trans }}'>
+    <button type='button' class='btn btn-ghost border-0 me-1' data-action='toggle-upload-details' data-toggle-target='moreinfoDiv_{{ upload.id }}' aria-expanded='false' title='{{ 'More information'|trans }}' aria-label='{{ 'More information'|trans }}'>
       <i class='fas fa-caret-right fa-fw'></i>
     </button>
     {% if archived %}
       {# use a span as title doesn't work directly on i element #}
-      <span title='{{ 'Archived'|trans }}'><i class='fas fa-box-archive mr-1'></i></span>
+      <span title='{{ 'Archived'|trans }}'><i class='fas fa-box-archive me-1'></i></span>
     {% endif %}
     <span id='upload-filename_{{ upload.id }}' class='text-break' data-upload-filename>{{ upload.real_name }}</span>
     {{ details }}
   </td>
   {# COMMENT #}
-  <td class='text-left'>{{ commentButton }}</td>
+  <td class='text-start'>{{ commentButton }}</td>
   {# CREATED AT #}
   <td><span class='relative-moment' title='{{ upload.created_at }}'></span></td>
   {# FILESIZE #}

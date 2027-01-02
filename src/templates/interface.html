@@ -13,14 +13,14 @@ This page exists to have a single page holding all buttons, links and notificati
 
 <div class='my-3'>
 {% include 'interface-buttons.html' %}
-<a title='{{ 'Edit'|trans }}' aria-label='{{ 'Edit'|trans }}' href='#' class='btn btn-primary p-2 mr-2 rounded lh-normal border-0 disabled'>
-  <i class='fas fa-pencil fa-fw mr-1'></i>primary disabled
+<a title='{{ 'Edit'|trans }}' aria-label='{{ 'Edit'|trans }}' href='#' class='btn btn-primary p-2 me-2 rounded lh-normal border-0 disabled'>
+  <i class='fas fa-pencil fa-fw me-1'></i>primary disabled
 </a>
-<a title='{{ 'Edit'|trans }}' aria-label='{{ 'Edit'|trans }}' href='#' class='btn btn-secondary p-2 mr-2 rounded lh-normal border-0 disabled'>
-  <i class='fas fa-pencil fa-fw mr-1'></i>secondary disabled
+<a title='{{ 'Edit'|trans }}' aria-label='{{ 'Edit'|trans }}' href='#' class='btn btn-secondary p-2 me-2 rounded lh-normal border-0 disabled'>
+  <i class='fas fa-pencil fa-fw me-1'></i>secondary disabled
 </a>
-<button type='button' class='btn btn-neutral'><i class='fas fa-pencil mr-1'></i>Neutral button</button>
-<button type='button' class='btn btn-transparent'><i class='fas fa-pencil mr-1'></i>btn-transparent</button>
+<button type='button' class='btn btn-neutral'><i class='fas fa-pencil me-1'></i>Neutral button</button>
+<button type='button' class='btn btn-transparent'><i class='fas fa-pencil me-1'></i>btn-transparent</button>
 </div>
 
 {{ 'Informational message %s'|format("<a href='#'>(link)</a>")|raw|msg('ok') }}
@@ -30,24 +30,24 @@ This page exists to have a single page holding all buttons, links and notificati
 <div class='my-3'>
   <div class='dropdown'>
     <button type='button' class='btn btn-primary' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='Dropdown menu' aria-label='Dropdown menu'>
-      <i class='far fa-square-caret-down mr-1'></i>Dropdown menu
+      <i class='far fa-square-caret-down me-1'></i>Dropdown menu
     </button>
     <div class='overlay overlay-warning mt-2'><p>Warning notification</p></div>
     <div class='overlay overlay-error mt-2'><p>Error notification</p></div>
 
     <div class='dropdown-menu dropdown-menu-end'>
         <button type='button' class='dropdown-item'>
-          <i class='fas fa-fw fa-image mr-1'></i>Normal item
+          <i class='fas fa-fw fa-image me-1'></i>Normal item
         </button>
         <button type='button' class='btn btn-dropdown-item dropdown-item'>
-          <i class='fas fa-fw fa-image mr-1'></i>With btn-dropdown-item
+          <i class='fas fa-fw fa-image me-1'></i>With btn-dropdown-item
         </button>
       <div class='dropdown-divider'></div>
       <button type='button' class='dropdown-item hover-warning'>
-        <i class='fas fa-fw fa-box-archive mr-1'></i>Hover warning
+        <i class='fas fa-fw fa-box-archive me-1'></i>Hover warning
       </button>
       <button type='button' class='dropdown-item hover-danger'>
-        <i class='fas fa-fw fa-trash-alt mr-1'></i>Hover danger
+        <i class='fas fa-fw fa-trash-alt me-1'></i>Hover danger
       </button>
     </div>
   </div>
@@ -72,7 +72,7 @@ This page exists to have a single page holding all buttons, links and notificati
 <div class='my-3'>
   <label for='select-1' class='col-form-label'>A select</label>
   <div class='d-flex'>
-    <div class='flex-fill mr-3'>
+    <div class='flex-fill me-3'>
       <select id='select-1' class='form-control'>
         <option>Select</option>
         <option>An option</option>
@@ -83,7 +83,7 @@ This page exists to have a single page holding all buttons, links and notificati
     <div class='flex-fill'>
       <div class='d-flex justify-content-between'>
         <label for='binary' class='col-form-label'>Label</label>
-        <label class='switch ucp-align'><span class='sr-only'>Some label</span>
+        <label class='switch ucp-align'><span class='visually-hidden'>Some label</span>
           <input type='checkbox' autocomplete='off' id='binary'>
           <span class='slider'></span>
         </label>
@@ -94,7 +94,7 @@ This page exists to have a single page holding all buttons, links and notificati
 </div>
 
 {# rating #}
-<span class='rating-show rounded p-1 mr-3'><i class='fas fa-star'></i>5</span>
+<span class='rating-show rounded p-1 me-3'><i class='fas fa-star'></i>5</span>
 
 <div class='my-3'>
   <ul class='list-group'>
@@ -104,7 +104,7 @@ This page exists to have a single page holding all buttons, links and notificati
   </ul>
 </div>
 
-<div class='pl-3 mt-2 mb-5'>
+<div class='ps-3 mt-2 mb-5'>
   <div id='primary-color-picker'></div>
 </div>
 {% endblock body %}

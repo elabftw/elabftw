@@ -13,6 +13,7 @@
 
 // Preserve Bootstrap's complete color map. The neutral button is defined in _buttons.scss.
 @include meta.load-css('bootstrap/scss/bootstrap', $with: (
+  'enable-negative-margins': true,
   'primary': $elabblue,
   'secondary': $medium,
   'danger': $dangerred,
@@ -201,7 +202,6 @@ select:not([multiple]) {
     border-color: var(--secondary-muted);
   }
 
-  .close,
   .form-control-plaintext,
   pre {
     color: var(--mediumstrong);
@@ -364,16 +364,6 @@ h5 {
     background-color: var(--light#{$color});
     border-color: var(--dark#{$color});
     color: var(--dark#{$color});
-
-    .close {
-      color: var(--dark#{$color});
-      opacity: 1;
-      text-decoration: none;
-
-      &:hover {
-        color: var(--strongest);
-      }
-    }
 
     a {
       color: var(--strongest);

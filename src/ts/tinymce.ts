@@ -204,7 +204,7 @@ async function openTemplateDialog(editor: Editor, endpoint: EntityType): Promise
     return;
   }
   if (!templates.length) {
-    editor.windowManager.alert('No templates defined.');
+    editor.windowManager.alert(i18next.t('no-templates'));
     return;
   }
 
@@ -214,7 +214,7 @@ async function openTemplateDialog(editor: Editor, endpoint: EntityType): Promise
     FORBID_TAGS: ['style', 'form'],
   });
   editor.windowManager.open({
-    title: 'Insert template',
+    title: i18next.t('insert-template'),
     size: 'large',
     body: {
       type: 'panel',
@@ -222,16 +222,16 @@ async function openTemplateDialog(editor: Editor, endpoint: EntityType): Promise
         {
           type: 'listbox',
           name: 'template',
-          label: 'Templates',
+          label: i18next.t('templates'),
           items: templates.map((tpl, index) => ({ text: tpl.title, value: String(index) })),
         },
-        { type: 'iframe', name: 'preview', label: 'Preview', sandboxed: true },
+        { type: 'iframe', name: 'preview', label: i18next.t('preview'), sandboxed: true },
       ],
     },
     initialData: { template: '0', preview: preview('0') },
     buttons: [
-      { type: 'cancel', text: 'Cancel' },
-      { type: 'submit', text: 'Save', primary: true },
+      { type: 'cancel', text: i18next.t('cancel') },
+      { type: 'submit', text: i18next.t('save'), primary: true },
     ],
     onChange: (api, details) => {
       if (details.name === 'template') {
@@ -433,7 +433,7 @@ export function getTinymceBaseConfig(page: string): object {
     },
     setup: (editor: Editor): void => {
       editor.ui.registry.addMenuItem('inserttemplate', {
-        text: 'Insert template...',
+        text: `${i18next.t('insert-template')}...`,
         icon: 'template',
         onAction: () => openTemplateDialog(editor, templateEndpoint),
       });

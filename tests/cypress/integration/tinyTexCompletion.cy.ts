@@ -26,6 +26,15 @@ describe('Complete TeX commands in the rich text editor', () => {
     body().type('{enter}1').should('have.text', '$x=\\frac{1}{}$');
   });
 
+  it('keeps a completed command when Enter precedes the next lookup', () => {
+    body().type('$\\i');
+    cy.contains('[role="menu"]', '\\int_{}^{}').should('be.visible');
+    // Keep the pending lookup from running between the final letter and Enter.
+    cy.clock();
+    body().type('n{enter}', { delay: 0 });
+    body().find('p').should('have.length', 2).first().should('have.text', '$\\in');
+  });
+
   it('does not inherit math from or across ignored content', () => {
     cy.clock();
     for (const prefix of ['<code>$5</code>', '<span class="mathjax-ignore">$5</span>', '$<code>x</code>']) {

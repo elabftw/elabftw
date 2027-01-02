@@ -8,6 +8,14 @@ import { inTexFormula, isTexTrigger, texInsertion, texLabel, texSuggestions } fr
 const ignored = 'pre, code, .mathjax-ignore';
 
 export function enableTinyTexCompletion(editor: Editor): void {
+  // TinyMCE debounces lookups, but Enter immediately accepts the highlighted item.
+  // Refresh only an active TeX menu so a completed command gets normal Enter handling.
+  let active = false;
+  editor.on('AutocompleterEnd', () => { active = false; });
+  editor.on('input', () => {
+    if (active) editor.execCommand('mceAutocompleterReload');
+  });
+
   editor.ui.registry.addAutocompleter('tex', {
     trigger: '\\',
     minChars: 1,
@@ -29,14 +37,16 @@ export function enableTinyTexCompletion(editor: Editor): void {
       const before = prefix.toString();
       return isTexTrigger(before) && inTexFormula(before, 'html');
     },
-    fetch: async pattern => texSuggestions(pattern).map(command => ({
-      type: 'autocompleteitem',
-      value: command,
-      text: texLabel(command),
-    })),
+    fetch: async pattern => {
+      active = true;
+      return texSuggestions(pattern).map(command => ({
+        type: 'autocompleteitem',
+        value: command,
+        text: texLabel(command),
+      }));
+    },
     onAction: (api, range, command) => {
       api.hide();
-      // TinyMCE debounces lookups. The user may have typed past the displayed suggestion.
       if (!('\\' + command).startsWith(range.toString())) return;
       editor.undoManager.transact(() => {
         // TinyMCE includes the trigger in the range. Keep environments in one paragraph.

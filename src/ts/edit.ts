@@ -25,6 +25,7 @@ import { entity } from './getEntity';
 import { on } from './handlers';
 import { hideModal } from './common';
 import { enableMarkdownImagePaste } from './pasteImage';
+import { enableMarkdownTablePaste } from './markdownTablePaste';
 
 initReactionsList();
 
@@ -62,6 +63,7 @@ if (editor.type === 'md') {
   });
   if (bodyArea) {
     enableMarkdownImagePaste(bodyArea);
+    enableMarkdownTablePaste(bodyArea);
   }
 }
 

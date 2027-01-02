@@ -98,7 +98,7 @@
         <div class='mt-2' id='entityBodyEditorDiv' data-content-type='{{ Entity.entityData.content_type }}'{% if Entity.entityType.value == 'experiments_templates' or Entity.entityType.value == 'items_types' %} data-watermark='{{ 'Template'|trans }}'{% endif %}>{# << this div is important around the textarea to fix an issue on mobile editor. See #3107 #}
           {# tinymce or markdown? #}
           {% if Entity.entityData.content_type == '2' %}
-            <textarea aria-label='{{ 'Main content'|trans }}' id='body_area' class='markdown-textarea' data-language='{{ App.getJsLang }}' name='body'>{{ Entity.entityData.body }}</textarea>
+            <textarea aria-label='{{ 'Main content'|trans }}' id='body_area' class='markdown-textarea' data-cy='markdown-body' data-language='{{ App.getJsLang }}' name='body'>{{ Entity.entityData.body }}</textarea>
           {% else %}
           {# do not display body if set in metadata, done via css to avoid delayed disappearance after JS is executed #}
             {% if App.devMode -%}

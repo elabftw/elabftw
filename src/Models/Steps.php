@@ -228,6 +228,9 @@ final class Steps extends AbstractRest
     public function patch(Action $action, array $params): array
     {
         $this->Entity->canOrExplode(AccessType::Write);
+        if (in_array($action, array(Action::ForceLock, Action::ForceUnlock), true) && $this->enforcesImmutability()) {
+            throw new ImproperActionException(_('The immutability parameter cannot be modified from experiments or resources.'));
+        }
         if ($action === Action::Update && array_key_exists('deadline', $params)) {
             return $this->Db->transaction(fn(): array => $this->applyPatch($action, $params));
         }
@@ -248,6 +251,9 @@ final class Steps extends AbstractRest
     public function destroy(bool $recursive = false): bool
     {
         $this->Entity->canOrExplode(AccessType::Write);
+        if ($this->enforcesImmutability() && (int) $this->readOne()['is_immutable'] === 1) {
+            throw new ImproperActionException(_('This step is immutable: it cannot be modified.'));
+        }
         $this->Entity->touch();
         /** @psalm-suppress PossiblyNullArgument */
         $this->logChange(sprintf('Deleted step with id: %d', $this->id));

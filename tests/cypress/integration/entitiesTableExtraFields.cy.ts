@@ -36,6 +36,8 @@ describe('Custom fields as columns in table mode', () => {
     cy.get('.entities-table-extra-fields-menu ul').last().find('li').should('have.length', 2)
       .then(items => expect([...items].map(item => item.innerText.trim())).to.deep.equal([urlKey, key]));
     cy.get('body').type('{esc}');
+    cy.get('.entities-table-extra-fields-menu').should('not.be.visible');
+    cy.get('.entities-table-extra-fields > button').should('have.focus').and('have.attr', 'aria-expanded', 'false');
 
     // the new columns are appended after the regular ones, out of view: the grid only renders the visible columns
     cy.get('.ag-body-horizontal-scroll-viewport').scrollTo('right', { ensureScrollable: false });

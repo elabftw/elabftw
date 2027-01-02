@@ -191,7 +191,6 @@ export const ExtraFieldsColumnsPicker = ({ entityType, columns, onAdd, onRemove 
   const [search, setSearch] = useState('');
   const [keys, setKeys] = useState(null);
   const [loadError, setLoadError] = useState(false);
-  const rootRef = useRef(null);
   const toggleRef = useRef(null);
   const searchRef = useRef(null);
 
@@ -221,42 +220,22 @@ export const ExtraFieldsColumnsPicker = ({ entityType, columns, onAdd, onRemove 
     };
   }, [isOpen, keys, loadError, entityType]);
 
-  const open = () => {
-    setLoadError(false);
-    setIsOpen(true);
-  };
-
-  // focus goes back to the button when closing with the keyboard, not when clicking somewhere else
-  const close = restoreFocus => {
-    setIsOpen(false);
-    if (restoreFocus) {
-      toggleRef.current?.focus();
-    }
-  };
-
+  // Bootstrap opens and closes the menu (button, click outside, keyboard): only follow its state here
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    searchRef.current?.focus();
-
-    const closeOnOutsideClick = event => {
-      if (rootRef.current && !rootRef.current.contains(event.target)) {
-        close(false);
-      }
+    const toggle = toggleRef.current;
+    const onShown = () => {
+      setLoadError(false);
+      setIsOpen(true);
+      searchRef.current?.focus();
     };
-    const closeOnEscape = event => {
-      if (event.key === 'Escape') {
-        close(true);
-      }
-    };
-    document.addEventListener('mousedown', closeOnOutsideClick);
-    document.addEventListener('keydown', closeOnEscape);
+    const onHidden = () => setIsOpen(false);
+    toggle.addEventListener('shown.bs.dropdown', onShown);
+    toggle.addEventListener('hidden.bs.dropdown', onHidden);
     return () => {
-      document.removeEventListener('mousedown', closeOnOutsideClick);
-      document.removeEventListener('keydown', closeOnEscape);
+      toggle.removeEventListener('shown.bs.dropdown', onShown);
+      toggle.removeEventListener('hidden.bs.dropdown', onHidden);
     };
-  }, [isOpen]);
+  }, []);
 
   const isFull = columns.length >= MAX_EXTRA_FIELDS_COLUMNS;
 
@@ -288,23 +267,25 @@ export const ExtraFieldsColumnsPicker = ({ entityType, columns, onAdd, onRemove 
   const label = i18next.t('add-column-from-custom-field');
 
   return (
-    <div className='entities-table-extra-fields dropup' ref={rootRef}>
+    <div className='entities-table-extra-fields dropup'>
       {/* icon only, so its width doesn't depend on the language: the label is in the tooltip */}
       <button
         ref={toggleRef}
         type='button'
         className='btn btn-transparent'
+        data-bs-toggle='dropdown'
+        data-bs-auto-close='outside'
+        data-bs-display='static'
         aria-haspopup='true'
-        aria-expanded={isOpen}
+        aria-expanded='false'
         aria-label={label}
         title={label}
-        onClick={() => (isOpen ? close(false) : open())}
       >
         <i className='fas fa-table-columns fa-fw' aria-hidden='true'></i>
         {columns.length > 0 && <span className='badge rounded-pill text-bg-secondary ms-1'>{columns.length}</span>}
       </button>
 
-      <div className={`dropdown-menu entities-table-extra-fields-menu${isOpen ? ' show' : ''}`} role='dialog' aria-label={label}>
+      <div className='dropdown-menu entities-table-extra-fields-menu' role='dialog' aria-label={label}>
         <h6 className='dropdown-header'>{label}</h6>
 
         <div className='px-3 pb-2'>
@@ -371,7 +352,11 @@ export const ExtraFieldsColumnsPicker = ({ entityType, columns, onAdd, onRemove 
                     className='btn btn-sm btn-ghost ms-2'
                     title={`${i18next.t('remove-column')}: ${name}`}
                     aria-label={`${i18next.t('remove-column')}: ${name}`}
-                    onClick={() => onRemove(name)}
+                    onClick={() => {
+                      onRemove(name);
+                      // the clicked button goes away: keep the focus in the menu so Escape still closes it
+                      searchRef.current?.focus();
+                    }}
                   >
                     <i className='fas fa-xmark fa-fw' aria-hidden='true'></i>
                   </button>

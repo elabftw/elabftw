@@ -6,6 +6,7 @@
  * @package elabftw
  */
 import tinymce from 'tinymce/tinymce';
+import { enableTinyTexCompletion } from './tinyTexCompletion';
 import type { Editor } from 'tinymce/tinymce';
 import DOMPurify from 'dompurify';
 import { DateTime } from 'luxon';
@@ -432,6 +433,8 @@ export function getTinymceBaseConfig(page: string): object {
       file: { title: 'File', items: fileMenuItems },
     },
     setup: (editor: Editor): void => {
+      if (page === 'edit' && editor.id === 'body_area') enableTinyTexCompletion(editor);
+
       editor.ui.registry.addMenuItem('inserttemplate', {
         text: `${i18next.t('insert-template')}...`,
         icon: 'template',

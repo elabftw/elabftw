@@ -5,6 +5,7 @@
 import DOMPurify from 'dompurify';
 import { Marked } from 'marked';
 import type { MathJaxObject } from '@mathjax/src/js/components/startup.js';
+import { enableMarkdownTexCompletion } from './markdownTexCompletion';
 import { displayMathExtension } from './markedDisplayMath';
 
 declare const MathJax: MathJaxObject;
@@ -68,6 +69,9 @@ export function initMarkdownToolbar(textarea: HTMLTextAreaElement): void {
   const toggle = toolbar.querySelector<HTMLButtonElement>('[aria-controls="markdownPreview"]');
   const buttons = toolbar.querySelectorAll<HTMLButtonElement>('[data-markdown]');
   const markdown = new Marked(displayMathExtension);
+  enableMarkdownTexCompletion(textarea, markdown, (start, end, text, caret) => {
+    replace(textarea, start, end, text, caret, caret);
+  });
   toolbar.hidden = false;
 
   buttons.forEach(button => button.addEventListener('click', () => {

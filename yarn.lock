@@ -4785,13 +4785,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bootstrap-markdown-fa5@npm:^2.10.2":
-  version: 2.10.2
-  resolution: "bootstrap-markdown-fa5@npm:2.10.2"
-  checksum: 10c0/347fbbb64f916e8baf8d8e56cc1b851d702afe29928c030c42721afd8a6d6902ae85027718c6680cf06b783e7c72d37ab86e0d8b07b777d75450fd064f06f59e
-  languageName: node
-  linkType: hard
-
 "bootstrap@npm:^4.6.2":
   version: 4.6.2
   resolution: "bootstrap@npm:4.6.2"
@@ -6515,7 +6508,6 @@ __metadata:
     assert: "npm:^2.1.0"
     babel-loader: "npm:^10.1.1"
     bootstrap: "npm:^4.6.2"
-    bootstrap-markdown-fa5: "npm:^2.10.2"
     copy-webpack-plugin: "npm:^14.0.0"
     css-loader: "npm:^7.1.5"
     cssnano: "npm:^8.0.10"

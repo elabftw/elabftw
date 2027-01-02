@@ -5,19 +5,11 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import $ from 'jquery';
 import tinymce from 'tinymce/tinymce';
 import { getEditorWatermark, getTinymceBaseConfig } from './tinymce';
-import DOMPurify from 'dompurify';
-import { Marked } from 'marked';
-import type { MathJaxObject } from '@mathjax/src/js/components/startup.js';
 import { Target } from './interfaces';
 import type { Entity } from './interfaces';
 import { ApiC } from './api';
-import { displayMathExtension } from './markedDisplayMath';
-declare const MathJax: MathJaxObject;
-
-const markdown = new Marked(displayMathExtension);
 
 interface EditorInterface {
   type: string;
@@ -65,40 +57,28 @@ export class MdEditor extends Editor implements EditorInterface {
     this.type = 'md';
     this.typeAsInt = 2;
   }
+  private get textarea(): HTMLTextAreaElement {
+    return document.getElementById('body_area') as HTMLTextAreaElement;
+  }
   init(): void {
+    const textarea = this.textarea;
+    textarea.rows = Math.max(5, textarea.value.split('\n').length);
     const watermark = getEditorWatermark();
     if (watermark) {
-      const textarea = document.getElementById('body_area') as HTMLTextAreaElement;
       textarea.style.backgroundImage = watermark;
       textarea.style.backgroundRepeat = 'repeat';
     }
-    /* eslint-disable-next-line */
-    ($('.markdown-textarea') as any).markdown({
-      onPreview: ed => {
-        const html = DOMPurify.sanitize(markdown.parse(ed.$textarea.val() as string) as string);
-
-        window.setTimeout(() => {
-          void MathJax.typesetPromise().catch(error => {
-            console.error('Markdown preview MathJax error:', error);
-          });
-        }, 0);
-
-        return html;
-      },
-    });
   }
   getContent(): string {
-    return (document.getElementById('body_area') as HTMLTextAreaElement).value;
+    return this.textarea.value;
   }
   setContent(content: string): void {
-    const cursorPosition = $('#body_area').prop('selectionStart');
-    const oldcontent = ($('#body_area').val() as string);
-    const before = oldcontent.substring(0, cursorPosition);
-    const after = oldcontent.substring(cursorPosition);
-    $('#body_area').val(before + content + after);
+    // Inserting attachments and step links must not overwrite selected text.
+    const textarea = this.textarea;
+    textarea.setRangeText(content, textarea.selectionStart, textarea.selectionStart, 'end');
   }
   replaceContent(content: string): void {
-    $('#body_area').val(content);
+    this.textarea.value = content;
   }
 }
 

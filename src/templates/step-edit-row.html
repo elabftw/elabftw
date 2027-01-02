@@ -28,7 +28,7 @@
         </button>
       {% endif %}
       {% set copyLabel = 'Copy step to cursor position'|trans %}
-      <button type='button' class='btn btn-sm btn-transparent' data-action='import-step-body' data-stepid='{{ step.id }}' title='{{ copyLabel }}' aria-label='{{ copyLabel }}'>
+      <button type='button' class='btn btn-sm btn-transparent' data-action='import-step-body' data-cy='import-step-body' data-stepid='{{ step.id }}' title='{{ copyLabel }}' aria-label='{{ copyLabel }}'>
         <i class='fas fa-file-import fa-fw' aria-hidden='true'></i>
       </button>
       {% if not disabled %}

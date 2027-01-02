@@ -83,8 +83,58 @@ describe('Complete TeX commands in Markdown', () => {
       cy.get(body).clear().type('prefix ' + opener + '\n\\fr');
       cy.get(menu).should('not.exist');
     }
-    cy.get(body).clear().type('$$\n$$ text\n\\fr');
+    for (const text of ['$$\n$$ text\n', '$$\nx\n$$ text\n', '\\[\nx\\] text ']) {
+      cy.get(body).clear().type(text + '\\fr');
+      cy.get(menu).should('not.exist');
+    }
+    cy.get(body).clear().type('$$\nx\n$$ text $\\fr');
     cy.get(menu).should('be.visible');
+    cy.get(body).clear().type('\\[\nx\\\\] text\n\\fr');
+    cy.get(menu).should('be.visible');
+  });
+
+  it('limits math and code to the current Markdown table cell', () => {
+    const table = '| A | B |\n| --- | --- |\n';
+    for (const row of ['| $5 | \\fr', '| $x=` | \\fr']) {
+      cy.get(body).clear().type(table + row);
+      cy.get(menu).should('not.exist');
+    }
+    for (const row of ['| $\\fr', '| $x\\|y\\fr', '| ` | $\\fr']) {
+      cy.get(body).clear().type(table + row);
+      cy.get(menu).should('be.visible');
+    }
+    const header = '| $5 | B ';
+    cy.get(body).clear().type(header + '|\n| --- | --- |\n| a | b |');
+    cy.get<HTMLTextAreaElement>(body).then(([input]) => {
+      input.setSelectionRange(header.length, header.length);
+    });
+    cy.get(body).type('\\fr');
+    cy.get(menu).should('not.exist');
+    cy.get(body).type(' $\\fr');
+    cy.get(menu).should('be.visible');
+  });
+
+  it('completes commands inside a matrix inserted in inline math', () => {
+    cy.get(body).type('$x=\\beg');
+    cy.contains(menu + ' li', '\\begin{matrix}').click();
+    cy.get(body).type('\\al{enter}').should('have.value', '$x=\\begin{matrix}\n\\alpha \n\\end{matrix}');
+  });
+
+  it('skips inline code even after a math opener', () => {
+    cy.get(body).type('$x=`\\fr');
+    cy.get(menu).should('not.exist');
+    cy.get(body).type('` + \\fr');
+    cy.get(menu).should('be.visible');
+  });
+
+  it('only accepts the primary mouse button', () => {
+    cy.get(body).type('$\\fr');
+    for (const button of [1, 2]) {
+      cy.get(menu).find('li').first().trigger('mousedown', { button });
+      cy.get(body).should('have.value', '$\\fr');
+    }
+    cy.get(menu).find('li').first().click();
+    cy.get(body).should('have.value', '$\\frac{}{}');
   });
 
   it('dismisses on Escape, caret movement and input composition', () => {

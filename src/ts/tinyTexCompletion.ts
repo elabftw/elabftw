@@ -21,7 +21,7 @@ export function enableTinyTexCompletion(editor: Editor): void {
       prefix.selectNodeContents(block);
       prefix.setEnd(range.startContainer, range.startOffset);
       const before = prefix.toString();
-      return isTexTrigger(before) && inTexFormula(before, false);
+      return isTexTrigger(before) && inTexFormula(before, 'html');
     },
     fetch: async pattern => texSuggestions(pattern).map(command => ({
       type: 'autocompleteitem',

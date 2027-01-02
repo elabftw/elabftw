@@ -7,19 +7,29 @@ import { inTexFormula, isTexTrigger, texInsertion, texLabel, texSuggestions } fr
 
 // Include the unfinished command so the last block always contains the caret.
 // Let the preview lexer handle fences, containers and standalone display delimiters.
-function inMath(markdown: Marked, before: string): boolean {
+function inMath(markdown: Marked, before: string, value: string): boolean {
   const lexer = new markdown.Lexer({ ...markdown.defaults });
-  return inMathBlock(lexer.blockTokens(before).at(-1));
+  const block = lexer.blockTokens(before).at(-1);
+  // A header only becomes a table once Marked sees the separator below the caret.
+  if (block?.type === 'paragraph' && block.raw.includes('|')) {
+    const next = value.indexOf('\n', before.length);
+    if (next !== -1) {
+      const end = value.indexOf('\n', next + 1);
+      const header = block.raw + value.slice(before.length, end === -1 ? undefined : end);
+      if (lexer.blockTokens(header).at(-1)?.type === 'table') return inTexFormula(block.raw, 'table');
+    }
+  }
+  return inMathBlock(block);
 }
 
 function inMathBlock(block: Token | undefined): boolean {
   if (!block) return false;
   if (block.type === 'list') return inMathBlock(block.items.at(-1)?.tokens.at(-1));
   if (block.type === 'blockquote') return inMathBlock(block.tokens.at(-1));
-  if (block.type === 'displayMath') return true;
+  if (block.type === 'displayMath' || block.type === 'table') return inTexFormula(block.raw, block.type);
   if (!['paragraph', 'text', 'heading'].includes(block.type)) return false;
 
-  return inTexFormula(block.raw, true);
+  return inTexFormula(block.raw, 'markdown');
 }
 
 // Measure with the textarea's own wrapping and font metrics. Counting
@@ -99,7 +109,7 @@ export function enableMarkdownTexCompletion(
     start = end - query.length;
     if (!isTexTrigger(before.slice(0, start - 1))) return;
     matches = texSuggestions(query);
-    if (!matches.length || !inMath(markdown, before)) return;
+    if (!matches.length || !inMath(markdown, before, textarea.value)) return;
 
     menu.replaceChildren(...matches.map((command, index) => {
       const option = document.createElement('li');
@@ -108,6 +118,7 @@ export function enableMarkdownTexCompletion(
       option.setAttribute('role', 'option');
       option.textContent = texLabel(command);
       option.addEventListener('mousedown', event => {
+        if (event.button !== 0) return;
         event.preventDefault();
         choose(index);
       });

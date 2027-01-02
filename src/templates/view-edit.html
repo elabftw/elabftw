@@ -17,7 +17,7 @@
 {# PROCUREMENT PARAMS #}
 {% include('procurement-params-modal.html') %}
 {# BOOKINGS EMAIL #}
-{% if Entity.entityData.type == 'items' and Entity.entityData.is_bookable == 1 %}
+{% if not App.isAnonymous() and Entity.entityData.type == 'items' and Entity.entityData.is_bookable == 1 %}
   {% include 'bookings-email-modal.html' %}
 {% endif %}
 

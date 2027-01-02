@@ -463,6 +463,10 @@ final class EntitySqlBuilder implements SqlBuilderInterface
         } else {
             throw new ImproperActionException('Nope.');
         }
+        // Public entries can show booking settings, but not the schedule or linked resource ids.
+        if ($this->entity->Users instanceof AnonymousUser) {
+            return;
+        }
         $this->selectSql[] = "GROUP_CONCAT(
                 DISTINCT team_events.start
                 ORDER BY team_events.start

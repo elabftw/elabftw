@@ -17,6 +17,7 @@ use Elabftw\Enums\EntityType;
 use Elabftw\Enums\AccessType;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Interfaces\QueryParamsInterface;
+use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Params\ContentParams;
 use Elabftw\Params\TagParam;
 use Elabftw\Services\TeamsHelper;
@@ -73,7 +74,20 @@ final class Tags extends AbstractRest
     #[Override]
     public function readOne(): array
     {
-        return (new TeamTags($this->Entity->Users, $this->id))->readOne();
+        if (!$this->Entity->Users instanceof AnonymousUser) {
+            return (new TeamTags($this->Entity->Users, $this->id))->readOne();
+        }
+        // Only expose tags on this entry, without the team-wide usage count.
+        $this->Entity->canOrExplode(AccessType::Read);
+        $sql = 'SELECT tags.id, tags.tag FROM tags
+            JOIN tags2entity ON tags2entity.tag_id = tags.id
+            WHERE tags.id = :id AND tags2entity.item_id = :item_id AND tags2entity.item_type = :item_type';
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':id', $this->id, PDO::PARAM_INT);
+        $req->bindValue(':item_id', $this->Entity->id, PDO::PARAM_INT);
+        $req->bindValue(':item_type', $this->Entity->entityType->value);
+        $this->Db->execute($req);
+        return $this->Db->fetch($req);
     }
 
     #[Override]

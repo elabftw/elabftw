@@ -31,7 +31,7 @@
             {% if App.devMode -%}
               <!-- [html-validate-disable-block input-missing-label, prefer-native-element, no-unused-disable: suppress errors from tom-select] -->
             {%- endif %}
-            <select class='form-select' id='bookSlotItems' multiple autocomplete='off'>
+            <select id='bookSlotItems' multiple autocomplete='off'>
               {% for item in itemsArr %}
                 <option value='{{ item.id }}' data-category='{{ item.category }}' data-category-title='{{ item.category_title }}' data-color='{{ item.category_color }}' data-approval='{{ item.requires_booking_approval }}' data-hours-summary='{{ bookingHours.summary(item.booking_hours)|e('html_attr') }}'>{{ item.title }}</option>
               {% endfor %}

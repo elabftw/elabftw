@@ -404,10 +404,7 @@ if (calendarEl) {
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.ariaLabel = i18next.t('filter-delete-warning');
-    removeBtn.className = 'ms-2 close';
-    const removeBtnIcon = document.createElement('i');
-    removeBtnIcon.classList.add('fas', 'fa-xmark', 'fa-fw');
-    removeBtn.appendChild(removeBtnIcon);
+    removeBtn.className = 'btn-close align-middle ms-2';
 
     badge.append(link, removeBtn);
     wrapper.appendChild(badge);
@@ -490,7 +487,7 @@ if (calendarEl) {
       if (option.approval === '1') {
         chip.appendChild(element('small', 'ms-2', bookSlotModal.dataset.approvalLabel));
       }
-      const remove = element('button', 'close ms-2', '×');
+      const remove = element('button', 'btn-close ms-2');
       remove.type = 'button';
       remove.setAttribute('aria-label', `${i18next.t('remove')} ${option.text}`);
       remove.addEventListener('click', () => {

@@ -75,6 +75,13 @@ describe('Scheduler', () => {
         cy.get('@createBooking.all').should('have.length', 0);
         cy.get('#bookSlotChips a').should('have.length', 1)
           .and('have.attr', 'href', `database.php?mode=view&id=${preselectedId}`);
+        // the category filter sits next to the search, and must not cover it
+        cy.get('#bookSlotPicker .ts-wrapper').should(wrapper => {
+          const search = wrapper[0].getBoundingClientRect();
+          const category = wrapper[0].ownerDocument.getElementById('bookSlotCategory').getBoundingClientRect();
+          expect(search.width).to.be.greaterThan(category.width);
+          expect(search.right).to.be.at.most(category.left + 1);
+        });
         cy.get('#bookSlotPicker .ts-control input').click();
         cy.get(`#bookSlotPicker .ts-dropdown [data-value="${secondId}"]`).click();
         // the dropdown closes after a selection, and a click on the still focused input does not always open it again: a search does

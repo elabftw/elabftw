@@ -31,12 +31,12 @@
             {% if App.devMode -%}
               <!-- [html-validate-disable-block input-missing-label, prefer-native-element, no-unused-disable: suppress errors from tom-select] -->
             {%- endif %}
-            <select id='bookSlotItems' multiple autocomplete='off'>
+            <select class='form-select' id='bookSlotItems' multiple autocomplete='off'>
               {% for item in itemsArr %}
                 <option value='{{ item.id }}' data-category='{{ item.category }}' data-category-title='{{ item.category_title }}' data-color='{{ item.category_color }}' data-approval='{{ item.requires_booking_approval }}' data-hours-summary='{{ bookingHours.summary(item.booking_hours)|e('html_attr') }}'>{{ item.title }}</option>
               {% endfor %}
             </select>
-            <select id='bookSlotCategory' class='form-control' aria-label='{{ 'Filter by category'|trans }}'>
+            <select id='bookSlotCategory' class='form-select' aria-label='{{ 'Filter by category'|trans }}'>
               <option value=''>{{ 'Filter by category'|trans }}</option>
               {% for category in bookableCategories %}
                 <option value='{{ category.id }}'>{{ category.team_name }} - {{ category.title }}</option>

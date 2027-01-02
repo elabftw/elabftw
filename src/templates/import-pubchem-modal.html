@@ -11,39 +11,27 @@
           <p>{{ 'Import a chemical compound from %sPubChem online database%s: you can specify directly the CID of the compound you wish to import, or search from its CAS number or name.'|trans|format('<a href="https://pubchem.ncbi.nlm.nih.gov/" class="external-link" target="_blank" rel="noopener">', '</a>')|raw }}</p>
 
           {# NAME #}
-          <label for='pubchem-name'>{{ 'Compound name'|trans }}</label>
+          <label class='form-label' for='pubchem-name'>{{ 'Compound name'|trans }}</label>
           <div class='input-group'>
-            <div class='input-group-prepend'>
-              <span class='input-group-text' id='pubchem-name-descriptor'>{{ 'Name'|trans }}</span>
-            </div>
+            <span class='input-group-text' id='pubchem-name-descriptor'>{{ 'Name'|trans }}</span>
             <input class='form-control' required placeholder='Caffein' id='pubchem-name' aria-describedby='pubchem-name-descriptor'>
-            <div class='input-group-append'>
-              <button type='button' class='btn btn-primary' data-action='search-pubchem' data-from='name'>{{ 'Search'|trans }}</button>
-            </div>
+            <button type='button' class='btn btn-primary' data-action='search-pubchem' data-from='name'>{{ 'Search'|trans }}</button>
           </div>
 
           {# CID #}
           <label class='mt-3' for='pubchem-cid'>PubChem CID</label>
           <div class='input-group'>
-            <div class='input-group-prepend'>
-              <span class='input-group-text' id='pubchem-cid-descriptor'>CID</span>
-            </div>
+            <span class='input-group-text' id='pubchem-cid-descriptor'>CID</span>
             <input type='number' class='form-control' required placeholder='2519' min='1' id='pubchem-cid' aria-describedby='pubchem-cid-descriptor'>
-            <div class='input-group-append'>
-              <button type='button' class='btn btn-primary' data-action='search-pubchem' data-from='cid'>{{ 'Search'|trans }}</button>
-            </div>
+            <button type='button' class='btn btn-primary' data-action='search-pubchem' data-from='cid'>{{ 'Search'|trans }}</button>
           </div>
 
           {# CAS #}
           <label class='mt-3' for='pubchem-cas'>{{ 'CAS number'|trans }}</label>
           <div class='input-group'>
-            <div class='input-group-prepend'>
-              <span class='input-group-text' id='pubchem-cas-descriptor'>CAS</span>
-            </div>
+            <span class='input-group-text' id='pubchem-cas-descriptor'>CAS</span>
             <input pattern='^\d{2,7}-\d{2}-\d$' required title='{{ 'Please enter a valid CAS number (e.g., 58-08-2)'|trans }}' placeholder='58-08-2' class='form-control' id='pubchem-cas' aria-describedby='pubchem-cas-descriptor' />
-            <div class='input-group-append'>
-              <button type='button' class='btn btn-primary' data-action='search-pubchem' data-from='cas'>{{ 'Search'|trans }}</button>
-            </div>
+            <button type='button' class='btn btn-primary' data-action='search-pubchem' data-from='cas'>{{ 'Search'|trans }}</button>
           </div>
           <div id='pubChemSearchResultTableDiv' class='mt-3 overflow-auto'></div>
 

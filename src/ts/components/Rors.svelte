@@ -181,9 +181,7 @@
     <label for={rorInputId}>{t('ror-input-label')}</label>
 
     <div class='input-group'>
-      <div class='input-group-prepend'>
-        <span class='input-group-text'>ROR</span>
-      </div>
+      <span class='input-group-text'>ROR</span>
 
       <input
         bind:value={rorInput}
@@ -198,16 +196,14 @@
         spellcheck='false'
       />
 
-      <div class='input-group-append'>
-        <button
-          class='btn btn-primary'
-          type='submit'
-          title={t('add')}
-          disabled={isSubmitting}
-        >
-          {t('add')}
-        </button>
-      </div>
+      <button
+        class='btn btn-primary'
+        type='submit'
+        title={t('add')}
+        disabled={isSubmitting}
+      >
+        {t('add')}
+      </button>
     </div>
   </form>
 </div>

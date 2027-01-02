@@ -67,7 +67,7 @@
         <div class='mb-2' hidden id='exportToggleDiv_classification'>
           <label for='exportToggle_classification'>{{ 'Classification'|trans }}</label>
           <p class='smallgray'>{{ 'Add a classification level in the footer.'|trans }}</p>
-          <select id='exportToggle_classification' class='form-control'>
+          <select id='exportToggle_classification' class='form-select'>
             {% for value, text in classificationArr|default([]) %}
               <option value='{{ value }}'>{{ text }}</option>
             {% endfor %}
@@ -78,7 +78,7 @@
         <div class='mb-2' hidden id='exportToggleDiv_cjk_font'>
           <label for='exportToggle_cjk_font'>{{ 'Font for Chinese, Japanese and Korean text'|trans }}</label>
           <p class='smallgray'>{{ 'Kanji, hanzi and hanja are drawn differently in each language. By default, the language of the interface is used.'|trans }}</p>
-          <select id='exportToggle_cjk_font' class='form-control'>
+          <select id='exportToggle_cjk_font' class='form-select'>
             <option value=''>{{ 'Default'|trans }}</option>
             {% for value, text in cjkFontArr|default([]) %}
               <option value='{{ value }}'>{{ text }}</option>

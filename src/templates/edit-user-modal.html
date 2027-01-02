@@ -25,17 +25,17 @@
 
           {# PROFILE #}
           <div id='editUserProfilePane' role='tabpanel' aria-labelledby='editUserProfileTab'>
-            <label for='userInput-userid'>{{ 'User ID'|trans }}</label>
+            <label class='form-label' for='userInput-userid'>{{ 'User ID'|trans }}</label>
             <input name='userid' class='form-control' id='userInput-userid' readonly disabled />
-            <label for='userInput-firstname'>{{ 'Firstname'|trans }}</label>
+            <label class='form-label' for='userInput-firstname'>{{ 'Firstname'|trans }}</label>
             <input name='firstname' class='form-control' data-allow-empty='1' id='userInput-firstname' {{ disabledForAdmin }} />
-            <label for='userInput-lastname'>{{ 'Lastname'|trans }}</label>
+            <label class='form-label' for='userInput-lastname'>{{ 'Lastname'|trans }}</label>
             <input name='lastname' class='form-control' data-allow-empty='1' id='userInput-lastname' {{ disabledForAdmin }} />
-            <label for='userInput-email'>{{ 'Email'|trans }}</label>
+            <label class='form-label' for='userInput-email'>{{ 'Email'|trans }}</label>
             <input name='email' type='email' class='form-control' required id='userInput-email' {{ disabledForAdmin }} />
-            <label for='userInput-valid_until'>{{ 'Valid until'|trans }}{{ App.Config.configArr.users_validity_is_externally_managed == '1' ? ' (' ~ 'externally managed'|trans ~ ')' }}</label>
+            <label class='form-label' for='userInput-valid_until'>{{ 'Valid until'|trans }}{{ App.Config.configArr.users_validity_is_externally_managed == '1' ? ' (' ~ 'externally managed'|trans ~ ')' }}</label>
             <input name='valid_until' type='date' class='form-control' data-allow-empty='1' id='userInput-valid_until' {{ App.Config.configArr.users_validity_is_externally_managed == '1' ? 'disabled' }} />
-            <label for='userInput-orgid'>{{ 'Internal ID'|trans }}</label>
+            <label class='form-label' for='userInput-orgid'>{{ 'Internal ID'|trans }}</label>
             <input name='orgid' class='form-control' data-allow-empty='1' id='userInput-orgid' {{ disabledForAdmin }} />
           </div>
 
@@ -89,9 +89,9 @@
             {% if App.Users.userData.is_sysadmin == 1 or App.Users.userData.can_manage_users2teams %}
               <div id='addTeamDiv'>
                 <span class='px-2 py-1 rounded me-2 mt-2 btn btn-primary' data-action='toggle-next' data-opened-icon='fa-minus-circle' data-closed-icon='fa-plus-circle'><i class='text-light fas fa-plus-circle'></i> {{ 'Add team'|trans }}</span>
-                <span class='form-group form-inline mt-2' hidden>
+                <span class='input-group mt-2 mb-3' hidden>
                   {# options will be populated by js #}
-                  <select class='form-control' id='addTeamSelect' aria-label='{{ 'Add team'|trans }}'></select>
+                  <select class='form-select' id='addTeamSelect' aria-label='{{ 'Add team'|trans }}'></select>
                   <button type='button' data-action='create-user2team' class='btn btn-primary'>{{ 'Go'|trans }}</button>
                 </span>
               </div>
@@ -112,10 +112,8 @@
           <h6 class='fw-bold'>{{ 'Set user password'|trans }}</h6>
           <div class='input-group my-2' id='resetUserPasswordForm'>
             <input class='form-control' minlength='{{ App.Config.configArr.min_password_length }}' required name='resetPassword' title='{{ 'Minimum password length: %d.'|trans|format(App.Config.configArr.min_password_length) }}' placeholder='{{ 'Set new password'|trans }}' type='password' id='resetUserPasswordInput_{{ userid }}' autocomplete='new-password' pattern='{{ passwordInputPattern|e('html_attr') }}' />
-            <div class='input-group-append'>
-              <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
-              <span class='btn btn-primary' tabindex='-1' title='{{ 'Save'|trans }}' data-action='reset-user-password'><i class='fas fa-floppy-disk' aria-hidden='true'></i></span>
-            </div>
+            <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
+            <span class='btn btn-primary' tabindex='-1' title='{{ 'Save'|trans }}' data-action='reset-user-password'><i class='fas fa-floppy-disk' aria-hidden='true'></i></span>
           </div>
           <h6>{{ 'Minimum password length'|trans }}</h6>
           <p class='smallgray'>{{ App.Config.configArr.min_password_length }}</p>

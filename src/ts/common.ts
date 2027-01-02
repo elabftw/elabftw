@@ -1654,7 +1654,7 @@ on('update-entity-body', async (el: HTMLElement) => {
 });
 
 on('search-pubchem', (el: HTMLElement) => {
-  const inputEl = el.parentElement.parentElement.querySelector('input') as HTMLInputElement;
+  const inputEl = el.closest('.input-group').querySelector('input') as HTMLInputElement;
   if (!inputEl.checkValidity()) {
     inputEl.reportValidity();
     return;
@@ -1899,7 +1899,7 @@ on('toggle-password', (el: HTMLElement) => {
   icon.classList.toggle('fa-eye-slash');
 
   // toggle input type
-  const input = el.parentElement.parentElement.querySelector('input');
+  const input = el.closest('.input-group').querySelector('input');
 
   let attribute = 'password';
   if (input.getAttribute('type') === 'password') {

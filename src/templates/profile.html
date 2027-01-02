@@ -109,7 +109,7 @@
     <p class='smallgrey'>
       {{ 'You can import data from a .eln archive or a .csv file. %sSee documentation %s%s.'|trans|format("<a href='https://doc.elabftw.net/docs/usage/import-export' target='_blank' class='external-link' rel='noopener'>", "", '</a>')|raw }}
     </p>
-    <form class='form-group' id='importFileForm' enctype='multipart/form-data' action='api/v2/import' method='post' aria-label='{{ 'Import'|trans }}'>
+    <form class='mb-3' id='importFileForm' enctype='multipart/form-data' action='api/v2/import' method='post' aria-label='{{ 'Import'|trans }}'>
       {{ App.Session.get('csrf')|csrf }}
       <div class='d-flex'>
         <div>
@@ -159,8 +159,8 @@
         <div id='selectTemplateDiv' hidden>
           <hr>
           {% if App.devMode -%}<!-- [html-validate-disable-block valid-for, prefer-native-element: suppress errors from tom-select] -->{%- endif %}
-          <label for='importSelectTemplate'>{{ 'Select a template'|trans }}</label>
-          <select class='form-control' id='importSelectTemplate' autocomplete='off' name='template'>
+          <label class='form-label' for='importSelectTemplate'>{{ 'Select a template'|trans }}</label>
+          <select class='form-select' id='importSelectTemplate' autocomplete='off' name='template'>
             <option value=''>{{ 'Do not use a template'|trans }}</option>
           </select>
         </div>
@@ -168,8 +168,8 @@
         <div id='selectCategoryDiv'>
           <hr>
           {% if App.devMode -%}<!-- [html-validate-disable-block valid-for, prefer-native-element: suppress errors from tom-select] -->{%- endif %}
-          <label for='importSelectCategory'>{{ 'Select a category'|trans }}</label>
-          <select class='form-control' id='importSelectCategory' autocomplete='off' name='category'>
+          <label class='form-label' for='importSelectCategory'>{{ 'Select a category'|trans }}</label>
+          <select class='form-select' id='importSelectCategory' autocomplete='off' name='category'>
             <option value=''>{{ 'Do not force a category'|trans }}</option>
             {% for cat in experimentsCategoryArr %}
               <option value='{{ cat.id }}'>{{ cat.title }}</option>
@@ -181,8 +181,8 @@
         {% if App.Users.isAdmin %}
           <hr>
           {% if App.devMode -%}<!-- [html-validate-disable-block valid-for, prefer-native-element: suppress errors from tom-select] -->{%- endif %}
-          <label for='importSelectOwner'>{{ 'Select owner of imported elements'|trans }}</label>
-          <select class='form-control' id='importSelectOwner' autocomplete='off' name='owner'>
+          <label class='form-label' for='importSelectOwner'>{{ 'Select owner of imported elements'|trans }}</label>
+          <select class='form-select' id='importSelectOwner' autocomplete='off' name='owner'>
             {% for user in usersArr %}
               <option {{ user.userid == App.Users.userid ? 'selected' }} value='{{ user.userid }}'>{{ user.fullname }}</option>
             {% endfor %}
@@ -201,8 +201,8 @@
         </div>
         {# only for a .csv: the permissions of a .eln are set in the permissions modal #}
         <div id='importBasePermissionsDiv'>
-          <label for='importModalCanread'>{{ 'Set read permissions'|trans }}</label>
-          <select class='form-control' id='importModalCanread' autocomplete='off' name='canread_base'>
+          <label class='form-label' for='importModalCanread'>{{ 'Set read permissions'|trans }}</label>
+          <select class='form-select' id='importModalCanread' autocomplete='off' name='canread_base'>
             {% for key, value in visibilityArr %}
               <option value='{{ key }}'
               {{ 30 == key ? ' selected' }}
@@ -211,8 +211,8 @@
           </select>
 
           <hr>
-          <label for='importModalCanwrite'>{{ 'Set write permissions'|trans }}</label>
-          <select class='form-control' id='importModalCanwrite' autocomplete='off' name='canwrite_base'>
+          <label class='form-label' for='importModalCanwrite'>{{ 'Set write permissions'|trans }}</label>
+          <select class='form-select' id='importModalCanwrite' autocomplete='off' name='canwrite_base'>
             {% for key, value in visibilityArr %}
               <option value='{{ key }}'
               {{ 20 == key ? ' selected' }}

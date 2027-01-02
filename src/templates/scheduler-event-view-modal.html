@@ -1,13 +1,13 @@
 <div id='eventViewMode'>
   <form id='editEventForm' aria-label='{{ 'Edit event'|trans }}'>
     <div class='modal-body' data-wait='{{ 'Please wait…'|trans }}'>
-      <div class='form-group'>
+      <div class='mb-3'>
         {% if App.devMode -%}<!-- [html-validate-disable-block valid-for, prefer-native-element, no-unused-disable: suppress errors from tom-select] -->{%- endif %}
         <label for='eventResourceSelect'>{{ 'Booked resource'|trans }}</label>
-        <div class='d-flex form-row align-items-start'>
-          {# form-row and mb-2 are here for responsive when there's long-name items #}
+        <div class='d-flex flex-wrap align-items-start'>
+          {# flex-wrap and mb-2 are here for responsive when there's long-name items #}
           <div class='flex-grow-1 me-2 mb-2'>
-            <select id='eventResourceSelect' autocomplete='off' aria-label='{{ 'Select a resource'|trans }}'>
+            <select class='form-select' id='eventResourceSelect' autocomplete='off' aria-label='{{ 'Select a resource'|trans }}'>
               <option value=''>{{ 'Search resources'|trans }}</option>
               {% for item in itemsArr %}
                 <option value='{{ item.id }}'>{{ item.category_title ? item.category_title ~ ' - ' : '' }}{{ item.title }}</option>
@@ -26,15 +26,15 @@
         </small>
       </div>
       <hr>
-      <label for='title'>{{ 'Comment'|trans }}</label>
+      <label class='form-label' for='title'>{{ 'Comment'|trans }}</label>
       <input class='form-control' type='text' id='title' name='title'>
-      <div class='form-row mt-3'>
+      <div class='row gx-2 mt-3'>
         <div class='col-md-6'>
-          <label for='schedulerEventModalStart'>{{ 'Start time'|trans }}</label>
+          <label class='form-label' for='schedulerEventModalStart'>{{ 'Start time'|trans }}</label>
           <input id='schedulerEventModalStart' class='form-control' type='datetime-local'>
         </div>
         <div class='col-md-6'>
-          <label for='schedulerEventModalEnd'>{{ 'End time'|trans }}</label>
+          <label class='form-label' for='schedulerEventModalEnd'>{{ 'End time'|trans }}</label>
           <input id='schedulerEventModalEnd' class='form-control' type='datetime-local'>
         </div>
       </div>
@@ -79,14 +79,10 @@
       <div id='bindInputsExp' class='mb-4'>
         <div class='fw-bold mb-2'><i class='fas fa-flask me-1'></i>{{ 'Bind an experiment'|trans }}</div>
         <div class='input-group'>
-          <div class='input-group-prepend'>
-            <span class='input-group-text'>{{ 'Search'|trans }}</span>
-          </div>
+          <span class='input-group-text'>{{ 'Search'|trans }}</span>
           <label for='bindItemSearchExp' class='visually-hidden'>{{ 'Search in resources'|trans }}</label>
           <input id='bindItemSearchExp' type='text' placeholder='{{ 'Search in experiments'|trans }}' data-action='autocomplete' data-target='experiments' data-identifier='binddivexp' class='form-control bindInput' />
-          <div class='input-group-append'>
-            <button class='btn btn-primary' data-input='bindexpinput' data-action='scheduler-bind-entity' data-type='experiment' type='button'>{{ 'Attach'|trans }}</button>
-          </div>
+          <button class='btn btn-primary' data-input='bindexpinput' data-action='scheduler-bind-entity' data-type='experiment' type='button'>{{ 'Attach'|trans }}</button>
         </div>
         <div id='autocompleteAnchorDiv_binddivexp'></div>
       </div>
@@ -105,14 +101,10 @@
       <div id='bindInputsItem'>
         <div class='fw-bold my-2'><i class='fas fa-cubes-stacked me-1'></i>{{ 'Bind a resource'|trans }}</div>
         <div class='input-group'>
-          <div class='input-group-prepend'>
-            <span class='input-group-text'>{{ 'Search'|trans }}</span>
-          </div>
+          <span class='input-group-text'>{{ 'Search'|trans }}</span>
           <label for='bindItemSearchItem' class='visually-hidden'>{{ 'Search in resources'|trans }}</label>
           <input id='bindItemSearchItem' type='text' placeholder='{{ 'Search in resources'|trans }}' data-action='autocomplete' data-target='items' data-identifier='binddivdb' class='form-control bindInput' />
-          <div class='input-group-append'>
-            <button class='btn btn-primary' data-input='binddbinput' data-action='scheduler-bind-entity' data-type='item_link' type='button'>{{ 'Attach'|trans }}</button>
-          </div>
+          <button class='btn btn-primary' data-input='binddbinput' data-action='scheduler-bind-entity' data-type='item_link' type='button'>{{ 'Attach'|trans }}</button>
         </div>
         <div id='autocompleteAnchorDiv_binddivdb'></div>
       </div>

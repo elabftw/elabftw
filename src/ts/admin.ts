@@ -116,7 +116,7 @@ on('create-teamgroup', (_, event: Event) => {
 
 on('adduser-teamgroup', (el: HTMLElement, event: Event) => {
   event.preventDefault();
-  const user = parseInt(el.parentNode.parentNode.querySelector('input').value, 10);
+  const user = parseInt(el.closest('.input-group').querySelector('input').value, 10);
   if (isNaN(user)) {
     notify.error('add-user-error');
     return;

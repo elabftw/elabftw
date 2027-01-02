@@ -25,7 +25,7 @@
             {% set infotip = 'As an admin, you can select the team associated with the user who will receive ownership. Please note that once transferred to another team, the entry is managed by that team’s administrators.'|trans %}
             <label for='targetTeamId'>{{ 'Select a team'|trans }}</label>
             {% include 'infotip.html' with {text: infotip} %}
-            <select required name='targetTeamId' class='form-control mb-2' id='targetTeamId'>
+            <select required name='targetTeamId' class='form-select mb-2' id='targetTeamId'>
               <option selected disabled value=''>{{ 'Select a team'|trans }}</option>
               {% for team in teamsArr %}
                 <option value='{{ team.id }}'>{{ team.name }}</option>
@@ -39,7 +39,7 @@
           {# (not visible in admin page because there can be multiple owner) #}
           {# TODO: handle multiple owner, e.g., for batch. Maybe multiple badges with user fullnames #}
           <div {{ isAdmin ? 'hidden' }} id='currentOwnerDiv'>
-            <label for='sourceOwner'>{{ 'Current owner'|trans }}</label>
+            <label class='form-label' for='sourceOwner'>{{ 'Current owner'|trans }}</label>
             <input type='text' id='sourceOwner' aria-disabled='true' disabled value='{{ Entity.entityData.fullname|e('html_attr') }}' class='form-control'/>
             <div id='autocompleteAnchorDiv_sourceOwnerInput'></div>
             <div class='d-flex justify-content-center'>
@@ -47,7 +47,7 @@
             </div>
           </div>
           {# 2 - TARGET Owner #}
-          <label for='targetUserId'>{{ 'Select new owner'|trans }}</label>
+          <label class='form-label' for='targetUserId'>{{ 'Select new owner'|trans }}</label>
           <input required type='text' placeholder='{{ 'Search user'|trans }}' name='targetUserId' id='targetUserId' class='form-control' data-identifier='targetUserId' data-action='autocomplete' data-target='users' {% if isAdmin %}data-team='targetTeamId'{% endif %}>
           <div id='autocompleteAnchorDiv_targetUserId'></div>
         </div>

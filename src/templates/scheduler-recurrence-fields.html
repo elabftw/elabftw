@@ -13,7 +13,7 @@
     <div class='d-flex align-items-center mt-3'>
       <label for='schedulerRecurrenceInterval' class='mb-0 me-2 text-capitalize'>{{ 'every'|trans }}</label>
       <input class='form-control me-2 booking-interval' id='schedulerRecurrenceInterval' type='number' min='1' max='365' value='1' required>
-      <select class='form-control booking-frequency' id='schedulerRecurrenceFrequency' aria-label='{{ 'Recurrence frequency'|trans }}'>
+      <select class='form-select booking-frequency' id='schedulerRecurrenceFrequency' aria-label='{{ 'Recurrence frequency'|trans }}'>
         <option value='daily' data-singular='{{ 'day'|trans }}' data-plural='{{ 'days'|trans }}'>{{ 'day'|trans }}</option>
         <option value='weekly' data-singular='{{ 'week'|trans }}' data-plural='{{ 'weeks'|trans }}' selected>{{ 'week'|trans }}</option>
         <option value='monthly' data-singular='{{ 'month'|trans }}' data-plural='{{ 'months'|trans }}'>{{ 'month'|trans }}</option>
@@ -40,7 +40,7 @@
     </fieldset>
 
     <div class='d-flex align-items-center mt-3'>
-      <select class='form-control me-2 booking-end-mode' id='schedulerRecurrenceEndMode' aria-label='{{ 'Recurrence end'|trans }}'>
+      <select class='form-select me-2 booking-end-mode' id='schedulerRecurrenceEndMode' aria-label='{{ 'Recurrence end'|trans }}'>
         <option value='count'>{{ 'Occurs (number) times'|trans }}</option>
         <option value='date'>{{ 'Last occurs on (date)'|trans }}</option>
       </select>

@@ -33,7 +33,7 @@
         {# CURRENCY #}
         <div class='d-flex justify-content-between mb-2'>
           <label for='proc_currency' class='col-form-label'>{{ 'Currency'|trans }}</label>
-          <select id='proc_currency' class='form-control col-md-4' data-trigger='change' data-model='items/{{ Entity.id }}' data-target='proc_currency'>
+          <select id='proc_currency' class='form-select col-md-4' data-trigger='change' data-model='items/{{ Entity.id }}' data-target='proc_currency'>
             {% for value, text in currencyArr %}
               <option value='{{ value }}' {{ value == Entity.entityData.proc_currency ? 'selected' }}>{{ text }}</option>
             {% endfor %}

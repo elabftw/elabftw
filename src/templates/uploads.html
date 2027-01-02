@@ -105,11 +105,9 @@
       </button>
       <div id='uploadSearch' class='input-group input-group-sm' hidden>
         <input type='text' role='searchbox' class='form-control' id='uploadSearchInput' autocomplete='off' placeholder='{{ 'Filter'|trans }}' aria-label='{{ 'Filter'|trans }}'>
-        <div class='input-group-append'>
-          <button type='button' class='btn btn-secondary' data-action='close-upload-search' title='{{ 'Clear'|trans }}' aria-label='{{ 'Clear'|trans }}'>
-            <i class='fas fa-times fa-fw' aria-hidden='true'></i>
-          </button>
-        </div>
+        <button type='button' class='btn btn-secondary' data-action='close-upload-search' title='{{ 'Clear'|trans }}' aria-label='{{ 'Clear'|trans }}'>
+          <i class='fas fa-times fa-fw' aria-hidden='true'></i>
+        </button>
       </div>
       <button type='button' title='{{ 'Switch layout'|trans }}' aria-label='{{ 'Switch layout'|trans }}' class='btn btn-transparent' data-action='toggle-uploads-layout' data-target-layout='{{ App.Users.userData.uploads_layout ? 0 : 1 }}'>
         <i class='fas fa-fw fa-list fa-flip-horizontal {{ App.Users.userData.uploads_layout == 0 ? 'text-primary' }}' aria-hidden='true'></i>
@@ -283,9 +281,7 @@
       <form hidden aria-label='{{ 'Add a group'|trans }}' id='addUploadGroupForm' class='mt-2 w-100'>
         <div class='input-group'>
           <input aria-label='{{ 'Group name'|trans }}' type='text' name='title' class='form-control' required placeholder='{{ 'Group name'|trans }}' />
-          <div class='input-group-append'>
-            <button class='btn btn-secondary' data-action='create-upload-group' type='submit'>{{ 'Add a group'|trans }}</button>
-          </div>
+          <button class='btn btn-secondary' data-action='create-upload-group' type='submit'>{{ 'Add a group'|trans }}</button>
         </div>
       </form>
     {% endif %}

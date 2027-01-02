@@ -7,7 +7,7 @@
 {% endif %}
 
 <section>
-  <form method='post' class='form-group' action='app/controllers/ResetPasswordController.php'>
+  <form method='post' class='mb-3' action='app/controllers/ResetPasswordController.php'>
     {{ App.Session.get('csrf')|csrf }}
 
     <p class='smallgray'>{{ App.Config.configArr.min_password_length }} {{ 'characters minimum'|trans }}</p>
@@ -17,13 +17,11 @@
 
     <div class='row'>
       <div class='col-md-4'></div>
-      <div class='form-group col-md-4'>
-        <label for='password'>{{ 'New password'|trans }}</label>
+      <div class='mb-3 col-md-4'>
+        <label class='form-label' for='password'>{{ 'New password'|trans }}</label>
         <div class='input-group'>
           <input class='form-control' minlength='{{ App.Config.configArr.min_password_length }}' title='{{ 'Minimum password length: %d.'|trans|format(App.Config.configArr.min_password_length) }} {{ passwordInputHelp|e('html_attr') }}' id='password' name='password' type='password' pattern='{{ passwordInputPattern|e('html_attr') }}' autocomplete='new-password' required />
-          <div class='input-group-append'>
-            <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
-          </div>
+          <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
         </div>
       </div>
       <div class='col-md-4'></div>

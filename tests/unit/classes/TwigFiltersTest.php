@@ -14,6 +14,7 @@ namespace Elabftw\Elabftw;
 use Elabftw\Enums\MessageLevels;
 
 use function json_encode;
+use function hash;
 
 class TwigFiltersTest extends \PHPUnit\Framework\TestCase
 {

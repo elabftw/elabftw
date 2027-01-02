@@ -67,11 +67,9 @@
     aria-describedby={`${id}-requirements`}
     {required}
   />
-  <div class='input-group-append'>
-    <button type='button' class='btn btn-ghost' title={labels.showPassword} aria-label={labels.showPassword} onclick={() => visible = !visible}>
-      <i class:fa-eye={!visible} class:fa-eye-slash={visible} class='fas' aria-hidden='true'></i>
-    </button>
-  </div>
+  <button type='button' class='btn btn-ghost' title={labels.showPassword} aria-label={labels.showPassword} onclick={() => visible = !visible}>
+    <i class:fa-eye={!visible} class:fa-eye-slash={visible} class='fas' aria-hidden='true'></i>
+  </button>
 </div>
 
 <ul id={`${id}-requirements`} class='small text-start mt-2 mb-0 list-unstyled'>

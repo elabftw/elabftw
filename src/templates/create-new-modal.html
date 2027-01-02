@@ -16,7 +16,7 @@
           <div class='mb-4'>
             <label class='d-block'>{{ 'Select a type'|trans }}</label>
             {% macro createTypeOption(value, id, label, canWrite, createLabel) %}
-              <div class='form-check-inline'>
+              <div class='form-check form-check-inline'>
                 {% set disabled = not canWrite %}
                 <input type='radio' class='form-check-input' name='type' required autocomplete='off' value='{{ value }}' id='{{ id }}' data-create-label='{{ createLabel }}' {{ disabled ? 'disabled' }}/>
                 <div class='{{ disabled ? 'infotip' }}'>
@@ -31,7 +31,7 @@
             {{ _self.createTypeOption('items_types', 'createNewTypeItemsTypes', 'Resource template', canWriteResourcesTemplates, 'Create resource template'|trans) }}
           </div>
           <div class='my-2'>
-            <label for='createNewFormTitle'>{{ 'Enter a title'|trans }}</label>
+            <label class='form-label' for='createNewFormTitle'>{{ 'Enter a title'|trans }}</label>
             <input name='title' placeholder='{{ 'Type a descriptive title...'|trans }}' class='form-control' type='text' id='createNewFormTitle' />
             {# aria-describedby is only set from js while a template is selected #}
             <p id='createNewTitleHint' class='smallgray mt-1 mb-0' hidden>{{ 'Leave the title empty to use the title of the selected template.'|trans }}</p>
@@ -67,7 +67,7 @@
                   </div>
                 </div>
                 {# Warning: repetition of the two select because the data is available in the html already: saves us from populating it in js #}
-                <select class='form-control createNewCategoryList' data-endpoint='items_types' aria-label='{{ 'Filter category'|trans }}' id='createNewCategoryList_items' hidden>
+                <select class='form-select createNewCategoryList' data-endpoint='items_types' aria-label='{{ 'Filter category'|trans }}' id='createNewCategoryList_items' hidden>
                   <option value='' class='dropdown-header' data-action='clear'>{{ 'Filter category'|trans }}</option>
                   <option value='null'>{{ 'No category'|trans }}</option>
                   {% for category in App.itemsCategoryArr %}
@@ -75,7 +75,7 @@
                   {% endfor %}
                 </select>
 
-                <select class='form-control createNewCategoryList' data-endpoint='experiments_templates' aria-label='{{ 'Filter category'|trans }}' id='createNewCategoryList_experiments' hidden>
+                <select class='form-select createNewCategoryList' data-endpoint='experiments_templates' aria-label='{{ 'Filter category'|trans }}' id='createNewCategoryList_experiments' hidden>
                   <option value='' class='dropdown-header' data-action='clear'>{{ 'Filter category'|trans }}</option>
                   <option value='null'>{{ 'No category'|trans }}</option>
                   {% for category in App.experimentsCategoryArr %}

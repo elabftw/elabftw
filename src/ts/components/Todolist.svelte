@@ -90,11 +90,9 @@
     on:keydown={(e) => e.key === 'Enter' && create()}
     placeholder={t('add-task')}
   />
-  <div class='input-group-append'>
-    <button type='button' class='btn btn-primary' on:click={create} aria-label={t('add')}>
-      <i class='fas fa-plus fa-fw' title={t('add')}></i>
-    </button>
-  </div>
+  <button type='button' class='btn btn-primary' on:click={create} aria-label={t('add')}>
+    <i class='fas fa-plus fa-fw' title={t('add')}></i>
+  </button>
 </div>
 
 {#if items.length === 0}

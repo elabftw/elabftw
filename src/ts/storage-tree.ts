@@ -92,8 +92,7 @@ function renderStepper(unit: StorageUnitRow): HTMLElement[] {
   group.style.maxWidth = '160px';
   group.dataset.storageId = String(unit.id);
 
-  const prepend = el('div', 'input-group-prepend');
-  prepend.append(stepperButton('container-qty-minus', 'fa-minus', 'storage-qty-minus', unit));
+  const minus = stepperButton('container-qty-minus', 'fa-minus', 'storage-qty-minus', unit);
 
   const input = el('input', 'form-control text-center');
   input.type = 'number';
@@ -114,9 +113,8 @@ function renderStepper(unit: StorageUnitRow): HTMLElement[] {
     input.dataset.slotsLeft = slotsLeft;
   }
 
-  const append = el('div', 'input-group-append');
-  append.append(stepperButton('container-qty-plus', 'fa-plus', 'storage-qty-plus', unit));
-  group.append(prepend, input, append);
+  const plus = stepperButton('container-qty-plus', 'fa-plus', 'storage-qty-plus', unit);
+  group.append(minus, input, plus);
 
   // revealed when the room left cannot be split across every selected entry:
   // the occupancy badge still shows free slots, so the dead stepper needs a reason

@@ -316,11 +316,9 @@ const GridExample = ({ canManageCompounds, deleteLabel, restoreLabel, searchHelp
   return (
     <>
       <div className='input-group mb-2'>
-        <div className='input-group-prepend'>
-          <span className='input-group-text' aria-hidden='true'>
-            <i className={`fas fa-fw ${pending ? 'fa-spinner fa-spin' : 'fa-magnifying-glass'}`}></i>
-          </span>
-        </div>
+        <span className='input-group-text' aria-hidden='true'>
+          <i className={`fas fa-fw ${pending ? 'fa-spinner fa-spin' : 'fa-magnifying-glass'}`}></i>
+        </span>
         <input
           type='search'
           aria-label={i18next.t('search')}

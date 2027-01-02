@@ -1,7 +1,7 @@
 {# TAGS #}
 <div class='d-flex mb-2 align-items-center mathjax-ignore'>
   <label for='createTagInput' class='col-form-label me-3 edit-mode-label d-sm-block d-none'>{{ 'Tags'|trans }}</label>
-  <div class='tags form-inline align-items-center me-2'>
+  <div class='tags d-flex flex-wrap align-items-center me-2'>
     <div id='tags_div_currenttags_{{ Entity.id }}' class='d-flex flex-wrap'>
       {% set attachedTags = Entity.entityData.tags_decoded %}
       {% for tag in attachedTags %}

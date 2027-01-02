@@ -8,33 +8,33 @@
       </div>
       <form id='inveniordmExportForm'>
         <div class='modal-body'>
-          <div class='form-group'>
-            <label for='inveniordmCommunity'>{{ 'Community'|trans }} <span class='text-body-secondary'>({{ 'optional'|trans }})</span></label>
-            <select class='form-control' id='inveniordmCommunity' name='community'></select>
+          <div class='mb-3'>
+            <label class='form-label' for='inveniordmCommunity'>{{ 'Community'|trans }} <span class='text-body-secondary'>({{ 'optional'|trans }})</span></label>
+            <select class='form-select' id='inveniordmCommunity' name='community'></select>
           </div>
-          <div class='form-group'>
-            <label for='inveniordmResourceType'>{{ 'Resource type'|trans }}</label>
-            <select class='form-control' id='inveniordmResourceType' name='resource_type' required></select>
+          <div class='mb-3'>
+            <label class='form-label' for='inveniordmResourceType'>{{ 'Resource type'|trans }}</label>
+            <select class='form-select' id='inveniordmResourceType' name='resource_type' required></select>
           </div>
-          <div class='form-group'>
-            <label for='inveniordmTitle'>{{ 'Title'|trans }}</label>
+          <div class='mb-3'>
+            <label class='form-label' for='inveniordmTitle'>{{ 'Title'|trans }}</label>
             <input type='text' class='form-control' id='inveniordmTitle' name='title' required readonly value='{{ Entity.entityData.title }}'>
           </div>
-          <div class='form-group'>
-            <label for='inveniordmAuthor'>{{ 'Author'|trans }}</label>
+          <div class='mb-3'>
+            <label class='form-label' for='inveniordmAuthor'>{{ 'Author'|trans }}</label>
             <input type='text' class='form-control' id='inveniordmAuthor' readonly value='{{ Entity.entityData.fullname }}'>
           </div>
-          <div class='form-group'>
-            <label for='inveniordmDate'>{{ 'Date'|trans }}</label>
+          <div class='mb-3'>
+            <label class='form-label' for='inveniordmDate'>{{ 'Date'|trans }}</label>
             <input type='date' class='form-control' id='inveniordmDate' name='date' required readonly value='{{ Entity.entityData.date }}'>
           </div>
-          <div class='form-group'>
-            <label for='inveniordmDescription'>{{ 'Description / Abstract'|trans }}</label>
+          <div class='mb-3'>
+            <label class='form-label' for='inveniordmDescription'>{{ 'Description / Abstract'|trans }}</label>
             <textarea class='form-control' id='inveniordmDescription' name='description' required rows='4'></textarea>
           </div>
-          <div class='form-group'>
-            <label for='inveniordmLicense'>{{ 'License'|trans }}</label>
-            <select class='form-control' id='inveniordmLicense' name='license' required></select>
+          <div class='mb-3'>
+            <label class='form-label' for='inveniordmLicense'>{{ 'License'|trans }}</label>
+            <select class='form-select' id='inveniordmLicense' name='license' required></select>
           </div>
         </div>
         <div class='modal-footer'>

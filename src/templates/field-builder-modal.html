@@ -1,6 +1,6 @@
 {% macro providerFilter(id) %}
-  <label for='{{ id }}'>{{ 'Filter by provider (optional)'|trans }}</label>
-  <select id='{{ id }}' class='form-control' autocomplete='off' data-ontology-provider>
+  <label class='form-label' for='{{ id }}'>{{ 'Filter by provider (optional)'|trans }}</label>
+  <select id='{{ id }}' class='form-select' autocomplete='off' data-ontology-provider>
     <option value=''>{{ 'All providers'|trans }}</option>
   </select>
 {% endmacro %}
@@ -16,9 +16,9 @@
   <div id='{{ prefix }}Div' class='ontology-form ps-3 border-start' hidden>
     <p class='smallgray mb-1'>{{ description }}</p>
     {{ _self.providerFilter(provider) }}
-    <label for='{{ prefix }}Input'>{{ 'Filter by ontology (optional)'|trans }}</label>
+    <label class='form-label' for='{{ prefix }}Input'>{{ 'Filter by ontology (optional)'|trans }}</label>
     <input type='text' autocomplete='off' id='{{ prefix }}Input' class='form-control' placeholder='{{ 'All ontologies'|trans }}'>
-    <label for='{{ term }}Input'>{{ 'Term'|trans }}</label>
+    <label class='form-label' for='{{ term }}Input'>{{ 'Term'|trans }}</label>
     <input type='text' autocomplete='off' id='{{ term }}Input' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
     <div id='{{ term }}Iri' class='mt-1'></div>
   </div>
@@ -44,14 +44,12 @@
               {% for group in metadataGroups|filter(group => group.id != -1) %}
                 <div class='input-group mb-1' data-target='group-item' data-group-id='{{ group.id }}'>
                   <input class='form-control group-name-input' value='{{ group.name }}' data-target='group-item'>
-                  <div class='input-group-append'>
-                    <button type='button' data-action='update-fields-group' class='btn btn-primary' title='{{ 'Update'|trans }}'>
-                      <i class='fas fa-save'></i>
-                    </button>
-                    <button type='button' data-action='remove-fields-group' class='btn btn-secondary' title='{{ 'Delete'|trans }}'>
-                      <i class='fas fa-trash-alt'></i>
-                    </button>
-                  </div>
+                  <button type='button' data-action='update-fields-group' class='btn btn-primary' title='{{ 'Update'|trans }}'>
+                    <i class='fas fa-save'></i>
+                  </button>
+                  <button type='button' data-action='remove-fields-group' class='btn btn-secondary' title='{{ 'Delete'|trans }}'>
+                    <i class='fas fa-trash-alt'></i>
+                  </button>
                 </div>
               {% endfor %}
             </div>
@@ -60,23 +58,21 @@
             <div hidden class='mb-3'>
               <div class='input-group mt-1'>
                 <input type='text' autocomplete='off' placeholder='{{ 'New group name'|trans }}' id='newFieldsGroupKeyInput' class='form-control' aria-labelledby='newFieldsGroupKeyInputLabel'>
-                <div class='input-group-append'>
-                  <button class='btn btn-primary' aria-label='{{ 'Save'|trans }}' type='button' data-action='save-new-fields-group'><i class='fas fa-save'></i></button>
-                </div>
+                <button class='btn btn-primary' aria-label='{{ 'Save'|trans }}' type='button' data-action='save-new-fields-group'><i class='fas fa-save'></i></button>
               </div>
             </div>
           </details>
 
           <h5 class='mt-2'>{{ 'Selected field group'|trans }}</h5>
-          <select id='newFieldGroupSelect' class='form-control' autocomplete='off'>
+          <select id='newFieldGroupSelect' class='form-select' autocomplete='off'>
             {% for group in metadataGroups %}
               <option value='{{ group.id }}'>{{ group.name }}</option>
             {% endfor %}
           </select>
           <hr>
           <h5>{{ 'Add a custom field'|trans }}</h5>
-          <label for='newFieldTypeSelect'>{{ 'Field type'|trans }}</label>
-          <select id='newFieldTypeSelect' class='form-control' autocomplete='off'>
+          <label class='form-label' for='newFieldTypeSelect'>{{ 'Field type'|trans }}</label>
+          <select id='newFieldTypeSelect' class='form-select' autocomplete='off'>
             <option value='text'>{{ 'Text'|trans }}</option>
             <option value='select'>{{ 'Dropdown menu'|trans }}</option>
             <option value='radio'>{{ 'Radio buttons'|trans }}</option>
@@ -99,7 +95,7 @@
           <div id='autocompleteAnchorDiv_extra_fields_keys'></div>
 
           {# DESCRIPTION #}
-          <label for='newFieldDescriptionInput'>{{ 'Description'|trans }}</label>
+          <label class='form-label' for='newFieldDescriptionInput'>{{ 'Description'|trans }}</label>
           <input type='text' autocomplete='off' placeholder='{{ 'Enter a description for this field'|trans }}' id='newFieldDescriptionInput' class='form-control'>
 
           <span id='noOntologyProviders' class='visually-hidden-focusable' tabindex='0' hidden>{{ 'No ontology providers are configured on this instance.'|trans }}</span>
@@ -119,14 +115,14 @@
               'Select a term to allow only its descendants as values, or select an ontology to allow all its terms.'|trans
             ) }}
             <div id='newFieldDefaultTextValueDiv'>
-              <label for='newFieldValueTextArea'>{{ 'Default value'|trans }}</label>
+              <label class='form-label' for='newFieldValueTextArea'>{{ 'Default value'|trans }}</label>
               <textarea id='newFieldValueTextArea' class='form-control form-textarea'></textarea>
             </div>
           </div>
 
           {# URL, NUMBER, DATE #}
           <div id='newFieldContentDiv_classic' hidden>
-            <label for='newFieldValueInput'>{{ 'Default value'|trans }}</label>
+            <label class='form-label' for='newFieldValueInput'>{{ 'Default value'|trans }}</label>
             <input type='text' autocomplete='off' placeholder='{{ 'Enter a default value'|trans }}' id='newFieldValueInput' class='form-control'>
           </div>
 
@@ -162,8 +158,8 @@
 
           {# CHECKBOX #}
           <div id='newFieldContentDiv_checkbox' hidden>
-            <label for='newFieldCheckboxDefaultSelect'>{{ 'Default value'|trans }}</label>
-            <select autocomplete='off' id='newFieldCheckboxDefaultSelect' class='form-control'>
+            <label class='form-label' for='newFieldCheckboxDefaultSelect'>{{ 'Default value'|trans }}</label>
+            <select autocomplete='off' id='newFieldCheckboxDefaultSelect' class='form-select'>
               <option value='unchecked'>{{ 'Unchecked'|trans }}</option>
               <option value='checked'>{{ 'Checked'|trans }}</option>
             </select>
@@ -229,26 +225,22 @@
       <div class='modal-body'>
         <h5 class='mb-3'>{{ 'Load from a resource template'|trans }}</h5>
         <div class='input-group'>
-          <select class='form-control' id='loadMetadataSelect_items_types'>
+          <select class='form-select' id='loadMetadataSelect_items_types'>
             {% for template in itemsTemplatesArr %}
               <option value='{{ template.id }}'>{{ template.title }}</option>
             {% endfor %}
           </select>
-          <div class='input-group-append'>
-            <button type='button' class='btn btn-primary' data-target='items_types' data-action='load-metadata-from'>{{ 'Load'|trans }}</button>
-          </div>
+          <button type='button' class='btn btn-primary' data-target='items_types' data-action='load-metadata-from'>{{ 'Load'|trans }}</button>
         </div>
         {% if App.Request.getScriptName|split('/')|last != 'admin.php' %}
           <h5 class='my-3'>{{ 'Load from an experiment template'|trans }}</h5>
           <div class='input-group'>
-            <select class='form-control' id='loadMetadataSelect_experiments_templates'>
+            <select class='form-select' id='loadMetadataSelect_experiments_templates'>
               {% for template in templatesArr %}
                 <option value='{{ template.id }}'>{{ template.title }}</option>
               {% endfor %}
             </select>
-            <div class='input-group-append'>
-              <button type='button' class='btn btn-primary' data-target='experiments_templates' data-action='load-metadata-from'>{{ 'Load'|trans }}</button>
-            </div>
+            <button type='button' class='btn btn-primary' data-target='experiments_templates' data-action='load-metadata-from'>{{ 'Load'|trans }}</button>
           </div>
         {% endif %}
         <h5 class='my-3'>{{ 'Metadata preview'|trans }}</h5>

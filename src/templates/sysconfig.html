@@ -88,7 +88,7 @@
       </div>
       <form aria-label='{{ 'Create team'|trans }}' id='createTeamForm'>
         <div class='modal-body' data-wait='{{ 'Please wait…'|trans }}'>
-          <label for='newTeamName'>{{ 'Name'|trans }}</label>
+          <label class='form-label' for='newTeamName'>{{ 'Name'|trans }}</label>
           <input type='text' required placeholder='{{ 'Enter team name'|trans }}' name='name' id='newTeamName' class='form-control' aria-label='{{ 'Enter team name'|trans }}'>
         </div>
         <div class='modal-footer'>
@@ -165,7 +165,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='lang' class='col-form-label'>{{ 'Language'|trans }}</label>
-      <select id='lang' data-trigger='change' data-model='config' data-target='lang' class='form-control col-md-3' autocomplete='off'>
+      <select id='lang' data-trigger='change' data-model='config' data-target='lang' class='form-select col-md-3' autocomplete='off'>
         {% for lang, text in langsArr|sort %}
         <option {{ App.Config.configArr.lang == lang ? ' selected' }} value='{{ lang }}'>{{ text }}</option>
         {% endfor %}
@@ -273,12 +273,8 @@
     <label for='pdfFooterTextInput' class='mb-3'>{{ 'The following text will be added to the footer of all generated PDF files. Use it to display the name of your institution, for instance.'|trans }}</label>
     <div class='input-group'>
       <input class='form-control' type='text' id='pdfFooterTextInput' name='pdf_footer_text' value='{{ App.Config.configArr.pdf_footer_text|e('html_attr') }}' />
-      <div class='input-group-append'>
-        <button type='button' data-action='patch-announcement' data-operation='save' data-inputid='pdfFooterTextInput' class='btn btn-primary'>{{ 'Save'|trans }}</button>
-      </div>
-      <div class='input-group-append'>
-        <button type='button' data-action='patch-announcement' data-operation='clear' data-inputid='pdfFooterTextInput' class='btn btn-danger'>{{ 'Clear'|trans }}</button>
-      </div>
+      <button type='button' data-action='patch-announcement' data-operation='save' data-inputid='pdfFooterTextInput' class='btn btn-primary'>{{ 'Save'|trans }}</button>
+      <button type='button' data-action='patch-announcement' data-operation='clear' data-inputid='pdfFooterTextInput' class='btn btn-danger'>{{ 'Clear'|trans }}</button>
     </div>
   </div>
 
@@ -346,9 +342,7 @@
       {% if App.Config.configArr.dspace_password|length == 0 %}
         <div class='input-group col-md-3 p-0'>
           <input class='form-control' type='password' data-trigger='blur' data-model='config' data-target='dspace_password' id='dspace_password' autocomplete='off' />
-          <div class='input-group-append'>
-            <button type='button' class='btn btn-ghost' data-action='toggle-password' data-target='dspace_password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
-          </div>
+          <button type='button' class='btn btn-ghost' data-action='toggle-password' data-target='dspace_password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
         </div>
       {% else %}
         <p>
@@ -366,14 +360,10 @@
     <ul class='list-group' id='ontologyProvidersDiv' aria-labelledby='ontologyProvidersTitle'>
       <li class='list-group-item'>
         <div class='input-group'>
-          <div class='input-group-prepend'>
-            <span class='input-group-text'>+</span>
-          </div>
+          <span class='input-group-text'>+</span>
           <input id='newOntologyProviderName' aria-label='{{ 'Name'|trans }}' class='form-control' type='text' autocomplete='off' placeholder='{{ 'Name'|trans }}' />
           <input id='newOntologyProviderUrl' aria-label='URL' class='form-control' type='url' autocomplete='off' placeholder='https://www.ebi.ac.uk/ols4' />
-          <div class='input-group-append'>
-            <button class='btn btn-primary' data-action='create-ontology-provider' type='button'>{{ 'Save'|trans }}</button>
-          </div>
+          <button class='btn btn-primary' data-action='create-ontology-provider' type='button'>{{ 'Save'|trans }}</button>
         </div>
       </li>
       {% for provider in ontologyProviders %}
@@ -381,11 +371,9 @@
         <div class='input-group'>
           <input class='form-control' type='text' autocomplete='off' aria-label='{{ 'Name'|trans }}' value='{{ provider.name|e('html_attr') }}' data-trigger='blur' data-model='ontology_providers/{{ provider.id }}' data-target='name' />
           <input class='form-control' type='url' autocomplete='off' aria-label='URL' value='{{ provider.base_url|e('html_attr') }}' data-trigger='blur' data-model='ontology_providers/{{ provider.id }}' data-target='base_url' />
-          <div class='input-group-append'>
-            <button type='button' class='btn btn-secondary' data-action='test-ontology-provider' data-id='{{ provider.id }}'>{{ 'Test'|trans }}</button>
-            <button type='button' class='btn btn-secondary' data-action='clear-ontology-provider-cache' data-id='{{ provider.id }}'>{{ 'Clear cache'|trans }}</button>
-            <button type='button' class='btn btn-danger' data-action='destroy-ontology-provider' data-id='{{ provider.id }}'>{{ 'Delete'|trans }}</button>
-          </div>
+          <button type='button' class='btn btn-secondary' data-action='test-ontology-provider' data-id='{{ provider.id }}'>{{ 'Test'|trans }}</button>
+          <button type='button' class='btn btn-secondary' data-action='clear-ontology-provider-cache' data-id='{{ provider.id }}'>{{ 'Clear cache'|trans }}</button>
+          <button type='button' class='btn btn-danger' data-action='destroy-ontology-provider' data-id='{{ provider.id }}'>{{ 'Delete'|trans }}</button>
         </div>
       </li>
       {% endfor %}
@@ -497,12 +485,8 @@
     <label for='announcementInput' class='mb-3'>{{ "The following text will be displayed to all users on all pages while it's active."|trans }}</label>
     <div class='input-group'>
       <input class='form-control' type='text' id='announcementInput' name='announcement' value='{{ App.Config.configArr.announcement }}' />
-      <div class='input-group-append'>
-        <button type='button' data-action='patch-announcement' data-operation='save' data-inputid='announcementInput' class='btn btn-primary'>{{ 'Save'|trans }}</button>
-      </div>
-      <div class='input-group-append'>
-        <button type='button' data-action='patch-announcement' data-operation='clear' data-inputid='announcementInput' class='btn btn-danger'>{{ 'Clear'|trans }}</button>
-      </div>
+      <button type='button' data-action='patch-announcement' data-operation='save' data-inputid='announcementInput' class='btn btn-primary'>{{ 'Save'|trans }}</button>
+      <button type='button' data-action='patch-announcement' data-operation='clear' data-inputid='announcementInput' class='btn btn-danger'>{{ 'Clear'|trans }}</button>
     </div>
   </div>
 
@@ -511,12 +495,8 @@
     <label for='loginAnnouncementInput' class='mb-3'>{{ 'The following text will be displayed only on the login page.'|trans }}</label>
     <div class='input-group'>
       <input class='form-control' type='text' id='loginAnnouncementInput' name='login_announcement' value='{{ App.Config.configArr.login_announcement }}' />
-      <div class='input-group-append'>
-        <button type='button' data-action='patch-announcement' data-operation='save' data-inputid='loginAnnouncementInput' class='btn btn-primary'>{{ 'Save'|trans }}</button>
-      </div>
-      <div class='input-group-append'>
-        <button type='button' data-action='patch-announcement' data-operation='clear' data-inputid='loginAnnouncementInput' class='btn btn-danger'>{{ 'Clear'|trans }}</button>
-      </div>
+      <button type='button' data-action='patch-announcement' data-operation='save' data-inputid='loginAnnouncementInput' class='btn btn-primary'>{{ 'Save'|trans }}</button>
+      <button type='button' data-action='patch-announcement' data-operation='clear' data-inputid='loginAnnouncementInput' class='btn btn-danger'>{{ 'Clear'|trans }}</button>
     </div>
   </div>
 
@@ -589,9 +569,7 @@
       {% if App.Config.configArr.smtp_password|length == 0 %}
         <div class='input-group col-md-3 p-0'>
           <input class='form-control' type='password' data-trigger='blur' data-model='config' data-target='smtp_password' id='smtp_password' autocomplete='off' />
-          <div class='input-group-append'>
-            <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
-          </div>
+          <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
         </div>
       {% else %}
         <p>
@@ -620,9 +598,7 @@
     <input type='hidden' name='action' value='test'>
     <div class='input-group'>
       <input type='email' name='email' class='form-control col-md-12' value='{{ App.Users.userData.email|e('html_attr') }}' aria-label='{{ 'Email address'|trans }}'>
-      <div class='input-group-append'>
-        <button type='submit' class='btn btn-primary' data-action='send-test-email'>{{ 'Send'|trans }}</button>
-      </div>
+      <button type='submit' class='btn btn-primary' data-action='send-test-email'>{{ 'Send'|trans }}</button>
     </div>
   </form>
 </div>
@@ -636,7 +612,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='enforce_mfa' class='col-form-label'>{{ 'Enforce 2FA'|trans }}</label>
-      <select class='form-control col-md-3' data-trigger='change' data-model='config' data-target='enforce_mfa' id='enforce_mfa'>
+      <select class='form-select col-md-3' data-trigger='change' data-model='config' data-target='enforce_mfa' id='enforce_mfa'>
         {% for value, human in enforceMfaArr %}
           <option value='{{ value }}' {{- App.Config.configArr.enforce_mfa == value ? ' selected' }}>{{ human }}</option>
         {% endfor %}
@@ -649,7 +625,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='enforce_webauthn' class='col-form-label'>{{ 'Enforce security keys (WebAuthn)'|trans }}</label>
-      <select class='form-control col-md-3' data-trigger='change' data-model='config' data-target='enforce_webauthn' id='enforce_webauthn'>
+      <select class='form-select col-md-3' data-trigger='change' data-model='config' data-target='enforce_webauthn' id='enforce_webauthn'>
         {% for value, human in enforceMfaArr %}
           <option value='{{ value }}' {{- App.Config.configArr.enforce_webauthn == value ? ' selected' }}>{{ human }}</option>
         {% endfor %}
@@ -718,7 +694,7 @@
     {%- endif %}
     <label for='allowed_unauthenticated_languages' class='col-form-label'>{{ 'Allowed languages'|trans }}</label>
     <p class='smallgray' id='allowed_unauthenticated_languages_help'>{{ 'Restrict the languages available on the login and registration pages. Leave empty to allow all languages. Authenticated users can still use any language.'|trans }}</p>
-    <select id='allowed_unauthenticated_languages' class='form-control' multiple autocomplete='off' aria-describedby='allowed_unauthenticated_languages_help'>
+    <select id='allowed_unauthenticated_languages' class='form-select' multiple autocomplete='off' aria-describedby='allowed_unauthenticated_languages_help'>
       {% for lang, text in langsArr|sort %}
         <option value='{{ lang }}'{{ lang in App.Config.configArr.allowed_unauthenticated_languages|split(',') ? ' selected' }}>{{ text }}</option>
       {% endfor %}
@@ -758,7 +734,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='uploads_storage' class='col-form-label'>{{ 'Where user uploaded files are stored:'|trans }}</label>
-      <select id='uploads_storage' data-trigger='change' data-model='config' data-target='uploads_storage' class='form-control col-md-3'>
+      <select id='uploads_storage' data-trigger='change' data-model='config' data-target='uploads_storage' class='form-select col-md-3'>
         <option {{ App.Config.configArr.uploads_storage == '1' ? ' selected' }} value='1'>{{ 'Local filesystem'|trans }}</option>
         <option {{ App.Config.configArr.uploads_storage == '2' ? ' selected' }} value='2'>{{ 'S3 bucket'|trans }}</option>
       </select>
@@ -888,7 +864,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='password_complexity_requirement' class='col-form-label'>{{ 'Password complexity requirement'|trans }}</label>
-      <select class='form-control col-md-3' data-trigger='change' data-model='config' data-target='password_complexity_requirement' id='password_complexity_requirement'>
+      <select class='form-select col-md-3' data-trigger='change' data-model='config' data-target='password_complexity_requirement' id='password_complexity_requirement'>
         {% for value, human in passwordComplexityArr %}
           <option value='{{ value }}' {{- App.Config.configArr.password_complexity_requirement == value ? ' selected' }}>{{ human }}</option>
         {% endfor %}
@@ -987,7 +963,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='saml_team_default' class='col-form-label'>{{ 'If no team attribute is found, to which team user is assigned?'|trans }}</label>
-      <select class='form-control col-md-3' data-trigger='change' data-model='config' data-target='saml_team_default' id='saml_team_default'>
+      <select class='form-select col-md-3' data-trigger='change' data-model='config' data-target='saml_team_default' id='saml_team_default'>
         {% for team in teamsArr %}
           <option {{ team.id == App.Config.configArr.saml_team_default ? 'selected' }} value='{{ team.id }}'>{{ team.name }}</option>
         {% endfor %}
@@ -999,7 +975,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='saml_user_default' class='col-form-label'>{{ "If the user doesn't exist yet, what to do?"|trans }}</label>
-      <select class='form-control col-md-3' data-trigger='change' data-model='config' data-target='saml_user_default' id='saml_user_default'>
+      <select class='form-select col-md-3' data-trigger='change' data-model='config' data-target='saml_user_default' id='saml_user_default'>
         <option {{ 1 == App.Config.configArr.saml_user_default ? 'selected' }} value='1'>{{ 'Create the user on the fly'|trans }}</option>
         <option {{ 0 == App.Config.configArr.saml_user_default ? 'selected' }} value='0'>{{ 'Throw error, allowing a sysadmin to create the user'|trans }}</option>
       </select>
@@ -1022,13 +998,9 @@
     <ul class='list-group' id='idpsSourcesDiv'>
       <li class='list-group-item'>
         <div class='input-group'>
-          <div class='input-group-prepend'>
-            <span class='input-group-text'>+</span>
-          </div>
+          <span class='input-group-text'>+</span>
           <input id='addIdpsSourcesInput' aria-labelledby='addIdpsSourcesInputLabel' class='form-control' type='url' placeholder='https://www.aai.example.com/idps.xml' />
-          <div class='input-group-append'>
-            <button class='btn btn-primary' data-action='save-idps-source' type='button'>{{ 'Save'|trans }}</button>
-          </div>
+          <button class='btn btn-primary' data-action='save-idps-source' type='button'>{{ 'Save'|trans }}</button>
         </div>
       </li>
       {% for source in idpsSources %}
@@ -1150,9 +1122,7 @@
       {% if App.Config.configArr.ldap_password|length == 0 %}
         <div class='input-group col-md-3 p-0'>
           <input class='form-control' type='password' data-trigger='blur' data-model='config' data-target='ldap_password' id='ldap_password' autocomplete='off' />
-          <div class='input-group-append'>
-            <button type='button' class='btn btn-ghost' data-action='toggle-password' data-target='ldap_password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
-          </div>
+          <button type='button' class='btn btn-ghost' data-action='toggle-password' data-target='ldap_password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
         </div>
       {% else %}
         <p>
@@ -1185,7 +1155,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='ldap-team-default' class='col-form-label'>{{ 'If no team attribute is found, to which team user is assigned?'|trans }}</label>
-      <select class='form-control col-md-3' data-trigger='change' data-model='config' data-target='saml_team_default' id='ldap-team-default'>
+      <select class='form-select col-md-3' data-trigger='change' data-model='config' data-target='saml_team_default' id='ldap-team-default'>
         {% for team in teamsArr %}
           <option {{ team.id == App.Config.configArr.saml_team_default ? 'selected' }} value='{{ team.id }}'>{{ team.name }}</option>
         {% endfor %}
@@ -1197,7 +1167,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='ldap-user-default' class='col-form-label'>{{ "If the user doesn't exist yet, what to do?"|trans }}</label>
-      <select class='form-control col-md-3' data-trigger='change' data-model='config' data-target='saml_user_default' name='saml_user_default' id='ldap-user-default'>
+      <select class='form-select col-md-3' data-trigger='change' data-model='config' data-target='saml_user_default' name='saml_user_default' id='ldap-user-default'>
         <option {{ 1 == App.Config.configArr.saml_user_default ? 'selected' }} value='1'>{{ 'Create the user on the fly'|trans }}</option>
         <option {{ 0 == App.Config.configArr.saml_user_default ? 'selected' }} value='0'>{{ 'Throw error, allowing a sysadmin to create the user'|trans }}</option>
       </select>
@@ -1269,7 +1239,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='extauth-team-default' class='col-form-label'>{{ 'If no team attribute is found, to which team user is assigned?'|trans }}</label>
-      <select class='form-control col-md-3' data-trigger='change' data-model='config' data-target='saml_team_default' id='extauth-team-default'>
+      <select class='form-select col-md-3' data-trigger='change' data-model='config' data-target='saml_team_default' id='extauth-team-default'>
         {% for team in teamsArr %}
           <option {{ team.id == App.Config.configArr.saml_team_default ? 'selected' }} value='{{ team.id }}'>{{ team.name }}</option>
         {% endfor %}
@@ -1280,7 +1250,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='extauth-user-default' class='col-form-label'>{{ "If the user doesn't exist yet, what to do?"|trans }}</label>
-      <select class='form-control col-md-3' data-trigger='change' data-model='config' data-target='saml_user_default' id='extauth-user-default'>
+      <select class='form-select col-md-3' data-trigger='change' data-model='config' data-target='saml_user_default' id='extauth-user-default'>
         <option {{ 1 == App.Config.configArr.saml_user_default ? 'selected' }} value='1'>{{ 'Create the user on the fly'|trans }}</option>
         <option {{ 0 == App.Config.configArr.saml_user_default ? 'selected' }} value='0'>{{ 'Throw error, allowing a sysadmin to create the user'|trans }}</option>
       </select>

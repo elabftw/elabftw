@@ -867,7 +867,7 @@ if (calendarEl) {
   });
 
   on('scheduler-bind-entity', (el: HTMLElement) => {
-    const inputEl = el.parentNode.parentNode.querySelector('input') as HTMLInputElement;
+    const inputEl = el.closest('.input-group').querySelector('input') as HTMLInputElement;
     const entityid = parseInt((inputEl.value as string), 10);
     if (entityid > 0) {
       ApiC.patch(`event/${el.dataset.id}`, {target: el.dataset.type, id: entityid}).then(res => res.json()).then(json => {

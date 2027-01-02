@@ -56,13 +56,13 @@
 
   {@html options.csrf}
 
-  <div class='form-group mx-auto col-md-4'>
+  <div class='mb-3 mx-auto col-md-4'>
     <div class='row'>
       {@html '<!-- [html-validate-disable-block valid-for, prefer-native-element: suppress errors from tom-select] -->'}
       <label for='team'>{options.labels.team}</label>
       <select
         name='team'
-        class='form-control'
+        class='form-select'
         id='team'
         required
         autocomplete='off'
@@ -145,7 +145,7 @@
 
     {#if options.hasPrivacyPolicy}
       <div class='row mt-2'>
-        <div class='form-group form-check'>
+        <div class='mb-3 form-check'>
           <input
             name='privacy-policy'
             class='form-check-input'

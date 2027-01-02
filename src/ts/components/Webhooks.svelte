@@ -177,8 +177,8 @@
     data-cy='webhook-form'
     onsubmit={(event) => { event.preventDefault(); run(submit()); }}
   >
-    <div class='form-row'>
-      <div class='form-group col-md-4'>
+    <div class='row gx-2'>
+      <div class='mb-3 col-md-4'>
         <label for={`${uid}-name`}>{t('name')}</label>
         <input
           bind:this={nameInput}
@@ -191,7 +191,7 @@
           data-cy='webhook-name'
         />
       </div>
-      <div class='form-group col-md-8'>
+      <div class='mb-3 col-md-8'>
         <label for={`${uid}-url`}>{t('webhook-url')}</label>
         <input
           bind:value={draft.url}
@@ -208,7 +208,7 @@
       </div>
     </div>
 
-    <fieldset class='form-group'>
+    <fieldset class='mb-3'>
       <legend class='col-form-label'>{t('webhook-events')}</legend>
       {#each Object.entries(eventLabels) as [event, label] (event)}
         <div class='form-check'>
@@ -338,19 +338,17 @@
                   <td colspan='4'>
                     <label for={`${uid}-secret`}>{t('webhook-secret')}</label>
                     <div class='input-group'>
-                      <div class='input-group-prepend'>
-                        <button
-                          type='button'
-                          class='btn btn-ghost'
-                          title={t('copy')}
-                          aria-label={t('copy')}
-                          data-action='copy-to-clipboard'
-                          data-target={`${uid}-secret`}
-                          data-cy='webhook-copy'
-                        >
-                          <i class='fas fa-clone' aria-hidden='true'></i>
-                        </button>
-                      </div>
+                      <button
+                        type='button'
+                        class='btn btn-ghost'
+                        title={t('copy')}
+                        aria-label={t('copy')}
+                        data-action='copy-to-clipboard'
+                        data-target={`${uid}-secret`}
+                        data-cy='webhook-copy'
+                      >
+                        <i class='fas fa-clone' aria-hidden='true'></i>
+                      </button>
                       <input
                         id={`${uid}-secret`}
                         class='form-control'

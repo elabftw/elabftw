@@ -9,9 +9,7 @@
     <form class='input-group' method='get'>
       {% set containerSearchPlaceholder = ['Sodium', 'Saccharose', 'Acetone', 'CK-666', 'Fibronectin'] %}
       <input class='form-control' name='q' id='storageSearchInput' placeholder='{{ random(containerSearchPlaceholder) }}' value='{{ App.Request.query.getString('q') }}' />
-      <div class='input-group-append'>
-        <button class='btn btn-primary' type='submit' data-action='search-storage'>{{ 'Search'|trans }}</button>
-      </div>
+      <button class='btn btn-primary' type='submit' data-action='search-storage'>{{ 'Search'|trans }}</button>
     </form>
 
     {% if containersArr|length == 0 and App.Request.query.has('q') %}

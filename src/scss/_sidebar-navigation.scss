@@ -517,6 +517,7 @@
       }
 
       .input-group,
+      .form-select,
       .form-control,
       .flex-grow-1 {
         min-width: 0;
@@ -829,11 +830,13 @@
         font-size: inherit;
       }
 
+      .form-select,
       .form-control {
         font-size: 16px !important;
       }
 
       .sidebar-inline-panel {
+        .form-select,
         .form-control,
         .btn {
           min-height: 44px;

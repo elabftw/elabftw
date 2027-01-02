@@ -91,8 +91,7 @@ export function buildChoiceRow(value: string, iri = ''): HTMLDivElement {
   input.type = 'text';
   input.value = value;
   input.setAttribute('aria-labelledby', 'choicesInputLabel');
-  const appendDiv = document.createElement('div');
-  appendDiv.classList.add('input-group-append');
+  group.append(input);
   if (iri) {
     // the label of an ontology term is not edited, as it would not match its IRI anymore
     input.readOnly = true;
@@ -103,15 +102,14 @@ export function buildChoiceRow(value: string, iri = ''): HTMLDivElement {
     const icon = ontologyIcon();
     icon.setAttribute('aria-label', badge.title);
     badge.append(icon);
-    appendDiv.append(badge);
+    group.append(badge);
   }
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.dataset.action = 'remove-self';
   btn.classList.add('btn', 'btn-secondary');
   btn.textContent = '-';
-  appendDiv.append(btn);
-  group.append(input, appendDiv);
+  group.append(btn);
   return group;
 }
 

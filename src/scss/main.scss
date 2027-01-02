@@ -163,13 +163,7 @@ a,
   vertical-align: text-top;
 }
 
-select:not([multiple]) {
-  appearance: none;
-  background: var(--white) url('images/ico-arrow.png') no-repeat 97% 56%;
-  border: 1px solid var(--firstlevel);
-  color: var(--mediumstrong);
-}
-
+.form-select,
 .form-control {
   background-color: var(--white);
   border: 1px solid var(--thirdlevel);
@@ -188,7 +182,8 @@ select:not([multiple]) {
 
 :is(.dark-mode, .midnight) {
   :where(input, textarea).form-control:read-only,
-  .form-control:disabled {
+  .form-control:disabled,
+  .form-select:disabled {
     background-color: var(--firstlevel);
     color: var(--strongest);
   }
@@ -215,10 +210,14 @@ select:not([multiple]) {
   .logo-light { display: none; }
 }
 
-/* prevent the caret from being too close from text */
-/* stylelint-disable-next-line selector-no-qualifying-type */
-select.form-control {
-  padding-right: 31px;
+// Bootstrap 5 sets width: 100% after the grid rules. Keep controls sized
+// by their column when the grid class is on the control itself.
+@media (min-width: 768px) {
+  @each $columns in 2, 3, 4, 6 {
+    :is(.form-control, .form-select, .input-group).col-md-#{$columns} {
+      max-width: calc(100% * $columns / 12);
+    }
+  }
 }
 
 /* textarea for metadata (extra fields) */
@@ -1541,18 +1540,6 @@ input[type='color'] {
 
 .fa-2x {
   font-size: 1.6em;
-}
-
-/* fix border radius for custom-select. brl = border radius left */
-.brl-none {
-  border-bottom-left-radius: 0;
-  border-top-left-radius: 0;
-}
-
-/* fix border radius for custom-select. brr = border radius right */
-.brr-none {
-  border-bottom-right-radius: 0;
-  border-top-right-radius: 0;
 }
 
 /* notifications */

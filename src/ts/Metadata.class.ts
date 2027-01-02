@@ -352,14 +352,11 @@ export class Metadata {
     return holder;
   }
 
-  buildInputGroupPrepend(text: string): HTMLElement {
-    const prepend = document.createElement('div');
-    prepend.classList.add('input-group-prepend');
+  buildInputGroupText(text: string): HTMLElement {
     const label = document.createElement('span');
     label.classList.add('input-group-text');
     label.textContent = text;
-    prepend.append(label);
-    return prepend;
+    return label;
   }
 
   buildMultiValueRow(
@@ -387,7 +384,7 @@ export class Metadata {
       labelInput.value = label;
       // A label is not a linked value: editing it must not create entity links.
       labelInput.addEventListener('change', () => this.saveMultiValueHolder(holder));
-      labelGroup.append(this.buildInputGroupPrepend(i18next.t('label')), labelInput);
+      labelGroup.append(this.buildInputGroupText(i18next.t('label')), labelInput);
       inputWrapper.append(labelGroup);
     } else if (label !== '') {
       const labelWrapper = document.createElement('div');
@@ -430,7 +427,7 @@ export class Metadata {
     }
     if (properties.readonly !== true) {
       valueWrapper.classList.add('input-group');
-      valueWrapper.prepend(this.buildInputGroupPrepend(i18next.t('value')));
+      valueWrapper.prepend(this.buildInputGroupText(i18next.t('value')));
     }
     inputWrapper.append(valueWrapper);
     row.append(inputWrapper);
@@ -448,10 +445,7 @@ export class Metadata {
         row.remove();
         this.saveMultiValueHolder(holder);
       });
-      const append = document.createElement('div');
-      append.classList.add('input-group-append');
-      append.append(removeButton);
-      labelGroup.append(append);
+      labelGroup.append(removeButton);
     }
 
     return row;
@@ -675,13 +669,13 @@ export class Metadata {
       }
     }
 
-    // by default all inputs get this bootstrap class
-    let cssClass = 'form-control';
-    // but checkboxes/radios need a different one
-    if (properties.type === 'checkbox') {
-      cssClass = 'form-check-input';
+    if (element instanceof HTMLSelectElement) {
+      element.classList.add('form-select');
+    } else if (properties.type === ExtraFieldInputType.Checkbox) {
+      element.classList.add('form-check-input');
+    } else {
+      element.classList.add('form-control');
     }
-    element.classList.add(cssClass);
 
     // add data attributes so we know what to update on change and can collect multi-value rows
     element.dataset.field = name;
@@ -696,18 +690,13 @@ export class Metadata {
     if (['time', 'date', 'datetime-local'].includes(element.type)) {
       const inputGroupDiv = document.createElement('div');
       inputGroupDiv.classList.add('input-group');
-      const prependDiv = document.createElement('div');
-      prependDiv.classList.add('input-group-prepend');
       // NOW/TODAY button
       const btn = document.createElement('button');
       btn.innerText = ['time', 'datetime-local'].includes(element.type) ? i18next.t('now') : i18next.t('today');
       btn.dataset.action = 'update-to-now';
       btn.classList.add('btn', 'btn-secondary');
-      prependDiv.appendChild(btn);
-
-      inputGroupDiv.appendChild(prependDiv);
-      // now add the input
-      inputGroupDiv.appendChild(element);
+      btn.type = 'button';
+      inputGroupDiv.append(btn, element);
       // add the unique id to the input group for the label
       inputGroupDiv.id = uniqid;
       return inputGroupDiv;
@@ -717,8 +706,6 @@ export class Metadata {
     if (Object.prototype.hasOwnProperty.call(properties, 'units') && properties.units.length > 0) {
       const inputGroupDiv = document.createElement('div');
       inputGroupDiv.classList.add('input-group');
-      const appendDiv = document.createElement('div');
-      appendDiv.classList.add('input-group-append');
       const unitsSel = document.createElement('select');
       for (const unit of properties.units) {
         const optionEl = document.createElement('option');
@@ -727,16 +714,13 @@ export class Metadata {
       }
       // if no default unit is set, auto-select first option. See #5680
       unitsSel.value = properties.unit || properties.units[0];
-      unitsSel.classList.add('form-control', 'brl-none');
+      unitsSel.classList.add('form-select', 'w-auto', 'flex-grow-0');
       // add this so we can differentiate the change event from the main input
       unitsSel.dataset.units = '1';
       unitsSel.dataset.field = name;
       unitsSel.addEventListener('change', this, false);
-      appendDiv.appendChild(unitsSel);
       unitsSel.disabled = properties.readonly === true;
-      // input first, then append div
-      inputGroupDiv.appendChild(element);
-      inputGroupDiv.appendChild(appendDiv);
+      inputGroupDiv.append(element, unitsSel);
       // add the unique id to the input group for the label
       inputGroupDiv.id = uniqid;
       return inputGroupDiv;
@@ -749,16 +733,12 @@ export class Metadata {
       element.dataset.action = 'autocomplete';
       const inputGroupDiv = document.createElement('div');
       inputGroupDiv.classList.add('input-group');
-      const prependDiv = document.createElement('div');
-      prependDiv.classList.add('input-group-prepend');
       const icon = document.createElement('i');
       icon.classList.add('fas', 'fa-magnifying-glass');
       const iconWrapper = document.createElement('span');
       iconWrapper.classList.add('input-group-text');
       iconWrapper.appendChild(icon);
-      prependDiv.appendChild(iconWrapper);
-      inputGroupDiv.appendChild(prependDiv);
-      inputGroupDiv.appendChild(element);
+      inputGroupDiv.append(iconWrapper, element);
       // add the unique id to the input group for the label
       inputGroupDiv.id = uniqid;
       // we want to replace the bare id value with "id - title" or "userid - fullname" for users
@@ -799,16 +779,11 @@ export class Metadata {
 
     const group = document.createElement('div');
     group.classList.add('input-group');
-    const prepend = document.createElement('div');
-    prepend.classList.add('input-group-prepend');
     const iconWrapper = document.createElement('span');
     iconWrapper.classList.add('input-group-text');
     iconWrapper.append(ontologyIcon());
-    prepend.append(iconWrapper);
 
     // link to the IRI of the selected term
-    const append = document.createElement('div');
-    append.classList.add('input-group-append');
     const link = document.createElement('a');
     link.classList.add('btn', 'btn-secondary');
     link.target = '_blank';
@@ -816,7 +791,6 @@ export class Metadata {
     const linkIcon = document.createElement('i');
     linkIcon.classList.add('fas', 'fa-arrow-up-right-from-square');
     link.append(linkIcon);
-    append.append(link);
     const refreshLink = (): void => {
       const current = input.dataset.iri ?? '';
       iconWrapper.title = ontologyTitle(current);
@@ -830,7 +804,7 @@ export class Metadata {
       }
     };
     refreshLink();
-    group.append(prepend, input, append);
+    group.append(iconWrapper, input, link);
     group.id = uniqid;
 
     const save = (): Promise<Response>|boolean => {

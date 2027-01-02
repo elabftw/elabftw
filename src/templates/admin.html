@@ -191,13 +191,9 @@
 
   {# CREATE A GROUP #}
   <form class='ps-3 mt-2 mb-5 input-group' id='createGroupForm' aria-label='{{ 'Add a group'|trans }}'>
-    <div class='input-group-prepend'>
-      <span class='input-group-text'>{{ 'Name'|trans }}</span>
-    </div>
+    <span class='input-group-text'>{{ 'Name'|trans }}</span>
     <input type='text' required name='name' class='form-control' placeholder='{{ 'Project Monoco'|trans }}' aria-label='{{ 'Teamgroup name'|trans }}'>
-    <div class='input-group-append'>
-      <button class='btn btn-primary' data-action='create-teamgroup' type='submit'>{{ 'Create'|trans }}</button>
-    </div>
+    <button class='btn btn-primary' data-action='create-teamgroup' type='submit'>{{ 'Create'|trans }}</button>
   </form>
 
   {# SHOW EXISTING USER GROUPS #}
@@ -225,13 +221,9 @@
           </div>
           {# ADD USER #}
           <form class='input-group mt-3' aria-label='{{ 'Add user to teamgroup'|trans }} {{ teamGroup.name }}'>
-            <div class='input-group-prepend'>
-              <span class='input-group-text'><i class='fas fa-magnifying-glass'></i></span>
-            </div>
+            <span class='input-group-text'><i class='fas fa-magnifying-glass'></i></span>
             <input type='text' class='form-control' required name='user' data-action='autocomplete' data-target='users' data-identifier='teamgroup-{{ teamGroup.id }}' placeholder='{{ 'User name'|trans }}' aria-label='{{ 'User name'|trans }}'>
-            <div class='input-group-append'>
-              <button class='btn btn-primary' data-action='adduser-teamgroup' data-groupid='{{ teamGroup.id }}' type='submit'>{{ 'Add user to teamgroup'|trans }}</button>
-            </div>
+            <button class='btn btn-primary' data-action='adduser-teamgroup' data-groupid='{{ teamGroup.id }}' type='submit'>{{ 'Add user to teamgroup'|trans }}</button>
           </form>
           <div id='autocompleteAnchorDiv_teamgroup-{{ teamGroup.id }}'></div>
         </div>
@@ -252,7 +244,7 @@
   <div class='ps-3 mb-5'>
     <div class='d-flex justify-content-between'>
       <label for='categoryExport' class='col-form-label'>{{ 'Select what to export'|trans }}</label>
-      <select class='form-control col-md-3' id='categoryExport' autocomplete='off'>
+      <select class='form-select col-md-3' id='categoryExport' autocomplete='off'>
         {% for itemsType in App.itemsCategoryArr %}
           <option value='{{ itemsType.id }}'>{{ itemsType.title }}</option>
         {% endfor %}
@@ -262,7 +254,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='categoryExportFormat' class='col-form-label'>{{ 'Select an export format'|trans }}</label>
-      <select class='form-control col-md-3' id='categoryExportFormat' autocomplete='off'>
+      <select class='form-select col-md-3' id='categoryExportFormat' autocomplete='off'>
         <option value='eln'>{{ 'ELN Archive'|trans }}</option>
         <option value='zip'>{{ 'ZIP Archive'|trans }}</option>
         <option value='csv'>{{ 'CSV File'|trans }}</option>
@@ -283,7 +275,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='userExport' class='col-form-label'>{{ 'Select user'|trans }}</label>
-      <select class='form-control col-md-3' id='userExport' autocomplete='off'>
+      <select class='form-select col-md-3' id='userExport' autocomplete='off'>
         {% for user in allTeamUsersArr %}
           <option value='{{ user.userid }}'>{{ user.fullname }}</option>
         {% endfor %}
@@ -293,7 +285,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='userExportFormat' class='col-form-label'>{{ 'Select an export format'|trans }}</label>
-      <select class='form-control col-md-3' id='userExportFormat' autocomplete='off'>
+      <select class='form-select col-md-3' id='userExportFormat' autocomplete='off'>
         <option value='eln'>{{ 'ELN Archive'|trans }}</option>
         <option value='zip'>{{ 'ZIP Archive'|trans }}</option>
         <option value='csv'>{{ 'CSV File'|trans }}</option>
@@ -328,9 +320,7 @@
 
     <div class='input-group'>
       <input type='text' id='adminAddTagInput' class='form-control' placeholder='{{ 'Add a tag'|trans }}' aria-label='{{ 'Add a tag'|trans }}'>
-      <div class='input-group-append'>
-        <button class='btn btn-primary' data-action='admin-add-tag' type='button'>{{ 'Save'|trans }}</button>
-      </div>
+      <button class='btn btn-primary' data-action='admin-add-tag' type='button'>{{ 'Save'|trans }}</button>
     </div>
   </div>
 
@@ -491,7 +481,7 @@
     <div class='col-md-6 mb-3'>
       <label for='masscan_select_base'>{{ 'Base'|trans }}</label>
       <p class='smallgray'>{{ 'This setting sets a baseline upon which you can add more permissions by selecting teams, user groups or users below.'|trans }}</p>
-      <select id='masscan_select_base' class='form-control'>
+      <select id='masscan_select_base' class='form-select'>
         {% for key, value in visibilityArr %}
           <option value='{{ key }}'>{{ value|trans }}</option>
         {% endfor %}
@@ -501,7 +491,7 @@
       <p class='smallgray'>{{ 'Selecting a team here will give access to all members of this team.'|trans }}</p>
       <div class='ts-wrapper'>
         {% if App.devMode -%}<!-- [html-validate-disable-block prefer-native-element] -->{%- endif %}
-        <select id='masscan_select_teams' multiple class='form-control' autocomplete='off' aria-label='{{ 'Search for user team'|trans }}'>
+        <select id='masscan_select_teams' multiple class='form-select' autocomplete='off' aria-label='{{ 'Search for user team'|trans }}'>
           {% for team in visibleTeamsArr %}
             <option value='team:{{ team.id }}'>{{ 'Team'|trans }} - {{ team.name }}</option>
           {% endfor %}
@@ -513,7 +503,7 @@
       <p class='smallgray'>{{ 'Selecting a user group here will give access to all users of this group.'|trans }}</p>
       <div class='ts-wrapper'>
         {% if App.devMode -%}<!-- [html-validate-disable-block prefer-native-element] -->{%- endif %}
-        <select {{ allTeamgroupsArr|length == 0 ? 'disabled' }} id='masscan_select_teamgroups' multiple class='form-control' autocomplete='off' aria-label='{{ 'Search for user group'|trans }}'>
+        <select {{ allTeamgroupsArr|length == 0 ? 'disabled' }} id='masscan_select_teamgroups' multiple class='form-select' autocomplete='off' aria-label='{{ 'Search for user group'|trans }}'>
           {% for tg in allTeamgroupsArr %}
             <option value='teamgroup:{{ tg.id }}'>{{ 'Teamgroup'|trans }} - {{ tg.name }}</option>
           {% endfor %}
@@ -525,7 +515,7 @@
       <p class='smallgray'>{{ 'You can select specific users to give access to.'|trans }}</p>
       <div class='ts-wrapper'>
         {% if App.devMode -%}<!-- [html-validate-disable-block prefer-native-element] -->{%- endif %}
-        <select id='masscan_select_users' multiple class='form-control' autocomplete='off' aria-label='{{ 'Search for users'|trans }}'>
+        <select id='masscan_select_users' multiple class='form-select' autocomplete='off' aria-label='{{ 'Search for users'|trans }}'>
         </select>
         <input type='text' class='form-control mt-2' id='masscan-users-select-input' placeholder='{{ 'Search for users'|trans }}' aria-label='{{ 'Search for users'|trans }}'>
       </div>

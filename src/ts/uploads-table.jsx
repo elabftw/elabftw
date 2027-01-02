@@ -186,7 +186,7 @@ const UploadsTable = () => {
           aria-label={i18next.t('search')}
         />
         <select
-          className='form-control me-2 w-auto'
+          className='form-select me-2 w-auto'
           value={state}
           onChange={e => setState(e.target.value)}
           aria-label={i18next.t('state')}

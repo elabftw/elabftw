@@ -67,9 +67,7 @@
         <button type='button' class='btn btn-sm btn-secondary' data-action='toggle-next'>{{ 'Display secret for manual setup'|trans }}</button>
         <div class='text-center col-md-8 mx-auto mt-2' hidden>
           <div class='input-group'>
-            <div class='input-group-prepend'>
-              <button title='{{ 'Copy to clipboard'|trans }}' class='btn btn-ghost' type='button' data-action='copy-to-clipboard' data-target='mfa_secret'><i class='fas fa-clone'></i></button>
-            </div>
+            <button title='{{ 'Copy to clipboard'|trans }}' class='btn btn-ghost' type='button' data-action='copy-to-clipboard' data-target='mfa_secret'><i class='fas fa-clone'></i></button>
             <input class='form-control text-center' value='{{ mfaNewSecret|formatMfaSecret }}' id='mfa_secret' disabled readonly />
           </div>
         </div>
@@ -85,7 +83,7 @@
       {{ 'Open your authenticator application'|trans }}
     </div>
   {% endif %}
-    <div class='col-md-3 mx-auto form-group'>
+    <div class='col-md-3 mx-auto mb-3'>
       <p class='form-text'>
         <span class='border rounded p-2'><i class='fas fa-2'></i></span>
         {{ 'Enter the 6 digits displayed on your phone'|trans }}

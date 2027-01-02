@@ -489,7 +489,7 @@ if (window.location.pathname === '/sysconfig.php') {
   });
 
   on('save-idps-source', (el: HTMLElement) => {
-    const url = el.parentElement.parentElement.querySelector('input').value.trim();
+    const url = el.closest('.input-group').querySelector('input').value.trim();
     ApiC.post(`${Model.IdpsSources}`, {url: url}).then(() => reloadElements(['idpsSourcesDiv']));
   });
 

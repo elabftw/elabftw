@@ -13,8 +13,8 @@
       <form id='requestActionActionSelectForm'>
         <div class='modal-body'>
           {# SELECT ACTION #}
-          <label for='requestActionActionSelect'>{{ 'Select action'|trans }}</label>
-          <select id='requestActionActionSelect' class='form-control' name='requested_action'>
+          <label class='form-label' for='requestActionActionSelect'>{{ 'Select action'|trans }}</label>
+          <select id='requestActionActionSelect' class='form-select' name='requested_action'>
             {% for value, text in requestableActionArr|default([])|sort %}
               <option value='{{ value }}'>{{ text }}</option>
             {% endfor %}
@@ -109,19 +109,17 @@
           {% if not App.Users.userData.sig_privkey %}
             <p>{{ 'Your account is missing a cryptographic key pair, necessary for signature. You must generate one from your User Control Panel before you can sign an entry.'|trans }}</p>
           {% else %}
-              <label for='sigMeaningSelect'>{{ 'Select a meaning for this signature'|trans }}</label>
-              <select id='sigMeaningSelect' class='form-control' name='meaning'>
+              <label class='form-label' for='sigMeaningSelect'>{{ 'Select a meaning for this signature'|trans }}</label>
+              <select id='sigMeaningSelect' class='form-select' name='meaning'>
                 {% for meaning, text in meaningArr|default([])|sort %}
                   <option value='{{ meaning }}'>{{ text }}</option>
                 {% endfor %}
               </select>
 
-              <label for='sigPassphraseInput'>{{ 'Enter your passphrase to unlock your secret key:'|trans }}</label>
+              <label class='form-label' for='sigPassphraseInput'>{{ 'Enter your passphrase to unlock your secret key:'|trans }}</label>
               <div class='input-group'>
                 <input class='form-control' type='password' required name='passphrase' minlength='{{ App.Config.configArr.min_password_length }}' autocomplete='off' id='sigPassphraseInput' />
-                <div class='input-group-append'>
-                  <button type='button' class='btn btn-transparent' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
-                </div>
+                <button type='button' class='btn btn-transparent' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
               </div>
           {% endif %}
         </div>
@@ -151,7 +149,7 @@
       </div>
       <div class='modal-body'>
         <p>{{ 'This resource can be purchased. It costs %.2f %s for %d units.'|format(Entity.entityData.proc_price_tax, Entity.entityData.proc_currency|toSymbol, Entity.entityData.proc_pack_qty)|trans }}</p>
-        <label for='procurementRequestQtyInput'>{{ 'Enter a quantity to purchase'|trans }}</label>
+        <label class='form-label' for='procurementRequestQtyInput'>{{ 'Enter a quantity to purchase'|trans }}</label>
         <input class='form-control' type='number' min='0' value='1' id='procurementRequestQtyInput' />
       </div>
       <div class='modal-footer'>

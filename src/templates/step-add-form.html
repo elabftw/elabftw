@@ -5,8 +5,6 @@
   <input type='hidden' name='group_id' value='{{ stepGroupId }}'>
   <div class='input-group'>
     <input aria-label='{{ 'Add a step'|trans }}' type='text' size='60' name='step' class='form-control' required data-id='{{ Entity.id }}' placeholder='{{ 'Add a step'|trans }}' />
-    <div class='input-group-append'>
-      <button class='btn btn-primary' data-action='create-step' type='submit'>{{ 'Add a step'|trans }}</button>
-    </div>
+    <button class='btn btn-primary' data-action='create-step' type='submit'>{{ 'Add a step'|trans }}</button>
   </div>
 </form>

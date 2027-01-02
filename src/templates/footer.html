@@ -53,7 +53,7 @@
       </div>
       <div id='selectLanguageForm' class='modal-body' data-wait='{{ 'Please wait…'|trans }}'>
         <label for='langSelect' class='col-form-label'>{{ 'Language'|trans }}</label>
-        <select class='form-control' id='langSelect'>
+        <select class='form-select' id='langSelect'>
           {% for lang, text in langsArr|sort %}
             <option value='{{ lang }}'
             {{- App.getLang() == lang ? ' selected' -}}

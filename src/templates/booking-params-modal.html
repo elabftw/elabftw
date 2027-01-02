@@ -87,7 +87,7 @@
                   <label for='bookingApprovers_select_users' class='smallgray mt-3 mb-1'>{{ 'Approvers (one or more users)'|trans }}</label>
                   <div class='ts-wrapper'>
                     {% if App.devMode -%}<!-- [html-validate-disable-block prefer-native-element] -->{%- endif %}
-                    <select id='bookingApprovers_select_users' data-ignore='1' multiple class='form-control' autocomplete='off' aria-label='{{ 'Search for users'|trans }}' data-tom-select='1'>
+                    <select id='bookingApprovers_select_users' data-ignore='1' multiple class='form-select' autocomplete='off' aria-label='{{ 'Search for users'|trans }}' data-tom-select='1'>
                       {% for user in App.Users.readNamesFromIds(Entity.entityData.approvers|default([])) %}
                         <option value='user:{{ user.userid }}' selected>{{ user.fullname }} ({{ user.email }})</option>
                       {% endfor %}
@@ -181,7 +181,7 @@
               {# Hourly rate's currency #}
               <div class='d-flex justify-content-between align-items-center'>
                 <label for='booking_hourly_rate_currency' class='mb-0 me-2'>{{ 'Currency'|trans }}</label>
-                <select id='booking_hourly_rate_currency' name='booking_hourly_rate_currency' class='form-control col-md-4' data-target='booking_hourly_rate_currency'>
+                <select id='booking_hourly_rate_currency' name='booking_hourly_rate_currency' class='form-select col-md-4' data-target='booking_hourly_rate_currency'>
                   {% for value, text in currencyArr %}
                     <option value='{{ value }}' {{ value == Entity.entityData.booking_hourly_rate_currency ? 'selected' }}>{{ text }}</option>
                   {% endfor %}

@@ -97,7 +97,7 @@ describe('Markdown editor', () => {
       const paste = new win.ClipboardEvent('paste', {bubbles: true, cancelable: true});
       Object.defineProperty(paste, 'clipboardData', {value: data});
       el[0].dispatchEvent(paste);
-      expect(paste.defaultPrevented, 'image paste handled').to.be.true;
+      expect(paste.defaultPrevented, 'image paste handled').to.equal(true);
     });
     cy.wait('@saveImage').its('request.body.body').should('eq', 'sample\n![image](app/download.php?f=sample.png&storage=1)\n');
   });

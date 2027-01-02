@@ -463,9 +463,9 @@
   {{ _self.batchTransferOwnership('Resources Templates owner', 'users_resources_templates', allTeamUsersArr) }}
   </section>
 
-  <div class='row mx-0 mt-3'><p>{{ 'With selected:'|trans }}</p></div>
+  <p class='mt-3'>{{ 'With selected:'|trans }}</p>
   {# First line #}
-  <div class='row mx-0 mb-3'>
+  <div class='d-flex flex-wrap mb-3'>
     {# Action buttons #}
     <button data-action='run-action-selected' data-what='forcelock' type='button' class='btn btn-primary me-1 mb-2'>{{ 'Lock'|trans }}</button>
     <button data-action='run-action-selected' data-what='forceunlock' type='button' class='btn btn-primary me-1 mb-2'>{{ 'Unlock'|trans }}</button>

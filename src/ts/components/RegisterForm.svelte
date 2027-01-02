@@ -57,9 +57,9 @@
   {@html options.csrf}
 
   <div class='mb-3 mx-auto col-md-4'>
-    <div class='row'>
+    <div>
       {@html '<!-- [html-validate-disable-block valid-for, prefer-native-element: suppress errors from tom-select] -->'}
-      <label for='team'>{options.labels.team}</label>
+      <label class='form-label' for='team'>{options.labels.team}</label>
       <select
         name='team'
         class='form-select'
@@ -83,8 +83,8 @@
       </select>
     </div>
 
-    <div class='row mt-2'>
-      <label for='email'>{options.labels.email}</label>
+    <div class='mt-2'>
+      <label class='form-label' for='email'>{options.labels.email}</label>
 
       <input
         name='email'
@@ -110,8 +110,8 @@
       {/if}
     </div>
 
-    <div class='row mt-2'>
-      <label for='password'>{options.labels.password}</label>
+    <div class='mt-2'>
+      <label class='form-label' for='password'>{options.labels.password}</label>
       <PasswordInput
         required
         options={options.password}
@@ -119,8 +119,8 @@
       />
     </div>
 
-    <div class='row mt-2'>
-      <label for='firstname'>{options.labels.firstname}</label>
+    <div class='mt-2'>
+      <label class='form-label' for='firstname'>{options.labels.firstname}</label>
       <input
         name='firstname'
         class='form-control'
@@ -131,8 +131,8 @@
       />
     </div>
 
-    <div class='row mt-2'>
-      <label for='lastname'>{options.labels.lastname}</label>
+    <div class='mt-2'>
+      <label class='form-label' for='lastname'>{options.labels.lastname}</label>
       <input
         name='lastname'
         class='form-control'
@@ -144,27 +144,25 @@
     </div>
 
     {#if options.hasPrivacyPolicy}
-      <div class='row mt-2'>
-        <div class='mb-3 form-check'>
-          <input
-            name='privacy-policy'
-            class='form-check-input'
-            type='checkbox'
-            id='privacy-policy'
-            required
-          />
-          <label class='form-check-label' for='privacy-policy'>
-            {options.labels.privacyPolicy}
-            <button
-              type='button'
-              class='btn btn-link p-0'
-              data-action='toggle-modal'
-              data-target='policyModal'
-            >
-              Privacy Policy
-            </button>
-          </label>
-        </div>
+      <div class='form-check mt-2 mb-3'>
+        <input
+          name='privacy-policy'
+          class='form-check-input'
+          type='checkbox'
+          id='privacy-policy'
+          required
+        />
+        <label class='form-check-label' for='privacy-policy'>
+          {options.labels.privacyPolicy}
+          <button
+            type='button'
+            class='btn btn-link p-0'
+            data-action='toggle-modal'
+            data-target='policyModal'
+          >
+            Privacy Policy
+          </button>
+        </label>
       </div>
     {/if}
     <div class='mt-4 text-center'>

@@ -14,6 +14,13 @@
 // Preserve Bootstrap's complete color map. The neutral button is defined in _buttons.scss.
 @include meta.load-css('bootstrap/scss/bootstrap', $with: (
   'enable-negative-margins': true,
+  // The theme supplies the rule color and paints zebra stripes on rows.
+  'hr-opacity': 1,
+  'table-bg': transparent,
+  'table-cell-padding-x': 0.75rem,
+  'table-cell-padding-y': 0.75rem,
+  'alert-padding-x': 1.25rem,
+  'alert-padding-y': 0.75rem,
   'primary': $elabblue,
   'secondary': $medium,
   'danger': $dangerred,
@@ -125,9 +132,9 @@ body::before {
   margin: auto;
   margin-top: 20px;
   padding: 0 5%;
-  /* reduce padding for small screen sizes */
+  // Offset the negative margins of Bootstrap rows on narrow screens.
   @media (max-width: 992px) {
-    padding: 1%;
+    padding: 1% calc(var(--bs-gutter-x) * 0.5);
   }
 }
 

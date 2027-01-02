@@ -139,9 +139,9 @@
 <div data-save-hidden='metadataDiv' class='col-md-8 mt-4'>
   {# this div is filled in JS by Metadata.class.ts edit() #}
   <div id='metadataDiv'></div>
-  <div class='mt-3 row'>
+  <div class='d-flex flex-wrap gap-3 mt-3'>
     <button type='button' data-action='toggle-modal' data-target='fieldBuilderModal' class='btn btn-secondary' data-cy='addMetadataField'>{{ 'Add field'|trans }}</button>
-    <button type='button' data-action='toggle-modal' data-target='fieldLoaderModal' class='ms-3 btn btn-ghost' data-cy='loadMetadataFields'>{{ 'Load fields'|trans }}</button>
+    <button type='button' data-action='toggle-modal' data-target='fieldLoaderModal' class='btn btn-ghost' data-cy='loadMetadataFields'>{{ 'Load fields'|trans }}</button>
   </div>
 </div>
 <hr>

@@ -3,19 +3,7 @@
  * @package elabftw
  */
 import type { Marked, Token } from 'marked';
-
-// A vertical bar marks the insertion point for commands with arguments.
-const commands = [
-  'frac{|}{}', 'sqrt{|}', 'sum_{|}^{}', 'prod_{|}^{}', 'int_{|}^{}', 'lim_{|}', 'binom{|}{}',
-  'alpha', 'beta', 'gamma', 'delta', 'epsilon', 'zeta', 'eta', 'theta', 'iota', 'kappa',
-  'lambda', 'mu', 'nu', 'xi', 'pi', 'rho', 'sigma', 'tau', 'upsilon', 'phi', 'chi', 'psi', 'omega',
-  'Gamma', 'Delta', 'Theta', 'Lambda', 'Xi', 'Pi', 'Sigma', 'Upsilon', 'Phi', 'Psi', 'Omega',
-  'sin', 'cos', 'tan', 'log', 'ln', 'exp', 'times', 'cdot', 'div', 'pm', 'leq', 'geq',
-  'neq', 'approx', 'equiv', 'infty', 'partial', 'nabla', 'in', 'notin', 'subset', 'to',
-  'rightarrow', 'Rightarrow', 'leftarrow', 'Leftarrow', 'leftrightarrow', 'ldots', 'cdots',
-  'vec{|}', 'hat{|}', 'bar{|}', 'dot{|}', 'ddot{|}', 'text{|}', 'mathrm{|}', 'mathbb{|}', 'ce{|}',
-  ...['align', 'cases', 'matrix', 'pmatrix', 'bmatrix'].map(env => 'begin{' + env + '}\n|\n\\end{' + env + '}'),
-];
+import { inTexFormula, isTexTrigger, texInsertion, texLabel, texSuggestions } from './texCompletion';
 
 // Include the unfinished command so the last block always contains the caret.
 // Let the preview lexer handle fences, containers and standalone display delimiters.
@@ -31,27 +19,7 @@ function inMathBlock(block: Token | undefined): boolean {
   if (block.type === 'displayMath') return true;
   if (!['paragraph', 'text', 'heading'].includes(block.type)) return false;
 
-  // MathJax also accepts same-line display formulas. Only a standalone
-  // opener above can carry display math onto the next line.
-  let code = '';
-  let closing = '';
-  for (const line of block.raw.split('\n')) {
-    closing = '';
-    for (const [token] of line.matchAll(/`+|\\.|\${1,2}/g)) {
-      if (code) {
-        if (token === code) code = '';
-      } else if (closing) {
-        if (token === closing) closing = '';
-      } else if (token.startsWith('`')) {
-        code = token;
-      } else if (token === '$' || token === '$$') {
-        closing = token;
-      } else if (token === '\\(' || token === '\\[') {
-        closing = token === '\\(' ? '\\)' : '\\]';
-      }
-    }
-  }
-  return Boolean(closing);
+  return inTexFormula(block.raw, true);
 }
 
 // Measure with the textarea's own wrapping and font metrics. Counting
@@ -117,10 +85,8 @@ export function enableMarkdownTexCompletion(
 
   function choose(index: number): void {
     close();
-    const command = matches[index];
-    const marker = command.indexOf('|');
-    const replacement = command.replaceAll('|', '') + (marker === -1 ? ' ' : '');
-    insert(start, end, replacement, marker === -1 ? replacement.length : marker);
+    const { text, caret } = texInsertion(matches[index]);
+    insert(start, end, text, caret);
   }
 
   textarea.addEventListener('input', (event: InputEvent) => {
@@ -129,13 +95,10 @@ export function enableMarkdownTexCompletion(
     end = textarea.selectionStart;
     const before = textarea.value.slice(0, end);
     const query = /\\([a-zA-Z]+)$/.exec(before)?.[1];
-    if (!query || commands.includes(query)) return;
+    if (!query) return;
     start = end - query.length;
-    // Pairs of backslashes are TeX row breaks. Only an odd run starts a command.
-    let runStart = start - 1;
-    while (before[runStart - 1] === '\\') runStart--;
-    if ((start - runStart) % 2 === 0) return;
-    matches = commands.filter(command => command.startsWith(query)).slice(0, 6);
+    if (!isTexTrigger(before.slice(0, start - 1))) return;
+    matches = texSuggestions(query);
     if (!matches.length || !inMath(markdown, before)) return;
 
     menu.replaceChildren(...matches.map((command, index) => {
@@ -143,7 +106,7 @@ export function enableMarkdownTexCompletion(
       option.className = 'elab-autocomplete-option';
       option.id = menu.id + '-' + index;
       option.setAttribute('role', 'option');
-      option.textContent = '\\' + command.split('\n')[0].replaceAll('|', '');
+      option.textContent = texLabel(command);
       option.addEventListener('mousedown', event => {
         event.preventDefault();
         choose(index);

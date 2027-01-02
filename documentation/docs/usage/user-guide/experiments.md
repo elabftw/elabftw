@@ -277,7 +277,7 @@ It is possible to express mathematical/chemical notation in eLabFTW, and formula
 
 To do this, eLabFTW uses Mathjax with the ams extension.
 
-In the Markdown editor, type a backslash followed by the start of a TeX command inside a formula. For example, type `$x=\fr` and press Enter to insert `\frac{}{}` with the cursor inside the first pair of braces. Use the up and down arrows to select a suggestion, Tab or Enter to insert it, or Escape to keep typing. You can also click a suggestion.
+In the rich text or Markdown editor, type a backslash followed by the start of a TeX command inside a formula. For example, type `$x=\fr` and press Enter to insert `\frac{}{}` with the cursor inside the first pair of braces. Use the up and down arrows to select a suggestion, Enter to insert it, or Escape to keep typing. You can also click a suggestion. The Markdown editor also accepts Tab.
 
 Try the Mathjax expression below (make sure it is not pasted between `<pre>` Tags!):
 

@@ -38,6 +38,18 @@
   {% endif %}
   {# CSS #}
   <link id='main-stylesheet' rel='stylesheet' media='all' href='/assets/main.min.css?v={{ v }}' />
+  {% if needsTinyMce|default(false) or scriptName in ['admin.php', 'sysconfig.php'] %}
+    {% set skinPath = themeClass ? '/assets/tinymce_skins_dark' : '/assets/tinymce_skins' %}
+    <link rel='preload' as='style' href='{{ skinPath }}/skin.min.css'>
+    <link rel='preload' as='style' href='{{ skinPath }}/content.min.css'>
+    {% if themeClass %}
+      <link rel='preload' as='style' href='/assets/tinymce_content_dark.min.css'>
+    {% endif %}
+    <link rel='preload' as='style' href='/assets/tinymce_content.min.css'>
+    {# Fetch in parallel, execute in order. The language pack calls tinymce.addI18n. #}
+    <script defer src='/assets/tinymce.bundle.js?v={{ v }}'></script>
+    <script defer src='/assets/tinymce-lang-{{ App.getLang() }}.bundle.js?v={{ v }}'></script>
+  {% endif %}
   {# the main JS bundle with all the elabftw TS code (see builder.js) #}
   <script defer src='/assets/main.bundle.js?v={{ v }}'></script>
 </head>

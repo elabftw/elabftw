@@ -35,6 +35,7 @@ module.exports = (env, argv) => {
   return {
     entry: {
       'sidebar-bootstrap': './src/ts/sidebar-bootstrap.ts',
+      tinymce: './src/ts/tinymce-vendor.ts',
       main: [
         './src/scss/main.scss',
         './src/ts/common.ts',
@@ -139,6 +140,10 @@ module.exports = (env, argv) => {
       new webpack.DefinePlugin({ TIFF_ASSET: JSON.stringify(tiffAsset) }),
       new CopyWebpackPlugin({
         patterns: [
+          {
+            from: 'src/js/tinymce-langs/*.js',
+            to: 'tinymce-lang-[name].bundle.js',
+          },
           {
             from: path.join(indigoRoot, '**/*.wasm'),
             to: '[name][ext]',

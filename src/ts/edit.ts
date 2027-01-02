@@ -17,7 +17,7 @@ import './doodle';
 import './tabbed-sections';
 import { initReactionsList } from './reaction-summary';
 import { getEditor, stepLink } from './Editor.class';
-import tinymce from 'tinymce/tinymce';
+import tinymce from './tinymce-runtime';
 import DOMPurify from 'dompurify';
 import { ApiC } from './api';
 import { Uploader } from './uploader';
@@ -31,7 +31,7 @@ initReactionsList();
 
 // the main text tab can be shown without a scroll or resize, so let tinymce update its height and sticky toolbar now
 document.addEventListener('tab-shown', (event: CustomEvent<string>) => {
-  const editor = tinymce.activeEditor;
+  const editor = tinymce?.activeEditor;
   if (event.detail !== 'main' || !editor) {
     return;
   }

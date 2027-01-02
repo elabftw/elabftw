@@ -1,5 +1,7 @@
 {% extends 'base.html' %}
 
+{% set needsTinyMce = not Entity.entityData.hide_main_text and Entity.entityData.content_type != '2' %}
+
 {% block body %}
 
 {% embed 'view-edit.html' %}
@@ -95,19 +97,26 @@
       <div id='mainTextDiv'>
         <div class='mt-2' id='entityBodyEditorDiv' data-cy='entity-body-editor' data-content-type='{{ Entity.entityData.content_type }}'{% if Entity.entityType.value == 'experiments_templates' or Entity.entityType.value == 'items_types' %} data-watermark='{{ 'Template'|trans }}'{% endif %}>{# << this div is important around the textarea to fix an issue on mobile editor. See #3107 #}
           {# tinymce or markdown? #}
-          {% if Entity.entityData.content_type == '2' %}
+          {% if not needsTinyMce %}
             {% include 'markdown-editor.html' %}
           {% else %}
           {# do not display body if set in metadata, done via css to avoid delayed disappearance after JS is executed #}
             {% if App.devMode -%}
               <!-- [html-validate-disable-block unique-landmark, element-permitted-content, no-deprecated-attr, prefer-native-element: suppress errors from tinymce] -->
             {%- endif %}
+            <div id='editor-skeleton' class='border rounded p-3' aria-hidden='true'{% if Entity.entityData.body|default('')|trim is not empty %} data-has-content{% endif %}>
+              <div class='border-bottom pb-3 mb-3'>
+                <div class='skeleton-box d-block' data-skeleton='toolbar'></div>
+              </div>
+              <div class='skeleton-box w-75' data-skeleton='date'></div>
+              <div class='skeleton-box w-50' data-skeleton='date'></div>
+            </div>
             <textarea aria-label='{{ 'Main content'|trans }}' id='body_area' class='mceditable invisible' name='body'>{{ Entity.entityData.body }}</textarea>
           {% endif %}
         </div>
         <div data-scroll-btn='fa-font'
-          data-scroll-btn-label='{{ Entity.entityData.content_type == '2' ? 'Main text end'|trans : 'Main text'|trans }}'
-          {% if Entity.entityData.content_type != '2' %}
+          data-scroll-btn-label='{{ needsTinyMce ? 'Main text'|trans : 'Main text end'|trans }}'
+          {% if needsTinyMce %}
             {# body_area_ifr is the id of tinymce iframe #}
             data-scroll-btn-headings='body_area_ifr'
             data-scroll-btn-top='entityBodyEditorDiv'

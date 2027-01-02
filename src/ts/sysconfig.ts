@@ -9,7 +9,7 @@ import { clearForm, collectForm, reloadElements, toggleIcon } from './misc';
 import { Action, Model } from './interfaces';
 import type { BinaryValue } from './interfaces';
 import i18next from './i18n';
-import tinymce from 'tinymce/tinymce';
+import tinymce from './tinymce-runtime';
 import { getEditor } from './Editor.class';
 import { notify } from './notify';
 import { ApiC } from './api';

@@ -4,9 +4,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='aboutElabftwModalLabel'>eLabFTW</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body' data-wait='{{ 'Please wait…'|trans }}'>
         <p>{{ 'eLabFTW is a free and open source electronic laboratory notebook crafted by %s and contributors.'|trans|format("<a href='https://www.deltablot.com' class='external-link' target='_blank' rel='noopener'>Deltablot</a>")|raw }}</p>
@@ -17,7 +15,7 @@
         <p>{{ 'Source code: %s'|trans|format("<a href='https://github.com/elabftw/elabftw/' class='external-link' target='_blank' rel='noopener'>GitHub repository</a>")|raw }}</p>
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
       </div>
     </div>
   </div>

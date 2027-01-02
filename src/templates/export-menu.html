@@ -3,17 +3,15 @@
   <div class='modal-dialog' role='document'>
     <div class='modal-content'>
       <div class='modal-header'>
-        <h5 class='modal-title' id='qrsvgExportModalLabel'><i class='fas fa-fw fa-file-archive mr-1'></i>{{ 'Create a QR Code'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <h5 class='modal-title' id='qrsvgExportModalLabel'><i class='fas fa-fw fa-file-archive me-1'></i>{{ 'Create a QR Code'|trans }}</h5>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         <p class='smallgray'>{{ 'The QR code image will encode the URL of the resource in view mode. It is scannable by any device recognizing QR codes.'|trans }}</p>
         {# SIZE #}
         <div class='d-flex justify-content-between mb-2'>
           <div>
-            <label class='d-inline mr-1' for='qrsvg_exportSize'>{{ 'Size'|trans }}</label>
+            <label class='d-inline me-1' for='qrsvg_exportSize'>{{ 'Size'|trans }}</label>
             <p class='smallgray'>{{ 'Select image size (in pixels)'|trans }}</p>
           </div>
           <input type='number' min='10' max='1337' class='form-control col-md-3' value='250' id='qrsvg_exportSize'>
@@ -22,9 +20,9 @@
         {# TITLE #}
         <div class='d-flex justify-content-between mb-2'>
           <div>
-            <label class='d-inline mr-1' for='qrsvg_exportTitle'>{{ 'Include title'|trans }}</label>
+            <label class='d-inline me-1' for='qrsvg_exportTitle'>{{ 'Include title'|trans }}</label>
           </div>
-          <label class='switch' title='{{ 'Include title'|trans }}'><span class='sr-only'>{{ 'Include title'|trans }}</span>
+          <label class='switch' title='{{ 'Include title'|trans }}'><span class='visually-hidden'>{{ 'Include title'|trans }}</span>
             <input type='checkbox' checked='checked' id='qrsvg_exportTitle'>
             <span class='slider'></span>
           </label>
@@ -33,7 +31,7 @@
         {# TITLE FONT SIZE #}
         <div class='d-flex justify-content-between mb-2'>
           <div>
-            <label class='d-inline mr-1' for='qrsvg_exportTitleFontSize'>{{ 'Font size'|trans }}</label>
+            <label class='d-inline me-1' for='qrsvg_exportTitleFontSize'>{{ 'Font size'|trans }}</label>
             <p class='smallgray'>{{ 'Title font size (in pixels)'|trans }}</p>
           </div>
           <input type='number' min='1' max='1337' class='form-control col-md-3' value='16' id='qrsvg_exportTitleFontSize'>
@@ -42,7 +40,7 @@
         {# MAX LINES #}
         <div class='d-flex justify-content-between mb-2'>
           <div>
-            <label class='d-inline mr-1' for='qrsvg_exportTitleLines'>{{ 'Number of lines for title'|trans }}</label>
+            <label class='d-inline me-1' for='qrsvg_exportTitleLines'>{{ 'Number of lines for title'|trans }}</label>
             <p class='smallgray'>{{ 'Split the title into this many lines'|trans }}</p>
           </div>
           <input type='number' min='1' max='1337' class='form-control col-md-3' value='2' id='qrsvg_exportTitleLines'>
@@ -51,7 +49,7 @@
         {# MAX LINE SIZE #}
         <div class='d-flex justify-content-between mb-2'>
           <div>
-            <label class='d-inline mr-1' for='qrsvg_exportTitleChars'>{{ 'Number of characters per line'|trans }}</label>
+            <label class='d-inline me-1' for='qrsvg_exportTitleChars'>{{ 'Number of characters per line'|trans }}</label>
             <p class='smallgray'>{{ 'Adjust how the title is displayed'|trans }}</p>
           </div>
           <input type='number' min='1' max='1337' class='form-control col-md-3' value='29' id='qrsvg_exportTitleChars'>
@@ -59,8 +57,8 @@
 
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' class='btn btn-primary' data-dismiss='modal' data-action='export-to-qrsvg' data-type='{{ Entity.entityType.value }}' data-id='{{ Entity.id }}'>{{ 'Export'|trans }}</button>
+        <button type='button' class='btn btn-ghost' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' class='btn btn-primary' data-bs-dismiss='modal' data-action='export-to-qrsvg' data-type='{{ Entity.entityType.value }}' data-id='{{ Entity.id }}'>{{ 'Export'|trans }}</button>
       </div>
     </div>
   </div>
@@ -72,7 +70,7 @@
 
 {# requires Entity #}
 <div class='dropdown'>
-  <button class='btn btn-transparent' title='{{ 'Export'|trans }}' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'Export'|trans }}' type='button'>
+  <button class='btn btn-transparent' title='{{ 'Export'|trans }}' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'Export'|trans }}' type='button'>
     <i class='fas fa-download fa-fw'></i>
   </button>
   <div class='dropdown-menu'>

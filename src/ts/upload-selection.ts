@@ -86,7 +86,7 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
   });
 
   root.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || selected.size === 0 || root.querySelector('.dropdown.show')) return;
+    if (event.key !== 'Escape' || selected.size === 0 || root.querySelector('.dropdown-menu.show')) return;
     selected.clear();
     render();
   });
@@ -268,7 +268,7 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
         helper.append(card);
       }
       const count = document.createElement('span');
-      count.className = 'badge badge-pill badge-primary';
+      count.className = 'badge rounded-pill text-bg-primary';
       count.textContent = String(draggedSelection.length);
       helper.append(count);
     },

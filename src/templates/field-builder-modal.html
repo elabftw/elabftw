@@ -1,6 +1,6 @@
 {% macro providerFilter(id) %}
-  <label for='{{ id }}'>{{ 'Filter by provider (optional)'|trans }}</label>
-  <select id='{{ id }}' class='form-control' autocomplete='off' data-ontology-provider>
+  <label class='form-label' for='{{ id }}'>{{ 'Filter by provider (optional)'|trans }}</label>
+  <select id='{{ id }}' class='form-select' autocomplete='off' data-ontology-provider>
     <option value=''>{{ 'All providers'|trans }}</option>
   </select>
 {% endmacro %}
@@ -8,17 +8,17 @@
 {% macro ontologyPicker(prefix, term, provider, title, description) %}
   <div class='d-flex justify-content-between align-items-center mt-2'>
     <label for='{{ prefix }}Switch' class='mb-0'>{{ title }}</label>
-    <label title='{{ title }}' class='switch mb-0'><span class='sr-only'>{{ title }}</span>
+    <label title='{{ title }}' class='switch mb-0'><span class='visually-hidden'>{{ title }}</span>
       <input type='checkbox' autocomplete='off' id='{{ prefix }}Switch' data-toggle-ontology='{{ prefix }}Div'>
       <span class='slider'></span>
     </label>
   </div>
-  <div id='{{ prefix }}Div' class='ontology-form pl-3 border-left' hidden>
+  <div id='{{ prefix }}Div' class='ontology-form ps-3 border-start' hidden>
     <p class='smallgray mb-1'>{{ description }}</p>
     {{ _self.providerFilter(provider) }}
-    <label for='{{ prefix }}Input'>{{ 'Filter by ontology (optional)'|trans }}</label>
+    <label class='form-label' for='{{ prefix }}Input'>{{ 'Filter by ontology (optional)'|trans }}</label>
     <input type='text' autocomplete='off' id='{{ prefix }}Input' class='form-control' placeholder='{{ 'All ontologies'|trans }}'>
-    <label for='{{ term }}Input'>{{ 'Term'|trans }}</label>
+    <label class='form-label' for='{{ term }}Input'>{{ 'Term'|trans }}</label>
     <input type='text' autocomplete='off' id='{{ term }}Input' class='form-control' placeholder='{{ 'Start typing to search terms'|trans }}'>
     <div id='{{ term }}Iri' class='mt-1'></div>
   </div>
@@ -34,9 +34,7 @@
       <form id ='newFieldForm' class='new-field-form' aria-label='new extra field'>
         <div class='modal-header'>
           <h5 class='modal-title' id='fieldBuilderLabel'><i class='fas fa-fw fa-trowel'></i> {{ 'Add a custom field'|trans }}</h5>
-          <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-            <span aria-hidden='true'>&times;</span>
-          </button>
+          <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
         </div>
         <div class='modal-body'>
           <details>
@@ -46,39 +44,35 @@
               {% for group in metadataGroups|filter(group => group.id != -1) %}
                 <div class='input-group mb-1' data-target='group-item' data-group-id='{{ group.id }}'>
                   <input class='form-control group-name-input' value='{{ group.name }}' data-target='group-item'>
-                  <div class='input-group-append'>
-                    <button type='button' data-action='update-fields-group' class='btn btn-primary' title='{{ 'Update'|trans }}'>
-                      <i class='fas fa-save'></i>
-                    </button>
-                    <button type='button' data-action='remove-fields-group' class='btn btn-secondary' title='{{ 'Delete'|trans }}'>
-                      <i class='fas fa-trash-alt'></i>
-                    </button>
-                  </div>
+                  <button type='button' data-action='update-fields-group' class='btn btn-primary' title='{{ 'Update'|trans }}'>
+                    <i class='fas fa-save'></i>
+                  </button>
+                  <button type='button' data-action='remove-fields-group' class='btn btn-secondary' title='{{ 'Delete'|trans }}'>
+                    <i class='fas fa-trash-alt'></i>
+                  </button>
                 </div>
               {% endfor %}
             </div>
             {# ADD GROUP #}
-            <button type='button' class='btn btn-secondary btn-sm' id='newFieldsGroupKeyInputLabel' data-action='toggle-next' data-opened-icon='fa-square-minus' data-closed-icon='fa-square-plus'><i class='fas fa-square-plus fa-fw mr-1'></i>{{ 'Add a group'|trans }}</button>
+            <button type='button' class='btn btn-secondary btn-sm' id='newFieldsGroupKeyInputLabel' data-action='toggle-next' data-opened-icon='fa-square-minus' data-closed-icon='fa-square-plus'><i class='fas fa-square-plus fa-fw me-1'></i>{{ 'Add a group'|trans }}</button>
             <div hidden class='mb-3'>
               <div class='input-group mt-1'>
                 <input type='text' autocomplete='off' placeholder='{{ 'New group name'|trans }}' id='newFieldsGroupKeyInput' class='form-control' aria-labelledby='newFieldsGroupKeyInputLabel'>
-                <div class='input-group-append'>
-                  <button class='btn btn-primary' aria-label='{{ 'Save'|trans }}' type='button' data-action='save-new-fields-group'><i class='fas fa-save'></i></button>
-                </div>
+                <button class='btn btn-primary' aria-label='{{ 'Save'|trans }}' type='button' data-action='save-new-fields-group'><i class='fas fa-save'></i></button>
               </div>
             </div>
           </details>
 
           <h5 class='mt-2'>{{ 'Selected field group'|trans }}</h5>
-          <select id='newFieldGroupSelect' class='form-control' autocomplete='off'>
+          <select id='newFieldGroupSelect' class='form-select' autocomplete='off'>
             {% for group in metadataGroups %}
               <option value='{{ group.id }}'>{{ group.name }}</option>
             {% endfor %}
           </select>
           <hr>
           <h5>{{ 'Add a custom field'|trans }}</h5>
-          <label for='newFieldTypeSelect'>{{ 'Field type'|trans }}</label>
-          <select id='newFieldTypeSelect' class='form-control' autocomplete='off'>
+          <label class='form-label' for='newFieldTypeSelect'>{{ 'Field type'|trans }}</label>
+          <select id='newFieldTypeSelect' class='form-select' autocomplete='off'>
             <option value='text'>{{ 'Text'|trans }}</option>
             <option value='select'>{{ 'Dropdown menu'|trans }}</option>
             <option value='radio'>{{ 'Radio buttons'|trans }}</option>
@@ -101,10 +95,10 @@
           <div id='autocompleteAnchorDiv_extra_fields_keys'></div>
 
           {# DESCRIPTION #}
-          <label for='newFieldDescriptionInput'>{{ 'Description'|trans }}</label>
+          <label class='form-label' for='newFieldDescriptionInput'>{{ 'Description'|trans }}</label>
           <input type='text' autocomplete='off' placeholder='{{ 'Enter a description for this field'|trans }}' id='newFieldDescriptionInput' class='form-control'>
 
-          <span id='noOntologyProviders' class='sr-only sr-only-focusable' tabindex='0' hidden>{{ 'No ontology providers are configured on this instance.'|trans }}</span>
+          <span id='noOntologyProviders' class='visually-hidden-focusable' tabindex='0' hidden>{{ 'No ontology providers are configured on this instance.'|trans }}</span>
           {# ONTOLOGY TERM DESCRIBING THE FIELD ITSELF, for any type #}
           {{ _self.ontologyPicker(
             'newFieldOntology', 'newFieldOntologyTerm', 'newFieldProvider',
@@ -121,26 +115,26 @@
               'Select a term to allow only its descendants as values, or select an ontology to allow all its terms.'|trans
             ) }}
             <div id='newFieldDefaultTextValueDiv'>
-              <label for='newFieldValueTextArea'>{{ 'Default value'|trans }}</label>
+              <label class='form-label' for='newFieldValueTextArea'>{{ 'Default value'|trans }}</label>
               <textarea id='newFieldValueTextArea' class='form-control form-textarea'></textarea>
             </div>
           </div>
 
           {# URL, NUMBER, DATE #}
           <div id='newFieldContentDiv_classic' hidden>
-            <label for='newFieldValueInput'>{{ 'Default value'|trans }}</label>
+            <label class='form-label' for='newFieldValueInput'>{{ 'Default value'|trans }}</label>
             <input type='text' autocomplete='off' placeholder='{{ 'Enter a default value'|trans }}' id='newFieldValueInput' class='form-control'>
           </div>
 
           {# SELECT, RADIO #}
           <div id='newFieldContentDiv_selectradio' hidden>
             <label id='choicesInputLabel'>{{ 'Choices'|trans }}</label>
-            <div id='choicesInputDiv'>
+            <div id='choicesInputDiv' data-cy='field-choices'>
               {# show two inputs at first #}
               <input aria-labelledby='choicesInputLabel' type='text' class='form-control mb-1' autocomplete='off'>
               <input aria-labelledby='choicesInputLabel' type='text' class='form-control mb-1' autocomplete='off'>
             </div>
-            <button type='button' class='btn btn-secondary btn-sm' data-action='new-field-add-option'>{{ 'Add another choice'|trans }}</button>
+            <button type='button' class='btn btn-secondary btn-sm' data-action='new-field-add-option' data-cy='add-field-choice'>{{ 'Add another choice'|trans }}</button>
             {# choices from an ontology #}
             <div class='ontology-form mt-2'>
               {{ _self.providerFilter('newOptionsProvider') }}
@@ -164,8 +158,8 @@
 
           {# CHECKBOX #}
           <div id='newFieldContentDiv_checkbox' hidden>
-            <label for='newFieldCheckboxDefaultSelect'>{{ 'Default value'|trans }}</label>
-            <select autocomplete='off' id='newFieldCheckboxDefaultSelect' class='form-control'>
+            <label class='form-label' for='newFieldCheckboxDefaultSelect'>{{ 'Default value'|trans }}</label>
+            <select autocomplete='off' id='newFieldCheckboxDefaultSelect' class='form-select'>
               <option value='unchecked'>{{ 'Unchecked'|trans }}</option>
               <option value='checked'>{{ 'Checked'|trans }}</option>
             </select>
@@ -175,8 +169,8 @@
           <div class='d-flex flex-column gap-3'>
             {# Blank value on duplicate switch #}
             <div class='d-flex justify-content-between align-items-center py-1'>
-              <label class="mr-3" for="blankValueOnDuplicateSwitch">{{ 'Blank value on duplicate'|trans }}</label>
-              <label title='{{ 'Blank value on duplicate'|trans }}' class="switch mb-0"><span class='sr-only'>{{ 'Blank value on duplicate'|trans }}</span>
+              <label class="me-3" for="blankValueOnDuplicateSwitch">{{ 'Blank value on duplicate'|trans }}</label>
+              <label title='{{ 'Blank value on duplicate'|trans }}' class="switch mb-0"><span class='visually-hidden'>{{ 'Blank value on duplicate'|trans }}</span>
                 <input type="checkbox" autocomplete="off" id="blankValueOnDuplicateSwitch">
                 <span class="slider"></span>
               </label>
@@ -184,7 +178,7 @@
             {# required switch #}
             <div class='d-flex justify-content-between align-items-center'>
               <label for='requiredSwitch'>{{ 'Required'|trans }}</label>
-              <label title='{{ 'Required'|trans }}' class='switch'><span class='sr-only'>{{ 'Required'|trans }}</span>
+              <label title='{{ 'Required'|trans }}' class='switch'><span class='visually-hidden'>{{ 'Required'|trans }}</span>
                 <input type='checkbox' autocomplete='off' id='requiredSwitch'>
                 <span class='slider'></span>
               </label>
@@ -193,7 +187,7 @@
             <div id='allowMultiSelectDiv'>
               <div class="d-flex justify-content-between align-items-center">
                 <label for='newFieldAllowMultiSelect'>{{ 'Allow multiple values?'|trans }}</label>
-                <label title='{{ 'Allow multiple values?'|trans }}' class='switch'><span class='sr-only'>{{ 'Allow multiple values?'|trans }}</span>
+                <label title='{{ 'Allow multiple values?'|trans }}' class='switch'><span class='visually-hidden'>{{ 'Allow multiple values?'|trans }}</span>
                   <input type='checkbox' autocomplete='off' id='newFieldAllowMultiSelect'>
                   <span class='slider'></span>
                 </label>
@@ -203,7 +197,7 @@
             <div id='emptyValueDiv' hidden>
               <div class='d-flex justify-content-between align-items-center'>
                 <label for='newFieldEmptyValueCheckbox'>{{ 'Start with empty value'|trans }}</label>
-                <label title='{{ 'Start with empty value'|trans }}' class='switch'><span class='sr-only'>{{ 'Start with empty value'|trans }}</span>
+                <label title='{{ 'Start with empty value'|trans }}' class='switch'><span class='visually-hidden'>{{ 'Start with empty value'|trans }}</span>
                   <input type='checkbox' autocomplete='off' id='newFieldEmptyValueCheckbox'>
                   <span class='slider'></span>
                 </label>
@@ -212,7 +206,7 @@
           </div>
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+          <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
           <button type='button' class='btn btn-primary' data-action='save-new-field'>{{ 'Save'|trans }}</button>
           <button type='button' class='btn btn-primary' data-action='edit-extra-field' hidden>{{ 'Update'|trans }}</button>
         </div>
@@ -226,33 +220,27 @@
     <div class='modal-content new-field-form'>
       <div class='modal-header'>
         <h4 class='modal-title' id='fieldLoaderLabel'><i class='fas fa-fw fa-truck-ramp-box'></i> {{ 'Load custom fields'|trans }}</h4>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         <h5 class='mb-3'>{{ 'Load from a resource template'|trans }}</h5>
         <div class='input-group'>
-          <select class='form-control' id='loadMetadataSelect_items_types'>
+          <select class='form-select' id='loadMetadataSelect_items_types'>
             {% for template in itemsTemplatesArr %}
               <option value='{{ template.id }}'>{{ template.title }}</option>
             {% endfor %}
           </select>
-          <div class='input-group-append'>
-            <button type='button' class='btn btn-primary' data-target='items_types' data-action='load-metadata-from'>{{ 'Load'|trans }}</button>
-          </div>
+          <button type='button' class='btn btn-primary' data-target='items_types' data-action='load-metadata-from'>{{ 'Load'|trans }}</button>
         </div>
         {% if App.Request.getScriptName|split('/')|last != 'admin.php' %}
           <h5 class='my-3'>{{ 'Load from an experiment template'|trans }}</h5>
           <div class='input-group'>
-            <select class='form-control' id='loadMetadataSelect_experiments_templates'>
+            <select class='form-select' id='loadMetadataSelect_experiments_templates'>
               {% for template in templatesArr %}
                 <option value='{{ template.id }}'>{{ template.title }}</option>
               {% endfor %}
             </select>
-            <div class='input-group-append'>
-              <button type='button' class='btn btn-primary' data-target='experiments_templates' data-action='load-metadata-from'>{{ 'Load'|trans }}</button>
-            </div>
+            <button type='button' class='btn btn-primary' data-target='experiments_templates' data-action='load-metadata-from'>{{ 'Load'|trans }}</button>
           </div>
         {% endif %}
         <h5 class='my-3'>{{ 'Metadata preview'|trans }}</h5>
@@ -260,8 +248,8 @@
       </div>
 
       <div class='modal-footer'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
-        <button id='applyMetadataLoadBtn' type='button' class='btn btn-primary' disabled data-dismiss='modal' data-action='load-metadata-from-textarea'>{{ 'Apply'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
+        <button id='applyMetadataLoadBtn' type='button' class='btn btn-primary' disabled data-bs-dismiss='modal' data-action='load-metadata-from-textarea'>{{ 'Apply'|trans }}</button>
       </div>
     </div>
   </div>

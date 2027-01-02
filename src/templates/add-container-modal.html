@@ -6,9 +6,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h4 class='modal-title' id='storageModalLabel'><i class='fas fa-fw fa-warehouse'></i> {{ withSelected ? 'Add container to selected entries'|trans : 'Add container'|trans }}</h4>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         {# STORAGE #}
@@ -17,13 +15,11 @@
           <div class='input-group mb-2'>
             {# set default value to 1 instead of 0 as we probably want to add at least one thing #}
             <input type='number' value='1' min='0' step='any' id='containerQtyStoredInput' autocomplete='off' class='form-control' />
-            <div class='input-group-append'>
-              <select class='custom-select brl-none brr-none' id='containerQtyUnitSelect' aria-label='{{ 'Quantity unit'|trans }}'>
-                {% for case in enum('Elabftw\\Enums\\Units').cases %}
-                  <option value='{{ case.value }}'>{{ case.toHuman() }}</option>
-                {% endfor %}
-              </select>
-            </div>
+            <select class='form-select w-auto flex-grow-0' id='containerQtyUnitSelect' aria-label='{{ 'Quantity unit'|trans }}'>
+              {% for case in enum('Elabftw\\Enums\\Units').cases %}
+                <option value='{{ case.value }}'>{{ case.toHuman() }}</option>
+              {% endfor %}
+            </select>
           </div>
           <h5><label for='containerMultiplierInput'>{{ withSelected ? 'Number of containers to distribute per selected entry'|trans : 'Total number of containers to distribute'|trans }}</label></h5>
           <input type='number' value='1' min='1' step='1' id='containerMultiplierInput' autocomplete='off' class='form-control' />
@@ -35,7 +31,7 @@
             {# shown when the target can never be assigned because the locations are too full #}
             <p class='smallgray' id='containerCapacityNotice' hidden>{{ 'There is not enough room left in these locations for that many containers.'|trans }}</p>
             <div class='d-flex align-items-center'>
-              <span class='mr-auto'>
+              <span class='me-auto'>
                 <span id='containerAssignedCount'>0</span> / <span id='containerTargetCount'>1</span> {{ 'assigned'|trans }}
               </span>
               <button type='button' class='btn btn-primary' id='storeContainersBtn' data-action='store-containers-distributed' disabled>{{ 'Store containers'|trans }}</button>
@@ -50,7 +46,7 @@
               <button type='button' class='btn btn-transparent' data-action='toggle-all-storage' data-expand='1'>{{ 'Expand all'|trans }}</button>
               <button type='button' class='btn btn-transparent' data-action='toggle-all-storage'>{{ 'Collapse all'|trans }}</button>
             </div>
-            <p class='smallgray' data-storage-tree-loading='1'><i class='fas fa-spinner fa-spin mr-1'></i>{{ 'Loading'|trans }}</p>
+            <p class='smallgray' data-storage-tree-loading='1'><i class='fas fa-spinner fa-spin me-1'></i>{{ 'Loading'|trans }}</p>
             <p class='smallgray' data-storage-tree-empty='1' hidden>{{ 'No storage locations exist yet. They can be created from the inventory page.'|trans }}</p>
             <div data-storage-tree-content='1'></div>
           </div>
@@ -66,7 +62,7 @@
       </div>
 
       <div class='modal-footer'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
       </div>
     </div>
   </div>

@@ -177,8 +177,8 @@
     data-cy='webhook-form'
     onsubmit={(event) => { event.preventDefault(); run(submit()); }}
   >
-    <div class='form-row'>
-      <div class='form-group col-md-4'>
+    <div class='row gx-2'>
+      <div class='mb-3 col-md-4'>
         <label for={`${uid}-name`}>{t('name')}</label>
         <input
           bind:this={nameInput}
@@ -191,7 +191,7 @@
           data-cy='webhook-name'
         />
       </div>
-      <div class='form-group col-md-8'>
+      <div class='mb-3 col-md-8'>
         <label for={`${uid}-url`}>{t('webhook-url')}</label>
         <input
           bind:value={draft.url}
@@ -208,7 +208,7 @@
       </div>
     </div>
 
-    <fieldset class='form-group'>
+    <fieldset class='mb-3'>
       <legend class='col-form-label'>{t('webhook-events')}</legend>
       {#each Object.entries(eventLabels) as [event, label] (event)}
         <div class='form-check'>
@@ -235,8 +235,8 @@
   </form>
 {/snippet}
 
-<div class='pl-3 mt-2'>
-  <p class='text-muted'>{getDescription()}</p>
+<div class='ps-3 mt-2'>
+  <p class='text-body-secondary'>{getDescription()}</p>
 
   {#if isInitialLoading}
     <p>{t('loading')}…</p>
@@ -251,7 +251,7 @@
               <th scope='col'>{t('name')}</th>
               <th scope='col'>{t('webhook-events')}</th>
               <th scope='col'>{t('status')}</th>
-              <th scope='col'><span class='sr-only'>{t('action')}</span></th>
+              <th scope='col'><span class='visually-hidden'>{t('action')}</span></th>
             </tr>
           </thead>
 
@@ -274,12 +274,12 @@
                 <td data-label={t('status')}>
                   <!-- the badges are not span elements because the table sets the text color of these -->
                   {#if webhook.enabled}
-                    <div class='badge badge-success'>{t('enabled')}</div>
+                    <div class='badge text-bg-success'>{t('enabled')}</div>
                   {:else if webhook.disabled_at}
-                    <div class='badge badge-danger'>{t('webhook-disabled-failures')}</div>
+                    <div class='badge text-bg-danger'>{t('webhook-disabled-failures')}</div>
                     <div class='smallgray' title={webhook.disabled_at}>{toRelative(webhook.disabled_at, locale)}</div>
                   {:else}
-                    <div class='badge badge-secondary'>{t('disabled')}</div>
+                    <div class='badge text-bg-secondary'>{t('disabled')}</div>
                   {/if}
                   {#if webhook.consecutive_failures > 0}
                     <div>{t('webhook-consecutive-failures', { num: webhook.consecutive_failures })}</div>
@@ -289,7 +289,7 @@
                   {/if}
                 </td>
 
-                <td class='text-nowrap text-right'>
+                <td class='text-nowrap text-end'>
                   <button
                     type='button'
                     class='btn btn-secondary btn-sm'
@@ -338,19 +338,17 @@
                   <td colspan='4'>
                     <label for={`${uid}-secret`}>{t('webhook-secret')}</label>
                     <div class='input-group'>
-                      <div class='input-group-prepend'>
-                        <button
-                          type='button'
-                          class='btn btn-ghost'
-                          title={t('copy')}
-                          aria-label={t('copy')}
-                          data-action='copy-to-clipboard'
-                          data-target={`${uid}-secret`}
-                          data-cy='webhook-copy'
-                        >
-                          <i class='fas fa-clone' aria-hidden='true'></i>
-                        </button>
-                      </div>
+                      <button
+                        type='button'
+                        class='btn btn-ghost'
+                        title={t('copy')}
+                        aria-label={t('copy')}
+                        data-action='copy-to-clipboard'
+                        data-target={`${uid}-secret`}
+                        data-cy='webhook-copy'
+                      >
+                        <i class='fas fa-clone' aria-hidden='true'></i>
+                      </button>
                       <input
                         id={`${uid}-secret`}
                         class='form-control'

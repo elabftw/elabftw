@@ -11,18 +11,26 @@
   $fa-font-path: $fa-font-path,
 );
 
-/* import this first to be able to modify bootstrap theme */
+// Preserve Bootstrap's complete color map. The neutral button is defined in _buttons.scss.
 @include meta.load-css('bootstrap/scss/bootstrap', $with: (
-  'theme-colors': (
-    'primary': $elabblue,
-    'secondary': $medium,
-    'danger': $dangerred,
-    'neutral': $medium,
-  ),
+  'enable-negative-margins': true,
+  // The theme supplies the rule color and paints zebra stripes on rows.
+  'hr-opacity': 1,
+  // Makes Bootstrap cancel the a:hover underline on buttons, menu items and nav links.
+  'link-hover-decoration': underline,
+  'table-bg': transparent,
+  'table-cell-padding-x': 0.75rem,
+  'table-cell-padding-y': 0.75rem,
+  'alert-padding-x': 1.25rem,
+  'alert-padding-y': 0.75rem,
+  'primary': $elabblue,
+  'secondary': $medium,
+  'danger': $dangerred,
   'dropdown-link-active-bg': var(--primary),
   // Make the non-active link in the navbar have slightly more contrast.
   'navbar-dark-color': var(--chrome-fg),
-  'text-muted': var(--medium),
+  // The toggler SVG cannot resolve custom properties from the page.
+  'navbar-dark-icon-color': $white,
 ));
 @include meta.load-css('prismjs/themes/prism');
 @include meta.load-css('@fancyapps/fancybox/dist/jquery.fancybox');
@@ -77,6 +85,13 @@
 }
 
 :root {
+  --bs-body-bg: var(--white);
+  --bs-body-color: var(--mediumstrong);
+  --bs-border-color: var(--secondary-muted);
+  // Focus ring of the buttons that are not a Bootstrap variant, same color as the focused inputs
+  --bs-btn-focus-shadow-rgb: 41, 174, 185;
+  --bs-secondary-color: var(--medium);
+  --bs-tertiary-bg: var(--superlight);
   --navbar-height: 0;
   --toolbar-height: 0;
 }
@@ -121,9 +136,9 @@ body::before {
   margin: auto;
   margin-top: 20px;
   padding: 0 5%;
-  /* reduce padding for small screen sizes */
+  // Offset the negative margins of Bootstrap rows on narrow screens.
   @media (max-width: 992px) {
-    padding: 1%;
+    padding: 1% calc(var(--bs-gutter-x) * 0.5);
   }
 }
 
@@ -159,17 +174,16 @@ a,
   vertical-align: text-top;
 }
 
-select:not([multiple]) {
-  appearance: none;
-  background: var(--white) url('images/ico-arrow.png') no-repeat 97% 56%;
-  border: 1px solid var(--firstlevel);
-  color: var(--mediumstrong);
-}
-
+.form-select,
 .form-control {
   background-color: var(--white);
   border: 1px solid var(--thirdlevel);
   color: var(--strongest);
+
+  // Bootstrap only grays out disabled controls
+  &[readonly] {
+    background-color: var(--superlight);
+  }
 
   &:focus {
     background-color: var(--white);
@@ -184,7 +198,8 @@ select:not([multiple]) {
 
 :is(.dark-mode, .midnight) {
   :where(input, textarea).form-control:read-only,
-  .form-control:disabled {
+  .form-control:disabled,
+  .form-select:disabled {
     background-color: var(--firstlevel);
     color: var(--strongest);
   }
@@ -198,7 +213,6 @@ select:not([multiple]) {
     border-color: var(--secondary-muted);
   }
 
-  .close,
   .form-control-plaintext,
   pre {
     color: var(--mediumstrong);
@@ -212,10 +226,14 @@ select:not([multiple]) {
   .logo-light { display: none; }
 }
 
-/* prevent the caret from being too close from text */
-/* stylelint-disable-next-line selector-no-qualifying-type */
-select.form-control {
-  padding-right: 31px;
+// Bootstrap 5 sets width: 100% after the grid rules. Keep controls sized
+// by their column when the grid class is on the control itself.
+@media (min-width: 768px) {
+  @each $columns in 2, 3, 4, 6 {
+    :is(.form-control, .form-select, .input-group).col-md-#{$columns} {
+      max-width: calc(100% * $columns / 12);
+    }
+  }
 }
 
 /* textarea for metadata (extra fields) */
@@ -240,6 +258,8 @@ select.form-control {
   }
 
   &:hover {
+    --bs-btn-active-bg: var(--superlight);
+    --bs-btn-active-color: var(--strongest);
     background-color: var(--superlight);
     color: var(--strongest);
   }
@@ -362,16 +382,6 @@ h5 {
     border-color: var(--dark#{$color});
     color: var(--dark#{$color});
 
-    .close {
-      color: var(--dark#{$color});
-      opacity: 1;
-      text-decoration: none;
-
-      &:hover {
-        color: var(--strongest);
-      }
-    }
-
     a {
       color: var(--strongest);
       text-decoration: underline;
@@ -384,6 +394,9 @@ h5 {
 }
 
 .hover-danger:hover {
+  --bs-btn-active-bg: var(--lightred);
+  --bs-btn-active-border-color: var(--darkred);
+  --bs-btn-active-color: var(--strongest);
   background-color: var(--lightred);
   border-color: var(--darkred);
   color: var(--strongest);
@@ -1191,6 +1204,8 @@ tr:first-child td {
 
 /* TAGS */
 .tag {
+  --bs-btn-hover-bg: var(--firstlevel);
+  --bs-btn-hover-color: var(--mediumstrong);
   background-color: var(--firstlevel);
   /* selected tag will get orange border */
   border: 1px solid transparent;
@@ -1200,6 +1215,7 @@ tr:first-child td {
   padding: 2px 5px;
 
   &:hover {
+    --bs-btn-active-bg: var(--mediumstrong);
     background-color: var(--mediumstrong);
     color: var(--white) !important;
   }
@@ -1550,18 +1566,6 @@ input[type='color'] {
   font-size: 1.6em;
 }
 
-/* fix border radius for custom-select. brl = border radius left */
-.brl-none {
-  border-bottom-left-radius: 0;
-  border-top-left-radius: 0;
-}
-
-/* fix border radius for custom-select. brr = border radius right */
-.brr-none {
-  border-bottom-right-radius: 0;
-  border-top-right-radius: 0;
-}
-
 /* notifications */
 .notification {
   border-top: 1px solid var(--mainbackground);
@@ -1798,6 +1802,11 @@ input:user-invalid {
 
 .color-input {
   min-width: 116px;
+
+  // as tall as the other inputs: Bootstrap no longer sets the height of form controls
+  &.form-control {
+    height: calc(1.5em + 0.75rem + 2px);
+  }
 }
 
 .infotip {
@@ -2266,7 +2275,7 @@ div > .sticky-navbar {
     display: none;
   }
 
-  > .form-control {
+  > .form-select {
     border: 0;
     border-left: 1px solid var(--secondlevel);
     border-radius: 0;

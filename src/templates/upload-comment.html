@@ -4,7 +4,7 @@
     {% if upload.immutable %}
       <p class='file-comment mb-0'>{{ upload.comment|nl2br }}</p>
     {% else %}
-      <button type='button' class='file-comment editable btn text-left p-0'
+      <button type='button' class='file-comment editable btn text-start p-0'
         data-type='{{ upload.type }}'
         data-itemid='{{ upload.item_id }}'
         data-empty-label='{{ 'Add a comment'|trans }}'

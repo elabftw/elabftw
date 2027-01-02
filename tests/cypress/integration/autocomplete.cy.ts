@@ -204,7 +204,7 @@ describe('Autocomplete initialization', () => {
     });
     openRequestAction();
     selectCollaborator();
-    cy.get('#requestActionModal [data-dismiss="modal"]').last().click();
+    cy.get('#requestActionModal [data-bs-dismiss="modal"]').last().click();
     cy.get('#requestActionModal').should('not.be.visible');
     openRequestAction();
     selectCollaborator();
@@ -231,12 +231,7 @@ describe('Autocomplete initialization', () => {
   });
 
   it('Initializes tags, compounds and field names inserted after page load', () => {
-    cy.window().its('jQuery').then(($: JQueryStatic) => {
-      $('#fieldBuilderModal').one('shown.bs.modal', cy.stub().as('fieldBuilderShown'));
-    });
-    cy.get('[data-cy="addMetadataField"]').first().click();
-    // Visibility precedes Bootstrap's final focus change at the end of the fade.
-    cy.get('@fieldBuilderShown').should('have.been.calledOnce');
+    cy.openModal('[data-cy="addMetadataField"]', '#fieldBuilderModal');
     [
       { kind: 'tags', path: '/api/v2/teams/current/tags', results: [{ tag: 'Cypress tag' }], label: 'Cypress tag' },
       { kind: 'compounds', path: '/api/v2/compounds', results: [{ id: 42, name: 'Cypress compound' }], label: '42 - Cypress compound' },

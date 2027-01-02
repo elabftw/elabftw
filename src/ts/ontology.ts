@@ -128,7 +128,7 @@ export function attachOntologyAutocomplete(
  */
 export function buildIriLink(iri: string): HTMLElement {
   const el = document.createElement(isHttpIri(iri) ? 'a' : 'span');
-  el.classList.add('smallgray', 'ontology-iri', 'ml-1');
+  el.classList.add('smallgray', 'ontology-iri', 'ms-1');
   if (el instanceof HTMLAnchorElement) {
     el.href = iri;
     el.target = '_blank';

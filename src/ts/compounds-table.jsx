@@ -316,11 +316,9 @@ const GridExample = ({ canManageCompounds, deleteLabel, restoreLabel, searchHelp
   return (
     <>
       <div className='input-group mb-2'>
-        <div className='input-group-prepend'>
-          <span className='input-group-text' aria-hidden='true'>
-            <i className={`fas fa-fw ${pending ? 'fa-spinner fa-spin' : 'fa-magnifying-glass'}`}></i>
-          </span>
-        </div>
+        <span className='input-group-text' aria-hidden='true'>
+          <i className={`fas fa-fw ${pending ? 'fa-spinner fa-spin' : 'fa-magnifying-glass'}`}></i>
+        </span>
         <input
           type='search'
           aria-label={i18next.t('search')}
@@ -393,7 +391,7 @@ const GridExample = ({ canManageCompounds, deleteLabel, restoreLabel, searchHelp
         )}
         <button
           type='button'
-          className={'btn btn-sm btn-ghost ml-auto'}
+          className={'btn btn-sm btn-ghost ms-auto'}
           onClick={toggleShowDeleted}
         >
           {showDeleted ? i18next.t('hide-deleted') : i18next.t('show-deleted')}

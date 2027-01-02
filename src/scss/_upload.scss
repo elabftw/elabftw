@@ -119,7 +119,7 @@
   }
 
   .upload-tile:is(:hover, :has(:focus-visible), .upload-selected) .upload-tile-controls,
-  .upload-tile-controls:has(.dropdown.show) {
+  .upload-tile-controls:has(.dropdown-menu.show) {
     opacity: 1;
   }
 

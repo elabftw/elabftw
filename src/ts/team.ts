@@ -25,8 +25,8 @@ const procurementStateArr: SelectOptions[] = Object.keys(ProcurementState)
 
 new Malle({
   cancel : i18next.t('cancel'),
-  cancelClasses: ['btn', 'btn-danger', 'mt-2', 'ml-1'],
-  inputClasses: ['form-control'],
+  cancelClasses: ['btn', 'btn-danger', 'mt-2', 'ms-1'],
+  inputClasses: ['form-select'],
   fun: (value: string, original: HTMLElement) => {
     return ApiC.patch(`teams/current/procurement_requests/${original.dataset.id}`, {state: value}).then(res => res.json()).then(json => json.state);
   },

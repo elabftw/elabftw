@@ -6,15 +6,15 @@
       <i class='fas fa-sort' aria-hidden='true'></i>
     </button>
     <input id='stepCheckbox_{{ step.id }}' type='checkbox' autocomplete='off' {{ step.finished ? 'checked' }} data-stepid='{{ step.id }}' data-id='{{ Entity.id }}' data-cy='toggle-step-completion' class='stepbox mx-2'>
-    <label data-cy='step-title' for='stepCheckbox_{{ step.id }}' class='step-title breakable mb-0 mr-2 {{ step.finished ? 'finished' }}'>{{ step.body }}</label>
-    <div class='step-actions d-flex flex-wrap align-items-center ml-sm-auto'>
+    <label data-cy='step-title' for='stepCheckbox_{{ step.id }}' class='step-title breakable mb-0 me-2 {{ step.finished ? 'finished' }}'>{{ step.body }}</label>
+    <div class='step-actions d-flex flex-wrap align-items-center ms-sm-auto'>
       {% if not disabled %}
         <button class='btn btn-sm btn-transparent' type='button' data-action='open-step-editor' aria-haspopup='dialog' data-target='body' data-cy='edit-step-title' data-label='{{ 'Title'|trans }}' title='{{ 'Edit'|trans }}' aria-label='{{ 'Edit'|trans }}'>
           <i class='fas fa-pencil-alt fa-fw' aria-hidden='true'></i>
         </button>
       {% endif %}
       <button class='btn btn-sm {{ step.deadline ? 'btn-secondary' : 'btn-transparent' }}' type='button' data-action='open-step-editor' aria-haspopup='dialog' data-target='deadline' data-cy='edit-step-deadline' data-label='{{ 'Deadline'|trans }}'>
-        <i class='fas fa-calendar-alt fa-fw mr-1' aria-hidden='true'></i><span class='sr-only'>{{ step.deadline ? ('Deadline:'|trans) }}</span>
+        <i class='fas fa-calendar-alt fa-fw me-1' aria-hidden='true'></i><span class='visually-hidden'>{{ step.deadline ? ('Deadline:'|trans) }}</span>
         {% if step.deadline %}
           <span class='local-datetime' data-datetime='{{ step.deadline }}'>{{ step.deadline|format_datetime('medium', 'short') }}</span>
         {% else %}
@@ -41,7 +41,7 @@
       </button>
     </div>
   </div>
-  <div hidden id='extendedStep_{{ step.id }}' data-save-hidden='extendedStep_{{ step.id }}' class='small text-muted px-2 pb-2'>
+  <div hidden id='extendedStep_{{ step.id }}' data-save-hidden='extendedStep_{{ step.id }}' class='small text-body-secondary px-2 pb-2'>
     <div>{{ 'Created:'|trans }} <span title='{{ step.created_at }}' class='relative-moment'></span></div>
     <div>
       {{ 'Completion time:'|trans }}
@@ -58,7 +58,7 @@
     </div>
     {% if isTemplate %}
       {% set lockLabel = (step.is_immutable ? 'Unlock' : 'Lock')|trans %}
-      <label class='mb-0 mr-2'>
+      <label class='mb-0 me-2'>
         <input type='checkbox' autocomplete='off' data-trigger='change' data-model='{{ Entity.entityType.value ~ '/' ~ Entity.id ~ '/steps/' ~ step.id }}' data-target='is_immutable' id='stepIsImmutable_{{ step.id }}' {{ step.is_immutable ? 'checked' }} data-reload='stepsDiv'>
         {{ lockLabel }}
       </label>

@@ -79,7 +79,7 @@ export default class TableSorting {
       original.replaceChildren(...Array.from(th.childNodes));
       const button = document.createElement('button');
       button.type = 'button';
-      button.classList.add('btn', 'btn-link', 'p-0', 'ml-2');
+      button.classList.add('btn', 'btn-link', 'p-0', 'ms-2');
       button.title = `${i18next.t('sort-by-column')} ${originalLabel}`;
       button.setAttribute('aria-label', button.title);
       const icon = document.createElement('i');

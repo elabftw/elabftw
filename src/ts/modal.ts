@@ -5,12 +5,25 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import $ from 'jquery';
-import 'bootstrap/js/src/modal.js';
+import Modal from 'bootstrap/js/dist/modal.js';
 
 type ModalTarget = string | HTMLElement;
 type ModalEvent = 'show' | 'shown' | 'hide' | 'hidden';
-type ModalHandler = (event: JQuery.TriggeredEvent) => void;
+type ModalHandler = (event: Event) => void;
+
+// Bootstrap ignores hide() while the backdrop or dialog is fading in.
+// Track the opening from show (before the .show class exists) through shown.
+const opening = new WeakMap<EventTarget, { hideRequested: boolean }>();
+document.addEventListener('show.bs.modal', event => {
+  opening.set(event.target, { hideRequested: false });
+}, true);
+document.addEventListener('shown.bs.modal', event => {
+  const state = opening.get(event.target);
+  opening.delete(event.target);
+  if (state?.hideRequested && event.target instanceof HTMLElement) {
+    Modal.getInstance(event.target)?.hide();
+  }
+});
 
 function resolveModal(target: ModalTarget): HTMLElement | null {
   return typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target;
@@ -25,7 +38,7 @@ export function showModal(target: ModalTarget, { keepInPlace = false } = {}): vo
   if (!keepInPlace && container && modal.parentElement !== container) {
     container.appendChild(modal);
   }
-  $(modal).modal('show');
+  Modal.getOrCreateInstance(modal).show();
 }
 
 export function showModalAndFocusFirstInput(target: ModalTarget): void {
@@ -43,37 +56,37 @@ export function showModalAndFocusFirstInput(target: ModalTarget): void {
 
 export function toggleModal(target: ModalTarget): void {
   const modal = resolveModal(target);
-  if (modal) $(modal).modal('toggle');
+  if (modal) Modal.getOrCreateInstance(modal).toggle();
 }
 
 export function hideModal(target: ModalTarget): void {
   const modal = resolveModal(target);
   if (!modal) return;
-  // Bootstrap 4 ignores hide during the opening transition.
-  const instance = $(modal).data('bs.modal') as { _isShown?: boolean; _isTransitioning?: boolean } | undefined;
-  if (instance?._isShown && instance._isTransitioning) {
-    onModalEventOnce(modal, 'shown', () => hideModal(modal));
+  const state = opening.get(modal);
+  if (state) {
+    state.hideRequested = true;
     return;
   }
-  $(modal).modal('hide');
+  Modal.getInstance(modal)?.hide();
 }
 
 export function isModalShown(target: ModalTarget): boolean {
   return resolveModal(target)?.classList.contains('show') ?? false;
 }
 
-// Bootstrap 4 dispatches modal events through jQuery only.
 export function onModalEvent(target: ModalTarget, event: ModalEvent, handler: ModalHandler): void {
   const modal = resolveModal(target);
-  if (modal) $(modal).on(`${event}.bs.modal`, handler);
+  modal?.addEventListener(`${event}.bs.modal`, handler);
 }
 
 export function onModalEventOnce(target: ModalTarget, event: ModalEvent, handler: ModalHandler): void {
   const modal = resolveModal(target);
-  if (modal) $(modal).one(`${event}.bs.modal`, handler);
+  modal?.addEventListener(`${event}.bs.modal`, handler, { once: true });
 }
 
 // Delegate when a fragment reload can replace the modal itself.
 export function onDelegatedModalEvent(selector: string, event: ModalEvent, handler: ModalHandler): void {
-  $(document).on(`${event}.bs.modal`, selector, handler);
+  document.addEventListener(`${event}.bs.modal`, e => {
+    if (e.target instanceof Element && e.target.matches(selector)) handler(e);
+  });
 }

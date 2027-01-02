@@ -12,12 +12,12 @@
   {% block createnew %}
   {% include 'catstat-view-edit.html' %}
   <div class='d-flex'>
-    <div class='align-self-center flex-grow-1 mr-2'>
+    <div class='align-self-center flex-grow-1 me-2'>
       {# CUSTOM ID #}
       {# TITLE #}
       <h1 class='entity-title'>
         {% if Entity.entityData.custom_id %}
-          <span class='custom-id-badge mr-2' title='{{ 'Custom ID'|trans }}'>{{ Entity.entityData.custom_id }}</span>
+          <span class='custom-id-badge me-2' title='{{ 'Custom ID'|trans }}'>{{ Entity.entityData.custom_id }}</span>
         {% endif %}
          <!-- [html-validate-disable-block prefer-native-element: suppress error from malle] -->
         <span id='documentTitle' class='breakable {{ not Entity.isReadOnly ? 'malleable-title malleable' }} rounded py-1' data-target='title' data-endpoint='{{ Entity.entityType.value }}' data-id='{{ Entity.id }}'>{{ Entity.entityData.title }}</span>
@@ -69,9 +69,9 @@
   <div class='d-table'>
     {# OWNER #}
     <div class='d-table-row'>
-      <div class='d-table-cell pr-2 pb-2 align-middle'>
+      <div class='d-table-cell pe-2 pb-2 align-middle'>
         <div class='d-flex align-items-center'>
-          <i aria-hidden='true' class='fas fa-fw fa-user mr-1 flex-shrink-0'></i>{{ 'Owner'|trans }}
+          <i aria-hidden='true' class='fas fa-fw fa-user me-1 flex-shrink-0'></i>{{ 'Owner'|trans }}
         </div>
       </div>
       <div class='d-table-cell pb-2 align-middle text-break'>{{ Entity.entityData.fullname }}</div>
@@ -79,9 +79,9 @@
 
     {# TEAM #}
     <div class='d-table-row'>
-      <div class='d-table-cell pr-2 pb-2 align-middle'>
+      <div class='d-table-cell pe-2 pb-2 align-middle'>
         <div class='d-flex align-items-center'>
-          <i aria-hidden='true' class='fas fa-fw fa-users mr-1 flex-shrink-0'></i>{{ 'Team'|trans }}
+          <i aria-hidden='true' class='fas fa-fw fa-users me-1 flex-shrink-0'></i>{{ 'Team'|trans }}
         </div>
       </div>
       <div class='d-table-cell pb-2 align-middle text-break'>{{ Entity.entityData.team_name }}</div>
@@ -90,9 +90,9 @@
     {# BOOKING HOURS: when the resource can only be booked on some days and hours, see booking-params-modal.html #}
     {% if Entity.entityType.value == 'items' and Entity.entityData.is_bookable and Entity.entityData.booking_hours is not empty %}
       <div class='d-table-row' data-cy='booking-hours-info'>
-        <div class='d-table-cell pr-2 pb-2 align-top'>
+        <div class='d-table-cell pe-2 pb-2 align-top'>
           <div class='d-flex align-items-center'>
-            <i aria-hidden='true' class='fas fa-fw fa-clock mr-1 flex-shrink-0'></i>{{ 'Booking hours'|trans }}
+            <i aria-hidden='true' class='fas fa-fw fa-clock me-1 flex-shrink-0'></i>{{ 'Booking hours'|trans }}
           </div>
         </div>
         <div class='d-table-cell pb-2 align-middle text-break'>{{ bookingHours.summary(Entity.entityData.booking_hours, '<br>') }}</div>
@@ -102,9 +102,9 @@
     {# TAGS #}
     {% if Entity.entityData.tags|length > 0 %}
       <div class='d-table-row'>
-        <div class='d-table-cell pr-2 pb-2 align-middle'>
+        <div class='d-table-cell pe-2 pb-2 align-middle'>
           <div class='d-flex align-items-center'>
-            <i aria-hidden='true' class='fas fa-fw fa-tags mr-1 flex-shrink-0'></i>{{ 'Tags'|trans }}
+            <i aria-hidden='true' class='fas fa-fw fa-tags me-1 flex-shrink-0'></i>{{ 'Tags'|trans }}
           </div>
         </div>
         <span class='tags mathjax-ignore d-table-cell pb-2 align-middle text-break'>
@@ -123,7 +123,7 @@
     {% set bookingLimit = 5 %}
     <div id='scheduledBookings'>
       <div class='d-flex align-items-start'>
-        <i class='far fa-fw fa-calendar-alt mt-2 mr-1' aria-hidden='true'></i>
+        <i class='far fa-fw fa-calendar-alt mt-2 me-1' aria-hidden='true'></i>
         <div>
           <div id='resourceBookingLinks' class='d-flex flex-wrap'>
             {% for booking in upcomingBookingsArr %}
@@ -135,7 +135,7 @@
             {% endfor %}
           </div>
           {% if upcomingBookingsArr|length > bookingLimit %}
-            <button type='button' class='btn btn-ghost btn-sm ml-1' data-action='toggle-scheduled-bookings' aria-expanded='false' aria-controls='resourceBookingLinks'>
+            <button type='button' class='btn btn-ghost btn-sm ms-1' data-action='toggle-scheduled-bookings' aria-expanded='false' aria-controls='resourceBookingLinks'>
               <span data-role='show-more'>{{ 'Show more'|trans }} <i class='fas fa-chevron-down fa-fw' aria-hidden='true'></i></span>
               <span data-role='show-less' class='d-none'>{{ 'Show less'|trans }} <i class='fas fa-chevron-up fa-fw' aria-hidden='true'></i></span>
             </button>
@@ -164,7 +164,7 @@
 {% set showReactions = Entity.entityData.reactions|length > 0 %}
 {% if showBody or showReactions %}
   <section id='entityBodySection' aria-labelledby='entityBodyToggle'>
-    <h3 id='entityBodyToggle' data-action='toggle-tabbed-section' data-storage-key='viewEntityBodyDiv-isHidden' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='entityBodyDiv' data-cy='body-section-toggle'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Main'|trans }}</h3>
+    <h3 id='entityBodyToggle' data-action='toggle-tabbed-section' data-storage-key='viewEntityBodyDiv-isHidden' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='entityBodyDiv' data-cy='body-section-toggle'><i class='fas fa-caret-down fa-fw me-2'></i>{{ 'Main'|trans }}</h3>
     <div id='entityBodyDiv' class='mt-2'>
       <ul class='entity-body-tabs mb-0' id='entityBodyTabs' role='tablist' data-storage-key='persistent_viewBodyTab' aria-label='{{ 'Main text or reactions'|trans }}'>
         {% if showBody %}
@@ -176,7 +176,7 @@
       </ul>
       {% if showBody %}
         <div id='mainTextPane' class='mt-2' role='tabpanel' aria-labelledby='mainTextTab'>
-          <div id='body_view' class='pt-2 ml-3 overflow-auto'>{{ body|raw }}</div>
+          <div id='body_view' class='pt-2 ms-3 overflow-auto'>{{ body|raw }}</div>
         </div>
       {% endif %}
       {% if showReactions %}
@@ -201,7 +201,7 @@
 <section id='extraFieldsSection'>
 {# METADATA view #}
 {% if Entity.entityData.metadata %}
-  <h3 title='{{ 'Toggle visibility'|trans }}' data-action='toggle-next' data-scroll-btn='fa-rectangle-list' data-scroll-btn-label='{{ 'Custom fields'|trans }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='extraFieldsDiv'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Custom fields'|trans }}</h3>
+  <h3 title='{{ 'Toggle visibility'|trans }}' data-action='toggle-next' data-scroll-btn='fa-rectangle-list' data-scroll-btn-label='{{ 'Custom fields'|trans }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='extraFieldsDiv'><i class='fas fa-caret-down fa-fw me-2'></i>{{ 'Custom fields'|trans }}</h3>
   <div class='mt-2 col-md-8' id='extraFieldsDiv' data-save-hidden='extraFieldsDiv'>
     {{ Entity.entityData.metadata|formatMetadata }}
   </div>
@@ -225,11 +225,11 @@
     {% include 'storage-view-edit.html' %}
   {% endif %}
 
-  <h3 title='{{ 'Toggle visibility'|trans }}' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='commentsDiv'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Comments'|trans }} (<span id='commentsCount'>{{ Entity.entityData.comments|length }}</span>)</h3>
+  <h3 title='{{ 'Toggle visibility'|trans }}' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='commentsDiv'><i class='fas fa-caret-down fa-fw me-2'></i>{{ 'Comments'|trans }} (<span id='commentsCount'>{{ Entity.entityData.comments|length }}</span>)</h3>
   <div class='mt-2' id='commentsDiv' data-count-for='commentsCount' data-save-hidden='commentsDiv'>
       {% for comment in Entity.entityData.comments %}
         <div class='box countable'>
-          <div class='comment-header text-muted p-2 d-flex flex align-items-center'>
+          <div class='comment-header text-body-secondary p-2 d-flex flex align-items-center'>
             <div>
             {{ comment.fullname }} {{ 'commented'|trans }}
             <span title='{{ comment.created_at }}' class='relative-moment'></span>
@@ -238,7 +238,7 @@
             {% endif %}
             </div>
             {% if comment.userid == Entity.Users.userData.userid and comment.immutable == 0 %}
-              <button type='button' class='btn btn-danger-ghost ml-auto' data-action='destroy-comment' data-id='{{ comment.id }}' title='{{ 'Delete'|trans }}' aria-label='{{ 'Delete'|trans }}'>
+              <button type='button' class='btn btn-danger-ghost ms-auto' data-action='destroy-comment' data-id='{{ comment.id }}' title='{{ 'Delete'|trans }}' aria-label='{{ 'Delete'|trans }}'>
                 <i class='fas fa-fw fa-trash-alt'></i>
               </button>
             {% endif %}
@@ -250,10 +250,8 @@
 
       {# CREATE COMMENT INPUT #}
       <div class='input-group my-1 rounded'>
-        <textarea id='commentsCreateArea' class='form-control p-2 brr-none' autocomplete='off' placeholder='{{ 'Add a comment'|trans }}' aria-label='Comment area'></textarea>
-        <div class='input-group-append'>
-          <button class='btn btn-primary' aria-label='{{ 'Add a comment'|trans }}' type='button' data-action='create-comment'><i class='fas fa-paper-plane'></i></button>
-        </div>
+        <textarea id='commentsCreateArea' class='form-control p-2' autocomplete='off' placeholder='{{ 'Add a comment'|trans }}' aria-label='Comment area'></textarea>
+        <button class='btn btn-primary' aria-label='{{ 'Add a comment'|trans }}' type='button' data-action='create-comment'><i class='fas fa-paper-plane'></i></button>
       </div>
     </div>
 {% endif %}
@@ -283,7 +281,7 @@
   <div class='entity-deleted-overlay'>
     <p>{{ 'This entry has been deleted.'|trans }}</p>
     <button data-action='restore' type='button' class='btn btn-primary mb-2' data-id='{{ Entity.entityData.id }}'>
-       <i class='fas fa-trash-arrow-up fa-fw mr-1'></i>{{ 'Restore entry'|trans }}
+       <i class='fas fa-trash-arrow-up fa-fw me-1'></i>{{ 'Restore entry'|trans }}
     </button>
     {% include 'back-to-previous.html' with {'type': 'btn'} %}
   </div>

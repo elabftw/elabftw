@@ -90,11 +90,9 @@
     on:keydown={(e) => e.key === 'Enter' && create()}
     placeholder={t('add-task')}
   />
-  <div class='input-group-append'>
-    <button type='button' class='btn btn-primary' on:click={create} aria-label={t('add')}>
-      <i class='fas fa-plus fa-fw' title={t('add')}></i>
-    </button>
-  </div>
+  <button type='button' class='btn btn-primary' on:click={create} aria-label={t('add')}>
+    <i class='fas fa-plus fa-fw' title={t('add')}></i>
+  </button>
 </div>
 
 {#if items.length === 0}
@@ -103,10 +101,10 @@
   <ul class='list-group sortable' data-axis='y' data-table='todolist'>
     {#each items as item (item.id)}
       <li class='list-group-item border-0 d-flex align-items-center' id='todoItem_{item.id}' out:slide|global={{duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 280}}>
-        <span class='draggable sortableHandle mr-1'>
+        <span class='draggable sortableHandle me-1'>
           <i class='fas fa-grip-vertical fa-fw' aria-hidden='true'></i>
         </span>
-        <input type='checkbox' class='mr-2 flex-shrink-0' title={t('done')} aria-label={`${t('done')}: ${item.body}`} on:change={(e) => complete(e.currentTarget, item.id)} />
+        <input type='checkbox' class='me-2 flex-shrink-0' title={t('done')} aria-label={`${t('done')}: ${item.body}`} on:change={(e) => complete(e.currentTarget, item.id)} />
         <span class='editable todoItem flex-grow-1' data-id={item.id}>{item.body}</span>
       </li>
     {/each}

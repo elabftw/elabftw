@@ -18,23 +18,19 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='regenerateSigkeysModalLabel'>{{ 'Regenerate signature keys'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <form id='regenerateSigPassphraseForm' aria-label='{{ 'Regenerate signature keys'|trans }}'>
         <div class='modal-body' data-wait='{{ 'Please wait…'|trans }}'>
           <p>{{ 'Warning: regenerating your signature keys means the current key will be archived and will not be available anymore.'|trans }}</p>
-          <label for='regen_sigPassphraseInput'>{{ 'Enter a passphrase:'|trans }}</label>
+          <label class='form-label' for='regen_sigPassphraseInput'>{{ 'Enter a passphrase:'|trans }}</label>
           <div class='input-group'>
             <input type='password' required name='passphrase' class='form-control' autocomplete='new-password' id='regen_sigPassphraseInput' minlength='{{ App.Config.configArr.min_password_length }}' />
-            <div class='input-group-append'>
-              <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
-            </div>
+            <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
           </div>
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
           <button type='submit' class='btn btn-primary' data-action='regenerate-sigkeys'>{{ 'Regenerate signature keys'|trans }}</button>
         </div>
       </form>
@@ -45,11 +41,11 @@
 {# TAB 1 - USER PREFERENCES - GENERAL #}
 <div data-tabcontent='1' hidden>
   {# LANGUAGE #}
-  <h2 class='p-2 pl-3 section-title'>{{ 'Preferences'|trans }}</h2>
-  <div class='pl-3 mt-2 mb-5'>
+  <h2 class='p-2 ps-3 section-title'>{{ 'Preferences'|trans }}</h2>
+  <div class='ps-3 mt-2 mb-5'>
     <div class='d-flex justify-content-between'>
       <label for='lang' class='col-form-label'>{{ 'Language'|trans }}</label>
-      <select class='form-control col-md-3' id='lang' data-trigger='change' data-model='users/me' data-target='lang'>
+      <select class='form-select col-md-3' id='lang' data-trigger='change' data-model='users/me' data-target='lang'>
         {% for lang, text in langsArr|sort %}
           <option value='{{ lang }}'
             {{ App.Users.userData.lang == lang ? ' selected' }}
@@ -57,12 +53,12 @@
         {% endfor %}
       </select>
     </div>
-    <p class='mt-1 font-weight-bold'><a target='_blank' rel='noopener' class='external-link' href='https://doc.elabftw.net/docs/contributing/intro#translating'>{{ 'Help us translate eLabFTW!'|trans }}</a></p>
+    <p class='mt-1 fw-bold'><a target='_blank' rel='noopener' class='external-link' href='https://doc.elabftw.net/docs/contributing/intro#translating'>{{ 'Help us translate eLabFTW!'|trans }}</a></p>
   </div>
 
   {# DISPLAY #}
-  <h2 class='p-2 pl-3 section-title'>{{ 'Display'|trans }}</h2>
-  <div class='pl-3 mt-2 mb-5'>
+  <h2 class='p-2 ps-3 section-title'>{{ 'Display'|trans }}</h2>
+  <div class='ps-3 mt-2 mb-5'>
 
     <div class='d-flex justify-content-between'>
       <label for='limit' class='col-form-label'>{{ 'Items per page'|trans }}</label>
@@ -72,7 +68,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='display_mode' class='col-form-label'>{{ 'Display mode'|trans }}</label>
-      <select id='display_mode' data-trigger='change' data-model='users/me' data-target='display_mode' class='form-control col-md-3'>
+      <select id='display_mode' data-trigger='change' data-model='users/me' data-target='display_mode' class='form-select col-md-3'>
           <option value='it' {{ App.Users.userData.display_mode == 'it' ? ' selected' }}>{{ 'Item list (default)'|trans }}</option>
           <option value='tb' {{ App.Users.userData.display_mode == 'tb' ? ' selected' }}>{{ 'Tabular'|trans }}</option>
       </select>
@@ -81,7 +77,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='orderby' class='col-form-label'>{{ 'Order by'|trans }}</label>
-      <select id='orderby' data-trigger='change' data-model='users/me' data-target='orderby' class='form-control col-md-3'>
+      <select id='orderby' data-trigger='change' data-model='users/me' data-target='orderby' class='form-select col-md-3'>
           <option value='lastchange' {{ App.Users.userData.orderby == 'lastchange' ? ' selected' }}>{{ 'Last modified'|trans }} {{ '(default)'|trans }}</option>
           <option value='cat' {{ App.Users.userData.orderby == 'cat' ? ' selected' }}>{{ 'Category'|trans }}</option>
           <option value='date' {{ App.Users.userData.orderby == 'date' ? ' selected' }}>{{ 'Date'|trans }}</option>
@@ -94,7 +90,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='sort' class='col-form-label'>{{ 'Sort'|trans }}</label>
-      <select id='sort' data-trigger='change' data-model='users/me' data-target='sort' class='form-control col-md-3'>
+      <select id='sort' data-trigger='change' data-model='users/me' data-target='sort' class='form-select col-md-3'>
         <option value='default' {{ App.Users.userData.sort == null ? ' selected' }}>{{ 'Use default'|trans }}</option>
         <option value='asc' {{ App.Users.userData.sort == 'asc' ? ' selected' }}>{{ 'ASC'|trans }}</option>
         <option value='desc' {{ App.Users.userData.sort == 'desc' ? ' selected' }}>{{ 'DESC'|trans }}</option>
@@ -104,7 +100,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='entrypoint' class='col-form-label'>{{ 'Which page will be loaded first'|trans }}</label>
-      <select id='entrypoint' data-trigger='change' data-model='users/me' data-target='entrypoint' class='form-control col-md-3'>
+      <select id='entrypoint' data-trigger='change' data-model='users/me' data-target='entrypoint' class='form-select col-md-3'>
         {# NOTE: it is currently not practical to use enums in twig. So we hardcode the value for now. FIXME. See: https://github.com/twigphp/Twig/issues/3681 #}
         <option value='0' {{ App.Users.userData.entrypoint == '0' ? ' selected' }}>{{ 'Dashboard'|trans }} {{ '(default)'|trans }}</option>
         <option value='1' {{ App.Users.userData.entrypoint == '1' ? ' selected' }}>{% trans %}Experiment{% plural 2 %}Experiments{% endtrans %}</option>
@@ -115,8 +111,8 @@
   </div>
 
   {# TRAINING MODE #}
-  <h2 class='p-2 pl-3 section-title'>{{ 'Training mode'|trans }}</h2>
-  <div class='pl-3 mt-2 mb-5'>
+  <h2 class='p-2 ps-3 section-title'>{{ 'Training mode'|trans }}</h2>
+  <div class='ps-3 mt-2 mb-5'>
     <div class='d-flex justify-content-between'>
       <div>
         <label for='trainingMode' class='col-form-label'>{{ 'Enable training mode'|trans }}</label>
@@ -130,20 +126,20 @@
   </div>
 
   {# SCHEDULER SETTINGS #}
-  <h2 id='schedulerSettings' class='p-2 pl-3 section-title'>{{ 'Scheduler'|trans }}</h2>
+  <h2 id='schedulerSettings' class='p-2 ps-3 section-title'>{{ 'Scheduler'|trans }}</h2>
 
-  <div class='pl-3 mt-2 mb-5'>
+  <div class='ps-3 mt-2 mb-5'>
     {# setting to toggle the display of week-ends on teams scheduler tab https://fullcalendar.io/docs/weekends #}
     {% include 'binary-setting.html' with {'label': 'Show weekends'|trans, 'model': 'users/me', 'slug': 'show_weekends', 'src': App.Users.userData} %}
   </div>
 
   {# KEYBOARD SHORTCUTS #}
-  <h2 id='keyboardShortcuts' class='p-2 pl-3 section-title'>{{ 'Keyboard Shortcuts'|trans }}</h2>
-  <div class='pl-3 mt-2 mb-5 table-container'>
+  <h2 id='keyboardShortcuts' class='p-2 ps-3 section-title'>{{ 'Keyboard Shortcuts'|trans }}</h2>
+  <div class='ps-3 mt-2 mb-5 table-container'>
     <table aria-describedby='keyboardShortcuts' class='table col-md-12'>
       <thead>
       <tr>
-        <th scope='col'><span class='sr-only'>{{ 'Action'|trans }}</span></th>
+        <th scope='col'><span class='visually-hidden'>{{ 'Action'|trans }}</span></th>
         {# add mb-0 to labels so they align with the Action that has vertical-align: bottom from tables.scss, but label element has a mb from reboot.scss #}
         <th scope='col'><label class='mb-0' for='sc_input_create'>{{ 'Create'|trans }}</label></th>
         <th scope='col'><label class='mb-0' for='sc_input_edit'>{{ 'Edit'|trans }}</label></th>
@@ -192,11 +188,11 @@
   </div>
 
   {# PDF CONFIG #}
-  <h2 class='p-2 pl-3 section-title'>{{ 'PDF configuration'|trans }}</h2>
-  <div class='pl-3 mt-2 mb-5'>
+  <h2 class='p-2 ps-3 section-title'>{{ 'PDF configuration'|trans }}</h2>
+  <div class='ps-3 mt-2 mb-5'>
     <div class='d-flex justify-content-between'>
       <label for='pdf_format' class='col-form-label'>{{ 'Select paper format for PDF'|trans }}</label>
-      <select id='pdf_format' class='form-control col-md-3' data-trigger='change' data-model='users/me' data-target='pdf_format'>
+      <select id='pdf_format' class='form-select col-md-3' data-trigger='change' data-model='users/me' data-target='pdf_format'>
           <option value='A4'{{ App.Users.userData.pdf_format == 'A4' ? ' selected' : '' }}>A4</option>
           <option value='LETTER'{{ App.Users.userData.pdf_format == 'LETTER' ? ' selected' : '' }}>Letter</option>
           <option value='ROYAL'{{ App.Users.userData.pdf_format == 'ROYAL' ? ' selected' : '' }}>Royal</option>
@@ -231,8 +227,8 @@
     </div>
   </div>
 
-  <h2 class='p-2 pl-3 section-title'>{{ 'Miscellaneous'|trans }}</h2>
-  <div class='pl-3 mt-2'>
+  <h2 class='p-2 ps-3 section-title'>{{ 'Miscellaneous'|trans }}</h2>
+  <div class='ps-3 mt-2'>
 
     <div class='d-flex justify-content-between'>
       <label for='use_markdown' class='col-form-label'>{{ 'Disable the rich text editor and write Markdown directly'|trans }}</label>
@@ -258,7 +254,7 @@
         <p class='smallgray mb-0' id='defaultPermissionsHelp'>{{ 'These permissions apply on experiments started without a template.'|trans }}</p>
       </div>
       <button type='button' aria-describedby='defaultPermissionsSetting defaultPermissionsHelp' data-action='toggle-modal' data-target='permissionsModal' class='btn btn-ghost' data-cy='default-permissions-button'>
-        <i class='fas fa-share-nodes fa-fw mr-1' aria-hidden='true'></i>{{ 'Edit'|trans }}
+        <i class='fas fa-share-nodes fa-fw me-1' aria-hidden='true'></i>{{ 'Edit'|trans }}
       </button>
     </div>
     {% include 'permissions-modal.html' with {context: 'userDefaults'} %}
@@ -279,23 +275,21 @@
 <div data-tabcontent='2' hidden>
   {# only show the email/password fields for locally authenticated users #}
   {% if isLocalAuth %}
-    <form class='form-group' method='post' action='app/controllers/UcpController.php' aria-label='{{ 'Personal information'|trans }}'>
+    <form class='mb-3' method='post' action='app/controllers/UcpController.php' aria-label='{{ 'Personal information'|trans }}'>
       {{ App.Session.get('csrf')|csrf }}
 
-      <div class='pl-3 mb-5'>
+      <div class='ps-3 mb-5'>
         <div class='d-flex justify-content-between'>
           <label for='current_password' class='col-form-label'>{{ 'Enter your password to edit your profile.'|trans }}</label>
           <div class='input-group col-md-3 px-0'>
             <input class='form-control' id='current_password' name='current_password' type='password' autocomplete='current-password' required />
-            <div class='input-group-append'>
-              <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
-            </div>
+            <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
           </div>
         </div>
       </div>
 
-      <h2 class='p-2 pl-3 section-title'>{% trans %}Personal information{% plural 2 %}Personal information{% endtrans %}</h2>
-      <div class='pl-3 mt-2 mb-5'>
+      <h2 class='p-2 ps-3 section-title'>{% trans %}Personal information{% plural 2 %}Personal information{% endtrans %}</h2>
+      <div class='ps-3 mt-2 mb-5'>
         <div class='d-flex justify-content-between'>
           <label for='email' class='col-form-label'>{{ 'Email'|trans }}</label>
           <input class='form-control col-md-3' {{ App.Config.configArr.allow_users_change_identity == '0' ? 'disabled' }} name='email' id='email' type='email' value='{{ App.Users.userData.email|e('html_attr') }}' />
@@ -306,9 +300,7 @@
           <label for='password' class='col-form-label'>{{ 'Modify your password'|trans }}</label>
           <div class='input-group col-md-3 px-0'>
             <input class='form-control' minlength='{{ App.Config.configArr.min_password_length }}' title='{{ 'Minimum password length: %d.'|trans|format(App.Config.configArr.min_password_length) }} {{ passwordInputHelp|e('html_attr') }}' id='password' name='password' type='password' pattern='{{ passwordInputPattern|e('html_attr') }}' autocomplete='new-password' />
-            <div class='input-group-append'>
-              <button type='button' class='btn btn-ghost' data-action='toggle-password'><i class='fas fa-eye' aria-hidden='true'></i></span>
-            </div>
+            <button type='button' class='btn btn-ghost' data-action='toggle-password'><i class='fas fa-eye' aria-hidden='true'></i></span>
           </div>
         </div>
       </div>
@@ -318,16 +310,16 @@
     </form>
   {% endif %}
 
-    <h2 class='p-2 pl-3 section-title'>{{ 'Authenticator application (TOTP)'|trans }}</h2>
-    <div class='pl-3 mt-2 mb-5' id='ucp-mfa'>
+    <h2 class='p-2 ps-3 section-title'>{{ 'Authenticator application (TOTP)'|trans }}</h2>
+    <div class='ps-3 mt-2 mb-5' id='ucp-mfa'>
       {% if App.Users.userData.mfa_secret %}
         <p>{{ 'An authenticator application is enabled for your account.'|trans }}</p>
         <button type='button' data-action='disable-mfa' class='btn btn-secondary btn-sm'>{{ 'Disable authenticator application'|trans }}</button>
 
       {% else %}
-        <form class='form-group' method='post' action='app/controllers/UcpController.php' aria-label='{{ 'User information'|trans }}'>
+        <form class='mb-3' method='post' action='app/controllers/UcpController.php' aria-label='{{ 'User information'|trans }}'>
           {{ App.Session.get('csrf')|csrf }}
-          <p class='text-muted'>{{ 'Use an authenticator application to generate one-time codes. %sSee documentation%s.'|trans|format("<a class='external-link' target='_blank' rel='noopener' href='https://doc.elabftw.net/docs/usage/user-guide/settings#what-is-two-factor-authentication'>", "</a>")|raw }}</p>
+          <p class='text-body-secondary'>{{ 'Use an authenticator application to generate one-time codes. %sSee documentation%s.'|trans|format("<a class='external-link' target='_blank' rel='noopener' href='https://doc.elabftw.net/docs/usage/user-guide/settings#what-is-two-factor-authentication'>", "</a>")|raw }}</p>
           <div class='mx-auto text-center'>
             <button type='button' data-action='toggle-next' data-toggle-target='mfaQrcodeDiv' class='btn btn-primary'>{{ 'Set up authenticator application'|trans }}</button>
           <div id='mfaQrcodeDiv' class='mt-2' hidden>
@@ -337,9 +329,7 @@
             <button type='button' class='btn btn-sm btn-secondary' data-action='toggle-next'>{{ 'Display secret for manual setup'|trans }}</button>
             <div class='col-md-3 mx-auto mt-2' hidden>
               <div class='input-group'>
-                <div class='input-group-prepend'>
-                  <button title='{{ 'Copy to clipboard'|trans }}' class='btn btn-ghost' type='button' data-action='copy-to-clipboard' data-target='mfa_secret'><i class='fas fa-clone'></i></button>
-                </div>
+                <button title='{{ 'Copy to clipboard'|trans }}' class='btn btn-ghost' type='button' data-action='copy-to-clipboard' data-target='mfa_secret'><i class='fas fa-clone'></i></button>
                 <input class='form-control text-center' value='{{ mfaNewSecret|formatMfaSecret }}' id='mfa_secret' disabled readonly aria-label='{{ 'Multi-factor authentication secret'|trans }}' />
               </div>
             </div>
@@ -347,13 +337,13 @@
               <span class='border rounded p-2'><i class='fas fa-1'></i></span>
               {{ 'Open your authenticator application'|trans }}
             </div>
-            <div class='col-md-3 mx-auto form-group'>
+            <div class='col-md-3 mx-auto mb-3'>
               <p class='form-text'>
                 <span class='border rounded p-2'><i class='fas fa-2'></i></span>
                 {{ 'Scan the QR code with the application'|trans }}
               </p>
             </div>
-            <div class='col-md-3 mx-auto form-group'>
+            <div class='col-md-3 mx-auto mb-3'>
               <p id='mfaCodeLabel' class='form-text'>
                 <span class='border rounded p-2'><i class='fas fa-3'></i></span>
                 {{ 'Enter the 6 digits displayed on your phone'|trans }}
@@ -372,9 +362,9 @@
     {% endif %}
   </div>
 
-  <h2 class='p-2 pl-3 section-title'>{{ 'Security keys and passkeys'|trans }}</h2>
-  <div class='pl-3 mt-2 mb-5' id='ucp-webauthn'>
-    <p class='text-muted'>{{ 'Security keys (FIDO2/WebAuthn) and passkeys can be used as second factor, in addition to or instead of an authenticator application.'|trans }}</p>
+  <h2 class='p-2 ps-3 section-title'>{{ 'Security keys and passkeys'|trans }}</h2>
+  <div class='ps-3 mt-2 mb-5' id='ucp-webauthn'>
+    <p class='text-body-secondary'>{{ 'Security keys (FIDO2/WebAuthn) and passkeys can be used as second factor, in addition to or instead of an authenticator application.'|trans }}</p>
     {% if not canChangeKeys %}
       <form method='post' action='app/controllers/UcpController.php' class='mb-3'>
         {{ App.Session.get('csrf')|csrf }}
@@ -385,10 +375,10 @@
           <button type='submit' class='btn btn-primary' data-action='webauthn-start' data-webauthn-context='confirm-key-change'>{{ 'Use security key'|trans }}</button>
         {% else %}
           {% if App.Users.userData.mfa_secret %}
-            <label for='key-confirm'>{{ 'Enter a code from your authenticator application.'|trans }}</label>
+            <label class='form-label' for='key-confirm'>{{ 'Enter a code from your authenticator application.'|trans }}</label>
             <input id='key-confirm' class='form-control mb-2' type='text' name='mfa_code' inputmode='numeric' autocomplete='one-time-code' pattern='[0-9]{6}' required>
           {% else %}
-            <label for='key-confirm'>{{ 'Current password'|trans }}</label>
+            <label class='form-label' for='key-confirm'>{{ 'Current password'|trans }}</label>
             <input id='key-confirm' class='form-control mb-2' type='password' name='current_password' autocomplete='current-password' required>
           {% endif %}
           <button type='submit' class='btn btn-primary'>{{ 'Confirm'|trans }}</button>
@@ -402,7 +392,7 @@
             <th scope='col'>{{ 'Name'|trans }}</th>
             <th scope='col'>{{ 'Created at'|trans }}</th>
             <th scope='col'>{{ 'Last used'|trans }}</th>
-            <th scope='col'><span class='sr-only'>{{ 'Actions'|trans }}</span></th>
+            <th scope='col'><span class='visually-hidden'>{{ 'Actions'|trans }}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -411,7 +401,7 @@
               <td>{{ credential.name }}</td>
               <td>{{ credential.created_at }}</td>
               <td>{{ credential.last_used_at|default('-') }}</td>
-              <td class='text-right'>
+              <td class='text-end'>
                 {% if canChangeKeys %}
                   <form method='post' action='app/controllers/UcpController.php'>
                     {{ App.Session.get('csrf')|csrf }}
@@ -426,19 +416,19 @@
       </table>
     {% endif %}
     {% if canChangeKeys %}
-      <form class='form-inline' method='post' action='app/controllers/UcpController.php'>
+      <form class='d-flex flex-wrap align-items-center' method='post' action='app/controllers/UcpController.php'>
         {{ App.Session.get('csrf')|csrf }}
         <input type='hidden' name='webauthn_response' value=''>
-        <label for='webauthn_name' class='sr-only'>{{ 'Name'|trans }}</label>
-        <input class='form-control mr-2' type='text' id='webauthn_name' name='webauthn_name' maxlength='255' placeholder='{{ 'Name of the key'|trans }}' />
-        <button type='submit' class='btn btn-primary' data-action='webauthn-start' data-webauthn-context='settings'><i class='fas fa-key mr-1'></i>{{ 'Register a security key'|trans }}</button>
+        <label for='webauthn_name' class='visually-hidden'>{{ 'Name'|trans }}</label>
+        <input class='form-control w-auto me-2' type='text' id='webauthn_name' name='webauthn_name' maxlength='255' placeholder='{{ 'Name of the key'|trans }}' />
+        <button type='submit' class='btn btn-primary' data-action='webauthn-start' data-webauthn-context='settings'><i class='fas fa-key me-1'></i>{{ 'Register a security key'|trans }}</button>
       </form>
     {% endif %}
   </div>
 
   <hr>
-  <h2 class='p-2 pl-3 section-title'>{{ 'Your identity'|trans }}</h2>
-  <div class='pl-3 mt-2 mb-5' id='ucp-account-form'>
+  <h2 class='p-2 ps-3 section-title'>{{ 'Your identity'|trans }}</h2>
+  <div class='ps-3 mt-2 mb-5' id='ucp-account-form'>
     <div class='d-flex justify-content-between'>
       <label for='firstname' class='col-form-label'>{{ 'Firstname'|trans }}</label>
       <input class='form-control col-md-3' {{ App.Config.configArr.allow_users_change_identity == '0' ? 'disabled' }} type='text' id='firstname' name='firstname' value='{{ App.Users.userData.firstname|e('html_attr') }}' />
@@ -462,22 +452,22 @@
     <button type='button' data-action='patch-account' class='btn btn-primary'>{{ 'Save'|trans }}</button>
   </div>
 
-  <h2 class='p-2 pl-3 section-title mt-4'>{{ 'Signature keys'|trans }}</h2>
-  <div class='pl-3 mt-2 mb-5' id='ucp-sigkeys'>
-    <div class='dropdown float-right'>
-      <button class='btn btn-ghost' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}' type='button'>
+  <h2 class='p-2 ps-3 section-title mt-4'>{{ 'Signature keys'|trans }}</h2>
+  <div class='ps-3 mt-2 mb-5' id='ucp-sigkeys'>
+    <div class='dropdown float-end'>
+      <button class='btn btn-ghost' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}' type='button'>
         <i class='fas fa-ellipsis-v fa-fw'></i>
       </button>
-      <div class='dropdown-menu dropdown-menu-right'>
+      <div class='dropdown-menu dropdown-menu-end'>
         <button type='button' data-action='download-sigkey' data-target='sig_privkey' class='btn btn-dropdown-item dropdown-item'>
-          <i class='mr-1 fas fa-download fa-fw'></i>{{ 'Download private key'|trans }}
+          <i class='me-1 fas fa-download fa-fw'></i>{{ 'Download private key'|trans }}
         </button>
         <button type='button' data-action='download-sigkey' data-target='sig_pubkey' class='btn btn-dropdown-item dropdown-item'>
-          <i class='mr-1 fas fa-download fa-fw'></i>{{ 'Download public key'|trans }}
+          <i class='me-1 fas fa-download fa-fw'></i>{{ 'Download public key'|trans }}
         </button>
         <div class='dropdown-divider'></div>
         <button type='button' data-action='toggle-modal' data-target='regenerateSigkeysModal' class='btn btn-dropdown-item hover-danger dropdown-item'>
-          <i class='mr-1 fas fa-recycle fa-fw'></i>{{ 'Regenerate signature keys'|trans }}
+          <i class='me-1 fas fa-recycle fa-fw'></i>{{ 'Regenerate signature keys'|trans }}
         </button>
       </div>
     </div>
@@ -486,13 +476,11 @@
     {% if not App.Users.userData.sig_privkey %}
       {{ 'You do not have a key pair associated with your account yet.'|trans|msg('warning', false) }}
       <form id='sigPassphraseForm' aria-label='{{ 'Generate signature keys'|trans }}'>
-        <label for='sigPassphraseInput'>{{ 'To generate a key pair, enter a passphrase below and click the button:'|trans }}</label>
+        <label class='form-label' for='sigPassphraseInput'>{{ 'To generate a key pair, enter a passphrase below and click the button:'|trans }}</label>
         <div class='input-group'>
           <input type='password' class='form-control' name='passphrase' required autocomplete='new-password' id='sigPassphraseInput' minlength='{{ App.Config.configArr.min_password_length }}' />
-          <div class='input-group-append'>
-            <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
-            <button type='submit' data-action='create-sigkeys' class='btn btn-primary'>{{ 'Generate signature keys'|trans }}</button>
-          </div>
+          <button type='button' class='btn btn-ghost' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
+          <button type='submit' data-action='create-sigkeys' class='btn btn-primary'>{{ 'Generate signature keys'|trans }}</button>
         </div>
       </form>
       <span class='smallgray d-block mt-1'>
@@ -511,20 +499,18 @@
 {# TAB 3 - API KEYS #}
 <div data-tabcontent='3' hidden>
   <p><a target='_blank' rel='noopener' class='external-link' href='https://doc.elabftw.net/docs/usage/api'>{{ 'Link to documentation'|trans }}</a></p>
-  <h2 class='p-2 pl-3 section-title'>{{ 'Create new key'|trans }}</h2>
+  <h2 class='p-2 ps-3 section-title'>{{ 'Create new key'|trans }}</h2>
 
   {# hidden new key block #}
   <div hidden id='newApiKeyInputGroup'>
     {{ "This is the only time the key will be shown! Make sure to copy it somewhere safe as you won't be able to see it again:"|trans|msg('warning', false) }}
     <div class='input-group'>
-      <div class='input-group-prepend'>
-        <button title='{{ 'Copy to clipboard'|trans }}' class='btn btn-ghost' type='button' data-action='copy-to-clipboard' data-target='newApiKeyInput'><i class='fas fa-clone'></i></button>
-      </div>
+      <button title='{{ 'Copy to clipboard'|trans }}' class='btn btn-ghost' type='button' data-action='copy-to-clipboard' data-target='newApiKeyInput'><i class='fas fa-clone'></i></button>
       <input type='text' class='form-control' readonly id='newApiKeyInput' value='' aria-label='{{ 'New API key'|trans }}'>
     </div>
   </div>
 
-  <div class='pl-3 mt-2 mb-5'>
+  <div class='ps-3 mt-2 mb-5'>
 
     <div class='d-flex justify-content-between'>
       <label for='apikeyName' class='col-form-label'>{{ 'Name'|trans }}</label>
@@ -534,7 +520,7 @@
 
     <div class='d-flex justify-content-between'>
       <label for='apikeyCanwrite' class='col-form-label'>{{ 'Permissions'|trans }}</label>
-      <select id='apikeyCanwrite' autocomplete='off' class='form-control col-md-3'>
+      <select id='apikeyCanwrite' autocomplete='off' class='form-select col-md-3'>
         <option value='0'>{{ 'Read Only'|trans }}</option>
         <option value='1'>{{ 'Read/Write'|trans }}</option>
       </select>
@@ -547,7 +533,7 @@
 
   </div>
 
-  <h2 class='p-2 pl-3 section-title mb-3' id='existingKeys'>{{ 'Existing keys'|trans }}</h2>
+  <h2 class='p-2 ps-3 section-title mb-3' id='existingKeys'>{{ 'Existing keys'|trans }}</h2>
   <table class='table' aria-describedby='existingKeys' data-table-sort='true'>
     <thead>
       <tr>
@@ -556,7 +542,7 @@
         <th scope='col'>{{ 'Permissions'|trans }}</th>
         <th scope='col'>{{ 'Creation date'|trans }}</th>
         <th scope='col'>{{ 'Last used'|trans }}</th>
-        <th scope='col'><span class='sr-only'>{{ 'Action'|trans }}</span></th>
+        <th scope='col'><span class='visually-hidden'>{{ 'Action'|trans }}</span></th>
       </tr>
     </thead>
     <tbody id='apiTable'>
@@ -567,7 +553,7 @@
           <td data-label='{{ 'Permissions'|trans }}'>{{ key.can_write ? 'Read/Write'|trans : 'Read Only'|trans }}</td>
           <td data-label='{{ 'Creation date'|trans }}'><span class='relative-moment' title='{{ key.created_at }}'></span></td>
           <td data-label='{{ 'Last used'|trans }}'><span class='relative-moment' title='{{ key.last_used_at|default('never'|trans) }}'></span></td>
-          <td><span class='sr-only'>{{ 'Action'|trans }}</span><button type='button' class='btn btn-danger-ghost' data-action='destroy-apikey' title='{{ 'Delete'|trans }}' aria-label='{{ 'Delete'|trans }}' data-apikeyid='{{ key.id }}'><i class='fas fa-trash-alt fa-fw'></i></button></td>
+          <td><span class='visually-hidden'>{{ 'Action'|trans }}</span><button type='button' class='btn btn-danger-ghost' data-action='destroy-apikey' title='{{ 'Delete'|trans }}' aria-label='{{ 'Delete'|trans }}' data-apikeyid='{{ key.id }}'><i class='fas fa-trash-alt fa-fw'></i></button></td>
         </tr>
       {% endfor %}
     </tbody>
@@ -576,11 +562,11 @@
 
 {# TAB 6 - INTEGRATIONS #}
 <div data-tabcontent='6' hidden>
-  <h2 class='p-2 pl-3 section-title'>{{ 'Webhooks'|trans }}</h2>
+  <h2 class='p-2 ps-3 section-title'>{{ 'Webhooks'|trans }}</h2>
   <div class='mb-5' data-svelte-component='webhooks' data-endpoint='users/me/webhooks' data-cy='webhooks'></div>
 
-  <h2 class='p-2 pl-3 section-title'>InvenioRDM</h2>
-  <div class='pl-3 mt-2 mb-5' id='ucp-inveniordm'>
+  <h2 class='p-2 ps-3 section-title'>InvenioRDM</h2>
+  <div class='ps-3 mt-2 mb-5' id='ucp-inveniordm'>
     {% if App.Config.configArr.inveniordm_host|length > 0 %}
       {% set inveniordmHost = App.Config.configArr.inveniordm_host|trim('/', 'right') %}
       <p>{{ 'Entries can be exported to %s:'|trans|format(App.Config.configArr.inveniordm_name) }} <a href='{{ inveniordmHost }}' target='_blank' rel='noopener noreferrer' class='external-link'>{{ inveniordmHost }}</a></p>
@@ -590,23 +576,21 @@
         {% if App.Users.userData.inveniordm_token|length == 0 %}
           <div class='input-group col-md-4 p-0'>
             <input class='form-control' type='password' id='inveniordm_token' autocomplete='off' />
-            <div class='input-group-append'>
-              <button type='button' class='btn btn-ghost' data-action='toggle-password' data-target='inveniordm_token' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
-              <button type='button' class='btn btn-primary' data-action='save-inveniordm-token'>{{ 'Save'|trans }}</button>
-            </div>
+            <button type='button' class='btn btn-ghost' data-action='toggle-password' data-target='inveniordm_token' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
+            <button type='button' class='btn btn-primary' data-action='save-inveniordm-token'>{{ 'Save'|trans }}</button>
           </div>
         {% else %}
           <p>{{ 'A token is already set.'|trans }} <button type='button' class='btn btn-danger btn-sm' data-action='clear-inveniordm-token'>{{ 'Clear'|trans }}</button></p>
         {% endif %}
       </div>
-      <p class='smallgray pl-0'>{{ 'To get a token: log in to %s, open your account settings from the user menu at the top right, then go to Applications. In the Personal access tokens section, click New token, give it a name (e.g. eLabFTW) and create it. Copy the token right away and paste it here.'|trans|format(App.Config.configArr.inveniordm_name) }}</p>
+      <p class='smallgray ps-0'>{{ 'To get a token: log in to %s, open your account settings from the user menu at the top right, then go to Applications. In the Personal access tokens section, click New token, give it a name (e.g. eLabFTW) and create it. Copy the token right away and paste it here.'|trans|format(App.Config.configArr.inveniordm_name) }}</p>
     {% else %}
       <p>{{ 'InvenioRDM export is not configured on this instance. Contact your Sysadmin to enable it.'|trans }}</p>
     {% endif %}
   </div>
 
-  <h2 class='p-2 pl-3 section-title'>DSpace</h2>
-  <div class='pl-3 mt-2 mb-5'>
+  <h2 class='p-2 ps-3 section-title'>DSpace</h2>
+  <div class='ps-3 mt-2 mb-5'>
     {% if App.Config.configArr.dspace_host|length > 0 %}
       {% set dspaceHost = App.Config.configArr.dspace_host|trim('/', 'right') %}
       <p>{{ 'DSpace export is configured on this instance:'|trans }} <a href='{{ dspaceHost }}' target='_blank' rel='noopener noreferrer' class='external-link'>{{ dspaceHost }}</a></p>
@@ -619,8 +603,8 @@
 
 {# TAB 4 - NOTIFICATIONS SETTINGS #}
 <div data-tabcontent='4' hidden>
-  <h2 class='p-2 pl-3 section-title mb-3' id='notificationsSettings'>{{ 'Notifications settings'|trans }}</h2>
-  <div class='pl-3'>
+  <h2 class='p-2 ps-3 section-title mb-3' id='notificationsSettings'>{{ 'Notifications settings'|trans }}</h2>
+  <div class='ps-3'>
     {% for notif in notificationsSettings %}
       <div class='d-flex justify-content-between'>
         <label class='col-form-label'>{{ notif.designation }}</label>
@@ -648,9 +632,9 @@
 
   {# TAB 5 - APPEARANCE SETTINGS #}
   <div data-tabcontent='5' hidden>
-    <h2 class='p-2 pl-3 section-title mb-3'>{{ 'Theme preferences'|trans }}</h2>
-    <h3 class='pl-3'>{{ 'Theme'|trans }}</h3>
-    <div class='pl-3 mt-2 mb-5'>
+    <h2 class='p-2 ps-3 section-title mb-3'>{{ 'Theme preferences'|trans }}</h2>
+    <h3 class='ps-3'>{{ 'Theme'|trans }}</h3>
+    <div class='ps-3 mt-2 mb-5'>
       <p class='mb-3'>{{ 'Configure how eLabFTW looks to you. Pick a color theme below.'|trans }}</p>
       <div role='group' aria-label='{{ 'Theme'|trans }}'>
         <button type='button' class='btn btn-light mx-3' data-action='set-theme' data-theme-variant='1' data-current-theme='{{ App.Users.userData.theme_variant }}'><i class='fa-solid fa-sun fa-fw'></i>{{ 'Light'|trans }}</button>
@@ -659,21 +643,21 @@
       </div>
     </div>
 
-    <h3 class='pl-3'>{{ 'Preview'|trans }}</h3>
+    <h3 class='ps-3'>{{ 'Preview'|trans }}</h3>
 
-    <div class='pl-3 pr-3 mt-2 mb-5'>
+    <div class='ps-3 pe-3 mt-2 mb-5'>
       <div class='box'>
         <p>{{ 'This is normal text.'|trans }} <br> <a href='#'>{{ 'This is a link'|trans }}</a>.</p>
         {% include 'interface-buttons.html' %}
-        <div class='form-group mt-3 mb-0'>
-          <label for='themePreviewInput'>{{ 'Example input'|trans }}</label>
+        <div class='mt-3 mb-0'>
+          <label class='form-label' for='themePreviewInput'>{{ 'Example input'|trans }}</label>
           <input type='text' id='themePreviewInput' class='form-control' placeholder='{{ 'Placeholder text'|trans }}'>
         </div>
       </div>
     </div>
 
-    <h3 class='pl-3'>{{ 'Customize colors'|trans }}</h3>
-    <div class='pl-3 mt-2 mb-5'>
+    <h3 class='ps-3'>{{ 'Customize colors'|trans }}</h3>
+    <div class='ps-3 mt-2 mb-5'>
       <div id='primary-color-picker'></div>
     </div>
 

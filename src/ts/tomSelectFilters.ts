@@ -7,7 +7,6 @@
  */
 import { get } from 'svelte/store';
 import type { Writable } from 'svelte/store';
-import $ from 'jquery';
 import i18next from './i18n';
 import { ApiC } from './api';
 import { Model } from './interfaces';
@@ -192,24 +191,17 @@ export function initTomSelectFilters({
     const dropdownRoot = document.getElementById(dropdownId);
     const menu = document.getElementById(menuId);
 
-    if (dropdownRoot) {
-      $(dropdownRoot).on('shown.bs.dropdown', () => {
-        control.open();
-        window.requestAnimationFrame(() => {
-          (menu?.querySelector('.ts-control input') as HTMLInputElement | null)?.focus();
-        });
+    dropdownRoot?.addEventListener('shown.bs.dropdown', () => {
+      control.open();
+      window.requestAnimationFrame(() => {
+        if (menu?.classList.contains('show')) menu.querySelector<HTMLInputElement>('.ts-control input')?.focus();
       });
+    });
 
-      $(dropdownRoot).on('hide.bs.dropdown', () => {
-        control.close();
-        control.blur();
-      });
-    }
-
-    // clicking inside the control must not close the Bootstrap dropdown
-    if (menu) {
-      $(menu).on('click', event => event.stopPropagation());
-    }
+    dropdownRoot?.addEventListener('hidden.bs.dropdown', () => {
+      control.close();
+      control.blur();
+    });
   }
 
   // every filter control shows its selection as chips, starts from the URL and lives in a Bootstrap dropdown
@@ -232,7 +224,7 @@ export function initTomSelectFilters({
   }
 
   function renderOwner(data: TomSelectOptionLike, escape: (s: string) => string): string {
-    const icon = isArchivedOption(data) ? '<i class="fas fa-box-archive mr-1"></i>' : '';
+    const icon = isArchivedOption(data) ? '<i class="fas fa-box-archive me-1"></i>' : '';
     return `<div>${icon}${escape(String(data.text ?? data.name ?? ''))}</div>`;
   }
 
@@ -394,7 +386,7 @@ export function initTomSelectFilters({
 
         const chip = document.createElement('button');
         chip.type = 'button';
-        chip.className = 'btn btn-sm btn-ghost me-2 mb-2 mr-2';
+        chip.className = 'btn btn-sm btn-ghost me-2 mb-2';
         chip.setAttribute('aria-label', `Remove ${title}: ${label}`);
 
         const chipText = document.createElement('span');
@@ -558,7 +550,7 @@ export function initTomSelectFilters({
       const selected = getEntityFilterParamValues(entry.param);
       links.forEach(link => {
         const active = selected.includes(link.dataset.filterValue ?? '');
-        link.classList.toggle('font-weight-bold', active);
+        link.classList.toggle('fw-bold', active);
         link.classList.toggle('text-primary', active);
       });
     });

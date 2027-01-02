@@ -421,10 +421,14 @@ if (isSafari() && !isDismissedSafari) {
 // END SAFARI DETECTION
 
 // generic announcement/admin announcement messages
-document.querySelectorAll('[data-dismiss-key]').forEach((msg: HTMLElement) => {
-  if (readStorage(`dismiss_${msg.dataset.dismissKey}`) !== '1') {
-    msg.parentElement.removeAttribute('hidden');
+document.querySelectorAll<HTMLElement>('[data-dismiss-key]').forEach(msg => {
+  const key = `dismiss_${msg.dataset.dismissKey}`;
+  if (readStorage(key) === '1') {
+    return;
   }
+  msg.hidden = false;
+  // Bootstrap removes the alert from the DOM before firing this event.
+  msg.addEventListener('closed.bs.alert', () => writeStorage(key, '1'), { once: true });
 });
 
 makeMalleableColumnsGreatAgain();
@@ -466,7 +470,7 @@ if (entity.type !== EntityType.Other && (pageMode === 'view' || pageMode === 'ed
     onEdit: (original, _, input) => {
       if (original.innerText === 'unset') {
         input.value = '';
-        original.classList.remove('font-italic');
+        original.classList.remove('fst-italic');
       }
       return true;
     },
@@ -595,13 +599,6 @@ on('insert-param-and-reload', async (el: HTMLElement) => {
   }
   window.history.replaceState({}, '', `?${params.toString()}`);
   await handleReloads(el.dataset.reload);
-});
-
-// used on displayMessage divs: we save the fact that it was closed
-on('save-dismiss', (el: HTMLElement) => {
-  if (el.dataset.dismissKey) {
-    writeStorage(`dismiss_${el.dataset.dismissKey}`, '1');
-  }
 });
 
 on('add-query-filter', (el: HTMLElement) => {
@@ -947,7 +944,7 @@ on('compound-permissions', async (el: HTMLElement) => {
     notify.error(error);
     return;
   }
-  // one modal at a time: bootstrap 4 does not stack them
+  // one modal at a time: Bootstrap does not stack them
   modal.dataset.switching = '1';
   onModalEventOnce(from, 'hidden', () => {
     delete modal.dataset.switching;
@@ -1330,7 +1327,7 @@ function buildReportItem(result: BatchResult): HTMLLIElement {
   const item = document.createElement('li');
   item.className = 'list-group-item py-2';
   const label = document.createElement('p');
-  label.className = 'mb-1 font-weight-bold';
+  label.className = 'mb-1 fw-bold';
   label.textContent = entityLabel(result.id);
   const counts = document.createElement('p');
   counts.className = 'mb-1';
@@ -1657,7 +1654,7 @@ on('update-entity-body', async (el: HTMLElement) => {
 });
 
 on('search-pubchem', (el: HTMLElement) => {
-  const inputEl = el.parentElement.parentElement.querySelector('input') as HTMLInputElement;
+  const inputEl = el.closest('.input-group').querySelector('input') as HTMLInputElement;
   if (!inputEl.checkValidity()) {
     inputEl.reportValidity();
     return;
@@ -1902,7 +1899,7 @@ on('toggle-password', (el: HTMLElement) => {
   icon.classList.toggle('fa-eye-slash');
 
   // toggle input type
-  const input = el.parentElement.parentElement.querySelector('input');
+  const input = el.closest('.input-group').querySelector('input');
 
   let attribute = 'password';
   if (input.getAttribute('type') === 'password') {
@@ -2237,7 +2234,7 @@ function updateCatStatPreview(input: HTMLInputElement): void {
   if (!backgroundInput || !foregroundInput || !contrastElement) return;
 
   const contrast = getContrastResult(backgroundInput.value, foregroundInput.value);
-  contrastElement.className = `small ml-2 ${contrast.className}`;
+  contrastElement.className = `small ms-2 ${contrast.className}`;
   contrastElement.textContent = `${contrast.icon} ${contrast.level} ${contrast.ratio.toFixed(1)}:1`;
   contrastElement.title = contrast.description;
 }

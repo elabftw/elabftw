@@ -153,13 +153,13 @@ final class Tools
         foreach ($arr as $key => $val) {
             if (is_array($val)) {
                 $html .= sprintf(
-                    '<li><span class="text-muted">%s</span> <span class="font-weight-bold">⇒</span><ul>%s</ul></li>',
+                    '<li><span class="text-body-secondary">%s</span> <span class="fw-bold">⇒</span><ul>%s</ul></li>',
                     self::eLabHtmlspecialchars($key),
                     self::printArr($val),
                 );
             } else {
                 $html .= sprintf(
-                    '<li><span class="text-muted">%s</span> <span class="font-weight-bold">→</span> %s</li>',
+                    '<li><span class="text-body-secondary">%s</span> <span class="fw-bold">→</span> %s</li>',
                     self::eLabHtmlspecialchars($key),
                     self::eLabHtmlspecialchars($val),
                 );

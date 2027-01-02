@@ -96,7 +96,7 @@ export class Notification {
         overlay.remove();
       });
     } else { // warning and error get a button to close them
-      closeEl.classList.add('clickable', 'ml-3', 'float-right');
+      closeEl.classList.add('clickable', 'ms-3', 'float-end');
       closeIcon.classList.add('fas', 'fa-xmark');
       closeEl.append(closeIcon);
       closeEl.addEventListener('click', () => overlay.remove());

@@ -6,7 +6,8 @@
  * @license AGPL-3.0
  * @package elabftw
 -->
-<html lang='{{ App.getLang()|slice(0, 2) }}' class='{{ App.getThemeVariant().toCssClass() }}{{ hasSidebar ? ' has-workspace-sidebar' : ' has-login-topbar' }}'
+{% set themeClass = App.getThemeVariant().toCssClass() %}
+<html lang='{{ App.getLang()|slice(0, 2) }}' data-bs-theme='{{ themeClass ? 'dark' : 'light' }}' class='{{ themeClass }}{{ hasSidebar ? ' has-workspace-sidebar' : ' has-login-topbar' }}'
   {% if App.Users.userData.primary_bg %}
     style='
       --primary: #{{ App.Users.userData.primary_bg }};
@@ -41,9 +42,9 @@
   <script defer src='/assets/main.bundle.js?v={{ v }}'></script>
 </head>
 
-<body>
+<body data-bs-no-jquery>
 {# skip link for accessibility: RGAA 4.0 12.7 link goes to content directly, skipping menu/header/nav #}
-<a class='sr-only' aria-label='{{ 'Skip to content'|trans }}' href='#content-start'></a>
+<a class='visually-hidden' aria-label='{{ 'Skip to content'|trans }}' href='#content-start'></a>
 {# when this disappears from the viewport, scroll to top button appears #}
 <div id='scrollTopBtnAnchor'></div>
 
@@ -53,11 +54,11 @@
 {# IMPERSONATION BANNER #}
 {% if App.Users.impersonatorId is not null %}
   <div id='impersonationBanner' class='impersonation-banner d-flex flex-wrap justify-content-between align-items-center' role='status'>
-    <span><i class='fas fa-user-secret fa-fw mr-1' aria-hidden='true'></i>{{ 'You are currently impersonating %s in read-only mode.'|trans|format(App.Users.userData.fullname ~ ' (' ~ App.Users.userData.email ~ ')') }}</span>
+    <span><i class='fas fa-user-secret fa-fw me-1' aria-hidden='true'></i>{{ 'You are currently impersonating %s in read-only mode.'|trans|format(App.Users.userData.fullname ~ ' (' ~ App.Users.userData.email ~ ')') }}</span>
     <form method='post' action='/app/controllers/ImpersonationController.php'>
       <input type='hidden' name='csrf' value='{{ App.Session.get('csrf') }}' />
       <input type='hidden' name='action' value='stop' />
-      <button type='submit' class='btn btn-sm btn-light' data-action='stop-impersonation'><i class='fas fa-sign-out-alt fa-fw mr-1' aria-hidden='true'></i>{{ 'Logout and go back to my account'|trans }}</button>
+      <button type='submit' class='btn btn-sm btn-light' data-action='stop-impersonation'><i class='fas fa-sign-out-alt fa-fw me-1' aria-hidden='true'></i>{{ 'Logout and go back to my account'|trans }}</button>
     </form>
   </div>
 {% endif %}
@@ -72,7 +73,7 @@
 <nav aria-label='{{ hasSidebar ? 'Top navigation'|trans : 'Main menu'|trans }}' id='main-navbar' class='navbar navbar-expand-xl navbar-dark sticky-navbar'>
     {% if App.Session.has('is_auth') %}
     {# hamburger menu #}
-    <button class='navbar-toggler' type='button' data-toggle='collapse' data-target='#main-nav' aria-controls='main-nav' aria-expanded='false' aria-label='{{ 'Toggle navigation'|trans }}'>
+    <button class='navbar-toggler' type='button' data-bs-toggle='collapse' data-bs-target='#main-nav' aria-controls='main-nav' aria-expanded='false' aria-label='{{ 'Toggle navigation'|trans }}'>
         <i class='fas fa-bars' aria-hidden='true'></i>
     </button>
     {% endif %}
@@ -92,13 +93,13 @@
     {# everything in there will be part of the burger #}
     {% include 'sidebar-breadcrumb.html' %}
     <div class='collapse navbar-collapse' id='main-nav'>
-        <div class='ml-auto mt-2 d-flex'>
+        <div class='ms-auto mt-2 d-flex'>
         {% if not App.isAnonymous() %}
         {# Notification bell #}
         <div class='nav-item dropdown' id='navbarNotifDiv'>
           {% set hasUnread = App.notifsArr|filter(n => n.is_ack == 0)|length > 0 %}
-          <button class='btn nav-link {{ hasUnread ? 'notif-active' }}' id='navbarNotifDropdown' type='button' aria-label='{{ 'Notifications'|trans }}' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><i class='far fa-bell fa-2x'></i></button>
-          <div class='dropdown-menu dropdown-menu-right' id='navbar-notif-dropdown'><span class='dropdown-header'>{{ 'Notifications'|trans }}</span>
+          <button class='btn nav-link {{ hasUnread ? 'notif-active' }}' id='navbarNotifDropdown' type='button' aria-label='{{ 'Notifications'|trans }}' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><i class='far fa-bell fa-2x'></i></button>
+          <div class='dropdown-menu dropdown-menu-end' id='navbar-notif-dropdown'><span class='dropdown-header'>{{ 'Notifications'|trans }}</span>
             {% if App.notifsArr %}
               {% for notif in App.notifsArr %}
                 <div class='notification p-3' data-ack='{{ notif.is_ack }}'>{{ notif|notifWeb }}</div>
@@ -116,8 +117,8 @@
 
         {# Help/Community dropdown #}
         <div class='nav-item dropdown'>
-          <button class='btn nav-link border-0' id='navbarDropdownHelp' type='button' aria-label='{{ 'Help menu'|trans }}' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><i class='fas fa-circle-question fa-2x'></i></button>
-          <div class='dropdown-menu dropdown-menu-right'>
+          <button class='btn nav-link border-0' id='navbarDropdownHelp' type='button' aria-label='{{ 'Help menu'|trans }}' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><i class='fas fa-circle-question fa-2x'></i></button>
+          <div class='dropdown-menu dropdown-menu-end'>
             <a class='dropdown-item' href='{{ App.getWhatsnewLink(constant('Elabftw\\Elabftw\\BuildInfo::VERSION_INT')) }}' target='_blank' rel='noopener'><i class='fas fa-newspaper fa-fw'></i> {{ "What's new"|trans }}</a>
             <a class='dropdown-item' href='https://doc.elabftw.net' target='_blank' rel='noopener'><i class='fas fa-book fa-fw'></i> {{ 'Documentation'|trans }}</a>
             <a class='dropdown-item' href='https://doc.elabftw.net/docs/usage/api' target='_blank' rel='noopener'><i class='fas fa-book fa-fw'></i> API {{ 'Documentation'|trans }}</a>
@@ -135,10 +136,10 @@
 
         {# User dropdown #}
         <div class='nav-item dropdown'>
-          <button class='btn nav-link border-0' id='navbarDropdown' type='button' aria-label='{{ 'User menu'|trans }}' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><span class='initials'>{{ App.Users.userData.initials|default('A') }}</span></button>
-          <div class='dropdown-menu dropdown-menu-right'>
+          <button class='btn nav-link border-0' id='navbarDropdown' type='button' aria-label='{{ 'User menu'|trans }}' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><span class='initials'>{{ App.Users.userData.initials|default('A') }}</span></button>
+          <div class='dropdown-menu dropdown-menu-end'>
             <div class='dropdown-header profile-menu-header d-flex align-items-center'>
-              <span class='profile-menu-avatar rounded-circle d-flex align-items-center justify-content-center font-weight-bold mr-2' aria-hidden='true'>{{ App.Users.userData.initials|default('A') }}</span>
+              <span class='profile-menu-avatar rounded-circle d-flex align-items-center justify-content-center fw-bold me-2' aria-hidden='true'>{{ App.Users.userData.initials|default('A') }}</span>
               <div>
                 <strong class='d-block'>{{ App.Users.userData.fullname|default(App.Users.userData.firstname|default(App.Users.userData.lastname)|default('Anonymous')) }}</strong>
                 <span class='smallgray d-block'>{{ App.Teams.teamArr.name }}</span>
@@ -170,9 +171,9 @@
      </div>
     </div>
   {% else %} {# not auth #}
-    <div class='nav-item ml-auto'>
+    <div class='nav-item ms-auto'>
       <button type='button' class='btn nav-link' data-action='toggle-modal' data-target='selectLanguageModal'>
-        <i class='fas fa-language fa-lg mr-2' aria-hidden='true'></i>{{ 'Select language'|trans }}
+        <i class='fas fa-language fa-lg me-2' aria-hidden='true'></i>{{ 'Select language'|trans }}
       </button>
     </div>
   {% endif %}
@@ -196,6 +197,6 @@
 
     <noscript>{# show warning if javascript is disabled #}
       <div class='alert alert-danger'>
-        <p class='font-weight-bold'>Javascript is disabled. Please enable Javascript to view eLabFTW in all its glory.</p>
+        <p class='fw-bold'>Javascript is disabled. Please enable Javascript to view eLabFTW in all its glory.</p>
       </div>
     </noscript>

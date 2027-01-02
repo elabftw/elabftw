@@ -99,5 +99,6 @@ There is no client-side state store for most pages. After an API call, re-render
 
 - `main.scss` imports the `_*.scss` partials and is bundled by webpack (so `buildall:dev`, not `buildcss`).
 - `pdf.scss` is only for PDF exports (mPDF supports a limited CSS subset).
-- Bootstrap 4-era utility classes are used in templates; CSS class names are dash-separated.
+- Bootstrap 5 utility classes are used in templates (`ms-*`/`me-*`, `form-select` on selects, `data-bs-*` attributes); CSS class names are dash-separated.
+- A custom button variant must define the `--bs-btn-hover-*` and `--bs-btn-active-*` properties, see `_buttons.scss`.
 - Theme variants (light/dark) use CSS variables from `_variables.scss` and `theme.ts`.

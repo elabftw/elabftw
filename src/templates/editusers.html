@@ -1,8 +1,8 @@
 {% include 'edit-user-modal.html' %}
 {% include 'destroy-user2team-modal.html' %}
 <div>
-  <h2 class='mb-3 p-2 pl-3 section-title'>{{ 'Users list'|trans }}</h2>
-  <div class='pl-3'>
+  <h2 class='mb-3 p-2 ps-3 section-title'>{{ 'Users list'|trans }}</h2>
+  <div class='ps-3'>
     <div class='d-flex justify-content-between align-items-baseline'>
       <p>{{ 'Double-click a row in the table below to edit user.'|trans }}</p>
       {% if scriptName == 'admin.php' and (App.Users.userData.can_manage_users2teams or App.Config.configArr.admins_import_users) %}
@@ -21,17 +21,17 @@
 
 {% if App.Config.configArr.admins_create_users or App.Request.getScriptName|split('/')|last == 'sysconfig.php' %}
 {# CREATE USER ACCOUNT #}
-<h2 class='my-3 p-2 pl-3 section-title'>{{ 'Add account'|trans }}</h2>
-<div class='pl-3'>
+<h2 class='my-3 p-2 ps-3 section-title'>{{ 'Add account'|trans }}</h2>
+<div class='ps-3'>
   {% if App.Config.configArr.saml_toggle == '0' and App.Config.configArr.ldap_toggle == '0' %}
     <p class='smallgray'>{{ 'Note: new users will need to use the "Forgot password" button on the login page to set a password.'|trans }}</p>
   {% endif %}
-  <form class='form-group' id='createUserForm'>
+  <form class='mb-3' id='createUserForm'>
     <div class='row mb-2'>
       {# TEAM #}
       <div class='col-md-6'>
         <label for='create-user-team' class='col-form-label'>{{ 'Team'|trans }}</label>
-        <select {{ App.Request.getScriptName|split('/')|last == 'admin.php' ? 'disabled' }} class='form-control custom-control-inline' name='team' id='create-user-team' data-no-blank='1'>
+        <select {{ App.Request.getScriptName|split('/')|last == 'admin.php' ? 'disabled' }} class='form-select' name='team' id='create-user-team' data-no-blank='1'>
           {% for team in teamsArr %}
             <option value='{{ team.id }}' {{ App.Users.userData.team == team.id ? " selected='selected'" }}>{{ team.name }}</option>
           {% endfor %}
@@ -41,7 +41,7 @@
       {# GROUP #}
       <div class='col-md-6'>
         <label for='create-user-group' class='col-form-label'>{{ 'Permission group'|trans }}</label>
-        <select class='form-control custom-control-inline' name='usergroup' id='create-user-group' data-no-blank='1'>
+        <select class='form-select' name='usergroup' id='create-user-group' data-no-blank='1'>
           <option value='2'>Admins</option>
           <option value='4' selected='selected'>Users</option>
         </select>
@@ -81,7 +81,7 @@
     </div>
   </form>
   <div hidden class='box mb-3' id='archivedUsersFound'>
-    <i class='fas fa-warning mr-1'></i><h4 class='d-inline'>{{ 'Found archived users with same email address:'|trans }}</h4>
+    <i class='fas fa-warning me-1'></i><h4 class='d-inline'>{{ 'Found archived users with same email address:'|trans }}</h4>
     <ul id='archivedUsersFoundList' class='list-group mt-2'>
     </ul>
     <div class='text-center mt-2'>
@@ -93,11 +93,11 @@
 
 {% if App.Config.configArr.admins_create_users_remote_dir %}
   {# CREATE USER ACCOUNT through remote API call #}
-  <h2 class='mb-3 p-2 pl-3 section-title'>{{ 'Add account from external directory'|trans }}</h2>
-  <div class='pl-3'>
+  <h2 class='mb-3 p-2 ps-3 section-title'>{{ 'Add account from external directory'|trans }}</h2>
+  <div class='ps-3'>
     <form method='GET'>
       <input type='hidden' name='tab' value='3' />
-      <div class='form-group'>
+      <div class='mb-3'>
         <div class='row mb-2'>
           {# EMAIL #}
           <div class='col-md-12'>
@@ -140,19 +140,16 @@
         <div class='col-md-12 text-center mt-2'>
           <div class='input-group'>
             {# team selection dropdown, disabled on admin page #}
-            <div class='input-group-prepend'>
-              <select class='custom-select brr-none' id='remoteUserTeam' {{ App.Request.getScriptName|split('/')|last == 'admin.php' ? 'disabled' }}>
-                {% for team in teamsArr %}
-                  <option value='{{ team.id }}' {{- App.Users.userData.team == team.id ? ' selected' }}>{{ team.name }}</option>
-                {% endfor %}
-              </select>
+            <select class='form-select' id='remoteUserTeam' {{ App.Request.getScriptName|split('/')|last == 'admin.php' ? 'disabled' }}>
+              {% for team in teamsArr %}
+                <option value='{{ team.id }}' {{- App.Users.userData.team == team.id ? ' selected' }}>{{ team.name }}</option>
+              {% endfor %}
+            </select>
+            <div class='input-group-text'>
+              <input type='checkbox' class='form-check-input mt-0 me-1' id='remoteUserIsAdmin'>
+              <label for='remoteUserIsAdmin'>{{ 'Admin'|trans }}</label>
             </div>
-            <div class='input-group-prepend'>
-              <div class='input-group-text'>
-                <input type='checkbox' class='mr-1' id='remoteUserIsAdmin'>{{ 'Admin'|trans }}
-              </div>
-            </div>
-            <button type='button' data-action='create-user-from-remote' class='brl-none btn btn-primary'>{{ 'Add selected'|trans }}</button>
+            <button type='button' data-action='create-user-from-remote' class='btn btn-primary'>{{ 'Add selected'|trans }}</button>
           </div>
         </div>
       </div>

@@ -65,7 +65,7 @@
   position: relative;
 
   &.notif-active::after {
-    background-color: var(--red);
+    background-color: var(--bs-red);
     border: 2px solid var(--chrome-fg);
     border-radius: 50%;
     content: '';

@@ -9,7 +9,7 @@
   <div class='logo logo-dark'>
      <img src='/api/v2/instance/branding/{{ constant('Elabftw\\Enums\\Branding::Dark').value }}?format=binary' alt='eLabFTW'>
   </div>
-  <h1 class='mt-4'><i class='mr-2 fas fa-mobile-screen'></i>{{ 'Two Factor Authentication'|trans }}</h1>
+  <h1 class='mt-4'><i class='me-2 fas fa-mobile-screen'></i>{{ 'Two Factor Authentication'|trans }}</h1>
 </div>
 
 {% if webAuthnLogin or webAuthnEnroll %}
@@ -23,22 +23,22 @@
   <div class='col-md-6 text-center mx-auto my-4'>
     {% if webAuthnLogin %}
       <p>{{ 'Use your security key or passkey to continue.'|trans }}</p>
-      <button type='submit' class='btn btn-primary' data-action='webauthn-start' data-webauthn-context='login'><i class='fas fa-key mr-1'></i>{{ 'Use security key'|trans }}</button>
+      <button type='submit' class='btn btn-primary' data-action='webauthn-start' data-webauthn-context='login'><i class='fas fa-key me-1'></i>{{ 'Use security key'|trans }}</button>
     {% else %}
       {% if webAuthnRequired %}
         <p>{{ 'It is mandatory to register a security key.'|trans }}</p>
       {% else %}
-        <p class='text-muted'>{{ 'Register a security key or a passkey as second factor.'|trans }}</p>
+        <p class='text-body-secondary'>{{ 'Register a security key or a passkey as second factor.'|trans }}</p>
       {% endif %}
-      <button type='submit' class='btn btn-primary' data-action='webauthn-start' data-webauthn-context='login'><i class='fas fa-key mr-1'></i>{{ 'Register a security key'|trans }}</button>
+      <button type='submit' class='btn btn-primary' data-action='webauthn-start' data-webauthn-context='login'><i class='fas fa-key me-1'></i>{{ 'Register a security key'|trans }}</button>
     {% endif %}
     {% if not showTotp %}
-      <button type='submit' class='btn btn-danger ml-2' name='Cancel' value='cancel'>{{ 'Cancel'|trans }}</button>
+      <button type='submit' class='btn btn-danger ms-2' name='Cancel' value='cancel'>{{ 'Cancel'|trans }}</button>
     {% endif %}
   </div>
 </form>
 {% if showTotp %}
-  <div class='text-center text-muted my-3'>{{ 'Or use an authenticator application'|trans }}</div>
+  <div class='text-center text-body-secondary my-3'>{{ 'Or use an authenticator application'|trans }}</div>
 {% endif %}
 {% endif %}
 
@@ -51,7 +51,7 @@
   {{ App.Session.get('csrf')|csrf }}
   {% if mfaNewSecret %}
     <div class='col-md-6 text-center mx-auto my-4'>
-      <p class='text-muted'>{{ 'Enable two factor authentication for your account to increase its security. %sSee documentation%s.'|trans|format("<a class='external-link' target='_blank' rel='noopener' href='https://doc.elabftw.net/docs/usage/user-guide/settings#what-is-two-factor-authentication'>", "</a>")|raw }}</p>
+      <p class='text-body-secondary'>{{ 'Enable two factor authentication for your account to increase its security. %sSee documentation%s.'|trans|format("<a class='external-link' target='_blank' rel='noopener' href='https://doc.elabftw.net/docs/usage/user-guide/settings#what-is-two-factor-authentication'>", "</a>")|raw }}</p>
       <p class='my-3'>
         {% if App.Session.has('enforce_mfa') %}
           {{ 'It is mandatory to activate 2FA.'|trans }}
@@ -67,9 +67,7 @@
         <button type='button' class='btn btn-sm btn-secondary' data-action='toggle-next'>{{ 'Display secret for manual setup'|trans }}</button>
         <div class='text-center col-md-8 mx-auto mt-2' hidden>
           <div class='input-group'>
-            <div class='input-group-prepend'>
-              <button title='{{ 'Copy to clipboard'|trans }}' class='btn btn-ghost' type='button' data-action='copy-to-clipboard' data-target='mfa_secret'><i class='fas fa-clone'></i></button>
-            </div>
+            <button title='{{ 'Copy to clipboard'|trans }}' class='btn btn-ghost' type='button' data-action='copy-to-clipboard' data-target='mfa_secret'><i class='fas fa-clone'></i></button>
             <input class='form-control text-center' value='{{ mfaNewSecret|formatMfaSecret }}' id='mfa_secret' disabled readonly />
           </div>
         </div>
@@ -85,7 +83,7 @@
       {{ 'Open your authenticator application'|trans }}
     </div>
   {% endif %}
-    <div class='col-md-3 mx-auto form-group'>
+    <div class='col-md-3 mx-auto mb-3'>
       <p class='form-text'>
         <span class='border rounded p-2'><i class='fas fa-2'></i></span>
         {{ 'Enter the 6 digits displayed on your phone'|trans }}
@@ -97,7 +95,7 @@
   <div class='text-center'>
     <button type='submit' class='btn btn-primary' name='Submit' value='submit'>{{ 'Verify'|trans }}</button>
     {# IMPORTANT: set cancel button after submit button so Enter key submits the form #}
-    <button type='submit' class='btn btn-danger mr-2' name='Cancel' value='cancel'>{{ 'Cancel'|trans }}</button>
+    <button type='submit' class='btn btn-danger me-2' name='Cancel' value='cancel'>{{ 'Cancel'|trans }}</button>
   </div>
 </form>
 {% endif %}

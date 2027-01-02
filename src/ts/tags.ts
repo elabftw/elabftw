@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // make the tag editable (on admin page)
   const malleableTags = new Malle({
     cancel : i18next.t('cancel'),
-    cancelClasses: ['button', 'btn', 'btn-danger', 'ml-1'],
+    cancelClasses: ['button', 'btn', 'btn-danger', 'ms-1'],
     inputClasses: ['form-control'],
     formClasses: ['d-inline-flex'],
     fun: async (value, original) => {
@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
     returnedValueIsTrustedHtml: false,
     tooltip: i18next.t('click-to-edit'),
     submit : i18next.t('save'),
-    submitClasses: ['button', 'btn', 'btn-primary', 'ml-1'],
+    submitClasses: ['button', 'btn', 'btn-primary', 'ms-1'],
   }).listen();
 
   if (document.getElementById('tagMgrDiv')) {

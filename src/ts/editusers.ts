@@ -130,7 +130,7 @@ document.getElementById('container')?.addEventListener('click', async (event) =>
             archivedUser.textContent = `${user.fullname} (${user.email})`;
             archivedUser.classList.add('list-group-item');
             const btn = document.createElement('button');
-            btn.classList.add('btn', 'btn-secondary', 'ml-3');
+            btn.classList.add('btn', 'btn-secondary', 'ms-3');
             btn.dataset.action = 'unarchive-and-add-to-team';
             btn.dataset.userid = user.userid;
             // on admin panel, team select is disabled, so collectForm doesn't pickup the value

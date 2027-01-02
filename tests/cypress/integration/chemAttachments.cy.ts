@@ -14,12 +14,7 @@ describe('Chemical editor attachments', () => {
 
   const openAttachmentModal = (action: 'save' | 'load') => {
     const selector = action === 'save' ? '#chemSaveAttachmentModal' : '#loadAttachmentModal';
-    cy.window().its('jQuery').then(($: JQueryStatic) => {
-      $(selector).one('shown.bs.modal', cy.stub().as('attachmentModalShown'));
-    });
-    cy.get(`[data-cy="chem-${action}-attachment"]`).click();
-    // Bootstrap ignores dismissals while the opening fade is still running.
-    cy.get('@attachmentModalShown').should('have.been.calledOnce');
+    cy.openModal(`[data-cy="chem-${action}-attachment"]`, selector);
   };
 
   const attach = (name: string, content: string) => cy.request({
@@ -73,7 +68,7 @@ describe('Chemical editor attachments', () => {
     openAttachmentModal('load');
     cy.get('#loadAttachmentEmpty').should('be.visible');
     cy.get('[data-cy="load-attachment-submit"]').should('be.disabled');
-    cy.get('#loadAttachmentModal [data-dismiss="modal"]').last().click();
+    cy.get('#loadAttachmentModal [data-bs-dismiss="modal"]').last().click();
     cy.get('#loadAttachmentModal').should('not.be.visible');
     attach('notes.txt', 'Notes');
     attach('metadata.json', '{"metadata":true}');
@@ -126,7 +121,7 @@ describe('Chemical editor attachments', () => {
       setDrawing('CCO');
       cy.get('[data-cy="body-tab-main"]').click();
       cy.window().then(win => cy.stub(win, 'confirm').returns(false).as('replaceDrawing'));
-      const openMenu = () => cy.get(`#uploadDiv_${uploadId} .dropdown > [data-toggle="dropdown"]`).click();
+      const openMenu = () => cy.get(`#uploadDiv_${uploadId} .dropdown > [data-bs-toggle="dropdown"]`).click();
       const loadAction = `#uploadDiv_${uploadId} .dropdown-menu [data-action="chem-load-file"]`;
       openMenu();
       cy.get(loadAction).should('be.enabled').click();
@@ -162,7 +157,7 @@ describe('Chemical editor attachments', () => {
         cy.get('[data-action="toggle-uploads-layout"]').click();
         setDrawing('CCO');
         cy.window().then(win => cy.stub(win, 'confirm').returns(true));
-        cy.get(`tr#uploadDiv_${uploadId} .dropdown > [data-toggle="dropdown"]`).click();
+        cy.get(`tr#uploadDiv_${uploadId} .dropdown > [data-bs-toggle="dropdown"]`).click();
         cy.get(`tr#uploadDiv_${uploadId} .dropdown-menu [data-action="chem-load-file"]`).should('be.enabled').click();
         expectDrawing('CO');
         cy.contains('#uploadsDiv tr', 'notes.txt').find('[data-action="chem-load-file"]').should('be.disabled');

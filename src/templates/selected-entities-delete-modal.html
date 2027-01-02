@@ -3,9 +3,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='deleteSelectedEntitiesModalLabel'>{{ 'Delete your entries'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         <span id='deleteEntityMessage'></span>
@@ -19,10 +17,10 @@
         </div>
       </div>
       <div class='modal-footer d-flex justify-content-end'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>
           {{ 'Cancel'|trans }}
         </button>
-        <button type='button' class='btn btn-danger' data-action='delete-selected-entities' id='deleteSelectedEntitiesButton' data-dismiss='modal' disabled>{{ 'Delete'|trans }}</button>
+        <button type='button' class='btn btn-danger' data-action='delete-selected-entities' id='deleteSelectedEntitiesButton' data-bs-dismiss='modal' disabled>{{ 'Delete'|trans }}</button>
       </div>
     </div>
   </div>

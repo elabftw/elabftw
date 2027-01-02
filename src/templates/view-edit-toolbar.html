@@ -8,15 +8,13 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='requestActionModalLabel'>{{ 'Request action'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <form id='requestActionActionSelectForm'>
         <div class='modal-body'>
           {# SELECT ACTION #}
-          <label for='requestActionActionSelect'>{{ 'Select action'|trans }}</label>
-          <select id='requestActionActionSelect' class='form-control' name='requested_action'>
+          <label class='form-label' for='requestActionActionSelect'>{{ 'Select action'|trans }}</label>
+          <select id='requestActionActionSelect' class='form-select' name='requested_action'>
             {% for value, text in requestableActionArr|default([])|sort %}
               <option value='{{ value }}'>{{ text }}</option>
             {% endfor %}
@@ -30,7 +28,7 @@
           <div id='autocompleteAnchorDiv_requestActionUserSelect'></div>
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+          <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
           <button type='submit' class='btn btn-primary' data-action='requestaction'>{{ 'Save'|trans }}</button>
         </div>
       </form>
@@ -45,9 +43,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='timestampModalLabel'>{{ 'Timestamp Entry'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body' data-wait='{{ 'Please wait…'|trans }}'>
         {# a sandbox key gives TEST receipts: the key is only read here, never printed #}
@@ -64,8 +60,8 @@
       </div>
       <div class='timestamp-error'></div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-transparent' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' data-action='timestamp' data-dismiss='modal' class='btn btn-primary'>{{ 'Timestamp'|trans }}</button>
+        <button type='button' class='btn btn-transparent' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' data-action='timestamp' data-bs-dismiss='modal' class='btn btn-primary'>{{ 'Timestamp'|trans }}</button>
       </div>
     </div>
   </div>
@@ -81,9 +77,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='blocktimestampModalLabel'>{{ 'Timestamp Entry'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body' data-wait='{{ 'Please wait…'|trans }}'>
         {# this first paragraph is the same as above for trusted timestamping #}
@@ -92,8 +86,8 @@
       </div>
       <div class='timestamp-error'></div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-transparent' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' data-action='bloxberg' data-dismiss='modal' class='btn btn-primary'>{{ 'Timestamp'|trans }}</button>
+        <button type='button' class='btn btn-transparent' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' data-action='bloxberg' data-bs-dismiss='modal' class='btn btn-primary'>{{ 'Timestamp'|trans }}</button>
       </div>
     </div>
   </div>
@@ -105,9 +99,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='addSignatureModalLabel'>{{ 'Add signature'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       {% if App.Users.userData.sig_privkey %}
         <form id='sigPassphraseForm' aria-label='{{ 'Add your signature'|trans }}'>
@@ -117,24 +109,22 @@
           {% if not App.Users.userData.sig_privkey %}
             <p>{{ 'Your account is missing a cryptographic key pair, necessary for signature. You must generate one from your User Control Panel before you can sign an entry.'|trans }}</p>
           {% else %}
-              <label for='sigMeaningSelect'>{{ 'Select a meaning for this signature'|trans }}</label>
-              <select id='sigMeaningSelect' class='form-control' name='meaning'>
+              <label class='form-label' for='sigMeaningSelect'>{{ 'Select a meaning for this signature'|trans }}</label>
+              <select id='sigMeaningSelect' class='form-select' name='meaning'>
                 {% for meaning, text in meaningArr|default([])|sort %}
                   <option value='{{ meaning }}'>{{ text }}</option>
                 {% endfor %}
               </select>
 
-              <label for='sigPassphraseInput'>{{ 'Enter your passphrase to unlock your secret key:'|trans }}</label>
+              <label class='form-label' for='sigPassphraseInput'>{{ 'Enter your passphrase to unlock your secret key:'|trans }}</label>
               <div class='input-group'>
                 <input class='form-control' type='password' required name='passphrase' minlength='{{ App.Config.configArr.min_password_length }}' autocomplete='off' id='sigPassphraseInput' />
-                <div class='input-group-append'>
-                  <button type='button' class='btn btn-transparent' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
-                </div>
+                <button type='button' class='btn btn-transparent' data-action='toggle-password' title='{{ 'Show password'|trans }}' aria-label='{{ 'Show password'|trans }}'><i class='fas fa-eye' aria-hidden='true'></i></button>
               </div>
           {% endif %}
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-transparent' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='button' class='btn btn-transparent' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
           {% if App.Users.userData.sig_privkey %}
             <button type='submit' data-action='sign' {{ not App.Users.userData.sig_privkey ? 'disabled' }} class='btn btn-primary'>{{ 'Add your signature'|trans }}</button>
           {% else %}
@@ -155,18 +145,16 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='procurementRequestModalLabel'>{{ 'Create procurement request'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         <p>{{ 'This resource can be purchased. It costs %.2f %s for %d units.'|format(Entity.entityData.proc_price_tax, Entity.entityData.proc_currency|toSymbol, Entity.entityData.proc_pack_qty)|trans }}</p>
-        <label for='procurementRequestQtyInput'>{{ 'Enter a quantity to purchase'|trans }}</label>
+        <label class='form-label' for='procurementRequestQtyInput'>{{ 'Enter a quantity to purchase'|trans }}</label>
         <input class='form-control' type='number' min='0' value='1' id='procurementRequestQtyInput' />
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-transparent' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' data-action='createprocurementrequest' data-dismiss='modal' class='btn btn-primary'>{{ 'Place order'|trans }}</button>
+        <button type='button' class='btn btn-transparent' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' data-action='createprocurementrequest' data-bs-dismiss='modal' class='btn btn-primary'>{{ 'Place order'|trans }}</button>
       </div>
     </div>
   </div>
@@ -181,11 +169,11 @@
     {% include 'back-to-previous.html' %}
     {# for templates: create from button #}
     {% if Entity.entityType.value == 'experiments_templates' or Entity.entityType.value == 'items_types' %}
-      <a data-action='create-entity' data-type='{{ Entity.entityType.value == 'experiments_templates' ? 'experiments' : 'items' }}' data-tplid='{{ Entity.id }}' href='#' class='btn btn-primary ml-2' title='{{ 'Create entry from template'|trans }}' aria-label='{{ 'Create entry from template'|trans }}'>
+      <a data-action='create-entity' data-type='{{ Entity.entityType.value == 'experiments_templates' ? 'experiments' : 'items' }}' data-tplid='{{ Entity.id }}' href='#' class='btn btn-primary ms-2' title='{{ 'Create entry from template'|trans }}' aria-label='{{ 'Create entry from template'|trans }}'>
         <i class='fas fa-file-circle-plus fa-fw'></i>
       </a>
       {% if not App.isAnonymous() and not Entity.isReadOnly and Entity.entityData.state == enum('Elabftw\\Enums\\State').Normal.value %}
-        <button type='button' class='btn btn-transparent ml-2' data-action='updateentries'
+        <button type='button' class='btn btn-transparent ms-2' data-action='updateentries'
           data-confirm='{{ 'Add missing tags, links and custom fields to all entries created from this template? Existing values will be preserved. Entries you cannot edit will be skipped.'|trans }}'
           title='{{ 'Update entries'|trans }}' aria-label='{{ 'Update entries'|trans }}'>
           <i class='fas fa-arrows-rotate fa-fw'></i>
@@ -197,15 +185,15 @@
 
     {% if mode == 'edit' %}
       {# VIEW button #}
-        <button type='button' title='{{ 'Save'|trans }}' data-action='update-entity-body' data-cy='save-entity-body' aria-label='{{ 'Save'|trans }}' class='btn btn-primary mr-2'>
+        <button type='button' title='{{ 'Save'|trans }}' data-action='update-entity-body' data-cy='save-entity-body' aria-label='{{ 'Save'|trans }}' class='btn btn-primary me-2'>
           <i class='fas fa-save'></i>
         </button>
-      <button type='button' title='{{ 'Save and view'|trans }}' aria-label='{{ 'Save and view'|trans }}' data-action='update-entity-body' data-redirect='view' class='btn btn-transparent mr-2'>
+      <button type='button' title='{{ 'Save and view'|trans }}' aria-label='{{ 'Save and view'|trans }}' data-action='update-entity-body' data-redirect='view' class='btn btn-transparent me-2'>
         <i class='fas fa-eye fa-fw'></i>
       </button>
     {% else %}
       {# EDIT button #}
-      <a title='{{ 'Edit'|trans }}' aria-label='{{ 'Edit'|trans }}' href='?mode=edit&amp;id={{ Entity.id }}' class='btn btn-primary mr-2 {{ Entity.isReadOnly ? 'disabled' }}'>
+      <a title='{{ 'Edit'|trans }}' aria-label='{{ 'Edit'|trans }}' href='?mode=edit&amp;id={{ Entity.id }}' class='btn btn-primary me-2 {{ Entity.isReadOnly ? 'disabled' }}'>
         <i class='fas fa-pencil fa-fw'></i>
       </a>
     {% endif %}
@@ -213,22 +201,22 @@
     {% if not App.isAnonymous() %}
 
       {# DUPLICATE #}
-      <button type='button' title='{{ 'Duplicate'|trans }}' aria-label='{{ 'Duplicate'|trans }}' data-action='toggle-modal' data-target='duplicateModal' class='btn btn-transparent mr-2'>
+      <button type='button' title='{{ 'Duplicate'|trans }}' aria-label='{{ 'Duplicate'|trans }}' data-action='toggle-modal' data-target='duplicateModal' class='btn btn-transparent me-2'>
         <i class='fas fa-clone fa-fw'></i>
       </button>
 
       {# Calendar booking #}
       {% if Entity.entityType.value == 'items' and (Entity.entityData.is_bookable or not Entity.isReadOnly) %}
         {% if Entity.entityData.is_bookable %}
-          <a class='btn mr-2 btn-transparent' title='{{ 'Open in scheduler'|trans }}' aria-label='{{ 'Open in scheduler'|trans }}' href='scheduler.php?items[]={{ Entity.id }}'>
+          <a class='btn me-2 btn-transparent' title='{{ 'Open in scheduler'|trans }}' aria-label='{{ 'Open in scheduler'|trans }}' href='scheduler.php?items[]={{ Entity.id }}'>
             <i class='fas fa-calendar-plus fa-fw'></i>
           </a>
-          <button type='button' class='btn btn-transparent mr-2' aria-label='{{ 'Send an email to users who have booked this resource within the 4 last & upcoming months.'|trans }}' title='{{ 'Send an email to users who have booked this resource within the 4 last & upcoming months.'|trans }}' data-action='toggle-modal' data-target='sendBookingsEmailModal'>
+          <button type='button' class='btn btn-transparent me-2' aria-label='{{ 'Send an email to users who have booked this resource within the 4 last & upcoming months.'|trans }}' title='{{ 'Send an email to users who have booked this resource within the 4 last & upcoming months.'|trans }}' data-action='toggle-modal' data-target='sendBookingsEmailModal'>
             <i class='fas fa-fw fa-envelope'></i>
           </button>
         {% else %}
           {# booking is turned on with the Booking settings button next to the status. The wrapper holds the tooltip: a disabled button gets no pointer events #}
-          <span class='d-inline-block mr-2' title='{{ 'Make this resource bookable to open it in the scheduler.'|trans }}'>
+          <span class='d-inline-block me-2' title='{{ 'Make this resource bookable to open it in the scheduler.'|trans }}'>
             <button type='button' class='btn btn-transparent' aria-label='{{ 'Open in scheduler'|trans }}' disabled>
               <i class='fas fa-calendar-plus color-disabled fa-fw'></i>
             </button>
@@ -239,18 +227,18 @@
 
   {% if not App.isAnonymous() %}
     {# SIGN #}
-    <button type='button' id='actionButton-sign' title='{{ 'Add signature'|trans }}' aria-label='{{ 'Add signature'|trans }}' data-action='toggle-modal' data-target='addSignatureModal' class='btn btn-transparent mr-2'>
+    <button type='button' id='actionButton-sign' title='{{ 'Add signature'|trans }}' aria-label='{{ 'Add signature'|trans }}' data-action='toggle-modal' data-target='addSignatureModal' class='btn btn-transparent me-2'>
       <i class='fas fa-signature fa-fw'></i>
     </button>
 
       {# TIMESTAMP #}
-      <button type='button' title='{{ 'Timestamp'|trans }}' aria-label='{{ 'Timestamp'|trans }}' data-action='do-requestable-action' data-target='timestamp' class='btn btn-transparent mr-2'>
+      <button type='button' title='{{ 'Timestamp'|trans }}' aria-label='{{ 'Timestamp'|trans }}' data-action='do-requestable-action' data-target='timestamp' class='btn btn-transparent me-2'>
         <i class='fas fa-calendar-check fa-fw'></i>
       </button>
 
       {# BLOXBERG TIMESTAMP #}
       {% if App.Config.configArr.blox_enabled %}
-        <button type='button' title='{{ 'Add to blockchain'|trans }}' aria-label='{{ 'Add to blockchain'|trans }}' data-action='toggle-modal' data-target='blocktimestampModal' class='btn btn-transparent mr-2'>
+        <button type='button' title='{{ 'Add to blockchain'|trans }}' aria-label='{{ 'Add to blockchain'|trans }}' data-action='toggle-modal' data-target='blocktimestampModal' class='btn btn-transparent me-2'>
           <i class='fas fa-cubes fa-fw'></i>
         </button>
       {% endif %}
@@ -259,7 +247,7 @@
     {# PROCUREMENT REQUEST #}
     {% if Entity.entityType.value == 'items' and (Entity.entityData.is_procurable or not Entity.isReadOnly) %}
       {% set proc_label = Entity.entityData.is_procurable ? 'Place order'|trans : 'Modify procurement parameters'|trans %}
-      <button type='button' title='{{ proc_label }}' aria-label='{{ proc_label }}' data-action='toggle-modal' data-target='procurement{{ Entity.entityData.is_procurable ? 'Request' : 'Params' }}Modal' class='btn btn-transparent mr-2 {{ not Entity.entityData.is_procurable ? 'disabled' }}'>
+      <button type='button' title='{{ proc_label }}' aria-label='{{ proc_label }}' data-action='toggle-modal' data-target='procurement{{ Entity.entityData.is_procurable ? 'Request' : 'Params' }}Modal' class='btn btn-transparent me-2 {{ not Entity.entityData.is_procurable ? 'disabled' }}'>
         <i class='fas fa-cart-shopping fa-fw'></i>
       </button>
     {% endif %}
@@ -273,11 +261,11 @@
       {% include 'export-menu.html' %}
     {% endif %}
 
-    <div class='ml-auto d-flex flex-wrap align-items-center'>
+    <div class='ms-auto d-flex flex-wrap align-items-center'>
       {% if not App.isAnonymous() %}
         {% if mode == 'edit' %}
           {# RATING EDIT #}
-          <div class='rating mr-2 align-items-center' id='editRatingDiv'>
+          <div class='rating me-2 align-items-center' id='editRatingDiv'>
             <span class='cancel-button' data-trigger='click' data-model='{{ Entity.entityType.value }}/{{ Entity.entityData.id }}' data-target='rating' data-value='0' data-reload='editRatingDiv'><i class='fas fa-ban fa-fw'></i></span>
             {% for i in range(5, 1) %}
               <input {{ Entity.entityData.rating == i ? 'checked="checked"' }} type='radio' id='star{{ i }}' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.entityData.id }}' data-target='rating' data-value='{{ i }}' data-reload='editRatingDiv' value='{{ i }}' /><label for='star{{ i }}' aria-label='{{ i }} star {{- i > 1 ? 's' }}'></label>
@@ -286,7 +274,7 @@
         {% else %}
           {# RATING VIEW #}
           {% if Entity.entityData.rating > 0 %}
-            <span class='rating-show rounded p-1 mr-3'><i class='fas fa-star' title='☻'></i>{{ Entity.entityData.rating }}</span>
+            <span class='rating-show rounded p-1 me-3'><i class='fas fa-star' title='☻'></i>{{ Entity.entityData.rating }}</span>
           {% endif %}
         {% endif %}
 
@@ -300,19 +288,19 @@
           {% set lockIcon = 'fa-lock' %}
           {% set alt = 'Unlock'|trans %}
         {% endif %}
-        <button type='button' title='{{ alt }}' aria-label='{{ alt }}' data-action='do-requestable-action' data-target='lock' class='btn {{ Entity.entityData.locked ? 'btn-secondary' : 'btn-transparent' }} mr-2'>
+        <button type='button' title='{{ alt }}' aria-label='{{ alt }}' data-action='do-requestable-action' data-target='lock' class='btn {{ Entity.entityData.locked ? 'btn-secondary' : 'btn-transparent' }} me-2'>
           <i class='fas {{ lockIcon }} fa-fw'></i>
         </button>
 
         {# PERMISSIONS #}
-        <button type='button' title='{{ 'Permissions'|trans }}' aria-label='{{ 'Permissions'|trans }}' data-action='toggle-modal' data-target='permissionsModal' class='btn btn-transparent mr-2' data-cy='permissions-button'>
+        <button type='button' title='{{ 'Permissions'|trans }}' aria-label='{{ 'Permissions'|trans }}' data-action='toggle-modal' data-target='permissionsModal' class='btn btn-transparent me-2' data-cy='permissions-button'>
           <i class='fas fa-share-nodes fa-fw'></i>
         </button>
       {% endif %}
 
       {# REQUEST ACTION #}
       {% if not App.isAnonymous() %}
-        <button type='button' class='btn btn-transparent mr-2' title='{{ 'Request action'|trans }}' aria-label='{{ 'Request action'|trans }}' data-action='toggle-modal' data-target='requestActionModal'>
+        <button type='button' class='btn btn-transparent me-2' title='{{ 'Request action'|trans }}' aria-label='{{ 'Request action'|trans }}' data-action='toggle-modal' data-target='requestActionModal'>
           <i class='fas fa-person-circle-exclamation fa-fw' title='{{ 'Request action'|trans }}'></i>
         </button>
       {% endif %}
@@ -321,11 +309,11 @@
 
       {# MORE OPTIONS #}
       <div class='dropdown'>
-        <button data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}' type='button' class='btn btn-transparent'>
+        <button data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}' type='button' class='btn btn-transparent'>
           <i class='fas fa-fw fa-ellipsis-v'></i>
         </button>
 
-        <div class='dropdown-menu dropdown-menu-right'>
+        <div class='dropdown-menu dropdown-menu-end'>
           {% if Entity.entityType.value == 'items' %}
             {# PROCUREMENT #}
             <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='procurementParamsModal'><i class='fas fa-cart-shopping fa-fw' title='{{ 'Modify procurement parameters'|trans }}'></i> {{ 'Modify procurement parameters'|trans }}</button>

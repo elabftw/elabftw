@@ -20,16 +20,16 @@
   {# how full this location is, against its limit when it declares one #}
   {% macro render_occupancy(unit, is_full) %}
     {% if unit.capacity is not null %}
-      <span class='storage-occupancy {{ is_full ? 'storage-full' }} ml-1' title='{{ 'Containers stored here, out of the maximum this location accepts'|trans }}'><i class='fas fa-box mr-1'></i>{{ unit.occupancy }} / {{ unit.capacity }}</span>
+      <span class='storage-occupancy {{ is_full ? 'storage-full' }} ms-1' title='{{ 'Containers stored here, out of the maximum this location accepts'|trans }}'><i class='fas fa-box me-1'></i>{{ unit.occupancy }} / {{ unit.capacity }}</span>
     {% elseif unit.occupancy > 0 %}
-      <span class='storage-occupancy ml-1' title='{{ 'Containers already stored here'|trans }}'><i class='fas fa-box mr-1'></i>{{ unit.occupancy }}</span>
+      <span class='storage-occupancy ms-1' title='{{ 'Containers already stored here'|trans }}'><i class='fas fa-box me-1'></i>{{ unit.occupancy }}</span>
     {% endif %}
   {% endmacro %}
   {# the declared limit, editable on the inventory page only; elsewhere the badge carries it #}
   {% macro render_capacity(unit, storage_editable) %}
     {% if storage_editable %}
       {# an explicit null test, as a capacity of 0 is a real limit and would read as unset #}
-      <span class='smallgray ml-2'>{{ 'Capacity'|trans }}: <span class='hl-hover p-1 rounded malleableColumn {{ unit.capacity is null ? 'font-italic' }}' data-endpoint='storage_units' data-id='{{ unit.id }}' data-target='capacity' data-input-type='number'>{{ unit.capacity is null ? ('unset'|trans) : unit.capacity }}</span></span>
+      <span class='smallgray ms-2'>{{ 'Capacity'|trans }}: <span class='hl-hover p-1 rounded malleableColumn {{ unit.capacity is null ? 'fst-italic' }}' data-endpoint='storage_units' data-id='{{ unit.id }}' data-target='capacity' data-input-type='number'>{{ unit.capacity is null ? ('unset'|trans) : unit.capacity }}</span></span>
     {% endif %}
   {% endmacro %}
   {# hazards sheet of a location, for firefighters: on the inventory page only, see MakeStorageHazardsPdf #}
@@ -46,18 +46,18 @@
             <summary>{{ item.name }} {% if item.children_count > 0 %}({{ item.children_count }}){% endif %}{{ _self.render_occupancy(item, is_full) }}</summary>
             <div class='mb-1'>
               {% if is_move_storage %}
-                <button type='button' class='btn btn-primary btn-sm' data-id='{{ item.id }}' data-dismiss='modal' data-action='move-storage-target'><i class='fas fa-location-dot mr-1'></i>{{ 'Move here: %s'|trans|format(item.name) }}</button>
+                <button type='button' class='btn btn-primary btn-sm' data-id='{{ item.id }}' data-bs-dismiss='modal' data-action='move-storage-target'><i class='fas fa-location-dot me-1'></i>{{ 'Move here: %s'|trans|format(item.name) }}</button>
               {% elseif is_entity and is_move %}
                 {# the js disables full destinations on open, bar the container's own location #}
-                <button type='button' class='btn btn-primary btn-sm' data-id='{{ item.id }}' {% if is_full %}data-storage-full='1'{% endif %} data-dismiss='modal' data-action='move-container-target'><i class='fas fa-location-dot mr-1'></i>{{ 'Move here: %s'|trans|format(item.name) }}</button>
+                <button type='button' class='btn btn-primary btn-sm' data-id='{{ item.id }}' {% if is_full %}data-storage-full='1'{% endif %} data-bs-dismiss='modal' data-action='move-container-target'><i class='fas fa-location-dot me-1'></i>{{ 'Move here: %s'|trans|format(item.name) }}</button>
               {% else %}
-                <a class='btn btn-secondary btn-sm' href='?storage_unit={{ item.id }}'><i class='fas fa-magnifying-glass mr-1'></i>{{ 'Display content'|trans }}</a>
+                <a class='btn btn-secondary btn-sm' href='?storage_unit={{ item.id }}'><i class='fas fa-magnifying-glass me-1'></i>{{ 'Display content'|trans }}</a>
               {% endif %}
               {% if storage_editable %}
-                <button type='button' class='btn btn-ghost btn-sm' data-parent-id='{{ item.id }}' data-action='add-storage-children'><i class='fas fa-plus-circle mr-1'></i>{{ 'Add children to %s'|trans|format(item.name) }}</button>
-                <button type='button' class='btn btn-ghost btn-sm' data-action='rename-storage' data-id='{{ item.id }}'><i class='fas fa-pencil-alt mr-1'></i>{{ 'Rename'|trans }}</button>
-                <button type='button' class='btn btn-ghost btn-sm' data-action='move-storage' data-id='{{ item.id }}'><i class='fas fa-arrows-up-down-left-right mr-1'></i>{{ 'Move'|trans }}</button>
-                <button type='button' class='btn btn-danger-ghost btn-sm' data-id='{{ item.id }}' data-action='destroy-storage'><i class='fas fa-minus-circle mr-1'></i>{{ 'Delete %s and its children'|trans|format(item.name) }}</button>
+                <button type='button' class='btn btn-ghost btn-sm' data-parent-id='{{ item.id }}' data-action='add-storage-children'><i class='fas fa-plus-circle me-1'></i>{{ 'Add children to %s'|trans|format(item.name) }}</button>
+                <button type='button' class='btn btn-ghost btn-sm' data-action='rename-storage' data-id='{{ item.id }}'><i class='fas fa-pencil-alt me-1'></i>{{ 'Rename'|trans }}</button>
+                <button type='button' class='btn btn-ghost btn-sm' data-action='move-storage' data-id='{{ item.id }}'><i class='fas fa-arrows-up-down-left-right me-1'></i>{{ 'Move'|trans }}</button>
+                <button type='button' class='btn btn-danger-ghost btn-sm' data-id='{{ item.id }}' data-action='destroy-storage'><i class='fas fa-minus-circle me-1'></i>{{ 'Delete %s and its children'|trans|format(item.name) }}</button>
               {% endif %}
               {% if not is_entity and not is_move_storage %}
                 {{ _self.render_hazards_button(item, 'btn btn-ghost btn-sm') }}
@@ -81,11 +81,11 @@
       <p class='smallgray'>{{ 'Inventory location'|trans }}</p>
       <div class='d-flex'>
         <div>
-          <i class='fas fa-location-dot mr-2'></i><span class='{{ storage_editable ? 'malleableColumn hl-hover' }} p-1 rounded font-weight-bold' data-endpoint='storage_units' data-id='{{ root.id }}' data-target='name'>{{ root.name }}</span>{{ _self.render_occupancy(root, is_full) }}
+          <i class='fas fa-location-dot me-2'></i><span class='{{ storage_editable ? 'malleableColumn hl-hover' }} p-1 rounded fw-bold' data-endpoint='storage_units' data-id='{{ root.id }}' data-target='name'>{{ root.name }}</span>{{ _self.render_occupancy(root, is_full) }}
           {{ _self.render_capacity(root, storage_editable) }}
         </div>
         {% if storage_editable or (not is_entity and not is_move_storage) %}
-          <div class='ml-auto'>
+          <div class='ms-auto'>
             {% if storage_editable %}
               <button type='button' class='btn btn-secondary btn-sm' title='{{ 'Add children to %s'|trans|format(root.name) }}' aria-label='{{ 'Add children to %s'|trans|format(root.name) }}' data-parent-id='{{ root.id }}' data-action='add-storage-children'><i class='fas fa-plus-circle'></i></button>
               {# search with name instead of id for parent #}
@@ -98,12 +98,12 @@
           </div>
         {% endif %}
         {% if is_move_storage %}
-          <div class='ml-auto'>
-            <button type='button' class='btn btn-primary btn-sm' data-id='{{ root.id }}' data-dismiss='modal' data-action='move-storage-target'><i class='fas fa-location-dot mr-1'></i>{{ 'Move here: %s'|trans|format(root.name) }}</button>
+          <div class='ms-auto'>
+            <button type='button' class='btn btn-primary btn-sm' data-id='{{ root.id }}' data-bs-dismiss='modal' data-action='move-storage-target'><i class='fas fa-location-dot me-1'></i>{{ 'Move here: %s'|trans|format(root.name) }}</button>
           </div>
         {% elseif is_entity and is_move %}
-          <div class='ml-auto'>
-            <button type='button' class='btn btn-primary btn-sm' data-id='{{ root.id }}' {% if is_full %}data-storage-full='1'{% endif %} data-dismiss='modal' data-action='move-container-target'><i class='fas fa-location-dot mr-1'></i>{{ 'Move here: %s'|trans|format(root.name) }}</button>
+          <div class='ms-auto'>
+            <button type='button' class='btn btn-primary btn-sm' data-id='{{ root.id }}' {% if is_full %}data-storage-full='1'{% endif %} data-bs-dismiss='modal' data-action='move-container-target'><i class='fas fa-location-dot me-1'></i>{{ 'Move here: %s'|trans|format(root.name) }}</button>
           </div>
         {% endif %}
       </div>

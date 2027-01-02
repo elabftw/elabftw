@@ -391,7 +391,7 @@ export function makeMalleableColumnsGreatAgain() {
     onEdit: (original, _, input) => {
       if (original.innerText === 'unset') {
         input.value = '';
-        original.classList.remove('font-italic');
+        original.classList.remove('fst-italic');
       }
       if (original.dataset.inputType === 'number') {
         // use setAttribute here because type is readonly property
@@ -400,7 +400,7 @@ export function makeMalleableColumnsGreatAgain() {
       return true;
     },
     cancel : i18next.t('cancel'),
-    cancelClasses: ['btn', 'btn-danger', 'mt-2', 'ml-1'],
+    cancelClasses: ['btn', 'btn-danger', 'mt-2', 'ms-1'],
     inputClasses: ['form-control'],
     fun: (value, original) => {
       const params = {};
@@ -427,8 +427,8 @@ export function makeMalleableColumnsGreatAgain() {
     : [];
   new Malle({
     cancel : i18next.t('cancel'),
-    cancelClasses: ['btn', 'btn-danger', 'mt-2', 'ml-1'],
-    inputClasses: ['form-control'],
+    cancelClasses: ['btn', 'btn-danger', 'mt-2', 'ms-1'],
+    inputClasses: ['form-select'],
     inputType: InputType.Select,
     selectOptions: qtyUnitOptions,
     fun: (value, original) => {
@@ -648,7 +648,7 @@ function permissionKindLabel(select: HTMLSelectElement, kind: PermissionKind): s
 
 function renderPermissionEntry(select: HTMLSelectElement, data: { [key: string]: unknown }, escape: (s: string) => string): string {
   const kind = permissionKind(String(data.value));
-  return `<div><span class='badge permissions-kind permissions-kind-${kind} mr-2'>${escape(permissionKindLabel(select, kind))}</span>${escape(String(data.text))}</div>`;
+  return `<div><span class='badge permissions-kind permissions-kind-${kind} me-2'>${escape(permissionKindLabel(select, kind))}</span>${escape(String(data.text))}</div>`;
 }
 
 // a team, user group or user given access, in the list of a section of the permissions modal
@@ -660,7 +660,7 @@ function makePermissionChip(select: HTMLSelectElement, value: string, text: stri
   li.dataset.text = text;
   // same kind tag as in the search, see renderPermissionEntry
   const kindLabel = document.createElement('span');
-  kindLabel.classList.add('badge', 'permissions-kind', `permissions-kind-${kind}`, 'mr-2');
+  kindLabel.classList.add('badge', 'permissions-kind', `permissions-kind-${kind}`, 'me-2');
   kindLabel.textContent = permissionKindLabel(select, kind);
   const removeBtn = document.createElement('button');
   removeBtn.type = 'button';
@@ -1527,7 +1527,7 @@ export async function populateUserModal(user: Record<string, string|number>, pre
     if (canRemoveFromTeam && userTeams.length > 1 && (team.id !== requester.team || user.userid !== requester.userid)) {
       const removeTeamBtn = document.createElement('button');
       removeTeamBtn.type = 'button';
-      removeTeamBtn.classList.add('btn', 'btn-danger-ghost', 'btn-sm', 'ml-2');
+      removeTeamBtn.classList.add('btn', 'btn-danger-ghost', 'btn-sm', 'ms-2');
       removeTeamBtn.title = i18next.t('delete');
       removeTeamBtn.setAttribute('aria-label', i18next.t('delete'));
       removeTeamBtn.dataset.action = 'open-destroy-user2team-modal';

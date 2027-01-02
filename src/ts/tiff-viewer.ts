@@ -77,7 +77,7 @@ export function viewTiff(viewer: HTMLDivElement, query: string, signal: AbortSig
       channels.hidden = false;
       current.channels.forEach(({ name, color }, i) => {
         const label = document.createElement('label');
-        label.className = 'mr-2 mb-0';
+        label.className = 'me-2 mb-0';
         const input = document.createElement('input');
         input.type = 'checkbox';
         input.name = `channel-${i + 1}`;

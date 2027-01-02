@@ -249,7 +249,7 @@ function renderTemplates(templates: Templates[]): void {
       label.textContent = template.title;
       const catspan = document.createElement('span');
       if (template.category_title) {
-        catspan.classList.add('catstat-btn', 'category-btn', 'mr-2');
+        catspan.classList.add('catstat-btn', 'category-btn', 'me-2');
         catspan.title = i18next.t('filter-category');
         catspan.dataset.action = 'filter-category';
         catspan.dataset.target = 'tplCreateNewTable';
@@ -260,7 +260,7 @@ function renderTemplates(templates: Templates[]): void {
       }
       const statusspan = document.createElement('span');
       if (template.status_title) {
-        statusspan.classList.add('catstat-btn', 'status-btn', 'mr-2');
+        statusspan.classList.add('catstat-btn', 'status-btn', 'me-2');
         statusspan.style.setProperty('--bg', `#${template.status_color}`);
         statusspan.innerText = template.status_title;
       }

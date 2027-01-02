@@ -143,9 +143,9 @@ const GridExample = () => {
         const role = team.is_admin ? i18next.t('admin') : '';
         const badge = team.is_admin ? 'admin-badge' : '';
         return (
-          <span key={team.id} data-id={team.id} className={`mr-2 user-badge ${badge} ${team.is_archived ? 'color-disabled' : ''}`} title={role ? `${team.name} · ${role}` : team.name}>
+          <span key={team.id} data-id={team.id} className={`me-2 user-badge ${badge} ${team.is_archived ? 'color-disabled' : ''}`} title={role ? `${team.name} · ${role}` : team.name}>
             {team.name}{role && <> · <strong>{role}</strong></>}
-            {team.is_restricted ? <i className='fas fa-user-lock ml-1' title={i18next.t('is-restricted')} aria-label={i18next.t('is-restricted')}></i> : null}
+            {team.is_restricted ? <i className='fas fa-user-lock ms-1' title={i18next.t('is-restricted')} aria-label={i18next.t('is-restricted')}></i> : null}
           </span>
         );
       })}
@@ -155,26 +155,26 @@ const GridExample = () => {
 
   const PastDateRenderer = ({ value }) => {
     return value === i18next.t('never')
-      ? <span className='font-italic'>{value}</span>
+      ? <span className='fst-italic'>{value}</span>
       : <span>{value}</span>;
   };
 
   const ValidUntilRenderer = ({ value }) => {
     return value === i18next.t('forever')
-      ? <span className='font-italic'>{value}</span>
+      ? <span className='fst-italic'>{value}</span>
       : <span>{value}</span>;
   };
 
   const HasMfaEnabledRenderer = ({ value }) => {
     return value === i18next.t('enabled')
-      ? <span title={value}><i className='fas fa-user-shield mr-2'></i>{value}</span>
-      : <span className='font-italic' title={value}>{value}</span>;
+      ? <span title={value}><i className='fas fa-user-shield me-2'></i>{value}</span>
+      : <span className='fst-italic' title={value}>{value}</span>;
   };
 
   const BinaryRenderer = ({ value }) => {
     return value === i18next.t('yes')
-      ? <span title={value}><i className='fas fa-circle-check mr-2'></i>{value}</span>
-      : <span title={value}><i className='fas fa-circle-xmark mr-2'></i>{value}</span>;
+      ? <span title={value}><i className='fas fa-circle-check me-2'></i>{value}</span>
+      : <span title={value}><i className='fas fa-circle-xmark me-2'></i>{value}</span>;
   };
 
   const [columnDefs] = useState([

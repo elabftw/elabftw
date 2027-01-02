@@ -1,46 +1,46 @@
 <div id='eventViewMode'>
   <form id='editEventForm' aria-label='{{ 'Edit event'|trans }}'>
     <div class='modal-body' data-wait='{{ 'Please wait…'|trans }}'>
-      <div class='form-group'>
+      <div class='mb-3'>
         {% if App.devMode -%}<!-- [html-validate-disable-block valid-for, prefer-native-element, no-unused-disable: suppress errors from tom-select] -->{%- endif %}
         <label for='eventResourceSelect'>{{ 'Booked resource'|trans }}</label>
-        <div class='d-flex form-row align-items-start'>
-          {# form-row and mb-2 are here for responsive when there's long-name items #}
-          <div class='flex-grow-1 mr-2 mb-2'>
-            <select id='eventResourceSelect' autocomplete='off' aria-label='{{ 'Select a resource'|trans }}'>
+        <div class='d-flex flex-wrap align-items-start'>
+          {# flex-wrap and mb-2 are here for responsive when there's long-name items #}
+          <div class='flex-grow-1 me-2 mb-2'>
+            <select class='form-select' id='eventResourceSelect' autocomplete='off' aria-label='{{ 'Select a resource'|trans }}'>
               <option value=''>{{ 'Search resources'|trans }}</option>
               {% for item in itemsArr %}
                 <option value='{{ item.id }}'>{{ item.category_title ? item.category_title ~ ' - ' : '' }}{{ item.title }}</option>
               {% endfor %}
             </select>
           </div>
-          <a id='viewBookedResource' class='btn btn-ghost mr-2' href='#' target='_blank'>
-            <i class='fas fa-eye fa-fw mr-1'></i>{{ 'View'|trans }}
+          <a id='viewBookedResource' class='btn btn-ghost me-2' href='#' target='_blank'>
+            <i class='fas fa-eye fa-fw me-1'></i>{{ 'View'|trans }}
           </a>
           <button id='changeEventResourceBtn' class='btn btn-secondary' type='button' data-action='change-event-resource' disabled>
             {{ 'Change'|trans }}
           </button>
         </div>
-        <small id='eventResourceRecurrenceHelp' class='form-text text-muted d-none'>
+        <small id='eventResourceRecurrenceHelp' class='form-text text-body-secondary d-none'>
           {{ 'Changing the resource affects only this reservation and removes it from its recurrence.'|trans }}
         </small>
       </div>
       <hr>
-      <label for='title'>{{ 'Comment'|trans }}</label>
+      <label class='form-label' for='title'>{{ 'Comment'|trans }}</label>
       <input class='form-control' type='text' id='title' name='title'>
-      <div class='form-row mt-3'>
+      <div class='row gx-2 mt-3'>
         <div class='col-md-6'>
-          <label for='schedulerEventModalStart'>{{ 'Start time'|trans }}</label>
+          <label class='form-label' for='schedulerEventModalStart'>{{ 'Start time'|trans }}</label>
           <input id='schedulerEventModalStart' class='form-control' type='datetime-local'>
         </div>
         <div class='col-md-6'>
-          <label for='schedulerEventModalEnd'>{{ 'End time'|trans }}</label>
+          <label class='form-label' for='schedulerEventModalEnd'>{{ 'End time'|trans }}</label>
           <input id='schedulerEventModalEnd' class='form-control' type='datetime-local'>
         </div>
       </div>
     <div id='viewRecurrence' class='mt-3 d-none'>
       <div class='d-flex align-items-center'>
-        <i class='fas fa-rotate fa-fw mr-2 text-muted'></i>
+        <i class='fas fa-rotate fa-fw me-2 text-body-secondary'></i>
         <span id='viewRecurrenceText'></span>
       </div>
     </div>
@@ -66,53 +66,45 @@
     <div class='box sm mb-4'>
       {# =============== BOUND EXPERIMENT =============== #}
       <div id='boundInputsExp' class='mb-4'>
-        <span class='font-weight-bold'><i class='fas fa-flask mr-1'></i>{{ 'Experiment'|trans }}</span>
+        <span class='fw-bold'><i class='fas fa-flask me-1'></i>{{ 'Experiment'|trans }}</span>
         <div id='boundBlockExp' class='d-flex justify-content-between box sm mb-2 d-none'>
           <div id='eventBoundExp'></div>
           <div>
-            <a href='#' id='viewBindExp' class='btn btn-ghost btn-sm mr-2' target='_blank'><i class='fas fa-eye fa-fw mr-1'></i>{{ 'View'|trans }}</a>
-            <button id='unbindExp' class='btn btn-danger-ghost btn-sm' data-action='scheduler-rm-bind' data-type='experiment' data-eventid='' type='button'><i class='fas fa-link mr-1'></i>{{ 'Unbind'|trans }}</button>
+            <a href='#' id='viewBindExp' class='btn btn-ghost btn-sm me-2' target='_blank'><i class='fas fa-eye fa-fw me-1'></i>{{ 'View'|trans }}</a>
+            <button id='unbindExp' class='btn btn-danger-ghost btn-sm' data-action='scheduler-rm-bind' data-type='experiment' data-eventid='' type='button'><i class='fas fa-link me-1'></i>{{ 'Unbind'|trans }}</button>
           </div>
         </div>
       </div>
       {# =============== BIND NEW EXPERIMENT =============== #}
       <div id='bindInputsExp' class='mb-4'>
-        <div class='font-weight-bold mb-2'><i class='fas fa-flask mr-1'></i>{{ 'Bind an experiment'|trans }}</div>
+        <div class='fw-bold mb-2'><i class='fas fa-flask me-1'></i>{{ 'Bind an experiment'|trans }}</div>
         <div class='input-group'>
-          <div class='input-group-prepend'>
-            <span class='input-group-text'>{{ 'Search'|trans }}</span>
-          </div>
-          <label for='bindItemSearchExp' class='sr-only'>{{ 'Search in resources'|trans }}</label>
+          <span class='input-group-text'>{{ 'Search'|trans }}</span>
+          <label for='bindItemSearchExp' class='visually-hidden'>{{ 'Search in resources'|trans }}</label>
           <input id='bindItemSearchExp' type='text' placeholder='{{ 'Search in experiments'|trans }}' data-action='autocomplete' data-target='experiments' data-identifier='binddivexp' class='form-control bindInput' />
-          <div class='input-group-append'>
-            <button class='btn btn-primary' data-input='bindexpinput' data-action='scheduler-bind-entity' data-type='experiment' type='button'>{{ 'Attach'|trans }}</button>
-          </div>
+          <button class='btn btn-primary' data-input='bindexpinput' data-action='scheduler-bind-entity' data-type='experiment' type='button'>{{ 'Attach'|trans }}</button>
         </div>
         <div id='autocompleteAnchorDiv_binddivexp'></div>
       </div>
       {# =============== BOUND RESOURCE =============== #}
       <div id='boundInputsItem'>
-        <span class='font-weight-bold mt-2'><i class='fas fa-cubes-stacked mr-1'></i>{{ 'Resource'|trans }}</span>
+        <span class='fw-bold mt-2'><i class='fas fa-cubes-stacked me-1'></i>{{ 'Resource'|trans }}</span>
         <div id='boundBlockItem' class='d-flex justify-content-between box sm d-none'>
           <div id='eventBoundItem'></div>
           <div>
-            <a href='#' id='viewBindItem' class='btn btn-ghost btn-sm mr-2' target='_blank'><i class='fas fa-eye fa-fw mr-1'></i>{{ 'View'|trans }}</a>
-            <button id='unbindItem' class='btn btn-danger-ghost btn-sm' data-action='scheduler-rm-bind' data-type='item_link' data-eventid='' type='button'><i class='fas fa-link mr-1'></i>{{ 'Unbind'|trans }}</button>
+            <a href='#' id='viewBindItem' class='btn btn-ghost btn-sm me-2' target='_blank'><i class='fas fa-eye fa-fw me-1'></i>{{ 'View'|trans }}</a>
+            <button id='unbindItem' class='btn btn-danger-ghost btn-sm' data-action='scheduler-rm-bind' data-type='item_link' data-eventid='' type='button'><i class='fas fa-link me-1'></i>{{ 'Unbind'|trans }}</button>
           </div>
         </div>
       </div>
       {# =============== BIND NEW RESOURCE =============== #}
       <div id='bindInputsItem'>
-        <div class='font-weight-bold my-2'><i class='fas fa-cubes-stacked mr-1'></i>{{ 'Bind a resource'|trans }}</div>
+        <div class='fw-bold my-2'><i class='fas fa-cubes-stacked me-1'></i>{{ 'Bind a resource'|trans }}</div>
         <div class='input-group'>
-          <div class='input-group-prepend'>
-            <span class='input-group-text'>{{ 'Search'|trans }}</span>
-          </div>
-          <label for='bindItemSearchItem' class='sr-only'>{{ 'Search in resources'|trans }}</label>
+          <span class='input-group-text'>{{ 'Search'|trans }}</span>
+          <label for='bindItemSearchItem' class='visually-hidden'>{{ 'Search in resources'|trans }}</label>
           <input id='bindItemSearchItem' type='text' placeholder='{{ 'Search in resources'|trans }}' data-action='autocomplete' data-target='items' data-identifier='binddivdb' class='form-control bindInput' />
-          <div class='input-group-append'>
-            <button class='btn btn-primary' data-input='binddbinput' data-action='scheduler-bind-entity' data-type='item_link' type='button'>{{ 'Attach'|trans }}</button>
-          </div>
+          <button class='btn btn-primary' data-input='binddbinput' data-action='scheduler-bind-entity' data-type='item_link' type='button'>{{ 'Attach'|trans }}</button>
         </div>
         <div id='autocompleteAnchorDiv_binddivdb'></div>
       </div>
@@ -120,8 +112,8 @@
     </div>
     </div>
     <div class='modal-footer d-flex justify-content-end'>
-      <button type='button' class='btn btn-danger mr-auto' data-action='scheduler-delete-mode'>{{ 'Delete'|trans }}</button>
-      <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+      <button type='button' class='btn btn-danger me-auto' data-action='scheduler-delete-mode'>{{ 'Delete'|trans }}</button>
+      <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
       <button type='submit' class='btn btn-primary' data-action='edit-event'>{{ 'Save'|trans }}</button>
     </div>
   </form>

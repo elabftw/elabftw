@@ -2,7 +2,7 @@
 
 {% block body %}
 <a href='login.php' class='btn btn-ghost'>
-  <i class='fas fa-chevron-left fa-fw mr-1'></i>{{ 'go back to login page'|trans }}
+  <i class='fas fa-chevron-left fa-fw me-1'></i>{{ 'go back to login page'|trans }}
 </a>
 
 {# Modal for privacy policy #}
@@ -11,15 +11,13 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='policyModalLabel'>{{ 'Privacy policy'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         {{ privacyPolicy|raw }}
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
       </div>
     </div>
   </div>
@@ -67,7 +65,7 @@
       {# Displayed until Svelte is ready #}
       <div class='py-5' role='status'>
         <i class='fas fa-spinner fa-spin fa-2x' aria-hidden='true'></i>
-        <span class='sr-only'>{{ 'Loading'|trans }}</span>
+        <span class='visually-hidden'>{{ 'Loading'|trans }}</span>
       </div>
     </div>
     {# end register form #}

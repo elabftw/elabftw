@@ -5,7 +5,7 @@
 {# TITLE #}
 {%- block title -%}
   {# this can be overridden by child templates #}
-  <h1 id='pageTitle'{% if hasSidebar %} class='sr-only'{% endif %}{% if hideTitle %} hidden{% endif %}>{{ pageTitle|default('eLabFTW') }}</h1>
+  <h1 id='pageTitle'{% if hasSidebar %} class='visually-hidden'{% endif %}{% if hideTitle %} hidden{% endif %}>{{ pageTitle|default('eLabFTW') }}</h1>
 {%- endblock -%}
 
 {# INFO BOX (FLASH MESSAGES) #}
@@ -41,8 +41,8 @@
     tabindex='-1'
     role='dialog'
     aria-labelledby='sessionExpirationModalLabel'
-    data-backdrop='static'
-    data-keyboard='false'
+    data-bs-backdrop='static'
+    data-bs-keyboard='false'
   >
     <div class='modal-dialog modal-dialog-centered' role='document'>
       <div class='modal-content'>
@@ -95,14 +95,12 @@
       <div class='modal-header'>
         {# "placeholder" will be replaced with real title by js upon data-action='show-policy' #}
         <h5 class='modal-title' id='policiesModalLabel'>placeholder</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body' id='policiesModalBody'>
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
       </div>
     </div>
   </div>

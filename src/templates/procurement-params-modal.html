@@ -4,15 +4,13 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='procurementParamsModalLabel'><i class='fas fa-fw fa-cart-shopping'></i> {{ 'Modify procurement parameters'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
         {# Is procurable? #}
         <div class='d-flex justify-content-between mb-2'>
-          <label class='d-inline mr-1' for='isprocurableSwitch'>{{ 'Allow procurement of this resource'|trans }}</label>
-          <label class='switch' title='{{ 'Allow procurement of this resource'|trans }}'><span class='sr-only'>{{ 'Allow procurement of this resource'|trans }}</span>
+          <label class='d-inline me-1' for='isprocurableSwitch'>{{ 'Allow procurement of this resource'|trans }}</label>
+          <label class='switch' title='{{ 'Allow procurement of this resource'|trans }}'><span class='visually-hidden'>{{ 'Allow procurement of this resource'|trans }}</span>
             <input type='checkbox' autocomplete='off' id='isprocurableSwitch' data-reload='topToolbar' data-trigger='change' data-model='items/{{ Entity.id }}' data-target='is_procurable' {{ Entity.entityData.is_procurable == 1 ? 'checked="checked"' }}>
             <span class='slider'></span>
           </label>
@@ -35,7 +33,7 @@
         {# CURRENCY #}
         <div class='d-flex justify-content-between mb-2'>
           <label for='proc_currency' class='col-form-label'>{{ 'Currency'|trans }}</label>
-          <select id='proc_currency' class='form-control col-md-4' data-trigger='change' data-model='items/{{ Entity.id }}' data-target='proc_currency'>
+          <select id='proc_currency' class='form-select col-md-4' data-trigger='change' data-model='items/{{ Entity.id }}' data-target='proc_currency'>
             {% for value, text in currencyArr %}
               <option value='{{ value }}' {{ value == Entity.entityData.proc_currency ? 'selected' }}>{{ text }}</option>
             {% endfor %}
@@ -44,7 +42,7 @@
       </div>
 
       <div class='modal-footer'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
       </div>
     </div>
   </div>

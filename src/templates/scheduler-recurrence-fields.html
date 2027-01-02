@@ -1,9 +1,9 @@
 {# Recurrence of a new booking, the fields are read by getRecurrence() in scheduler.ts #}
 <div class='box sm mt-3' id='schedulerRecurrenceFields'>
   <div class='d-flex justify-content-between align-items-center'>
-    <label for='schedulerRecurrenceEnabled' class='mb-0 font-weight-bold'>{{ 'Repeat'|trans }}</label>
+    <label for='schedulerRecurrenceEnabled' class='mb-0 fw-bold'>{{ 'Repeat'|trans }}</label>
     <label class='switch mb-0' title='{{ 'Repeat'|trans }}'>
-      <span class='sr-only'>{{ 'Repeat'|trans }}</span>
+      <span class='visually-hidden'>{{ 'Repeat'|trans }}</span>
       <input id='schedulerRecurrenceEnabled' type='checkbox' autocomplete='off'>
       <span class='slider'></span>
     </label>
@@ -11,9 +11,9 @@
   <div id='schedulerRecurrenceOptions' hidden>
     {# every N day(s), week(s) or month(s) #}
     <div class='d-flex align-items-center mt-3'>
-      <label for='schedulerRecurrenceInterval' class='mb-0 mr-2 text-capitalize'>{{ 'every'|trans }}</label>
-      <input class='form-control mr-2 booking-interval' id='schedulerRecurrenceInterval' type='number' min='1' max='365' value='1' required>
-      <select class='form-control booking-frequency' id='schedulerRecurrenceFrequency' aria-label='{{ 'Recurrence frequency'|trans }}'>
+      <label for='schedulerRecurrenceInterval' class='mb-0 me-2 text-capitalize'>{{ 'every'|trans }}</label>
+      <input class='form-control me-2 booking-interval' id='schedulerRecurrenceInterval' type='number' min='1' max='365' value='1' required>
+      <select class='form-select booking-frequency' id='schedulerRecurrenceFrequency' aria-label='{{ 'Recurrence frequency'|trans }}'>
         <option value='daily' data-singular='{{ 'day'|trans }}' data-plural='{{ 'days'|trans }}'>{{ 'day'|trans }}</option>
         <option value='weekly' data-singular='{{ 'week'|trans }}' data-plural='{{ 'weeks'|trans }}' selected>{{ 'week'|trans }}</option>
         <option value='monthly' data-singular='{{ 'month'|trans }}' data-plural='{{ 'months'|trans }}'>{{ 'month'|trans }}</option>
@@ -33,21 +33,21 @@
       </div>
       {# shortcuts: the labels of the first two are set from the day of the slot, see configureRecurrenceFields() #}
       <div class='d-flex flex-wrap mt-2'>
-        <button type='button' class='btn btn-sm btn-ghost mr-1 mb-1' data-action='scheduler-recurrence-weekdays' data-days='start'>{{ 'Mon'|trans }}</button>
-        <button type='button' class='btn btn-sm btn-ghost mr-1 mb-1' data-action='scheduler-recurrence-weekdays' data-days='start-and-two-days'>{{ 'Mon'|trans }} + {{ 'Wed'|trans }}</button>
+        <button type='button' class='btn btn-sm btn-ghost me-1 mb-1' data-action='scheduler-recurrence-weekdays' data-days='start'>{{ 'Mon'|trans }}</button>
+        <button type='button' class='btn btn-sm btn-ghost me-1 mb-1' data-action='scheduler-recurrence-weekdays' data-days='start-and-two-days'>{{ 'Mon'|trans }} + {{ 'Wed'|trans }}</button>
         <button type='button' class='btn btn-sm btn-ghost mb-1' data-action='scheduler-recurrence-weekdays' data-days='weekdays' id='schedulerRecurrenceWeekdaysBtn'>{{ 'on weekdays'|trans }}</button>
       </div>
     </fieldset>
 
     <div class='d-flex align-items-center mt-3'>
-      <select class='form-control mr-2 booking-end-mode' id='schedulerRecurrenceEndMode' aria-label='{{ 'Recurrence end'|trans }}'>
+      <select class='form-select me-2 booking-end-mode' id='schedulerRecurrenceEndMode' aria-label='{{ 'Recurrence end'|trans }}'>
         <option value='count'>{{ 'Occurs (number) times'|trans }}</option>
         <option value='date'>{{ 'Last occurs on (date)'|trans }}</option>
       </select>
       <input class='form-control booking-count' id='schedulerRecurrenceCount' type='number' min='1' max='100' value='10' required aria-label='{{ 'Number of occurrences'|trans }}'>
       <input class='form-control booking-until' id='schedulerRecurrenceUntil' type='date' required aria-label='{{ 'Last occurrence date'|trans }}' hidden>
     </div>
-    <small class='form-text text-muted'>{{ 'A recurring reservation is limited to 100 occurrences and 10 years.'|trans }}</small>
+    <small class='form-text text-body-secondary'>{{ 'A recurring reservation is limited to 100 occurrences and 10 years.'|trans }}</small>
     {# what the series will be, from the same description as the event modal: getRecurrenceDescription() #}
     <p class='booking-note mb-0' id='schedulerRecurrenceSummary' aria-live='polite'></p>
   </div>

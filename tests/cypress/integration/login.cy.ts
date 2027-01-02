@@ -1,5 +1,29 @@
 describe('Login page', () => {
-  beforeEach(() => {
+  it('toggles only the password in the login input group', () => {
+    cy.visit('/login.php');
+    cy.get('#password').type('sample');
+    cy.get('[data-cy="toggle-login-password"]').click();
+    cy.get('#password').should('have.value', 'sample').and('have.attr', 'type', 'text');
+    cy.get('[data-cy="toggle-login-password"]').click();
+    cy.get('#password').should('have.value', 'sample').and('have.attr', 'type', 'password');
+  });
+
+  it('cleans up the reset dialog after closing and reopening it', () => {
+    cy.visit('/login.php');
+    const dialog = '[data-cy="reset-password"]';
+    for (const close of ['button', 'escape']) {
+      cy.openModal('[data-cy="open-reset-password"]', dialog);
+      cy.get('[data-cy="reset-email"]').should('have.focus');
+      cy.get('.modal-backdrop').should('have.length', 1);
+      if (close === 'button') {
+        cy.get('[data-cy="close-reset-password"]').click();
+      } else {
+        cy.get('[data-cy="reset-email"]').type('{esc}');
+      }
+      cy.get(dialog).should('not.be.visible');
+      cy.get('.modal-backdrop').should('not.exist');
+      cy.get('body').should('not.have.class', 'modal-open');
+    }
   });
 
   it ('does not show Safari warning on non-Safari browsers', () => {
@@ -41,8 +65,8 @@ describe('Login page', () => {
     cy.visit('/login.php');
     cy.intercept('/app/controllers/ResetPasswordController.php').as('ResetPasswordController');
     cy.intercept('/login.php').as('login');
-    cy.get('[data-target="resetModal"]').click();
-    cy.get('[placeholder="Enter your email address"]').should('be.visible').wait(500).type(email);
+    cy.openModal('[data-cy="open-reset-password"]', '[data-cy="reset-password"]');
+    cy.get('[data-cy="reset-email"]').should('have.focus').type(email);
     cy.wait(['@ResetPasswordController', '@login']);
   }
 
@@ -50,7 +74,14 @@ describe('Login page', () => {
 
   it('resets password of non-existing user', () => {
     fillEmailAddress('does.not@exist.com{enter}');
-    cy.get('div.alert.alert-success').should('contain', answer);
+    cy.contains('[data-dismiss-key]', answer).should('be.visible').then(alert => {
+      const key = alert.attr('data-dismiss-key');
+      cy.wrap(alert).find('[data-bs-dismiss="alert"]').click();
+      cy.contains('[data-dismiss-key]', answer).should('not.exist');
+      cy.window().should(win => {
+        expect(win.localStorage.getItem(`dismiss_${key}`)).to.eq('1');
+      });
+    });
   });
 
   it('resets password of existing user', () => {

@@ -91,6 +91,8 @@ function backup
 function borg-backup
 {
     set -eu
+    : "${BORG_REPO:?is not set, see the borg section of elabctl.conf}"
+    : "${BORG_PATH:?is not set, see the borg section of elabctl.conf}"
     # add these into env so it is picked up by borg
     export BORG_REPO="${BORG_REPO}"
     if [[ -v BORG_PASSPHRASE ]]; then

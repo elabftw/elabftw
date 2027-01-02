@@ -116,10 +116,7 @@ final class LoginFlow
                 $authentication,
                 $teams->first()->id,
             ),
-            default => new TeamSelectionRequired(
-                $authentication,
-                $teams,
-            ),
+            default => $this->resolveDefaultTeam($authentication, $teams),
         };
     }
 
@@ -139,6 +136,17 @@ final class LoginFlow
             $authentication,
             $teamId,
         );
+    }
+
+    private function resolveDefaultTeam(Authentication $authentication, SelectableTeams $teams): LoginStepInterface
+    {
+        $teamId = new Users($authentication->userid)->userData['default_team'];
+        // The membership may have been archived or removed since the user saved the preference.
+        if ($teamId !== null && $teams->contains($teamId)) {
+            return $this->finalize($authentication, $teamId);
+        }
+
+        return new TeamSelectionRequired($authentication, $teams);
     }
 
     private function getPasswordModifiedAt(int $userid): DateTimeImmutable

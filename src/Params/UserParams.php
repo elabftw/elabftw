@@ -104,6 +104,7 @@ final class UserParams extends ContentParams
             UsersColumn::MfaSecret->value => $this->getNullableString(),
             UsersColumn::Lang->value => (Language::tryFrom($this->content) ?? Language::EnglishGB)->value,
             UsersColumn::Entrypoint->value => (Entrypoint::tryFrom($this->asInt()) ?? Entrypoint::Dashboard)->value,
+            UsersColumn::DefaultTeam->value => $this->getPositiveIntOrNull(),
             UsersColumn::DefaultRead->value,
             UsersColumn::DefaultWrite->value => $this->getCanJson(),
             UsersColumn::DefaultReadBase->value,

@@ -871,6 +871,14 @@ class Users extends AbstractRest
             $EmailValidator->validate();
         }
 
+        if ($params->getTarget() === UsersColumn::DefaultTeam->value) {
+            $this->isSelfOrExplode();
+            $teamId = $params->getContent();
+            if ($teamId !== null && !in_array($teamId, $this->getActiveTeamIds(), true)) {
+                throw new ForbiddenException();
+            }
+        }
+
         // the InvenioRDM token is personal, and an impersonator must not be able to plant one
         if ($params->getTarget() === UsersColumn::InvenioRdmToken->value) {
             $this->isSelfOrExplode();

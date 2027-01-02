@@ -1428,6 +1428,7 @@ CREATE TABLE `users` (
   `auth_service` tinyint UNSIGNED NULL DEFAULT NULL,
   `valid_until` date NULL DEFAULT NULL,
   `entrypoint` tinyint UNSIGNED NOT NULL DEFAULT 0,
+  `default_team` int UNSIGNED DEFAULT NULL,
   `always_show_owned` TINYINT UNSIGNED NOT NULL DEFAULT 0,
   `show_weekends` TINYINT UNSIGNED NOT NULL DEFAULT 0,
   `scheduler_layout` TINYINT UNSIGNED NOT NULL DEFAULT 0,

@@ -25,6 +25,7 @@ enum UsersColumn: string
     case CanManageUsers2teams = 'can_manage_users2teams';
     case ThemeVariant = 'theme_variant';
     case DefaultRead = 'default_read';
+    case DefaultTeam = 'default_team';
     case DefaultWrite = 'default_write';
     case DefaultReadBase = 'default_read_base';
     case DefaultWriteBase = 'default_write_base';

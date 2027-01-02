@@ -69,15 +69,16 @@ final class ImportCompoundsCsv extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $teamid = (int) $input->getArgument('teamid');
-        $filePath = $this->Fs->getPath((string) $input->getArgument('file'));
+        $filePath = $this->Fs->getPath($input->getArgument('file'));
 
         $logger = new ConsoleLogger($output);
         $UploadedFile = new UploadedFile($filePath, 'input.csv', test: true);
         $user = new UltraAdmin(team: $teamid);
         $infoTrailer = '';
-        if ($input->getOption('userid')) {
-            $user = new Users((int) $input->getOption('userid'), $teamid);
-            $infoTrailer = sprintf(' and User with ID %s', $input->getOption('userid'));
+        $userid = $input->getOption('userid');
+        if ($userid) {
+            $user = new Users((int) $userid, $teamid);
+            $infoTrailer = sprintf(' and User with ID %s', $userid);
         }
         $resourceCategory = null;
         if ($input->getOption('create-resource')) {
@@ -88,7 +89,7 @@ final class ImportCompoundsCsv extends Command
         $httpGetter = new HttpGetter(new Client(), $Config->configArr['proxy'], !Env::asBool('DEV_MODE'));
         $Fingerprinter = new OpenBabelFingerprinter();
 
-        $usePubchem = (bool) $input->getOption('use-pubchem');
+        $usePubchem = $input->getOption('use-pubchem');
         $pubChemImporter = null;
         if ($usePubchem) {
             $logger->info('Using Pubchem to complete data: this might take a long time.');
@@ -129,7 +130,7 @@ final class ImportCompoundsCsv extends Command
         $question = new ConfirmationQuestion('[?] Delete imported file? (y/N) ', false);
         /** @phpstan-ignore-next-line ask method is part of QuestionHelper which extends HelperInterface */
         if ($helper->ask($input, $output, $question)) {
-            $this->Fs->getFs()->delete((string) $input->getArgument('file'));
+            $this->Fs->getFs()->delete($input->getArgument('file'));
             $logger->info(sprintf('Deleted input file: %s', $filePath));
         }
 

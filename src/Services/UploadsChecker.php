@@ -21,6 +21,7 @@ use PDO;
 use Symfony\Component\Console\Output\OutputInterface;
 
 use function count;
+use function hash_equals;
 use function sprintf;
 
 /**
@@ -94,7 +95,7 @@ final class UploadsChecker
             $storageFs = Storage::from($upload['storage'])->getStorage()->getFs();
             $hasher = new FileHash($storageFs, $upload['long_name']);
             $hash = $hasher->getSafeHash();
-            if ($upload['hash'] !== $hash) {
+            if ($upload['hash'] === null || !hash_equals($hash, $upload['hash'])) {
                 $this->output->writeln(sprintf('Found hash mismatch for upload id: %d, stored at %s', $upload['id'], $upload['long_name']));
                 $this->output->writeln(sprintf('Expected: %s but calculated: %s', $upload['hash'], $hash));
                 if (!$dryRun) {

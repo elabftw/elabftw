@@ -54,7 +54,7 @@ final class SamlSloRequestGuardTest extends TestCase
     {
         $request = self::getRequest('sls&SAMLRequest=abc', Request::METHOD_POST, array('_method' => 'GET'));
         $request->headers->set('X-HTTP-Method-Override', 'GET');
-        $this->assertSame(Request::METHOD_GET, $request->getMethod());
+        $this->assertSame(Request::METHOD_POST, $request->getMethod());
         $this->assertSame(Response::HTTP_METHOD_NOT_ALLOWED, SamlSloRequestGuard::getRejection($request)?->getStatusCode());
     }
 

@@ -28,9 +28,11 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use function _;
 use function array_column;
 use function hash;
+use function hash_equals;
 use function in_array;
 use function is_array;
 use function is_int;
+use function is_string;
 use function serialize;
 use function sort;
 
@@ -129,7 +131,8 @@ final readonly class KeyChangeProof
         $proof = $this->session->get(self::SESSION_KEY);
         return is_array($proof) && is_int($proof['expires'] ?? null)
             && $proof['expires'] > $this->clock->now()->getTimestamp()
-            && ($proof['state'] ?? null) === self::state($userid, $secret, $method, $ids);
+            && is_string($proof['state'] ?? null)
+            && hash_equals(self::state($userid, $secret, $method, $ids), $proof['state']);
     }
 
     /** @param array<int> $ids */

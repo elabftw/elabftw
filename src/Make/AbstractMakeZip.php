@@ -63,7 +63,7 @@ abstract class AbstractMakeZip extends AbstractMake implements ZipMakerInterface
     /**
      * Add attached files
      *
-     * @param array<array-key, array<string, string>> $filesArr the files array
+     * @param array<array-key, array<string, mixed>> $filesArr the files array
      */
     protected function addAttachedFiles($filesArr): array
     {
@@ -84,7 +84,7 @@ abstract class AbstractMakeZip extends AbstractMake implements ZipMakerInterface
             $realNamesSoFar[] = $realName;
             // modify the real_name in place
             $file['real_name'] = $realName;
-            $storageFs = Storage::from($file['storage'])->getStorage()->getFs();
+            $storageFs = Storage::from((int) $file['storage'])->getStorage()->getFs();
 
             // make sure we have a hash
             if (empty($file['hash'])) {

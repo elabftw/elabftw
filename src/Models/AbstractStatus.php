@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
+use Elabftw\Elabftw\Db;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\Orderby;
@@ -205,7 +206,7 @@ abstract class AbstractStatus extends AbstractCategory
 
     private function update(StatusParams $params): bool
     {
-        $sql = sprintf('UPDATE %s SET ' . $params->getColumn() . ' = :content WHERE id = :id AND team = :team', $this->table);
+        $sql = sprintf('UPDATE %s SET %s = :content WHERE id = :id AND team = :team', $this->table, Db::quoteIdentifier($params->getColumn()));
         $req = $this->Db->prepare($sql);
         $req->bindValue(':content', $params->getContent());
         $req->bindParam(':id', $this->id, PDO::PARAM_INT);

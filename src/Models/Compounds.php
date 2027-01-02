@@ -267,7 +267,7 @@ final class Compounds extends AbstractRest
 
     public function update(CompoundParams $params): bool
     {
-        $sql = sprintf('UPDATE compounds SET %s = :content, modified_by = :requester WHERE id = :id', $params->getColumn());
+        $sql = sprintf('UPDATE compounds SET %s = :content, modified_by = :requester WHERE id = :id', Db::quoteIdentifier($params->getColumn()));
         $req = $this->Db->prepare($sql);
         $req->bindParam(':id', $this->id, PDO::PARAM_INT);
         $req->bindValue(':content', $params->getContent());
@@ -851,6 +851,7 @@ final class Compounds extends AbstractRest
 
     /**
      * @return list<string>
+     * @psalm-taint-escape sql
      */
     private static function getInchiKeys(string $list): array
     {

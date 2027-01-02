@@ -482,6 +482,13 @@ final class LoginController implements ControllerInterface
         );
     }
 
+    /**
+     * Only local absolute paths pass the checks below.
+     *
+     * @psalm-taint-escape redirect
+     * @psalm-taint-escape url_component
+     * @psalm-taint-escape url_path
+     */
     private function getPostLoginRedirect(
         UserLoginContext|AnonymousLoginContext $context,
     ): string {
@@ -744,7 +751,7 @@ final class LoginController implements ControllerInterface
             'base_dn' => $this->config['ldap_base_dn'],
             'username' => $this->config['ldap_username'],
             'password' => $ldapPassword,
-            'use_tls' => (bool) $this->config['ldap_use_tls'],
+            'use_starttls' => (bool) $this->config['ldap_use_tls'],
         );
 
         return new Ldap(

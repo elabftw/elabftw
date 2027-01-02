@@ -67,7 +67,7 @@ final class WebAuthnCredentials
     public function getCredentialIds(): array
     {
         $sql = 'SELECT credential_id FROM webauthn_credentials WHERE users_id = :userid';
-        return array_map(self::decodeId(...), $this->queryForUser($sql)->fetchAll(PDO::FETCH_COLUMN));
+        return array_map(static fn($id): string => self::decodeId((string) $id), $this->queryForUser($sql)->fetchAll(PDO::FETCH_COLUMN));
     }
 
     public function hasAny(): bool

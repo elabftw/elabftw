@@ -46,7 +46,7 @@ final class PruneEntries extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $output->writeln(array(
             'Pruning entries',
@@ -61,7 +61,7 @@ final class PruneEntries extends Command
         $only = $input->getOption('only');
         if ($only !== null) {
             $types = array();
-            $onlyArr = array_map('trim', explode(',', (string) $only));
+            $onlyArr = array_map('trim', explode(',', $only));
             foreach ($onlyArr as $typeStr) {
                 foreach (EntityType::cases() as $type) {
                     if ($type->value === $typeStr) {

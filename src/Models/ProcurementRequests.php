@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
+use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\Currency;
 use Elabftw\Enums\ProcurementState;
@@ -148,7 +149,7 @@ final class ProcurementRequests extends AbstractRest
     // See /src/Params/ContentParams.php
     private function update(ProcurementRequestParams $params): bool
     {
-        $sql = 'UPDATE procurement_requests SET ' . $params->getColumn() . ' = :value WHERE id = :id AND team = :team';
+        $sql = 'UPDATE procurement_requests SET ' . Db::quoteIdentifier($params->getColumn()) . ' = :value WHERE id = :id AND team = :team';
         $req = $this->Db->prepare($sql);
         $req->bindValue(':value', $params->getContent());
         $req->bindParam(':id', $this->id, PDO::PARAM_INT);

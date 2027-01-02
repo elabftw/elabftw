@@ -58,7 +58,6 @@ use function explode;
 use function fclose;
 use function fopen;
 use function hash;
-use function hash_file;
 use function implode;
 use function in_array;
 use function is_string;
@@ -119,7 +118,7 @@ class MakeEln extends AbstractMakeEln
         $dataEntitiesFull = $this->dataEntities;
         $dataEntitiesFull[] = $rootNode;
         // merge all, including authors
-        $this->dataArr['@graph'] = array_merge($this->dataArr['@graph'], $this->getCreateActionNode(), $dataEntitiesFull, $this->authors);
+        $this->dataArr['@graph'] = array_merge($this->dataArr['@graph'], $this->getCreateActionNode(), $dataEntitiesFull, array_values($this->authors));
 
         // add the metadata json file containing references to all the content of our crate
         $jsonLd = json_encode($this->dataArr, JSON_THROW_ON_ERROR, 512);
@@ -264,13 +263,7 @@ class MakeEln extends AbstractMakeEln
             states: array(State::Normal, State::Archived),
         ));
         if (!empty($uploadedFilesArr)) {
-            try {
-                // this gets modified by the function so we have the correct real_names
-                $uploadedFilesArr = $this->addAttachedFiles($uploadedFilesArr);
-            } catch (UnableToReadFile $ex) {
-                $this->logger->error($ex->getMessage());
-            }
-            foreach ($uploadedFilesArr as $file) {
+            foreach ($this->addAttachedFiles($uploadedFilesArr) as $file) {
                 $uploadAtId = './' . $currentDatasetFolder . $file['uuid'];
                 $hasPart[] = array('@id' => $uploadAtId);
                 $fileNode = array(
@@ -283,7 +276,7 @@ class MakeEln extends AbstractMakeEln
                     'encodingFormat' => $file['content_type'] ?? 'application/octet-stream',
                     // cast to string because that's what the ELN spec expects
                     'contentSize' => (string) $file['filesize'],
-                    'sha256' => $file['hash'] ?? hash_file('sha256', $uploadAtId),
+                    'sha256' => $file['hash'],
                 );
                 if (isset($file['ordering'])) {
                     $fileNode['position'] = (int) $file['ordering'];
@@ -409,18 +402,24 @@ class MakeEln extends AbstractMakeEln
     #[Override]
     protected function addAttachedFiles($filesArr): array
     {
-        foreach ($filesArr as &$file) {
-            $storageFs = Storage::from($file['storage'])->getStorage()->getFs();
-            // make sure we have a hash
-            if (empty($file['hash'])) {
-                $hasher = new FileHash($storageFs, $file['long_name']);
-                $file['hash'] = $hasher->getSafeHash();
+        $attached = array();
+        foreach ($filesArr as $file) {
+            try {
+                $storageFs = Storage::from((int) $file['storage'])->getStorage()->getFs();
+                // make sure we have a hash
+                if (empty($file['hash'])) {
+                    $hasher = new FileHash($storageFs, $file['long_name']);
+                    $file['hash'] = $hasher->getSafeHash();
+                }
+                // add files to archive
+                $file['uuid'] = Tools::getUuidv4();
+                $this->addAttachedFileInZip($this->folder . $file['uuid'], $storageFs->readStream($file['long_name']));
+                $attached[] = $file;
+            } catch (UnableToReadFile $ex) {
+                $this->logger->error($ex->getMessage());
             }
-            // add files to archive
-            $file['uuid'] = Tools::getUuidv4();
-            $this->addAttachedFileInZip($this->folder . $file['uuid'], $storageFs->readStream($file['long_name']));
         }
-        return $filesArr;
+        return $attached;
     }
 
     protected static function addIfNotEmpty(array $datasetNode, array ...$nameValueArr): array
@@ -639,10 +638,7 @@ class MakeEln extends AbstractMakeEln
         if (!empty($author->userData['orcid'])) {
             $node['identifier'] = 'https://orcid.org/' . $author->userData['orcid'];
         }
-        // only add it if it doesn't exist yet in our list of authors
-        if (!in_array($id, array_column($this->authors, '@id'), true)) {
-            $this->authors[] = $node;
-        }
+        $this->authors[$id] ??= $node;
         return $id;
     }
 

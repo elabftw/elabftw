@@ -14,6 +14,7 @@ namespace Elabftw\Params;
 
 use Elabftw\Enums\EntityType;
 use Elabftw\Traits\TestsUtilsTrait;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\InputBag;
 
 use function array_map;
@@ -23,6 +24,14 @@ use function str_repeat;
 class DisplayParamsTest extends \PHPUnit\Framework\TestCase
 {
     use TestsUtilsTrait;
+
+    public function testEmptyLimitPreservesDefault(): void
+    {
+        $params = new BaseQueryParams(new InputBag(array('limit' => '')), limit: 25);
+        $this->assertSame(25, $params->getLimit());
+        $params = new BaseQueryParams(new InputBag(array('limit' => '0')), limit: 25);
+        $this->assertSame(0, $params->getLimit());
+    }
 
     public function testParams(): void
     {
@@ -43,9 +52,13 @@ class DisplayParamsTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('WHERE c2e_filter.compound_id = 3', $params->filterSql);
         // and only for a compound the requester can read
         $this->assertStringContainsString('compound_filter.userid = :userid', $params->filterSql);
-        // invalid compound id is ignored
-        $params = new DisplayParams($user, EntityType::Items, new InputBag(array('compound' => 'nope')));
+        // Zero is an integer but not a valid compound id.
+        $params = new DisplayParams($user, EntityType::Items, new InputBag(array('compound' => '0')));
         $this->assertStringNotContainsString('compounds2items', $params->filterSql);
+
+        // InputBag::getInt() rejects non-integer values.
+        $this->expectException(BadRequestException::class);
+        new DisplayParams($user, EntityType::Items, new InputBag(array('compound' => 'nope')));
     }
 
     public function testExtraFieldsColumns(): void

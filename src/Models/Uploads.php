@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
+use Elabftw\Elabftw\Db;
 use Elabftw\Controllers\DownloadController;
 use Elabftw\Elabftw\App;
 use Elabftw\Elabftw\CreateUpload;
@@ -136,7 +137,7 @@ final class Uploads extends AbstractRest
 
         // get metadata about the stream to see if it's seekable
         $meta = stream_get_meta_data($inputStream);
-        if (empty($meta['seekable'])) {
+        if (!$meta['seekable']) {
             // make a seekable temp stream
             $tmp = fopen('php://temp', 'w+b');
             if ($tmp === false) {
@@ -739,7 +740,7 @@ final class Uploads extends AbstractRest
 
     private function update(UploadParams $params, ?State $previousState = null): bool
     {
-        $sql = 'UPDATE uploads SET ' . $params->getColumn() . ' = :content WHERE id = :id';
+        $sql = 'UPDATE uploads SET ' . Db::quoteIdentifier($params->getColumn()) . ' = :content WHERE id = :id';
         if ($previousState !== null) {
             $sql .= ' AND state = :previous_state';
         }

@@ -24,6 +24,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Override;
 
 use function ctype_digit;
+use function is_int;
 use function sprintf;
 
 /**
@@ -47,19 +48,24 @@ final class RevertSchema extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        // ArrayInput may supply a legacy schema number as an integer.
+        /** @var int|string|null $identifier */
         $identifier = $input->getArgument('migration');
+        if (is_int($identifier)) {
+            $identifier = (string) $identifier;
+        }
         $Sql = new Sql($this->fs, $output);
 
-        if ($identifier !== null && ctype_digit((string) $identifier)) {
+        if ($identifier !== null && ctype_digit($identifier)) {
             $Sql->execFile(sprintf('schema%d-down.sql', (int) $identifier), $input->getOption('force'));
             return Command::SUCCESS;
         }
 
         $Migrations = new Migrations($this->fs, $this->useBuildInfo);
         if ($identifier !== null) {
-            return $this->revertMigration((string) $identifier, $Migrations, $Sql, $input->getOption('force'), $output);
+            return $this->revertMigration($identifier, $Migrations, $Sql, $input->getOption('force'), $output);
         }
 
         $batch = $Migrations->getLastBatch();

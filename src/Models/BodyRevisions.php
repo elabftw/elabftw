@@ -29,6 +29,7 @@ use PDO;
 
 use function _;
 use function hash;
+use function hash_equals;
 use function sprintf;
 
 /**
@@ -78,7 +79,7 @@ final class BodyRevisions extends AbstractRest
         // Record it first, as the body at the time of the last change of the entity, so the history has no hole.
         $isPreviousRecorded = $latest === null
             ? $previousBody === ''
-            : $latest['body_sha256'] === hash('sha256', $previousBody);
+            : hash_equals($latest['body_sha256'], hash('sha256', $previousBody));
         if (!$isPreviousRecorded) {
             $lastAuthor = $entityData['lastchangeby'] ?? $entityData['userid'] ?? null;
             $latest = $this->Store->insert(
@@ -93,9 +94,10 @@ final class BodyRevisions extends AbstractRest
         }
 
         // only the latest revision is compared: going back to an older body is a change worth recording
+        /** @psalm-suppress TaintedHardcodedSecret This is a content checksum. */
         $isUnchanged = $latest === null
             ? $body === ''
-            : $latest['body_sha256'] === hash('sha256', $body) && $latest['content_type'] === $contentType;
+            : hash_equals($latest['body_sha256'], hash('sha256', $body)) && $latest['content_type'] === $contentType;
         if ($isUnchanged) {
             return 0;
         }

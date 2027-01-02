@@ -94,6 +94,7 @@ use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
 use Elabftw\Models\UserUploads;
 use Elabftw\Services\Email;
+use Elabftw\Services\Filter;
 use Elabftw\Services\HttpGetter;
 use Elabftw\Services\MpdfProvider;
 use Elabftw\Services\Ols4Client;
@@ -102,6 +103,8 @@ use Elabftw\Services\UnifiedLinks;
 use Exception;
 use GuzzleHttp\Client;
 use JsonException;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -183,6 +186,14 @@ final class Apiv2Controller extends AbstractApiController
                 'description' => $e->getDescription(),
             );
             return new JsonResponse($error, $e->getHttpCode());
+        } catch (BadRequestException $e) {
+            // thrown by InputBag when a parameter doesn't have the expected type
+            $error = array(
+                'code' => Response::HTTP_BAD_REQUEST,
+                'message' => 'Invalid parameter',
+                'description' => $e->getMessage(),
+            );
+            return new JsonResponse($error, $error['code']);
         } catch (Exception $e) {
             $message = $e->getMessage();
             if ($e->getPrevious() !== null) {
@@ -268,9 +279,7 @@ final class Apiv2Controller extends AbstractApiController
         // special case for POST/uploads where we get the information from the "files" attribute
         if (($this->Model instanceof Uploads || $this->Model instanceof ImportHandler) && $this->action === Action::Create) {
             $file = $this->Request->files->get('file');
-            // this was added to prevent: Uncaught Error: Call to a member function getClientOriginalName() on null
-            // not sure what triggers it though
-            if ($file === null) {
+            if (!$file instanceof UploadedFile) {
                 throw new ImproperActionException('Error reading file!');
             }
             $this->reqBody['real_name'] = $file->getClientOriginalName();
@@ -281,7 +290,7 @@ final class Apiv2Controller extends AbstractApiController
             $this->reqBody['group_id'] = $this->Request->request->get('group_id');
             $this->reqBody['entity_type'] = $this->Request->request->get('entity_type'); // can be null
             $this->reqBody['category'] = $this->Request->request->get('category'); // can be null
-            $this->reqBody['owner'] = $this->Request->request->getInt('owner');
+            $this->reqBody['owner'] = Filter::intFromBag($this->Request->request, 'owner');
             $this->reqBody['template'] = $this->Request->request->get('template'); // can be null
             // not sent when the permissions of the .eln are kept
             $this->reqBody['canread_base'] = $this->Request->request->get('canread_base'); // can be null
@@ -420,6 +429,8 @@ final class Apiv2Controller extends AbstractApiController
                     $Config = Config::getConfig();
                     $proxy = Env::asBool('DSPACE_USE_PROXY') ? $Config->configArr['proxy'] : '';
                     $httpGetter = new HttpGetter(new Client(), $proxy, !Env::asBool('DEV_MODE'));
+                    // Repository endpoint configured by the sysadmin.
+                    /** @psalm-taint-escape ssrf */
                     $host = $Config->configArr['dspace_host'] ?? '';
                     $user = $Config->configArr['dspace_user'] ?? '';
                     $password = $Config->configArr['dspace_password'] ?? '';
@@ -430,6 +441,8 @@ final class Apiv2Controller extends AbstractApiController
                 function () {
                     $Config = Config::getConfig();
                     $httpGetter = new HttpGetter(new Client(), $Config->configArr['proxy'], !Env::asBool('DEV_MODE'));
+                    // Repository endpoint configured by the sysadmin.
+                    /** @psalm-taint-escape ssrf */
                     $host = $Config->configArr['inveniordm_host'] ?? '';
                     return new InvenioRdm($this->requester, $httpGetter, $host);
                 }
@@ -455,7 +468,7 @@ final class Apiv2Controller extends AbstractApiController
             ApiEndpoint::ExtraFieldsKeys => new ExtraFieldsKeys(
                 $this->requester,
                 trim($this->Request->query->getString('q')),
-                $this->Request->query->getInt('limit'),
+                Filter::intFromBag($this->Request->query, 'limit'),
                 $this->getExtraFieldsKeysEntityType(),
             ),
             ApiEndpoint::FavTags => new FavTags($this->requester, $this->id),
@@ -464,7 +477,7 @@ final class Apiv2Controller extends AbstractApiController
                 $this->requester,
                 $this->getPathSegment(4),
                 trim($this->Request->query->getString('q')),
-                $this->Request->query->getInt('limit'),
+                Filter::intFromBag($this->Request->query, 'limit'),
                 $this->getOntologyProviderId(),
             ),
             ApiEndpoint::OntologyProviders => new OntologyProviders($this->requester, $this->id),
@@ -474,7 +487,7 @@ final class Apiv2Controller extends AbstractApiController
                 $this->getOntologyIds(),
                 $this->getNullableQueryString('root'),
                 $this->getNullableQueryString('iri'),
-                $this->Request->query->getInt('limit', Ols4Client::DEFAULT_LIMIT),
+                Filter::intFromBag($this->Request->query, 'limit', Ols4Client::DEFAULT_LIMIT),
                 $this->getOntologyProviderId(),
             ),
             ApiEndpoint::Reports => new ReportsHandler($this->requester),
@@ -540,7 +553,7 @@ final class Apiv2Controller extends AbstractApiController
 
     private function getOntologyProviderId(): ?int
     {
-        $provider = $this->Request->query->getInt('provider');
+        $provider = Filter::intFromBag($this->Request->query, 'provider');
         return $provider > 0 ? $provider : null;
     }
 

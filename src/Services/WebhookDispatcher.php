@@ -144,6 +144,8 @@ final class WebhookDispatcher
         $webhookId = $row['webhook_id'];
         $body = (string) $row['body'];
         try {
+            // getResolveList validates the destination and pins the resolved addresses below.
+            /** @psalm-taint-escape ssrf */
             $url = (string) $row['url'];
             // the address checks are redone here, not just when the webhook was configured:
             // the row may have been queued minutes ago, and dns for a host that was public

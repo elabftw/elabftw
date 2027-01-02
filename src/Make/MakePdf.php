@@ -52,6 +52,7 @@ use function count;
 use function error_reporting;
 use function htmlspecialchars_decode;
 use function is_array;
+use function is_string;
 use function parse_str;
 use function parse_url;
 use function preg_match_all;
@@ -354,8 +355,10 @@ class MakePdf extends AbstractMakePdf
             $res = array();
             // parse_str will also do the url decoding (%2F -> /)
             parse_str($query, $res);
-            // @phpstan-ignore-next-line (f will be here because of the regex above)
-            $longname = (string) $res['f'];
+            if (!is_string($res['f'] ?? null) || isset($res['storage']) && !is_string($res['storage'])) {
+                continue;
+            }
+            $longname = $res['f'];
             // there might be no storage value. In this case get it from the uploads table via the long name
             $storage = (int) ($res['storage'] ?? $this->Entity->Uploads->getStorageFromLongname($longname));
             $storageEnum = Storage::tryFrom($storage) ?? Storage::LOCAL;

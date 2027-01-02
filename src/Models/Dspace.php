@@ -39,6 +39,7 @@ use function explode;
 use function fopen;
 use function implode;
 use function is_int;
+use function is_string;
 use function json_encode;
 use function str_replace;
 use function trim;
@@ -238,13 +239,13 @@ final class Dspace extends AbstractRest
     {
         $collection = $reqBody['collection'] ?? '';
         $metadata = $reqBody['metadata'] ?? array();
-        if ($collection === '' || empty($metadata)) {
+        if (!is_string($collection) || $collection === '' || empty($metadata)) {
             throw new ImproperActionException('Missing required export fields.');
         }
         $headers = $this->getAuthHeaders();
         $headers['Content-Type'] = 'application/json';
 
-        $url = sprintf('%ssubmission/workspaceitems?owningCollection=%s', $this->host, $collection);
+        $url = sprintf('%ssubmission/workspaceitems?owningCollection=%s', $this->host, HttpGetter::encodeComponent($collection));
         $res = $this->httpGetter->post($url, array('headers' => $headers, 'json' => $metadata));
         $body = $res->getBody()->getContents();
         $data = json_decode($body, true, 512, JSON_THROW_ON_ERROR);

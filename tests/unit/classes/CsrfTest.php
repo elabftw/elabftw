@@ -18,8 +18,7 @@ class CsrfTest extends \PHPUnit\Framework\TestCase
 {
     public function testGetToken(): void
     {
-        $RequestMock = $this->createMock(Request::class);
-        $Csrf = new Csrf($RequestMock);
+        $Csrf = new Csrf(new Request());
         $this->assertIsString($Csrf->getToken());
     }
 
@@ -49,12 +48,13 @@ class CsrfTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * X-HTTP-Method-Override makes Symfony see this POST as a GET, the token must still be checked
+     * Symfony allows overriding POST to OPTIONS, a safe method. The POST still requires a token.
      */
     public function testValidateMethodOverrideFail(): void
     {
-        $Request = Request::create('/', 'POST', server: array('HTTP_X_HTTP_METHOD_OVERRIDE' => 'GET'));
-        $this->assertSame('GET', $Request->getMethod());
+        $Request = Request::create('/', 'POST', server: array('HTTP_X_HTTP_METHOD_OVERRIDE' => Request::METHOD_OPTIONS));
+        $this->assertSame(Request::METHOD_OPTIONS, $Request->getMethod());
+        $this->assertSame(Request::METHOD_POST, $Request->getRealMethod());
         $Csrf = new Csrf($Request);
         $this->expectException(UnauthorizedException::class);
         $Csrf->validate();

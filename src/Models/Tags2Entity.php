@@ -19,6 +19,7 @@ use Elabftw\Models\Users\Users;
 use PDO;
 
 use function array_keys;
+use function array_values;
 use function array_map;
 use function count;
 use function implode;
@@ -37,7 +38,8 @@ final class Tags2Entity
     {
         // look for item ids that have all the tags not only one of them
         // the HAVING COUNT is necessary to make an AND search between tags
-        // Note: we cannot use a placeholder for the IN of the tags because we need the quotes
+        // Generate placeholder names from sequential indexes, independent of the request keys.
+        $tags = array_values($tags);
         $inPlaceholders = implode(', ', array_map(
             fn($key): string => ":tag$key",
             array_keys($tags),

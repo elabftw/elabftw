@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Elabftw;
 
 use Elabftw\Enums\Messages;
+use Elabftw\Enums\ThemeVariant;
 use Elabftw\Exceptions\DatabaseErrorException;
 use Elabftw\Exceptions\UnauthorizedException;
 use Elabftw\Models\Config;
@@ -23,9 +24,11 @@ use Elabftw\Traits\TestsUtilsTrait;
 use Exception;
 use PDO;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Twig\Error\RuntimeError;
 
 class AppTest extends \PHPUnit\Framework\TestCase
 {
@@ -111,6 +114,28 @@ class AppTest extends \PHPUnit\Framework\TestCase
         self::assertStringContainsString(Messages::CriticalError->toHuman(), $content);
         self::assertStringContainsString('request-id-unexpected-exception', $content);
         self::assertStringNotContainsString('Sensitive internal error', $content);
+    }
+
+    public function testGetResponseFromBadRequestException(): void
+    {
+        $Exception = new BadRequestException('Input value "scope" cannot be converted to "int".');
+        $Log = $this->createMock(LoggerInterface::class);
+        $Log->expects(self::never())->method('error');
+        $App = $this->getApp($Log);
+
+        self::assertSame(400, $App->getResponseFromException($Exception)->getStatusCode());
+        // Twig wraps the exceptions thrown while rendering a template
+        $Wrapped = new RuntimeError('Error during rendering', previous: $Exception);
+        self::assertSame(400, $App->getResponseFromException($Wrapped)->getStatusCode());
+    }
+
+    public function testInvalidThemeCookieIsIgnored(): void
+    {
+        $App = $this->getApp($this->createStub(LoggerInterface::class));
+        $App->Request->cookies->set('theme_variant', (string) ThemeVariant::Dark->value);
+        self::assertSame(ThemeVariant::Dark, $App->getThemeVariant());
+        $App->Request->cookies->set('theme_variant', 'nope');
+        self::assertSame(ThemeVariant::Auto, $App->getThemeVariant());
     }
 
     public function testBootLoadsTeamStatuses(): void

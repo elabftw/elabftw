@@ -40,7 +40,7 @@ final class SendWebhooks extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // a development instance necessarily talks to a receiver on a private address,
         // so the address checks are relaxed there, exactly like tls verification is

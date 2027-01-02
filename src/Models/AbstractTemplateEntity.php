@@ -113,7 +113,7 @@ abstract class AbstractTemplateEntity extends AbstractEntity
 
             foreach ($req->fetchAll(PDO::FETCH_COLUMN) as $id) {
                 try {
-                    $entry = $type->toInstance($this->Users, $id);
+                    $entry = $type->toInstance($this->Users, (int) $id);
                     $entry->canOrExplode(AccessType::Write);
                 } catch (ForbiddenException | ResourceNotFoundException) {
                     ++$result['skipped'];

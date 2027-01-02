@@ -44,7 +44,10 @@ final class EairefRemoteDirectory extends AbstractRemoteDirectory
         if ($endpoint['preg_quote']) {
             $term = preg_quote($term);
         }
-        $url = str_replace('%q%', $term, (string) $endpoint['url']);
+        // The sysadmin configures the endpoint template.
+        /** @psalm-taint-escape ssrf */
+        $template = (string) $endpoint['url'];
+        $url = str_replace('%q%', HttpGetter::encodeComponent($term), $template);
         $reqOptions = array('auth' => $endpoint['auth']);
         $Config = Config::getConfig();
         if (!empty($Config->configArr['proxy'])) {

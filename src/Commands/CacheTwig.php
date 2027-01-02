@@ -39,7 +39,7 @@ final class CacheTwig extends Cache
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         switch ($input->getArgument('action')) {
             case 'warm':

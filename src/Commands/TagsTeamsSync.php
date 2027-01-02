@@ -42,7 +42,7 @@ final class TagsTeamsSync extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $teams = $input->getArgument('teams');
         $allTags = $this->getTags($teams);

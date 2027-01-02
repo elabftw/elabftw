@@ -43,6 +43,7 @@ use Elabftw\Models\ProcurementRequests;
 use Elabftw\Models\Scheduler;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users\AnonymousUser;
+use Elabftw\Services\Filter;
 use Elabftw\Services\MpdfProvider;
 use Elabftw\Services\MpdfQrProvider;
 use Symfony\Component\HttpFoundation\Response;
@@ -156,20 +157,20 @@ final class MakeController extends AbstractController
                 if ($format === ExportFormat::QrSvg) {
                     return new MakeQrSvg(
                         $this->entityArr[0],
-                        $this->Request->query->getInt('size'),
+                        Filter::intFromBag($this->Request->query, 'size'),
                         $withTitle,
-                        $this->Request->query->getInt('titleLines'),
-                        $this->Request->query->getInt('titleChars'),
-                        $this->Request->query->getInt('titleFontSize'),
+                        Filter::intFromBag($this->Request->query, 'titleLines'),
+                        Filter::intFromBag($this->Request->query, 'titleChars'),
+                        Filter::intFromBag($this->Request->query, 'titleFontSize'),
                     )->getResponse();
                 }
                 return (new MakeQrPng(
                     new MpdfQrProvider(),
                     $this->entityArr[0],
-                    $this->Request->query->getInt('size'),
+                    Filter::intFromBag($this->Request->query, 'size'),
                     $withTitle,
-                    $this->Request->query->getInt('titleLines'),
-                    $this->Request->query->getInt('titleChars'),
+                    Filter::intFromBag($this->Request->query, 'titleLines'),
+                    Filter::intFromBag($this->Request->query, 'titleChars'),
                 ))->getResponse();
 
             case ExportFormat::SchedulerReport:
@@ -219,13 +220,13 @@ final class MakeController extends AbstractController
         // generate the id array
         if ($this->Request->query->has('category')) {
             $entity = $entityType->toInstance($this->requester);
-            $idArr = $entity->getIdFromCategory($this->Request->query->getInt('category'));
+            $idArr = $entity->getIdFromCategory(Filter::intFromBag($this->Request->query, 'category'));
         } elseif ($this->Request->query->has('owner')) {
             // only admin can export a user, or it is ourself
-            if (!$this->requester->isAdminOf($this->Request->query->getInt('owner'))) {
+            if (!$this->requester->isAdminOf(Filter::intFromBag($this->Request->query, 'owner'))) {
                 throw new ForbiddenException('User tried to export another user but is not admin.');
             }
-            $targetUserid = $this->Request->query->getInt('owner');
+            $targetUserid = Filter::intFromBag($this->Request->query, 'owner');
             $entity = $entityType->toInstance($this->requester);
             $idArr = $entity->getIdFromUser($targetUserid);
         } elseif ($this->Request->query->has('id')) {
@@ -260,7 +261,7 @@ final class MakeController extends AbstractController
         $instance2Rors = new Instance2Rors();
         $teams2Rors = new Teams2Rors($this->requester->getTeam());
         $users2Rors = new Users2Rors($this->requester->getUserid());
-        $classification = Classification::tryFrom($this->Request->query->getInt('classification', Classification::None->value)) ?? Classification::None;
+        $classification = Classification::tryFrom(Filter::intFromBag($this->Request->query, 'classification', Classification::None->value)) ?? Classification::None;
         if (count($this->entityArr) === 1) {
             return (new MakePdf($log, $this->getMpdfProvider(), $this->requester, $this->entityArr, $instance2Rors, $teams2Rors, $users2Rors, $this->shouldIncludeChangelog($this->pdfa), $this->shouldIncludeLinkedEntities(), $classification, $this->getCjkFont()))->getResponse();
         }
@@ -293,7 +294,7 @@ final class MakeController extends AbstractController
 
     private function makeZip(): Response
     {
-        $classification = Classification::tryFrom($this->Request->query->getInt('classification', Classification::None->value)) ?? Classification::None;
+        $classification = Classification::tryFrom(Filter::intFromBag($this->Request->query, 'classification', Classification::None->value)) ?? Classification::None;
         return $this->makeStreamZip(new MakeStreamZip(
             $this->getZipStreamLib(),
             $this->requester,

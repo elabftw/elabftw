@@ -85,7 +85,7 @@ final class Impersonation
         $this->Session->remove('team_selection_required');
         $this->Session->remove('team_selection');
 
-        AuditLogs::create(new ImpersonationStarted((int) $requester->userid, $targetUserid));
+        AuditLogs::create(new ImpersonationStarted($requester->userid, $targetUserid));
     }
 
     /**

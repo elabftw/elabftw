@@ -32,6 +32,7 @@ use Symfony\Component\Mime\Email as Memail;
 use function dirname;
 use function nl2br;
 use function random_int;
+use function rawurlencode;
 use function sleep;
 use function time;
 use function _;
@@ -161,7 +162,7 @@ try {
 } catch (ImproperActionException $e) {
     // show message to user and redirect to the change pass page
     $App->Session->getFlashBag()->add('ko', $e->getMessage());
-    $Response = new RedirectResponse('/change-pass.php?key=' . $App->Request->request->getString('key'));
+    $Response = new RedirectResponse('/change-pass.php?key=' . rawurlencode($App->Request->request->getString('key')));
 } catch (DatabaseErrorException $e) {
     $App->Log->error('', array(array('userid' => $App->Session->get('userid')), array('Error', $e)));
     $App->Session->getFlashBag()->add('ko', $e->getMessage());

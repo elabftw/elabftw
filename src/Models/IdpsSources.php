@@ -65,7 +65,10 @@ final class IdpsSources extends AbstractRest
                     $source = $this->readOne();
                     $Config = Config::getConfig();
                     $getter = new HttpGetter(new Client(), $Config->configArr['proxy'], !Env::asBool('DEV_MODE'));
-                    $Url2Xml = new Url2Xml($getter, $source['url'], new DOMDocument());
+                    // The IdP metadata source is managed by the sysadmin.
+                    /** @psalm-taint-escape ssrf */
+                    $url = $source['url'];
+                    $Url2Xml = new Url2Xml($getter, $url, new DOMDocument());
                     $dom = $Url2Xml->getXmlDocument();
                     $Xml2Idps = new Xml2Idps($dom);
                     $Idps = new Idps($this->requester);

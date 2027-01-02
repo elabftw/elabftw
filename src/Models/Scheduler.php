@@ -253,23 +253,25 @@ final class Scheduler extends AbstractRest
         $this->filterSqlParts = array();
         $this->filterBindings = array();
         $query = $queryParams?->getQuery();
-        $statuses = $query?->getString('approval_status') ?? '';
-        if ($statuses !== '' && array_diff(explode(',', $statuses), array_column(BookingApprovalStatus::cases(), 'value'))) {
+        $filter = $query?->getString('approval_status') ?? '';
+        $statuses = $filter === '' ? array() : explode(',', $filter);
+        if (array_diff($statuses, array_column(BookingApprovalStatus::cases(), 'value'))) {
             throw new ImproperActionException('Invalid approval_status filter.');
         }
-        $userid = $query?->getInt('userid') ?? 0;
-        $approver = $query?->getInt('approver') ?? 0;
-        $isRequestList = $statuses !== '' || $userid > 0 || $approver > 0;
+        $userid = $query === null ? 0 : Filter::intFromBag($query, 'userid');
+        $approver = $query === null ? 0 : Filter::intFromBag($query, 'approver');
+        $isRequestList = $statuses !== array() || $userid > 0 || $approver > 0;
         // By default exclude rejected bookings from the calendar.
-        $this->filterSqlParts[] = 'AND team_events.approval_status IN (' . ($statuses !== '' ? $statuses : BookingApprovalStatus::slotBlockingSqlList()) . ')';
+        $statusList = $statuses === array() ? BookingApprovalStatus::slotBlockingSqlList() : implode(',', array_map('intval', $statuses));
+        $this->filterSqlParts[] = 'AND team_events.approval_status IN (' . $statusList . ')';
         $this->appendFilterSql('team_events.userid', 'booking_userid', $userid);
         if ($approver > 0) {
             $this->filterBindings['approver'] = $approver;
         }
         $itemParams = $query?->all('items') ?? array();
         if ($query !== null) {
-            $this->appendFilterSql('items.category', 'category', $query->getInt('category'));
-            $this->appendFilterSql('team_events.userid', 'ownerid', $query->getInt('eventOwner'));
+            $this->appendFilterSql('items.category', 'category', Filter::intFromBag($query, 'category'));
+            $this->appendFilterSql('team_events.userid', 'ownerid', Filter::intFromBag($query, 'eventOwner'));
             $this->appendItemsIdsToSql(array_filter(array_map('intval', $itemParams)));
         }
         // if an item is selected, we force the events scope to 'Everything'
@@ -698,7 +700,7 @@ final class Scheduler extends AbstractRest
             return;
         }
         $placeholders = array();
-        foreach ($itemsIds as $index => $id) {
+        foreach (array_values($itemsIds) as $index => $id) {
             $key = "itemid$index";
             $placeholders[] = ":$key";
             $this->filterBindings[$key] = $id;
@@ -712,7 +714,7 @@ final class Scheduler extends AbstractRest
      */
     private function read(?QueryParamsInterface $queryParams = null): array
     {
-        $eventOwner = $queryParams?->getQuery()->getInt('eventOwner') ?? 0;
+        $eventOwner = $queryParams === null ? 0 : Filter::intFromBag($queryParams->getQuery(), 'eventOwner');
         // the title of the event is title + Firstname Lastname of the user who booked it
         // the color is used by fullcalendar for the bg color of the event
         $boundSelects = $this->getBoundSelects();

@@ -22,6 +22,7 @@ interface RestInterface
 {
     public function readOne(): array;
 
+    /** @param InputBag<*>|null $query */
     public function getQueryParams(?InputBag $query = null): QueryParamsInterface;
 
     public function readAll(?QueryParamsInterface $queryParams = null): array;

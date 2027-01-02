@@ -183,6 +183,8 @@ final class Items extends AbstractConcreteEntity
 
     /**
      * Get all items with is_bookable that we can read
+     *
+     * @param InputBag<*>|null $query
      */
     public function readBookable(?Scope $scope = null, ?InputBag $query = null): array
     {

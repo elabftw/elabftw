@@ -266,8 +266,11 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 entity.timestamped,
                 entity.timestampedby';
             // only include columns (created_at, locked_at, timestamped_at, entity.metadata) if actually searching for it
-            if (!empty(array_column($this->entity->extendedValues, 'additional_columns'))) {
-                $this->selectSql[] = implode(', ', array_unique(array_column($this->entity->extendedValues, 'additional_columns')));
+            // QueryBuilderVisitor sets these to fixed columns or timestamp enum values, separate from bound values.
+            /** @psalm-taint-escape sql */
+            $columns = array_column($this->entity->extendedValues, 'additional_columns');
+            if ($columns !== array()) {
+                $this->selectSql[] = implode(', ', array_unique($columns));
             }
         }
         $this->selectSql[] = sprintf('(pin_%s2users.entity_id IS NOT NULL) AS is_pinned', $this->entity->entityType->value);

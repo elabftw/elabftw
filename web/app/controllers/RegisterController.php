@@ -19,6 +19,7 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Hash\LocalPasswordHash;
 use Elabftw\Params\UserParams;
 use Elabftw\Services\Check;
+use Elabftw\Services\Filter;
 use Elabftw\Services\PasswordValidator;
 use Elabftw\Services\TeamsHelper;
 use Exception;
@@ -48,7 +49,7 @@ try {
         throw new ImproperActionException('The bot field was filled on register page. Possible automated registration attempt.');
     }
 
-    if (Check::id($App->Request->request->getInt('team')) === false
+    if (Check::id(Filter::intFromBag($App->Request->request, 'team')) === false
         || !$App->Request->request->getString('firstname')
         || !$App->Request->request->getString('lastname')
         || !$App->Request->request->getString('email')
@@ -58,7 +59,7 @@ try {
     }
 
     // Check that the user is being added to a team available in team addition dropdowns.
-    $teamsHelper = new TeamsHelper($App->Request->request->getInt('team'));
+    $teamsHelper = new TeamsHelper(Filter::intFromBag($App->Request->request, 'team'));
     $teamsHelper->teamIsVisibleOrExplode();
 
     $cleartextPassword = $App->Request->request->getString('password');
@@ -74,7 +75,7 @@ try {
     // Create user
     $App->Users->createOne(
         (new UserParams('email', $App->Request->request->getString('email')))->getStringContent(),
-        array($App->Request->request->getInt('team')),
+        array(Filter::intFromBag($App->Request->request, 'team')),
         $LocalPassword,
         (new UserParams('firstname', $App->Request->request->getString('firstname')))->getStringContent(),
         (new UserParams('lastname', $App->Request->request->getString('lastname')))->getStringContent(),

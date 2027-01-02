@@ -82,6 +82,42 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         $this->assertEquals(Response::HTTP_OK, $res->getStatusCode());
     }
 
+    public function testEmptyAndInvalidIntParams(): void
+    {
+        $user = $this->getRandomUserInTeam(1);
+        // an empty value is the same as no value
+        $res = new Apiv2Controller($user, Request::create('/api/v2/experiments_templates/?fastq&scope=&limit=&offset=&related=', 'GET'))->getResponse();
+        $this->assertSame(Response::HTTP_OK, $res->getStatusCode());
+        // an invalid one is an error of the client
+        foreach (array('nope', '42') as $scope) {
+            $res = new Apiv2Controller($user, Request::create('/api/v2/experiments_templates/?scope=' . $scope, 'GET'))->getResponse();
+            $this->assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
+        }
+    }
+
+    #[TestWith(array('/api/v2/events?category=&eventOwner=&userid=&approver='))]
+    #[TestWith(array('/api/v2/extra_fields_keys?limit='))]
+    public function testEmptyIntParamsAreIgnored(string $uri): void
+    {
+        $res = new Apiv2Controller($this->getRandomUserInTeam(1), Request::create($uri, 'GET'))->getResponse();
+        $this->assertSame(Response::HTTP_OK, $res->getStatusCode());
+    }
+
+    public function testImportWithEmptyOwner(): void
+    {
+        new Tmp()->getFs()->write('import-empty-owner.csv', "title,body\nImported without an owner,Hello\n");
+        $Controller = new Apiv2Controller($this->getRandomUserInTeam(1), Request::create(
+            '/api/v2/import',
+            Request::METHOD_POST,
+            // the clear button of the owner select sends an empty value: the requester is the owner
+            array('owner' => '', 'entity_type' => EntityType::Experiments->value, 'canread_base' => '30', 'canwrite_base' => '20'),
+            files: array('file' => new UploadedFile(Tmp::getFolder() . '/import-empty-owner.csv', 'import.csv', test: true)),
+            server: array('CONTENT_TYPE' => 'multipart/form-data; boundary=test'),
+        ));
+        $Controller->canWrite = true;
+        $this->assertSame(Response::HTTP_CREATED, $Controller->getResponse()->getStatusCode());
+    }
+
     public function testDeleteEntityWithContainers(): void
     {
         $Item = $this->getFreshItem();

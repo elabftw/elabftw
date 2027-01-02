@@ -20,6 +20,7 @@ interface QueryParamsInterface
 {
     public function getSql(): string;
 
+    /** @return InputBag<*> */
     public function getQuery(): InputBag;
 
     public function getLimit(): int;

@@ -40,7 +40,7 @@ final class CheckTsBalance extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         if ($this->currentBalance === 0) {
             return Command::SUCCESS;

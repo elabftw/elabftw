@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
+use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\AccessType;
 use Elabftw\Enums\EntityType;
@@ -373,7 +374,7 @@ final class Steps extends AbstractRest
         $sql = sprintf(
             'UPDATE %s SET %s = :content WHERE id = :id AND item_id = :item_id',
             $this->getTable(),
-            $params->getColumn(),
+            Db::quoteIdentifier($params->getColumn()),
         );
         $req = $this->Db->prepare($sql);
         $req->bindValue(':content', $params->getContent());

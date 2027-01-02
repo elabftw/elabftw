@@ -5,6 +5,7 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import { hideModal, onModalEvent, onModalEventOnce, showModal } from './modal';
 import $ from 'jquery';
 import { Malle } from '@deltablot/malle';
 import { DateTime, Duration } from 'luxon';
@@ -28,7 +29,6 @@ import { ApiC } from './api';
 import { entity } from './getEntity';
 import { on } from './handlers';
 import { createGroupedSortables } from './grouped-sortables';
-import { hideModal, onModalEvent, onModalEventOnce, showModal } from './common';
 
 const StepC = new Step(entity);
 

@@ -5,9 +5,8 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import $ from 'jquery';
+import { hideModal, showModalAndFocusFirstInput } from './modal';
 import { ApiC } from './api';
-import 'bootstrap/js/src/modal.js';
 import {
   getEntityTypeFromPage,
   getInput,
@@ -16,7 +15,6 @@ import {
 import i18next from './i18n';
 import { EntityType, Model } from './interfaces';
 import { on } from './handlers';
-import { showModalAndFocusFirstInput } from './common';
 
 //////////////////////////////////////
 // CREATE NEW CODE                  //
@@ -192,7 +190,7 @@ on('toggle-create-modal', async (el: HTMLElement) => {
     getInput('createNewCompoundInput').value = compoundId;
     const compound = await ApiC.getJson(`${Model.Compounds}/${compoundId}`);
     getInput('createNewFormTitle').value = compound.name;
-    $('#editCompoundModal').modal('hide');
+    hideModal('#editCompoundModal');
   }
 
   showModalAndFocusFirstInput('#createModal');

@@ -14,7 +14,6 @@ import {
   TomSelect,
 } from './misc';
 import { Action, Model, LinkSubModel, REACTION_SEARCH_PARAMS } from './interfaces';
-import 'bootstrap/js/src/modal.js';
 import i18next from './i18n';
 import { ApiC } from './api';
 import { notify } from './notify';

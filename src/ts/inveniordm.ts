@@ -8,12 +8,12 @@
  *
  * All logic related to InvenioRDM export modal. Located in toolbar on view/edit pages.
  */
+import { hideModal, showModal } from './modal';
 import { ApiC } from './api';
 import i18next from './i18n';
 import { Action } from './interfaces';
 import { rememberLastSelected, selectLastSelected } from './localStorage';
 import { notify } from './notify';
-import { hideModal, showModal } from './common';
 import { entity } from './getEntity';
 import { TomSelect, collectForm, mkSpin, mkSpinStop, reloadElements } from './misc';
 import { on } from './handlers';

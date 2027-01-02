@@ -13,10 +13,9 @@ import tinymce from 'tinymce/tinymce';
 import { getEditor } from './Editor.class';
 import { notify } from './notify';
 import { ApiC } from './api';
-import $ from 'jquery';
+import { hideModal, showModal, showModalAndFocusFirstInput } from './modal';
 import { SemverCompare } from './SemverCompare.class';
 import { on } from './handlers';
-import { showModalAndFocusFirstInput } from './common';
 import TomSelect from 'tom-select/base';
 
 
@@ -358,7 +357,7 @@ if (window.location.pathname === '/sysconfig.php') {
     const params = collectForm(form);
     const content = String(params['name'] ?? '').trim();
     ApiC.post(Model.Team, {name: content}).then(() => {
-      $('#createTeamModal').modal('hide');
+      hideModal('#createTeamModal');
       form.reset();
       reloadElements(['teamsDiv', 'create-user-team']);
     });
@@ -446,7 +445,7 @@ if (window.location.pathname === '/sysconfig.php') {
         deleteACertificateToggleBtn.setAttribute('disabled', 'disabled');
         deleteACertificateToggleBtn.nextElementSibling.setAttribute('hidden', 'hidden');
       }
-      $('#idpModal_certs').modal('show');
+      showModal('#idpModal_certs', { keepInPlace: true });
     });
   });
 
@@ -461,7 +460,7 @@ if (window.location.pathname === '/sysconfig.php') {
         deleteAnEndpointToggleBtn.setAttribute('disabled', 'disabled');
         deleteAnEndpointToggleBtn.nextElementSibling.setAttribute('hidden', 'hidden');
       }
-      $('#idpModal_endpoints').modal('show');
+      showModal('#idpModal_endpoints', { keepInPlace: true });
     });
   });
 
@@ -502,7 +501,7 @@ if (window.location.pathname === '/sysconfig.php') {
       const params = collectForm(form);
       ApiC.post(`${Model.Idp}/${el.dataset.idp}/${submodel}`, params).then(() => {
         clearForm(form);
-        $(`#idpModal_${submodel}`).modal('hide');
+        hideModal(`#idpModal_${submodel}`);
       });
     } catch (e) {
       notify.error(e);
@@ -516,7 +515,7 @@ if (window.location.pathname === '/sysconfig.php') {
     try {
       const form = document.getElementById(`idpDeleteForm_${submodel}`);
       const params = collectForm(form);
-      ApiC.delete(`${Model.Idp}/${el.dataset.idp}/${submodel}/${params[submodel.slice(0, -1)]}`).then(() => $(`#idpModal_${submodel}`).modal('hide'));
+      ApiC.delete(`${Model.Idp}/${el.dataset.idp}/${submodel}/${params[submodel.slice(0, -1)]}`).then(() => hideModal(`#idpModal_${submodel}`));
     } catch (e) {
       notify.error(e);
       return;

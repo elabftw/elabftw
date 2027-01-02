@@ -14,7 +14,7 @@ import { JsonEditorActions } from './JsonEditorActions.class';
 import { ApiC } from './api';
 import i18next from './i18n';
 import { merge } from 'lodash-es';
-import $ from 'jquery';
+import { onModalEvent, toggleModal } from './modal';
 import { notify } from './notify';
 import { entity } from './getEntity';
 import {
@@ -93,7 +93,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
   document.querySelector('.real-container').addEventListener('click', event => {
     const el = (event.target as HTMLElement);
     if (el.matches('[data-action="metadata-edit-field"]')) {
-      $('#' + el.dataset.target).modal('toggle');
+      toggleModal(`#${el.dataset.target}`);
       // toggle buttons for edit modal
       saveButton.setAttribute('hidden', 'hidden');
       editButton.removeAttribute('hidden');
@@ -210,7 +210,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
   if (document.getElementById('fieldBuilderModal')) {
     initOntologyFieldBuilder();
 
-    $('#fieldBuilderModal').on('hidden.bs.modal', () => {
+    onModalEvent('#fieldBuilderModal', 'hidden', () => {
       // reset to default state on close
       if (!editButton.hasAttribute('hidden') && saveButton.hasAttribute('hidden')) {
         editButton.setAttribute('hidden', 'hidden');
@@ -378,7 +378,6 @@ if (document.getElementById('metadataDiv') && entity.id) {
 
           json['extra_fields'][fieldKey] = field;
 
-          // jQuery selector required for .modal()
           MetadataC.update(json as ValidMetadata).then(() => {
             // store the currently selected group before reset, to maintain selection when adding a new input
             const selectedGroup = grpSel.value;
@@ -386,7 +385,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
             // restore original value
             grpSel.value = selectedGroup;
             // and finally close the modal
-            $('#fieldBuilderModal').modal('toggle');
+            toggleModal('#fieldBuilderModal');
             // focus on the newly added element
             document.querySelector(`#metadataDiv [data-name="${CSS.escape(fieldKey)}"]`)?.scrollIntoView({
               behavior: 'smooth',
@@ -513,7 +512,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
           json['extra_fields'][newFieldKey] = field;
 
           MetadataC.update(json as ValidMetadata).then(() => {
-            $('#fieldBuilderModal').modal('toggle');
+            toggleModal('#fieldBuilderModal');
             // focus on the newly added element
             document.querySelector(`#metadataDiv [data-name="${CSS.escape(newFieldKey)}"]`)?.scrollIntoView({
               behavior: 'smooth',

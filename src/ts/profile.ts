@@ -5,12 +5,12 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import { showModal } from './modal';
 import { ApiC } from './api';
 import { notify } from './notify';
 import { collectForm, permissionsSectionParams, rebuildTomSelectOptions, reloadElements, resetToDefault, TomSelect, TomSelectElement } from './misc';
 import i18next from './i18n';
 import { on } from './handlers';
-import { showModal } from './common';
 
 // populate selects for category/templates when importing csv
 const populateSelect = async (select: TomSelectElement, endpoint?: string): Promise<void> => {

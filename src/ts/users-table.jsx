@@ -30,7 +30,7 @@ import { DEFAULT_AG_GRID_PAGINATION, populateUserModal } from './misc';
 import { showTab } from './tabbed-sections';
 import { notify } from './notify';
 import i18next from './i18n';
-import $ from 'jquery';
+import { toggleModal } from './modal';
 import { getAgGridTheme } from './theme';
 import AgGridTableOptions from './ag-grid-table-options';
 import { core } from './core';
@@ -68,7 +68,7 @@ async function toggleUserModal(user) {
   // every user opens on the first tab, not on the one left open for the previous user
   showTab('edituser-profile');
   await populateUserModal(user);
-  $('#editUserModal').modal('toggle');
+  toggleModal('#editUserModal');
 }
 
 provideGlobalGridOptions({ theme: 'legacy' });

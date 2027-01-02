@@ -15,7 +15,7 @@ import { Action, Model } from './interfaces';
 import { notify } from './notify';
 import { ApiC } from './api';
 import { on } from './handlers';
-import $ from 'jquery';
+import { hideModal } from './modal';
 
 on('patch-account', () => {
   const params = collectForm(document.getElementById('ucp-account-form'));
@@ -73,7 +73,7 @@ on('regenerate-sigkeys', (_, event: Event) => {
   params['action'] = Action.Update;
   ApiC.patch(`${Model.User}/me/${Model.Sigkeys}`, params)
     .then(() => {
-      $('#regenerateSigkeysModal').modal('hide');
+      hideModal('#regenerateSigkeysModal');
       reloadElements(['ucp-sigkeys']);
       form.reset();
     });

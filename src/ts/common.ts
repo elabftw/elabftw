@@ -5,11 +5,10 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import $ from 'jquery';
+import { hideModal, isModalShown, onDelegatedModalEvent, onModalEvent, onModalEventOnce, showModal, showModalAndFocusFirstInput, toggleModal } from './modal';
 import { initAutocompletes } from './autocomplete';
 import { ApiC } from './api';
 import { Malle } from '@deltablot/malle';
-import 'bootstrap/js/src/modal.js';
 import FavTag from './FavTag.class';
 import Heartbeat from './Heartbeat.class';
 import ScrollButtons from './ScrollButtons.class';
@@ -591,8 +590,7 @@ on('show-policy', (el: HTMLElement) => {
     }
     (document.getElementById('policiesModalLabel') as HTMLHeadElement).innerText = title;
     (document.getElementById('policiesModalBody') as HTMLDivElement).innerHTML = policy;
-    // modal plugin requires jquery
-    $('#policiesModal').modal('toggle');
+    toggleModal('#policiesModal');
   });
 });
 
@@ -786,7 +784,7 @@ function snapshotBookingSettings(form: HTMLFormElement): () => void {
 }
 
 let restoreBookingSettings: (() => void) | undefined;
-$(document).on('show.bs.modal', '#bookingParamsModal', () => {
+onDelegatedModalEvent('#bookingParamsModal', 'show', () => {
   if (restoreBookingSettings) {
     restoreBookingSettings();
   } else {
@@ -840,7 +838,7 @@ on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
   await ApiC.patch(`items/${form.dataset.itemId}`, params);
   restoreBookingSettings = submitted;
   reloadElements(['topToolbar', 'permissionsDiv']);
-  $('#bookingParamsModal').modal('hide');
+  hideModal('#bookingParamsModal');
 });
 
 on('transfer-ownership', async (_, e:Event) => {
@@ -1106,7 +1104,7 @@ async function loadLazyStorageTree(): Promise<void> {
 
 /** The lazy tree only needs a refresh while it is on screen: it is read again on every opening. */
 const reloadLazyStorageTreeIfShown = (): Promise<void> =>
-  document.getElementById('storageModal')?.classList.contains('show') ? loadLazyStorageTree() : Promise.resolve();
+  isModalShown('#storageModal') ? loadLazyStorageTree() : Promise.resolve();
 
 // a re-render restores each stepper's max to the raw free-slot count, so the per-entry
 // ceilings are re-applied here rather than at every call site
@@ -1430,7 +1428,7 @@ async function storeContainersForSelection(
     // as on the partial path: a selection left standing invites a second, duplicating batch
     clearEntitiesSelection();
     notify.success();
-    $('#storageModal').modal('hide');
+    hideModal('#storageModal');
     return;
   }
   // a partial failure ends the batch: the entries that did get their containers are still
@@ -1485,7 +1483,7 @@ on('store-containers-distributed', () => {
       // stay open on a partial failure, so what was refused can be redistributed. Hidden
       // first: the tree of a closed modal is not read again until it reopens
       if (!results.some(result => result.status === 'rejected')) {
-        $('#storageModal').modal('hide');
+        hideModal('#storageModal');
       }
       // when still open, this redraws the tree, which resets the steppers to fresh counts
       reloadStorageAndContainers().then(() => refreshContainerDistribution());
@@ -1510,7 +1508,7 @@ if (storageModalEl) {
       reclampAllSteppers();
     }
   });
-  $('#storageModal').on('show.bs.modal', () => {
+  onModalEvent('#storageModal', 'show', () => {
     // the report of a previous batch would otherwise still stand in for the controls
     document.getElementById('containerBatchReport')?.setAttribute('hidden', 'hidden');
     document.getElementById('containerDistributeSection')?.removeAttribute('hidden');
@@ -1549,7 +1547,7 @@ on('destroy-container', (el: HTMLElement) => {
     return;
   }
   containerDeletionModal.dataset.containerId = el.dataset.id;
-  $('#containerDeletionReasonModal').modal('show');
+  showModal('#containerDeletionReasonModal', { keepInPlace: true });
 });
 
 if (containerDeletionModal) {
@@ -1564,7 +1562,7 @@ if (containerDeletionModal) {
   };
   reasonSelect.addEventListener('change', refreshConfirmBtn);
   commentInput.addEventListener('input', refreshConfirmBtn);
-  $('#containerDeletionReasonModal').on('show.bs.modal', () => {
+  onModalEvent('#containerDeletionReasonModal', 'show', () => {
     reasonSelect.value = '';
     commentInput.value = '';
     refreshConfirmBtn();
@@ -1574,7 +1572,7 @@ if (containerDeletionModal) {
     destroyContainerWithReason(containerDeletionModal.dataset.containerId, {
       deletion_reason: Number(reasonSelect.value),
       deletion_comment: commentInput.value,
-    }).then(() => $('#containerDeletionReasonModal').modal('hide'));
+    }).then(() => hideModal('#containerDeletionReasonModal'));
   });
 }
 
@@ -1587,7 +1585,7 @@ on('move-container', (el: HTMLElement) => {
   modal.querySelectorAll('button[data-action="move-container-target"]').forEach((btn: HTMLButtonElement) => {
     btn.disabled = btn.dataset.storageFull === '1' && btn.dataset.id !== el.dataset.currentStorageId;
   });
-  $('#moveStorageModal').modal('show');
+  showModal('#moveStorageModal', { keepInPlace: true });
 });
 
 on('move-storage', (el: HTMLElement) => {
@@ -1612,7 +1610,7 @@ on('move-storage', (el: HTMLElement) => {
       if (rootBtn) rootBtn.disabled = true;
     }
   }
-  $('#moveStorageUnitModal').modal('show');
+  showModal('#moveStorageUnitModal', { keepInPlace: true });
 });
 
 on('move-storage-target', (el: HTMLElement) => {
@@ -1657,81 +1655,10 @@ on('replace-with-next', (el: HTMLElement) => {
   // hide clicked element
   el.toggleAttribute('hidden');
 });
-// TODO this requires jquery for now. Not in BS5.
 on('toggle-modal', (el: HTMLElement) => {
   const modalSelector = `#${el.dataset.target}`;
   showModalAndFocusFirstInput(modalSelector);
 });
-
-// autofocus the first input of a modal
-function focusFirstTextInputOnShown(modalSelector: string) {
-  const modal = document.querySelector<HTMLElement>(modalSelector);
-  if (!modal) return;
-  $(modal).one('shown.bs.modal', () => {
-    modal.querySelector<HTMLElement>(
-      'input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"]):not([disabled]):not([readonly]):not(.ts-wrapper input), ' +
-      'input:not([type]):not([disabled]):not([readonly]):not(.ts-wrapper input), ' +
-      'textarea:not([disabled]):not([readonly])',
-    )?.focus();
-  });
-}
-
-function ensureModalIsContainerChild(modal: HTMLElement): void {
-  // we do that to avoid issues with sticky navbar/z-index
-  if (modal.parentElement !== container) {
-    container.appendChild(modal);
-  }
-}
-
-export function showModal(modalSelector: string) {
-  const modal = document.querySelector<HTMLElement>(modalSelector);
-  if (!modal) return;
-
-  ensureModalIsContainerChild(modal);
-  $(modal).modal('show');
-}
-
-export function showModalAndFocusFirstInput(modalSelector: string) {
-  focusFirstTextInputOnShown(modalSelector);
-  showModal(modalSelector);
-}
-
-export function hideModal(modalSelector: string): void {
-  const modal = document.querySelector<HTMLElement>(modalSelector);
-  if (!modal) return;
-  // bootstrap 4 ignores hide while the modal is still fading in, and it would stay open: hide it once it is shown
-  const instance = $(modal).data('bs.modal') as { _isShown?: boolean; _isTransitioning?: boolean } | undefined;
-  if (instance?._isShown && instance._isTransitioning) {
-    $(modal).one('shown.bs.modal', () => $(modal).modal('hide'));
-    return;
-  }
-  $(modal).modal('hide');
-}
-
-export function isModalShown(modalSelector: string): boolean {
-  return document.querySelector(modalSelector)?.classList.contains('show') ?? false;
-}
-
-// bootstrap 4 fires its modal events through jquery only, so native listeners never see them
-export function onModalEvent(
-  modalSelector: string,
-  event: 'show' | 'shown' | 'hide' | 'hidden',
-  handler: (event: JQuery.TriggeredEvent) => void,
-): void {
-  const modal = document.querySelector<HTMLElement>(modalSelector);
-  if (!modal) return;
-  $(modal).on(`${event}.bs.modal`, handler);
-}
-
-export function onModalEventOnce(
-  modalSelector: string,
-  event: 'show' | 'shown' | 'hide' | 'hidden',
-  handler: (event: JQuery.TriggeredEvent) => void,
-): void {
-  const modal = document.querySelector<HTMLElement>(modalSelector);
-  if (!modal) return;
-  $(modal).one(`${event}.bs.modal`, handler);
-}
 
 on('update-entity-body', async (el: HTMLElement) => {
   const redirect = el.dataset.redirect === 'view';
@@ -1942,7 +1869,7 @@ on('save-compound', (el: HTMLElement, event: Event) => {
       const params = collectForm(form);
       ApiC.patch(`compounds/${el.dataset.compoundId}`, params).then(() => {
         document.dispatchEvent(new CustomEvent('dataReload'));
-        $('#editCompoundModal').modal('hide');
+        hideModal('#editCompoundModal');
         form.reset();
       });
     } else { // create
@@ -1955,7 +1882,7 @@ on('save-compound', (el: HTMLElement, event: Event) => {
             toggleEditCompound(json);
           }, 500);
           document.dispatchEvent(new CustomEvent('dataReload'));
-          $('#createCompoundModal').modal('hide');
+          hideModal('#createCompoundModal');
           form.reset();
         });
       });
@@ -2090,7 +2017,7 @@ on('create-catstat', (el: HTMLElement, e: Event) => {
   try {
     const params = collectForm(form);
     ApiC.post(`${Model.Team}/current/${el.dataset.endpoint}`, params).then(() => {
-      $(`#${modalId}`).modal('toggle');
+      toggleModal(`#${modalId}`);
       reloadElements(['catStatDiv']);
       clearForm(form);
       // assign a new random color after clearing the form
@@ -2224,7 +2151,7 @@ on(Action.EmailBookers, (el: HTMLElement, event: Event) => {
   button.innerText = i18next.t('please-wait');
   ApiC.post('instance', params).then(() => {
     form.reset();
-    $('#sendBookingsEmailModal').modal('hide');
+    hideModal('#sendBookingsEmailModal');
     button.innerText = buttonText;
   }).catch(() => {
     button.innerText = i18next.t('error');

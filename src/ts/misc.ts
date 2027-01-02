@@ -5,6 +5,7 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import { toggleModal } from './modal';
 import 'jquery-ui/ui/widgets/sortable';
 import { EntityType, Model, Target, FileType } from './interfaces';
 import type { CheckableItem, Entity } from './interfaces';
@@ -1367,7 +1368,7 @@ export function toggleEditCompound(json: object): void {
     signalWordSelect.value = json['ghs_signal_word'] ?? '';
   }
   renderCompoundGhsStatements(json['ghs_statements'] ?? [], json['has_write_access'] === 1);
-  $('#editCompoundModal').modal('toggle');
+  toggleModal('#editCompoundModal');
 }
 
 export interface GhsStatement {

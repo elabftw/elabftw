@@ -36,8 +36,7 @@ import type { ColDef, GridApi, ICellRendererParams } from 'ag-grid-community';
 import 'ag-grid-community/styles/ag-grid.css';
 import 'ag-grid-community/styles/ag-theme-alpine.css';
 import 'ag-grid-community/styles/ag-theme-quartz.css';
-import $ from 'jquery';
-import 'bootstrap/js/src/modal.js';
+import { hideModal, onModalEvent, onModalEventOnce, showModal, showModalAndFocusFirstInput } from './modal';
 import { DateTime } from 'luxon';
 import { ApiC } from './api';
 import i18next from './i18n';
@@ -46,7 +45,6 @@ import { collectForm, getBookingRecurrenceSummary, getInput, getRecurrenceCadenc
 import type { RecurrenceFrequency } from './misc';
 import { notify } from './notify';
 import { on } from './handlers';
-import { hideModal, showModal, showModalAndFocusFirstInput } from './common';
 import { getAgGridTheme } from './theme';
 
 ModuleRegistry.registerModules([ClientSideRowModelModule, NumberFilterModule, RowAutoHeightModule, TextFilterModule]);
@@ -548,7 +546,7 @@ if (calendarEl) {
     }
   });
   // the selection on the calendar shows the slot while the modal is open
-  $(bookSlotModal).on('hidden.bs.modal', () => calendar.unselect());
+  onModalEvent(bookSlotModal, 'hidden', () => calendar.unselect());
 
   // SCHEDULER
   const calendar = new Calendar(calendarEl, {
@@ -642,7 +640,7 @@ if (calendarEl) {
       renderBookSlot();
       configureRecurrenceFields(info.start);
       getSafeElementById('bookSlotTime').textContent = formatSlot(info.start, info.end);
-      $(bookSlotModal).one('shown.bs.modal', () => {
+      onModalEventOnce(bookSlotModal, 'shown', () => {
         if (bookSlotItems.items.length > 0) {
           bookSlotSubmit.focus();
         } else {
@@ -845,7 +843,7 @@ if (calendarEl) {
     try {
       await ApiC.patch(endpoint, params);
       calendar.refetchEvents();
-      $('#eventModal').modal('hide');
+      hideModal('#eventModal');
     } catch (err) {
       notify.error(err);
     }
@@ -861,7 +859,7 @@ if (calendarEl) {
     try {
       await ApiC.patch(`event/${eventId}`, { target: 'item', id: itemId });
       calendar.refetchEvents();
-      $('#eventModal').modal('hide');
+      hideModal('#eventModal');
       notify.success();
     } catch (err) {
       notify.error(err);
@@ -1195,7 +1193,7 @@ if (initialTab === '2' || initialTab === '3') {
 async function decideBooking(el: HTMLElement, decision: 'approved' | 'rejected', comment?: string): Promise<void> {
   try {
     await ApiC.patch(`event/${el.dataset.eventid}`, { action: Action.Update, target: 'approval', decision, comment });
-    $('#eventModal').modal('hide');
+    hideModal('#eventModal');
     schedulerCalendar?.refetchEvents();
     void loadBookingRequests('pending');
   } catch {

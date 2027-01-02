@@ -5,9 +5,9 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import { hideModal, onModalEvent, showModal } from './modal';
 import type { Upload } from './interfaces';
 import { ApiC } from './api';
-import { hideModal, onModalEvent, showModal } from './common';
 import { BusyState, showFormError } from './form-state';
 
 // the api returns the id and storage, which the shared Upload interface does not declare

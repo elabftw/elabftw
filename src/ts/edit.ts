@@ -5,6 +5,7 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import { hideModal } from './modal';
 import {
   getNewIdFromPostRequest,
   reloadUploads,
@@ -23,7 +24,6 @@ import { Uploader } from './uploader';
 import { getRecoveryData, removeRecoveryData } from './recovery';
 import { entity } from './getEntity';
 import { on } from './handlers';
-import { hideModal } from './common';
 import { enableMarkdownImagePaste } from './pasteImage';
 
 initReactionsList();

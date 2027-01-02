@@ -14,7 +14,7 @@ import {
   reloadElements,
   TomSelect,
 } from './misc';
-import $ from 'jquery';
+import { toggleModal } from './modal';
 import { Malle } from '@deltablot/malle';
 import i18next from './i18n';
 import { getEditor } from './Editor.class';
@@ -179,7 +179,7 @@ if (window.location.pathname === '/admin.php') {
   on('open-onboarding-email-modal', () => {
     // reload the modal in case the users of the team have changed
     reloadElements(['sendOnboardingEmailModal'])
-      .then(() => $('#sendOnboardingEmailModal').modal('toggle'))
+      .then(() => toggleModal('#sendOnboardingEmailModal'))
       .then(() => new TomSelect('#sendOnboardingEmailToUsers', {
         plugins: ['dropdown_input', 'no_active_items', 'remove_button'],
       }));

@@ -5,6 +5,7 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import { hideModal, onModalEventOnce, showModal } from './modal';
 import $ from 'jquery';
 import { Action as MalleAction, Malle } from '@deltablot/malle';
 import '@fancyapps/fancybox/dist/jquery.fancybox.js';
@@ -34,7 +35,6 @@ import { read as readXlsx, utils as xlsxUtils } from '@e965/xlsx';
 import { on } from './handlers';
 import { createGroupedSortables } from './grouped-sortables';
 import { initUploadSelection } from './upload-selection';
-import { hideModal, onModalEventOnce, showModal } from './common';
 
 type Cell = string | number | boolean | null;
 let spreadsheetUpload: { id: number; name: string } | null = null;

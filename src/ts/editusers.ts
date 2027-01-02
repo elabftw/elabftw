@@ -9,7 +9,7 @@ import i18next from './i18n';
 import { clearForm, collectForm, delayConfirmation, getInput, populateUserModal, reloadElements } from './misc';
 import { ApiC } from './api';
 import { Action, Model } from './interfaces';
-import $ from 'jquery';
+import { hideModal, onModalEvent, onModalEventOnce, showModal, toggleModal } from './modal';
 import { notify } from './notify';
 import { core } from './core';
 import { clearLocalStorage } from './localStorage';
@@ -45,7 +45,7 @@ editUserForm.addEventListener('invalid', event => {
   const tab = pane ? document.getElementById(pane.getAttribute('aria-labelledby')) : null;
   if (tab?.dataset.tab) showTab(tab.dataset.tab);
 }, true);
-$(editUserModal).on('shown.bs.modal', updateUnsavedWarning);
+onModalEvent(editUserModal, 'shown', updateUnsavedWarning);
 
 editUserForm.addEventListener('submit', async event => {
   event.preventDefault();
@@ -94,7 +94,7 @@ editUserForm.addEventListener('submit', async event => {
     if (changedUserInputs().length < changes.length) document.dispatchEvent(new CustomEvent('dataReload'));
   }
   if (changes.length) notify.success();
-  $(editUserModal).modal('hide');
+  hideModal(editUserModal);
 });
 
 document.getElementById('container')?.addEventListener('click', async (event) => {
@@ -200,7 +200,7 @@ document.getElementById('container')?.addEventListener('click', async (event) =>
   } else if (el.matches('[data-action="remove-user-2fa"]')) {
     ApiC.patch(`users/${userid}`, {action: Action.Disable2fa}).then(() => {
       document.dispatchEvent(new CustomEvent('dataReload'));
-      $('#editUserModal').modal('toggle');
+      toggleModal('#editUserModal');
     });
 
   // VALIDATE USER
@@ -216,7 +216,7 @@ document.getElementById('container')?.addEventListener('click', async (event) =>
     const params = collectForm(form);
     // because we're sysadmin, we don't need to provide the current_password parameter
     ApiC.patch(`users/${userid}`, {action: Action.UpdatePassword, password: params['resetPassword']}).then(() => {
-      $('#editUserModal').modal('toggle');
+      toggleModal('#editUserModal');
       clearForm(form);
     });
 
@@ -252,7 +252,7 @@ document.getElementById('container')?.addEventListener('click', async (event) =>
       ApiC.delete(`users/${userid}`)
         .then(() => {
           reloadElements(['unvalidatedUsersBox']).then(() => {
-            $('#editUserModal').modal('hide');
+            hideModal('#editUserModal');
             document.dispatchEvent(new CustomEvent('dataReload'));
           });
         });
@@ -283,14 +283,13 @@ document.getElementById('container')?.addEventListener('click', async (event) =>
     document.getElementById('destroyUser2teamUser').textContent = `${firstname} ${lastname}`.trim() || email;
     document.getElementById('destroyUser2teamTeam').textContent = el.dataset.teamname ?? '';
 
-    const userModal = $(editUserModal);
-    const destroyUser2teamModal = $('#destroyUser2teamModal');
-    userModal.one('hidden.bs.modal', () => {
+    const destroyUser2teamModal = '#destroyUser2teamModal';
+    onModalEventOnce(editUserModal, 'hidden', () => {
       delayConfirmation(destroyButton);
-      destroyUser2teamModal.modal('show');
+      showModal(destroyUser2teamModal, { keepInPlace: true });
     });
-    destroyUser2teamModal.one('hidden.bs.modal', () => userModal.modal('show'));
-    userModal.modal('hide');
+    onModalEventOnce(destroyUser2teamModal, 'hidden', () => showModal(editUserModal, { keepInPlace: true }));
+    hideModal(editUserModal);
   // REMOVE USER FROM TEAM
   } else if (el.matches('[data-action="destroy-user2team"]')) {
     const team = parseInt(el.dataset.teamid ?? '', 10);
@@ -302,7 +301,7 @@ document.getElementById('container')?.addEventListener('click', async (event) =>
       const response = await ApiC.patch(`${Model.User}/${userid}`, {action: Action.Unreference, team});
       await populateUserModal(await response.json(), true);
       document.dispatchEvent(new CustomEvent('dataReload'));
-      $('#destroyUser2teamModal').modal('hide');
+      hideModal('#destroyUser2teamModal');
     } catch (error) {
       el.removeAttribute('disabled');
       notify.error(error);

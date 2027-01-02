@@ -16,12 +16,11 @@ import { notify } from './notify';
 import { entity } from './getEntity';
 import { TomSelect, collectForm, mkSpin, mkSpinStop, reloadElements } from './misc';
 import { on } from './handlers';
-import $ from 'jquery';
+import { hideModal, showModal } from './modal';
 import JsonEditorHelper from './JsonEditorHelper.class';
 import { Metadata } from './Metadata.class';
 import { ExtraFieldInputType } from './metadataInterfaces';
 import type { ValidMetadata } from './metadataInterfaces';
-import { showModal } from './common';
 
 async function saveDspaceIdAsExtraField(itemUuid: string): Promise<void> {
   const MetadataC = new Metadata(entity, new JsonEditorHelper(entity));
@@ -83,7 +82,7 @@ on('export-to-dspace', async (el, event: Event) => {
     const itemPublicUrl = data.publicUrl;
     await saveDspaceIdAsExtraField(itemPublicUrl);
     notify.success('export-success');
-    $('#dspaceExportModal').modal('hide');
+    hideModal('#dspaceExportModal');
   } catch (e) {
     notify.error(e);
   } finally {

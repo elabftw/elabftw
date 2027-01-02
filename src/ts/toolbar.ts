@@ -5,7 +5,7 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import $ from 'jquery';
+import { hideModal, toggleModal } from './modal';
 import { ApiC } from './api';
 import { entity } from './getEntity';
 import { on } from './handlers';
@@ -72,7 +72,7 @@ on(Action.Sign, (_, event: Event) => {
   ApiC.patch(`${entity.type}/${entity.id}`, params).then(() => {
     reloadElements(['commentsDiv', 'requestActionsDiv', 'isSignedByInfoDiv']);
     form.reset();
-    $('#addSignatureModal').modal('hide');
+    hideModal('#addSignatureModal');
   });
 });
 
@@ -92,7 +92,7 @@ on(Action.RequestAction, (_, event: Event) => {
     target_userid: userId,
   }).then(() => {
     reloadElements(['requestActionsDiv']);
-    $('#requestActionModal').modal('hide');
+    hideModal('#requestActionModal');
   });
 });
 
@@ -117,10 +117,10 @@ on('do-requestable-action', (el: HTMLElement) => {
       .then(() => window.location.href = `?mode=view&id=${entity.id}`);
     break;
   case Action.Timestamp:
-    $('#timestampModal').modal('toggle');
+    toggleModal('#timestampModal');
     break;
   case Action.Sign:
-    $('#addSignatureModal').modal('toggle');
+    toggleModal('#addSignatureModal');
     break;
   }
 });

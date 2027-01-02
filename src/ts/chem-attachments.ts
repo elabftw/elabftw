@@ -5,10 +5,10 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import { hideModal, onModalEvent, showModal } from './modal';
 import type { Ketcher } from 'ketcher-core';
 import { ApiC } from './api';
 import { loadChemDrawing } from './chem-drawing';
-import { hideModal, onModalEvent, showModal } from './common';
 import { BusyState, showFormError } from './form-state';
 import { isCompatible, showLoadAttachmentModal } from './load-attachment';
 import { errorMessage, reloadUploads } from './misc';

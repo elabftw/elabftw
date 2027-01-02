@@ -93,7 +93,11 @@ describe('Markdown editor', () => {
       const win = el[0].ownerDocument.defaultView;
       const data = new win.DataTransfer();
       data.items.add(new win.File(['image'], 'sample.png', {type: 'image/png'}));
-      el[0].dispatchEvent(new win.ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+      // Firefox ignores clipboardData passed to the ClipboardEvent constructor.
+      const paste = new win.ClipboardEvent('paste', {bubbles: true, cancelable: true});
+      Object.defineProperty(paste, 'clipboardData', {value: data});
+      el[0].dispatchEvent(paste);
+      expect(paste.defaultPrevented, 'image paste handled').to.be.true;
     });
     cy.wait('@saveImage').its('request.body.body').should('eq', 'sample\n![image](app/download.php?f=sample.png&storage=1)\n');
   });

@@ -1,0 +1,10 @@
+diff --git a/themes/silver/theme.js b/themes/silver/theme.js
+index dd08856..aed3484 100644
+--- a/themes/silver/theme.js
++++ b/themes/silver/theme.js
+@@ -30231,5 +30231,4 @@
+             'aria-haspopup': 'menu',
+             'aria-expanded': String(expandedCell.get()),
+-            'aria-controls': menuId
+         });
+         // Helper to get ARIA label for the main button

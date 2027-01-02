@@ -6558,7 +6558,7 @@ __metadata:
     svelte-loader: "npm:^3.2.4"
     svelte-preprocess: "npm:^6.0.5"
     terser: "npm:^5.51.2"
-    tinymce: "npm:^8.12.0"
+    tinymce: "patch:tinymce@npm%3A8.12.0#~/src/patches/tinymce-split-menu.patch"
     tom-select: "npm:^2.7.0"
     ts-loader: "npm:^9.6.2"
     typescript: "npm:5.9.3"
@@ -13803,10 +13803,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tinymce@npm:^8.12.0":
+"tinymce@npm:8.12.0":
   version: 8.12.0
   resolution: "tinymce@npm:8.12.0"
   checksum: 10c0/bb302a575087792a49e3f179caf24ddc6978865672d6de9936cce26addbfd2c08247075b9b587d58a4e96be27a07944f576ede03ccceaadbd7deecee863c3788
+  languageName: node
+  linkType: hard
+
+"tinymce@patch:tinymce@npm%3A8.12.0#~/src/patches/tinymce-split-menu.patch":
+  version: 8.12.0
+  resolution: "tinymce@patch:tinymce@npm%3A8.12.0#~/src/patches/tinymce-split-menu.patch::version=8.12.0&hash=2407cb"
+  checksum: 10c0/7cb7a30a7ff9fb7bfaebd8e18c995a5eb1904e20fa490165b3875403790c4b0941b1184e16e54a9a56e483028c0d54c35fb9d5f595094ea16f9e01d4095982ce
   languageName: node
   linkType: hard
 

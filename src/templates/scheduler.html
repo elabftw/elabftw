@@ -25,7 +25,7 @@
         {# RESOURCES SCOPE #}
         {# If an item is selected, it's forced to 'Everything' and disabled #}
         <div id='scopeItemsLocked' class='btn-group' hidden>
-          <button disabled class='btn dropdown-toggle' type='button' aria-label='Scope' title='Scope'><i class='fas fa-globe fa-fw mr-1'></i></button>
+          <button disabled class='btn dropdown-toggle' type='button' aria-label='Scope' title='Scope'><i class='fas fa-globe fa-fw me-1'></i></button>
         </div>
         {% include 'scope-button.html' with {'reload': 'page', 'target': 'scope_items'} %}
         {# FILTERS GROUP CATEGORY AND RESOURCE #}
@@ -40,16 +40,14 @@
         {# EVENTS SCOPE #}
         {# If an item is selected, it's forced to 'Everything' and disabled #}
         <div id='scopeLocked' class='btn-group' hidden>
-          <button disabled class='btn dropdown-toggle' type='button' aria-label='Scope' title='Scope'><i class='fas fa-globe fa-fw mr-1'></i></button>
+          <button disabled class='btn dropdown-toggle' type='button' aria-label='Scope' title='Scope'><i class='fas fa-globe fa-fw me-1'></i></button>
         </div>
         {% include 'scope-button.html' with {'btnId': 'scopeEventBtn', 'reload': 'page', 'target': 'scope_events'} %}
-        <div class='input-group ml-2'>
+        <div class='input-group ms-2'>
           {#  FILTER BY OWNER #}
           <input type='text' aria-label='{{ 'Filter owner'|trans }}' placeholder='{{ 'Filter events by owner'|trans }}' id='eventOwnerSelect' class='form-control' data-identifier='eventOwnerSelect' data-action='autocomplete' data-target='users'>
           <div id='autocompleteAnchorDiv_eventOwnerSelect'></div>
-          <div class='input-group-append'>
-            <button class='btn btn-secondary' type='button' aria-label='{{ 'Filter owner'|trans }}' data-action='filter-owner' title='{{ 'Filter owner'|trans }}'><i class='fas fa-magnifying-glass'></i></button>
-          </div>
+          <button class='btn btn-secondary' type='button' aria-label='{{ 'Filter owner'|trans }}' data-action='filter-owner' title='{{ 'Filter owner'|trans }}'><i class='fas fa-magnifying-glass'></i></button>
         </div>
       </div>
     </div>
@@ -68,6 +66,8 @@
   <div id='selectedItemsContainer' class='m-4 d-none'>
     <strong class='d-block mb-2'>{{ 'Selected resources:'|trans }}</strong>
     <div id='selectedItemsDisplay' data-cy='selectedItemsDisplay' class='d-flex flex-wrap'></div>
+    {# days and hours of the selected resources that cannot be booked at any time, see renderBookingHours() in scheduler.ts #}
+    <ul id='selectedItemsHours' class='list-unstyled smallgray mt-2 mb-0' aria-label='{{ 'Booking hours'|trans }}' data-cy='selectedItemsHours' hidden></ul>
   </div>
   <hr>
   {# Click on the scheduler: Search items to book #}
@@ -80,14 +80,14 @@
   </div>
 
   <div data-tabcontent='2' hidden>
-    <h2 class='p-2 pl-3 section-title'>{{ 'My booking requests'|trans }}</h2>
-    <p class='smallgray pl-3'>{{ 'View your booking requests and their status (pending, approved or rejected). You can cancel requests that are still pending.'|trans }}</p>
+    <h2 class='p-2 ps-3 section-title'>{{ 'My booking requests'|trans }}</h2>
+    <p class='smallgray ps-3'>{{ 'View your booking requests and their status (pending, approved or rejected). You can cancel requests that are still pending.'|trans }}</p>
     <div id='bookingRequestsMyList' class='ag-theme-alpine' aria-live='polite'></div>
   </div>
 
   <div data-tabcontent='3' hidden>
-    <h2 class='p-2 pl-3 section-title'>{{ 'Pending approvals'|trans }}</h2>
-    <p class='smallgray pl-3'>{{ 'Review requests awaiting your decision for resources where you are a designated approver.'|trans }}</p>
+    <h2 class='p-2 ps-3 section-title'>{{ 'Pending approvals'|trans }}</h2>
+    <p class='smallgray ps-3'>{{ 'Review requests awaiting your decision for resources where you are a designated approver.'|trans }}</p>
     <div id='bookingRequestsPendingList' class='ag-theme-alpine' aria-live='polite'></div>
   </div>
 

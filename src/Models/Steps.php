@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
+use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\AccessType;
 use Elabftw\Enums\EntityType;
@@ -227,6 +228,39 @@ final class Steps extends AbstractRest
     public function patch(Action $action, array $params): array
     {
         $this->Entity->canOrExplode(AccessType::Write);
+        if ($action === Action::Update && array_key_exists('deadline', $params)) {
+            return $this->Db->transaction(fn(): array => $this->applyPatch($action, $params));
+        }
+        return $this->applyPatch($action, $params);
+    }
+
+    #[Override]
+    public function postAction(Action $action, array $reqBody): int
+    {
+        $this->Entity->canOrExplode(AccessType::Write);
+        $this->Entity->touch();
+        $id = $this->create($reqBody['body'] ?? 'RTFM', $this->toGroupId($reqBody['group_id'] ?? null));
+        $this->logChange(sprintf('Created step with id: %d', $id));
+        return $id;
+    }
+
+    #[Override]
+    public function destroy(bool $recursive = false): bool
+    {
+        $this->Entity->canOrExplode(AccessType::Write);
+        $this->Entity->touch();
+        /** @psalm-suppress PossiblyNullArgument */
+        $this->logChange(sprintf('Deleted step with id: %d', $this->id));
+
+        $this->getStepDeadline()->destroy();
+
+        $req = $this->Db->prepare(sprintf('DELETE FROM %s WHERE id = :id AND item_id = :item_id', $this->getTable()));
+        $this->bindStepIds($req);
+        return $this->Db->execute($req);
+    }
+
+    private function applyPatch(Action $action, array $params): array
+    {
         $this->Entity->touch();
         // Connected sortables update the whole step layout at once, so this
         // collection-level PATCH does not target one specific step id.
@@ -264,31 +298,6 @@ final class Steps extends AbstractRest
             return $this->readOne();
         }
         return $this->readAll();
-    }
-
-    #[Override]
-    public function postAction(Action $action, array $reqBody): int
-    {
-        $this->Entity->canOrExplode(AccessType::Write);
-        $this->Entity->touch();
-        $id = $this->create($reqBody['body'] ?? 'RTFM', $this->toGroupId($reqBody['group_id'] ?? null));
-        $this->logChange(sprintf('Created step with id: %d', $id));
-        return $id;
-    }
-
-    #[Override]
-    public function destroy(bool $recursive = false): bool
-    {
-        $this->Entity->canOrExplode(AccessType::Write);
-        $this->Entity->touch();
-        /** @psalm-suppress PossiblyNullArgument */
-        $this->logChange(sprintf('Deleted step with id: %d', $this->id));
-
-        $this->getStepDeadline()->destroy();
-
-        $req = $this->Db->prepare(sprintf('DELETE FROM %s WHERE id = :id AND item_id = :item_id', $this->getTable()));
-        $this->bindStepIds($req);
-        return $this->Db->execute($req);
     }
 
     private function getTable(): string
@@ -330,6 +339,14 @@ final class Steps extends AbstractRest
 
     private function updateFields(array $params): bool
     {
+        $reminder = null;
+        if (array_key_exists('deadline_notif', $params)) {
+            if (!array_key_exists('deadline', $params) || !in_array($params['deadline_notif'], array(0, 1, false, true), true)) {
+                throw new ImproperActionException('Invalid deadline notification.');
+            }
+            $reminder = (bool) $params['deadline_notif'];
+            unset($params['deadline_notif']);
+        }
         // prevent updates to protected fields on immutable steps
         $protected = array('body', 'ordering', 'is_immutable', 'group_id');
         $enforceImmutability = $this->enforcesImmutability();
@@ -347,17 +364,17 @@ final class Steps extends AbstractRest
                 continue;
             }
             // value can be null with deadline removal
-            $this->update(new StepParams($key, $value ?? ''));
+            $this->update(new StepParams($key, $value ?? ''), $reminder);
         }
         return true;
     }
 
-    private function update(StepParams $params): bool
+    private function update(StepParams $params, ?bool $reminder): bool
     {
         $sql = sprintf(
             'UPDATE %s SET %s = :content WHERE id = :id AND item_id = :item_id',
             $this->getTable(),
-            $params->getColumn(),
+            Db::quoteIdentifier($params->getColumn()),
         );
         $req = $this->Db->prepare($sql);
         $req->bindValue(':content', $params->getContent());
@@ -366,11 +383,16 @@ final class Steps extends AbstractRest
 
         if ($params->getColumn() === 'deadline') {
             // Use the stored deadline so the notification has the same datetime format.
-            $step = $this->readOne();
-            if ($step['deadline'] === null) {
+            $step = $this->readOneForUpdate();
+            if ($reminder === true && $step['deadline'] === null) {
+                throw new ImproperActionException(_('A deadline is required to enable a notification for this step.'));
+            }
+            if ($step['deadline'] === null || $reminder === false) {
                 $this->destroyNotif();
             } elseif ((int) $step['deadline_notif'] === 1) {
                 $this->getStepDeadline($step['deadline'])->updateDeadline();
+            } elseif ($reminder === true) {
+                $this->createNotif($step['deadline']);
             }
         }
 

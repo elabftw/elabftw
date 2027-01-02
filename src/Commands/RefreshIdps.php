@@ -46,7 +46,7 @@ final class RefreshIdps extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $requester = new UltraAdmin();
         $IdpsSources = new IdpsSources($requester);
@@ -55,7 +55,10 @@ final class RefreshIdps extends Command
         $sources = $IdpsSources->readAllAutoRefreshable();
         foreach ($sources as $source) {
             $IdpsSources->setId($source['id']);
-            $Url2Xml = new Url2Xml($getter, $source['url'], new DOMDocument());
+            // The IdP metadata source is managed by the sysadmin.
+            /** @psalm-taint-escape ssrf */
+            $url = $source['url'];
+            $Url2Xml = new Url2Xml($getter, $url, new DOMDocument());
             $dom = $Url2Xml->getXmlDocument();
             $Xml2Idps = new Xml2Idps($dom);
             $IdpsSources->refresh($Xml2Idps, $Idps);

@@ -3,12 +3,12 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import { hideModal, isModalShown, onModalEvent, showModal } from './modal';
 import { ChemicalMimeType } from 'ketcher-core';
 import type { Ketcher } from 'ketcher-core';
 import Autocomplete from './Autocomplete.class';
 import { ApiC } from './api';
 import { loadChemDrawing } from './chem-drawing';
-import { hideModal, isModalShown, onModalEvent, showModal } from './common';
 import { BusyState, showFormError } from './form-state';
 import { errorMessage } from './misc';
 import { showTab } from './tabbed-sections';

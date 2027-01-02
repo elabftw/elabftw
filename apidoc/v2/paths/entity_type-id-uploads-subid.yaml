@@ -71,6 +71,11 @@ post:
             comment:
               type: string
               description: Optional file comment.
+            action:
+              type: string
+              enum: ['replace', 'create']
+              default: replace
+              description: Omit this field or use `replace` to archive the existing file and replace it. Use `create` to add a separate upload and leave the existing file unchanged.
   responses:
     '201':
       description: The file has been uploaded.
@@ -87,33 +92,55 @@ post:
       $ref: '../components/responses/NotFound.yaml'
 patch:
   tags: ['Uploads']
-  summary: |
-    Modify attributes such as "real_name", "comment" or "state" of an upload.
+  summary: Update, archive or restore an upload.
   operationId: patch-upload
   requestBody:
-    description: Parameters for modifying an upload attributes.
+    description: |
+      Use the archive action to switch between normal and archived states.
+      Omit state to toggle, or specify the target state to make retries safe.
+      This action cannot delete an upload or restore a deleted upload.
     content:
       application/json:
         schema:
           type: object
-          properties:
-            action:
-              type: string
-              enum: ['update']
-            real_name:
-              type: string
-            comment:
-              type: string
-            state:
-              type: integer
-              enum: [1, 2, 3]
-          anyOf:
-            - required:
-                - real_name
-            - required:
-                - comment
-            - required:
-                - state
+          oneOf:
+            - type: object
+              properties:
+                action:
+                  type: string
+                  enum: ['update']
+                real_name:
+                  type: string
+                comment:
+                  type: string
+                state:
+                  type: integer
+                  enum: [1, 2, 3]
+              anyOf:
+                - required: [real_name]
+                - required: [comment]
+                - required: [state]
+            - type: object
+              required: [action]
+              additionalProperties: false
+              properties:
+                action:
+                  type: string
+                  enum: ['archive']
+                state:
+                  type: integer
+                  enum: [1, 2]
+                  description: Use 1 for normal or 2 for archived.
+        examples:
+          archive:
+            summary: Archive the upload
+            value: {action: archive, state: 2}
+          restore:
+            summary: Restore an archived upload
+            value: {action: archive, state: 1}
+          toggle:
+            summary: Toggle the archive state
+            value: {action: archive}
   responses:
     '200':
       description: The updated upload.

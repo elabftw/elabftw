@@ -214,14 +214,14 @@ const EntitiesTable = ({
 
   const PastDateRenderer = ({ value }) => {
     return value === i18next.t('never')
-      ? <span className='font-italic'>{value}</span>
+      ? <span className='fst-italic'>{value}</span>
       : <span>{value}</span>;
   };
 
   const BinaryRenderer = ({ value }) => {
     return value === i18next.t('yes')
-      ? <span title={value}><i className='fas fa-circle-check mr-2'></i>{value}</span>
-      : <span title={value}><i className='fas fa-circle-xmark mr-2'></i>{value}</span>;
+      ? <span title={value}><i className='fas fa-circle-check me-2'></i>{value}</span>
+      : <span title={value}><i className='fas fa-circle-xmark me-2'></i>{value}</span>;
   };
 
   const ColorDotRenderer = ({ value, data, colDef }) => {
@@ -239,7 +239,7 @@ const EntitiesTable = ({
 
   const RatingsRenderer = ({ value }) => {
     return Number(value) > 0
-      ? <span className='rating-show rounded p-1 font-weight-bold'><i className='fas fa-star mr-1' aria-hidden='true'></i>{value}</span>
+      ? <span className='rating-show rounded p-1 fw-bold'><i className='fas fa-star me-1' aria-hidden='true'></i>{value}</span>
       : null;
   };
 

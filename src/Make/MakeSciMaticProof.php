@@ -65,6 +65,7 @@ final class MakeSciMaticProof extends AbstractMakeTimestamp
         $receiptName = str_replace('.zip', '.receipt.json', $zipName);
 
         $ZipArchive = new ZipArchive();
+        /** @psalm-suppress TaintedFile AbstractEntity::timestamp generates this ZIP path with FsTools::getCacheFile(). */
         $ZipArchive->open($create->getFilePath(), ZipArchive::CREATE);
         $ZipArchive->addFromString($dataName, $data);
         $ZipArchive->addFromString($receiptName, json_encode($receipt, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));

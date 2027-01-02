@@ -180,10 +180,11 @@ final class Tags extends AbstractRest
         }
         $currentTag = $this->readOne();
 
-        $sql = 'DELETE FROM tags2entity WHERE tag_id = :tag_id AND item_id = :item_id';
+        $sql = 'DELETE FROM tags2entity WHERE tag_id = :tag_id AND item_id = :item_id AND item_type = :item_type';
         $req = $this->Db->prepare($sql);
         $req->bindValue(':tag_id', $this->id, PDO::PARAM_INT);
         $req->bindValue(':item_id', $this->Entity->id, PDO::PARAM_INT);
+        $req->bindValue(':item_type', $this->Entity->entityType->value);
         $this->Db->execute($req);
         if ($req->rowCount() > 0) {
             $this->createChangelog(sprintf('Removed tag "%s" with id: %d', $currentTag['tag'], $this->id));

@@ -5,9 +5,8 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import $ from 'jquery';
+import { hideModal, showModalAndFocusFirstInput } from './modal';
 import { ApiC } from './api';
-import 'bootstrap/js/src/modal.js';
 import {
   getEntityTypeFromPage,
   getInput,
@@ -16,7 +15,6 @@ import {
 import i18next from './i18n';
 import { EntityType, Model } from './interfaces';
 import { on } from './handlers';
-import { showModalAndFocusFirstInput } from './common';
 
 //////////////////////////////////////
 // CREATE NEW CODE                  //
@@ -70,7 +68,7 @@ function syncTemplateRadios(): void {
   });
 }
 
-function setTypeRadio(type: EntityType, scope: string = '') {
+function setTypeRadio(type: EntityType) {
   const createBtn = document.getElementById('createNewSubmitBtn');
   // set type on create button
   createBtn.dataset.type = type;
@@ -98,7 +96,8 @@ function setTypeRadio(type: EntityType, scope: string = '') {
     createNewTemplatesDiv.setAttribute('hidden', 'hidden');
   } else {
     document.getElementById('tplCreateNewTable').replaceChildren();
-    ApiC.getJson(`${templatesEndpoint}/?fastq&scope=${scope}`).then(templates => {
+    // no scope here: the one from the user settings is used
+    ApiC.getJson(`${templatesEndpoint}/?fastq`).then(templates => {
       renderTemplates(templates);
       toggleCategoryList(type);
     });
@@ -191,7 +190,7 @@ on('toggle-create-modal', async (el: HTMLElement) => {
     getInput('createNewCompoundInput').value = compoundId;
     const compound = await ApiC.getJson(`${Model.Compounds}/${compoundId}`);
     getInput('createNewFormTitle').value = compound.name;
-    $('#editCompoundModal').modal('hide');
+    hideModal('#editCompoundModal');
   }
 
   showModalAndFocusFirstInput('#createModal');
@@ -250,7 +249,7 @@ function renderTemplates(templates: Templates[]): void {
       label.textContent = template.title;
       const catspan = document.createElement('span');
       if (template.category_title) {
-        catspan.classList.add('catstat-btn', 'category-btn', 'mr-2');
+        catspan.classList.add('catstat-btn', 'category-btn', 'me-2');
         catspan.title = i18next.t('filter-category');
         catspan.dataset.action = 'filter-category';
         catspan.dataset.target = 'tplCreateNewTable';
@@ -261,7 +260,7 @@ function renderTemplates(templates: Templates[]): void {
       }
       const statusspan = document.createElement('span');
       if (template.status_title) {
-        statusspan.classList.add('catstat-btn', 'status-btn', 'mr-2');
+        statusspan.classList.add('catstat-btn', 'status-btn', 'me-2');
         statusspan.style.setProperty('--bg', `#${template.status_color}`);
         statusspan.innerText = template.status_title;
       }

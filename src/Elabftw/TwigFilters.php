@@ -30,6 +30,7 @@ use function is_string;
 use function json_decode;
 use function sprintf;
 use function nl2br;
+use function preg_match;
 use function _;
 use function array_key_exists;
 use function in_array;
@@ -49,24 +50,26 @@ final class TwigFilters
     {
         $level = $level instanceof MessageLevels ? $level : MessageLevels::from($level);
 
-        $crossLink = '';
+        $attributes = '';
+        $closeButton = '';
         if ($closable) {
-            // xxh3 is super fast and a good fit for this non-cryptographic use case
-            $crossLink = sprintf(
-                "<a href='#' class='close' data-dismiss='alert' data-action='save-dismiss' data-dismiss-key='%s'>&times;</a>",
-                hash('xxh3', $message),
+            // Keep announcements hidden until JS checks the stored dismissal.
+            $attributes = sprintf(" hidden data-dismiss-key='%s'", hash('xxh3', $message));
+            $closeButton = sprintf(
+                "<button type='button' class='btn-close' data-bs-dismiss='alert' aria-label='%s'></button>",
+                Tools::eLabHtmlspecialchars(_('Close')),
             );
         }
 
         // "status" role: see WCAG2.1 4.1.3
-        // we set it hidden to avoid a flash, js will make it visible or not depending on dismiss key value/presence
         return sprintf(
-            "<div role='status' %s class='alert alert-%s'><i class='fa-fw fas %s color-%s'></i>%s %s</div>",
-            $closable ? 'hidden' : '',
+            "<div role='status'%s class='alert alert-%s%s'><i class='fa-fw fas %s color-%s'></i>%s %s</div>",
+            $attributes,
             $level->toAlertClass(),
+            $closable ? ' alert-dismissible' : '',
             $level->toFaIcon(),
             $level->toAlertClass(),
-            $crossLink,
+            $closeButton,
             $message
         );
     }
@@ -112,7 +115,7 @@ final class TwigFilters
                 continue;
             }
             // group list item contains another list with fields
-            $final .= sprintf("<div><h4 data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='mt-4 d-inline togglable-section-title'><i class='fas fa-caret-down fa-fw mr-2'></i>%s</h4>", Tools::eLabHtmlspecialchars($group['name']));
+            $final .= sprintf("<div><h4 data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='mt-4 d-inline togglable-section-title'><i class='fas fa-caret-down fa-fw me-2'></i>%s</h4>", Tools::eLabHtmlspecialchars($group['name']));
             $final .= '<ul class="list-group">';
             foreach ($group['extra_fields'] as $field) {
                 $final .= '<li class="list-group-item">';
@@ -143,7 +146,7 @@ final class TwigFilters
                         $label = '';
                         if (isset($valueLabels[$index]) && is_string($valueLabels[$index]) && $valueLabels[$index] !== '') {
                             $label = sprintf(
-                                '<span class="badge badge-pill badge-light">%s</span><br>',
+                                '<span class="badge rounded-pill text-bg-light">%s</span><br>',
                                 Tools::eLabHtmlspecialchars($valueLabels[$index]),
                             );
                         }
@@ -227,7 +230,7 @@ final class TwigFilters
         if ($printIris) {
             return sprintf(' <span class="ontology-iri">(%s)</span>', Tools::eLabHtmlspecialchars($iri));
         }
-        return sprintf('<i class="fas fa-diagram-project ml-1 smallgray" role="img" title="%1$s" aria-label="%1$s"></i>', Tools::eLabHtmlspecialchars(_('This term is linked to an ontology.') . "\n" . $iri));
+        return sprintf('<i class="fas fa-diagram-project ms-1 smallgray" role="img" title="%1$s" aria-label="%1$s"></i>', Tools::eLabHtmlspecialchars(_('This term is linked to an ontology.') . "\n" . $iri));
     }
 
     private static function formatMetadataValue(string $metadataType, mixed $value, string $newTab): string
@@ -242,6 +245,10 @@ final class TwigFilters
             return nl2br(Tools::eLabHtmlspecialchars($value));
         }
         if ($metadataType === 'url') {
+            // same schemes as getSafeHref() in misc.ts: anything else (javascript:, data:...) could run code on click
+            if (preg_match('/^(?:https?|ftp|mailto):/i', $value) !== 1) {
+                return Tools::eLabHtmlspecialchars($value);
+            }
             return sprintf(
                 '<a href="%1$s"%2$s>%1$s</a>',
                 Tools::eLabHtmlspecialchars($value),

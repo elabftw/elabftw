@@ -49,13 +49,11 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='selectLanguageModalLabel'>{{ 'Select language'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div id='selectLanguageForm' class='modal-body' data-wait='{{ 'Please wait…'|trans }}'>
         <label for='langSelect' class='col-form-label'>{{ 'Language'|trans }}</label>
-        <select class='form-control' id='langSelect'>
+        <select class='form-select' id='langSelect'>
           {% for lang, text in langsArr|sort %}
             <option value='{{ lang }}'
             {{- App.getLang() == lang ? ' selected' -}}
@@ -64,8 +62,8 @@
         </select>
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' data-action='select-lang' data-dismiss='modal' class='btn btn-primary'>{{ 'Save'|trans }}</button>
+        <button type='button' class='btn btn-ghost' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' data-action='select-lang' data-bs-dismiss='modal' class='btn btn-primary'>{{ 'Save'|trans }}</button>
       </div>
     </div>
   </div>

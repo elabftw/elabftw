@@ -17,7 +17,11 @@
   }
 }
 
+// Bootstrap reads the colors of the focused (hover-*) and pressed (active-*) states from custom properties,
+// which are not defined for our own variants: without them, these states fall back to transparent.
 .btn-dropdown-item {
+  --bs-btn-hover-bg: var(--superlight);
+  --bs-btn-hover-color: var(--strongest);
   font-weight: 400;
   line-height: normal;
 }
@@ -65,10 +69,15 @@
 }
 
 .btn-ghost {
+  --bs-btn-hover-border-color: var(--secondary);
+  --bs-btn-hover-color: var(--secondary);
   border: 1px solid var(--secondary);
   color: var(--secondary);
 
   &:hover {
+    --bs-btn-active-bg: var(--thirdlevel);
+    --bs-btn-active-border-color: var(--strongest);
+    --bs-btn-active-color: var(--chrome-fg);
     background-color: var(--thirdlevel);
     border-color: var(--strongest);
     color: var(--chrome-fg);
@@ -81,6 +90,8 @@
 
 // for when you are on dark bg like header
 .btn-ghost-chrome-inverted {
+  --bs-btn-hover-border-color: #{$mainbackground};
+  --bs-btn-hover-color: #{$white};
   border: 1px solid $mainbackground;
   color: $white;
 
@@ -89,6 +100,9 @@
   }
 
   &:hover {
+    --bs-btn-active-bg: #{$mainbackground};
+    --bs-btn-active-border-color: #{$mainbackground};
+    --bs-btn-active-color: #{$strongest};
     background-color: $mainbackground;
     color: $strongest;
 
@@ -99,10 +113,14 @@
 }
 
 .btn-transparent {
+  --bs-btn-hover-border-color: var(--mainbackground);
+  --bs-btn-hover-color: var(--secondary);
   border: 1px solid var(--mainbackground);
   color: var(--secondary);
 
   &:hover {
+    --bs-btn-active-border-color: var(--strongest);
+    --bs-btn-active-color: var(--strongest);
     border-color: var(--strongest);
     box-shadow: 0 4px 10px rgb(0 0 0 / 0.12);
     color: var(--strongest);
@@ -134,6 +152,8 @@
 }
 
 .btn-danger-ghost {
+  --bs-btn-hover-border-color: var(--dangerred);
+  --bs-btn-hover-color: var(--dangerred);
   border: 1px solid var(--dangerred);
   color: var(--dangerred);
 
@@ -142,6 +162,9 @@
   }
 
   &:hover {
+    --bs-btn-active-bg: var(--dangerred);
+    --bs-btn-active-border-color: var(--dangerred);
+    --bs-btn-active-color: var(--chrome-fg);
     background-color: var(--dangerred);
     border-color: var(--dangerred);
     color: var(--chrome-fg);
@@ -153,6 +176,10 @@
 }
 
 .btn-neutral {
+  --bs-btn-active-bg: var(--firstlevel);
+  --bs-btn-active-border-color: var(--superlight);
+  --bs-btn-active-color: var(--mediumstrong);
+  --bs-btn-hover-border-color: var(--superlight);
   background-color: var(--firstlevel);
   border: 1px solid var(--superlight);
   color: var(--medium);

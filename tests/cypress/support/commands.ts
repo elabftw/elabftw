@@ -91,6 +91,17 @@ Cypress.Commands.add('getExperimentId', () => {
         });
     });
 });
+// A visible fading dialog can still steal focus or ignore a dismissal.
+Cypress.Commands.add('openModal', (trigger: string, modal: string) => {
+  const shown = cy.stub();
+  cy.get(modal).then(dialog => {
+    dialog[0].addEventListener('shown.bs.modal', shown, { once: true });
+  });
+  cy.get(trigger).first().click();
+  cy.wrap(shown, { log: false }).should('have.been.calledOnce');
+  return cy.get(modal).should('be.visible');
+});
+
 // create new entity (experiment or item. default: experiment)
 Cypress.Commands.add('createEntity', (
   type: 'experiment' | 'item' = 'experiment',
@@ -101,8 +112,7 @@ Cypress.Commands.add('createEntity', (
     item: { page: '/database.php', modal: '#createModal' },
   }[type];
   cy.visit(config.page);
-  cy.get('#sidebar-create-button').click();
-  cy.get(config.modal).should('be.visible');
+  cy.openModal('#sidebar-create-button', config.modal);
   // create modal -> enter title & confirm
   // do not use .type() here or for some reason the title won't be complete...
   cy.get('#createNewFormTitle')
@@ -115,10 +125,9 @@ Cypress.Commands.add('createEntity', (
 });
 // metadata helpers
 Cypress.Commands.add('addMetadataField', (fieldName: string, type: string) => {
-  cy.get('[data-cy="addMetadataField"]').first().click();
-  cy.get('#fieldBuilderModal').should('be.visible');
+  cy.openModal('[data-cy="addMetadataField"]', '#fieldBuilderModal');
   cy.get('#newFieldTypeSelect').select(type);
-  cy.get('#newFieldKeyInput').wait(500).type(fieldName);
+  cy.get('#newFieldKeyInput').type(fieldName);
   cy.get('[data-action="save-new-field"]').click();
   cy.get('.overlay').first().should('be.visible').should('contain', 'Saved');
   cy.get('#metadataDiv').should('be.visible').should('contain', fieldName);

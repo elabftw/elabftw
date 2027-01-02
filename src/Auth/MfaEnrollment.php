@@ -22,6 +22,8 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Models\WebAuthnCredentials;
 use PDO;
 
+use function array_map;
+
 /**
  * Save a new second factor of a user.
  * Eligibility is checked and the factor saved while the factors of the user are locked,
@@ -139,7 +141,7 @@ final class MfaEnrollment
         $req = $this->Db->prepare('SELECT id FROM webauthn_credentials WHERE users_id = :userid FOR UPDATE');
         $req->bindValue(':userid', $this->userid, PDO::PARAM_INT);
         $this->Db->execute($req);
-        $ids = $req->fetchAll(PDO::FETCH_COLUMN);
+        $ids = array_map('intval', $req->fetchAll(PDO::FETCH_COLUMN));
         $proof?->consume($this->userid, $user['mfa_secret'], $user['auth_service'], $ids);
         return array(!empty($user['mfa_secret']), $ids !== array());
     }

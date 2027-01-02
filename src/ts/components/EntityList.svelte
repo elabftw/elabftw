@@ -614,7 +614,7 @@
       {@const createDataType = getCreateDataType(entityType)}
 
       <section
-        class={`entity ${template ? 'entity-template' : ''} pl-3 py-3 d-flex`}
+        class={`entity ${template ? 'entity-template' : ''} ps-3 py-3 d-flex`}
         id={`parent_${bodyId}`}
         data-entity-id={entity.id}
         style={`--left-color: #${getLeftColor(entity)};`}
@@ -629,7 +629,7 @@
             data-randomid={bodyId}
             data-type={entityType}
             aria-label={t('Select')}
-            class='mr-3'
+            class='me-3'
           />
         </div>
 
@@ -695,7 +695,7 @@
 
             {#if entity.category}
               <button
-                class='btn catstat-btn category-btn mr-1'
+                class='btn catstat-btn category-btn me-1'
                 type='button'
                 style={`--bg: #${getLeftColor(entity)}; --fg: #${entity.category_color_fg}; line-height:normal;`}
                 data-key='category'
@@ -708,7 +708,7 @@
 
             {#if entity.status}
               <button
-                class='btn catstat-btn mr-1 status-btn bg-firstlevel'
+                class='btn catstat-btn me-1 status-btn bg-firstlevel'
                 type='button'
                 data-key='status'
                 data-value={entity.status}
@@ -724,15 +724,15 @@
             {/if}
 
             {#if (entity.rating ?? 0) > 0}
-              <span class='rating-show rounded p-1 font-weight-bold'>
-                <i class='fas fa-star mr-1' title='☻'></i>{entity.rating}
+              <span class='rating-show rounded p-1 fw-bold'>
+                <i class='fas fa-star me-1' title='☻'></i>{entity.rating}
               </span>
             {/if}
           </div>
 
           <div class='d-flex title flex-nowrap my-2'>
             {#if entity.custom_id}
-              <span class='color-medium mr-1 text-nowrap' title={t('Custom ID')}>
+              <span class='color-medium me-1 text-nowrap' title={t('Custom ID')}>
                 {entity.custom_id}
               </span>
             {/if}
@@ -755,7 +755,7 @@
             {/if}
 
             {#if entity.team != null && currentTeam !== entity.team && !isAnon && entity.team_name}
-              <span class='badge badge-pill badge-light'>{entity.team_name}</span>
+              <span class='badge rounded-pill text-bg-light'>{entity.team_name}</span>
             {/if}
           </div>
 
@@ -770,7 +770,7 @@
           <p class='my-2'>
             {#if (entity.tags_decoded?.length ?? 0) > 0}
               <span class='d-inline-flex flex-wrap'>
-                <i class='fas fa-tags mr-1 fa-fw'></i>
+                <i class='fas fa-tags me-1 fa-fw'></i>
 
                 {#each entity.tags_decoded ?? [] as tag, tagIndex (`${entity.id}-${tag.id}-${tagIndex}`)}
                   <a
@@ -792,7 +792,7 @@
                 data-action='create-entity'
                 data-type={createDataType}
                 data-tplid={entity.id}
-                class='btn btn-primary left-icon mr-1 lh-normal p-2 border-0 hl-hover-gray'
+                class='btn btn-primary left-icon me-1 lh-normal p-2 border-0 hl-hover-gray'
                 title={createLabel}
                 aria-label={createLabel}
               >
@@ -801,12 +801,12 @@
             {/if}
 
             {#if entity.locked}
-              <div class='btn left-icon mr-1 lh-normal p-2 border-0 bgnd-gray disabled'>
+              <div class='btn left-icon me-1 lh-normal p-2 border-0 bgnd-gray disabled'>
                 <i class='fas fa-lock fa-fw'></i>
               </div>
             {:else if entity.state === EntityState.Deleted}
               <div
-                class='btn btn-secondary mr-1 lh-normal p-2 border-0'
+                class='btn btn-secondary me-1 lh-normal p-2 border-0'
                 data-action='restore-entity-showmode'
                 title={t('Restore entry')}
                 data-endpoint={entityType}
@@ -817,7 +817,7 @@
             {:else if canEditEntity(entity)}
               <a
                 href={`?mode=edit&id=${entity.id}`}
-                class='btn btn-secondary left-icon mr-1 lh-normal p-2 border-0'
+                class='btn btn-secondary left-icon me-1 lh-normal p-2 border-0'
                 title={t('Edit')}
                 aria-label={t('Edit')}
               >
@@ -826,7 +826,7 @@
             {:else}
               <a
                 href={`?mode=view&id=${entity.id}`}
-                class='btn btn-secondary left-icon mr-1 lh-normal p-2 border-0'
+                class='btn btn-secondary left-icon me-1 lh-normal p-2 border-0'
                 title={t('View')}
                 aria-label={t('View')}
               >
@@ -836,7 +836,7 @@
 
             <button
               type='button'
-              class='btn btn-neutral mr-2 lh-normal'
+              class='btn btn-neutral me-2 lh-normal'
               data-type={entityType}
               data-id={entity.id}
               data-opened-icon='fa-caret-down'
@@ -865,7 +865,7 @@
           </div>
         </div>
 
-        <div class='d-flex justify-content-end ml-auto text-nowrap'>
+        <div class='d-flex justify-content-end ms-auto text-nowrap'>
           <div>
             <button
               type='button'
@@ -873,7 +873,7 @@
               aria-label={t('toggle-pin')}
               data-action='toggle-pin'
               data-id={entity.id}
-              class={`btn ${entity.is_pinned ? 'bgnd-gray' : 'hl-hover-gray'} p-2 mr-2 lh-normal border-0`}
+              class={`btn ${entity.is_pinned ? 'bgnd-gray' : 'hl-hover-gray'} p-2 me-2 lh-normal border-0`}
             >
               <i class={`fas fa-thumbtack ${!entity.is_pinned ? 'color-weak' : ''} fa-fw`}></i>
             </button>

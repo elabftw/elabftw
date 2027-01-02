@@ -8,9 +8,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='createModalLabel'>{{ 'Create a new entry'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
-          <span aria-hidden='true'>&times;</span>
-        </button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <form id='createNewForm' aria-label='{{ 'Create a new entry'|trans }}'>
         <input id='createNewCompoundInput' type='hidden' name='compound' value='' />
@@ -18,7 +16,7 @@
           <div class='mb-4'>
             <label class='d-block'>{{ 'Select a type'|trans }}</label>
             {% macro createTypeOption(value, id, label, canWrite, createLabel) %}
-              <div class='form-check-inline'>
+              <div class='form-check form-check-inline'>
                 {% set disabled = not canWrite %}
                 <input type='radio' class='form-check-input' name='type' required autocomplete='off' value='{{ value }}' id='{{ id }}' data-create-label='{{ createLabel }}' {{ disabled ? 'disabled' }}/>
                 <div class='{{ disabled ? 'infotip' }}'>
@@ -33,19 +31,19 @@
             {{ _self.createTypeOption('items_types', 'createNewTypeItemsTypes', 'Resource template', canWriteResourcesTemplates, 'Create resource template'|trans) }}
           </div>
           <div class='my-2'>
-            <label for='createNewFormTitle'>{{ 'Enter a title'|trans }}</label>
+            <label class='form-label' for='createNewFormTitle'>{{ 'Enter a title'|trans }}</label>
             <input name='title' placeholder='{{ 'Type a descriptive title...'|trans }}' class='form-control' type='text' id='createNewFormTitle' />
             {# aria-describedby is only set from js while a template is selected #}
             <p id='createNewTitleHint' class='smallgray mt-1 mb-0' hidden>{{ 'Leave the title empty to use the title of the selected template.'|trans }}</p>
           </div>
           <hr>
           <button type='button' data-action='toggle-templates' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='btn btn-ghost mt-1' id='createTplToggleBtn' aria-expanded='false' aria-controls='createNewTemplatesDiv'>
-            <i class='fas fa-caret-right mr-1'></i>{{ 'Choose a template (optional)'|trans }}
+            <i class='fas fa-caret-right me-1'></i>{{ 'Choose a template (optional)'|trans }}
           </button>
           {# d-flex is on an inner element, as its !important display would override the hidden attribute #}
           <div id='createNewSelectedTplDiv' class='mt-2' hidden>
             <div class='d-flex flex-wrap align-items-center'>
-              <span class='mr-2 text-break' aria-live='polite'>{{ 'Selected template:'|trans }} <strong id='createNewSelectedTplTitle'></strong></span>
+              <span class='me-2 text-break' aria-live='polite'>{{ 'Selected template:'|trans }} <strong id='createNewSelectedTplTitle'></strong></span>
               <button type='button' class='btn btn-ghost btn-sm' data-action='clear-template-selection'>{{ 'Clear selection'|trans }}</button>
             </div>
           </div>
@@ -53,23 +51,23 @@
             <h6>{{ 'Select a template'|trans }}</h6>
             <p class='smallgray'>{{ 'Adjust the scope and select a category to filter results.'|trans }}</p>
               <div class='d-flex flex-row justify-content-between mb-2'>
-                <div id='createNewScopeSelect' class='btn-group mr-1'>
-                  <button class='btn btn-ghost dropdown-toggle' type='button' data-toggle='dropdown' aria-haspopup='true' aria-label='{{ 'Scope'|trans }}' title='{{ 'Scope'|trans }}' aria-expanded='false'>{{ 'Scope'|trans }}<i class='fas fa-user fa-fw mx-1'></i></button>
+                <div id='createNewScopeSelect' class='btn-group me-1'>
+                  <button class='btn btn-ghost dropdown-toggle' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-label='{{ 'Scope'|trans }}' title='{{ 'Scope'|trans }}' aria-expanded='false'>{{ 'Scope'|trans }}<i class='fas fa-user fa-fw mx-1'></i></button>
                   <div class='dropdown-menu'>
                     <h6 class='dropdown-header'>{{ 'Scope'|trans }}</h6>
                     <button type='button' data-value='1' class='btn btn-dropdown-item dropdown-item createNewScopeBtn active'>
-                      <i class='fas fa-user fa-fw mr-1'></i>{{ 'Self'|trans }}
+                      <i class='fas fa-user fa-fw me-1'></i>{{ 'Self'|trans }}
                     </button>
                     <button type='button' data-value='2' class='btn btn-dropdown-item dropdown-item createNewScopeBtn'>
-                      <i class='fas fa-users fa-fw mr-1'></i>{{ 'Team'|trans }}
+                      <i class='fas fa-users fa-fw me-1'></i>{{ 'Team'|trans }}
                     </button>
                     <button type='button' data-value='3' class='btn btn-dropdown-item dropdown-item createNewScopeBtn'>
-                      <i class='fas fa-globe fa-fw mr-1'></i>{{ 'Everything'|trans }}
+                      <i class='fas fa-globe fa-fw me-1'></i>{{ 'Everything'|trans }}
                     </button>
                   </div>
                 </div>
                 {# Warning: repetition of the two select because the data is available in the html already: saves us from populating it in js #}
-                <select class='form-control createNewCategoryList' data-endpoint='items_types' aria-label='{{ 'Filter category'|trans }}' id='createNewCategoryList_items' hidden>
+                <select class='form-select createNewCategoryList' data-endpoint='items_types' aria-label='{{ 'Filter category'|trans }}' id='createNewCategoryList_items' hidden>
                   <option value='' class='dropdown-header' data-action='clear'>{{ 'Filter category'|trans }}</option>
                   <option value='null'>{{ 'No category'|trans }}</option>
                   {% for category in App.itemsCategoryArr %}
@@ -77,7 +75,7 @@
                   {% endfor %}
                 </select>
 
-                <select class='form-control createNewCategoryList' data-endpoint='experiments_templates' aria-label='{{ 'Filter category'|trans }}' id='createNewCategoryList_experiments' hidden>
+                <select class='form-select createNewCategoryList' data-endpoint='experiments_templates' aria-label='{{ 'Filter category'|trans }}' id='createNewCategoryList_experiments' hidden>
                   <option value='' class='dropdown-header' data-action='clear'>{{ 'Filter category'|trans }}</option>
                   <option value='null'>{{ 'No category'|trans }}</option>
                   {% for category in App.experimentsCategoryArr %}
@@ -92,10 +90,10 @@
                 <table class='table' aria-describedby='createModalLabel' data-table-sort='true'>
                   <thead>
                   <tr>
-                    <th scope='col' class='no-sort'><span class='sr-only'>{{ 'Select'|trans }}</span></th>
+                    <th scope='col' class='no-sort'><span class='visually-hidden'>{{ 'Select'|trans }}</span></th>
                     <th scope='col'>{{ 'Title'|trans }}</th>
                     <th scope='col' class='d-none d-sm-table-cell'>{{ 'Owner'|trans }}</th>
-                    <th scope='col' class='no-sort'><span class='sr-only'>{{ 'Actions'|trans }}</span></th>
+                    <th scope='col' class='no-sort'><span class='visually-hidden'>{{ 'Actions'|trans }}</span></th>
                   </tr>
                   </thead>
                   <tbody id='tplCreateNewTable'>
@@ -107,7 +105,7 @@
                   <td><input type='radio' class='create-new-tpl-radio' name='createNewTemplate' value='' data-ignore='1' autocomplete='off' /></td>
                   <td><label class='mb-0'></label></td>
                   <td class='d-none d-sm-table-cell'></td>
-                  <td><span class='sr-only'>{{ 'Actions'|trans }}</span>
+                  <td><span class='visually-hidden'>{{ 'Actions'|trans }}</span>
                     <div class='d-flex flex-nowrap'>
                       {# new tab: previewing must not discard what is entered in the modal #}
                       <a href='replacedinjs' class='btn btn-ghost' target='_blank' rel='noopener' title='{{ 'View template'|trans }}' aria-label='{{ 'View template'|trans }}'>
@@ -118,11 +116,11 @@
                 </tr>
               </template>
             </div>
-            <a href='replacedinjs' class='btn btn-ghost' id='manageTplLink'><i class='fas fa-cogs mr-1'></i>{{ 'Manage templates'|trans }}</a>
+            <a href='replacedinjs' class='btn btn-ghost' id='manageTplLink'><i class='fas fa-cogs me-1'></i>{{ 'Manage templates'|trans }}</a>
           </div>
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='button' class='btn btn-ghost' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
           {# only submit button of the form, so pressing Enter in the form triggers it #}
           <button type='submit' data-cy='create-entity' data-action='create-entity' data-type='' class='btn btn-primary' id='createNewSubmitBtn'>{{ 'Create experiment'|trans }}</button>
         </div>

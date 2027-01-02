@@ -4,9 +4,10 @@
 <div id='stepsDiv'>
 {% set showStepInBody = Entity.entityData.body_html is defined and Entity.entityData.body_html != '' and not Entity.entityData.hide_main_text %}
 {% if Entity.entityData.steps or stepGroups %}
-  <h3 title='{{ 'Toggle visibility'|trans }}' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='stepsDivContent'><i class='fas fa-caret-down mr-2 fa-fw'></i>{{ 'Steps'|trans }} ({{ Entity.entityData.steps|length }})</h3>
-  <div class='row mt-2' id='stepsDivContent' data-save-hidden='stepsDivContent'>
-    <div class='ml-3 mt-3 col-md-12'>
+  <h3 title='{{ 'Toggle visibility'|trans }}' data-action='toggle-next' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='stepsDivContent'><i class='fas fa-caret-down me-2 fa-fw'></i>{{ 'Steps'|trans }} ({{ Entity.entityData.steps|length }})</h3>
+  <div class='steps-panel mt-2' id='stepsDivContent' data-save-hidden='stepsDivContent'>
+    {% include 'step-progress.html' %}
+    <div class='px-2'>
       {% if stepGroups is empty %}
         {% for step in Entity.entityData.steps %}
           {% include 'step-view-row.html' %}
@@ -16,11 +17,11 @@
         {% if ungroupedSteps is not empty %}
           <div class='step-group mb-3'>
             <div class='step-group-header d-flex align-items-center rounded px-2 py-2 mb-1'>
-              <button class='btn btn-transparent p-0 mr-1' data-action='toggle-next' data-toggle-target='step_group_view_general' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='step_group_view_general' title='{{ 'Toggle visibility'|trans }}'>
+              <button class='btn btn-transparent p-0 me-1' data-action='toggle-next' data-toggle-target='step_group_view_general' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='step_group_view_general' title='{{ 'Toggle visibility'|trans }}'>
                 <i class='fas fa-caret-down fa-fw'></i>
               </button>
               <strong>{{ 'Default group'|trans }}</strong>
-              <span class='text-muted ml-2'>{{ ungroupedSteps|filter(s => s.finished)|length }}/{{ ungroupedSteps|length }}</span>
+              <span class='text-body-secondary ms-2'>{{ ungroupedSteps|filter(s => s.finished)|length }}/{{ ungroupedSteps|length }}</span>
             </div>
             <div id='step_group_view_general' data-save-hidden='step_group_view_general'>
               {% for step in ungroupedSteps %}
@@ -34,11 +35,11 @@
           {% set groupSteps = Entity.entityData.steps|filter(s => s.group_id == group.id) %}
           <div class='step-group mb-3'>
             <div class='step-group-header d-flex align-items-center rounded px-2 py-2 mb-1'>
-              <button class='btn btn-transparent p-0 mr-1' data-action='toggle-next' data-toggle-target='step_group_view_{{ group.id }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='step_group_view_{{ group.id }}'>
+              <button class='btn btn-transparent p-0 me-1' data-action='toggle-next' data-toggle-target='step_group_view_{{ group.id }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' type='button' aria-expanded='true' aria-controls='step_group_view_{{ group.id }}'>
                 <i class='fas fa-caret-down fa-fw'></i>
               </button>
               <strong>{{ group.title }}</strong>
-              <span class='text-muted ml-2'>{{ groupSteps|filter(s => s.finished)|length }}/{{ groupSteps|length }}</span>
+              <span class='text-body-secondary ms-2'>{{ groupSteps|filter(s => s.finished)|length }}/{{ groupSteps|length }}</span>
             </div>
             <div id='step_group_view_{{ group.id }}' data-save-hidden='step_group_view_{{ group.id }}'>
               {% for step in groupSteps %}

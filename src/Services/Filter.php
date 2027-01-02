@@ -17,6 +17,7 @@ use Elabftw\Elabftw\FsTools;
 use Elabftw\Exceptions\ImproperActionException;
 use HTMLPurifier;
 use HTMLPurifier_HTML5Config;
+use Symfony\Component\HttpFoundation\InputBag;
 use ValueError;
 
 use function filter_var;
@@ -32,6 +33,7 @@ use function str_replace;
 use function grapheme_extract;
 use function sprintf;
 
+use const FILTER_VALIDATE_INT;
 use const GRAPHEME_EXTR_MAXBYTES;
 use const GRAPHEME_EXTR_MAXCHARS;
 
@@ -200,6 +202,28 @@ final class Filter
         } catch (ValueError) {
             return _('Untitled');
         }
+    }
+
+    /**
+     * Read an int from the request. An empty value (?scope=) is the same as no value: the default is used.
+     * InputBag::getInt() throws on an empty string since Symfony 7.
+     *
+     * @param InputBag<*> $bag
+     */
+    public static function intFromBag(InputBag $bag, string $name, int $default = 0): int
+    {
+        return ($bag->all()[$name] ?? '') === '' ? $default : $bag->getInt($name);
+    }
+
+    /**
+     * Read an int from the cookies. An invalid value is ignored instead of throwing:
+     * the browser sends it with every request, so the user would be stuck until the cookie is removed.
+     *
+     * @param InputBag<*> $cookies
+     */
+    public static function intFromCookies(InputBag $cookies, string $name): int
+    {
+        return (int) filter_var($cookies->all()[$name] ?? null, FILTER_VALIDATE_INT);
     }
 
     public static function intOrNull(string|int $input): ?int

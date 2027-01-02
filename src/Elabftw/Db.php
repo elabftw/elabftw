@@ -27,6 +27,7 @@ use function json_encode;
 use function preg_match;
 use function preg_replace;
 use function round;
+use function str_replace;
 use function trim;
 
 /**
@@ -114,6 +115,7 @@ final class Db
     /**
      * Prepare a query
      *
+     * @psalm-database-prepare $sql
      * @param string $sql The SQL query
      */
     public function prepare(string $sql): PDOStatement
@@ -151,6 +153,8 @@ final class Db
     /**
      * Force fetch() to return an array or throw exception if result is false
      * because this is hard to test
+     *
+     * @psalm-database-fetch $req
      */
     public function fetch(PDOStatement $req): array
     {
@@ -165,6 +169,7 @@ final class Db
      * Make a simple query
      *
      * @param string $sql The SQL query
+     * @psalm-database-query $sql
      */
     public function q(string $sql): PDOStatement
     {
@@ -207,6 +212,16 @@ final class Db
     }
 
     /**
+     * Quote the name of a column, table or database: identifiers cannot be bound as parameters
+     *
+     * @psalm-taint-escape sql
+     */
+    public static function quoteIdentifier(string $identifier): string
+    {
+        return '`' . str_replace('`', '``', $identifier) . '`';
+    }
+
+    /**
      * Get number of SQL queries for the page
      */
     public function getNumberOfQueries(): int
@@ -214,7 +229,7 @@ final class Db
         return $this->nq;
     }
 
-    public function getAttribute(int $attr): ?string
+    public function getAttribute(int $attr): mixed
     {
         return $this->connection->getAttribute($attr);
     }

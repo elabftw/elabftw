@@ -1,0 +1,47 @@
+{% set ext = upload.real_name|getExt %}
+{% set archived = upload.state == enum('Elabftw\\Enums\\State').Archived.value %}
+{% set downloadUrl %}app/download.php?f={{ upload.long_name|e('url') }}&amp;name={{ upload.real_name|e('url') }}&amp;storage={{ upload.storage }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}{% endset %}
+{% set isImage = ext matches '/^(bmp|jpg|jpeg|png|gif|tif|tiff|pdf|eps|svg|heic|webp)$/' %}
+{% set isMolecule = ext in constant('Elabftw\\Elabftw\\Extensions::MOLECULE') %}
+{% set isDna = ext in constant('Elabftw\\Elabftw\\Extensions::DNA') %}
+{% set isVideo = ext in constant('Elabftw\\Elabftw\\Extensions::PREVIEW_VIDEO') %}
+{% set isAudio = ext in constant('Elabftw\\Elabftw\\Extensions::AUDIO') %}
+{% set isSheet = ext in constant('Elabftw\\Elabftw\\Extensions::SPREADSHEET') %}
+{% if isImage %}
+  {% set thumbnail %}app/download.php?f={{ (upload.long_name ~ '_th.jpg')|e('url') }}&amp;storage={{ upload.storage }}&amp;name={{ upload.real_name|e('url') }}{% if accessKey %}&amp;access_key={{ accessKey|e('url') }}{% endif %}{% endset %}
+{% endif %}
+
+{% set tableLayout = App.Users.userData.uploads_layout == 0 %}
+{% set commentButton %}
+  {% if not upload.immutable or upload.comment %}
+    {% set commentLabel = upload.comment ?: 'Add a comment'|trans %}
+    <button type='button' class='btn btn-transparent upload-tile-comment text-truncate {{ tableLayout ? 'text-start' }}' data-action='more-info-upload' data-uploadid='{{ upload.id }}' title='{{ commentLabel }}'>
+      <i class='fas fa-comment me-1' aria-hidden='true'></i><span>{{ commentLabel }}</span>
+    </button>
+  {% endif %}
+{% endset %}
+
+{# Keep media inert until the card or row is opened. #}
+{% set details %}
+  <template id='uploadDetails_{{ upload.id }}'>
+    {% if isImage or isMolecule or isDna or isVideo or isAudio or isSheet or ext in ['txt', 'md', 'json'] %}
+      <div class='upload-details-preview text-center mb-3'>
+        {% include 'upload-grid-media.html' %}
+      </div>
+    {% endif %}
+    <p class='d-flex flex-wrap align-items-center mb-2 small'>
+      <a class='btn btn-sm btn-secondary text-nowrap me-2 my-1' data-upload-download href='{{ downloadUrl }}' download='{{ upload.real_name }}'>
+        <i class='fas fa-download me-1' aria-hidden='true'></i>{{ 'Download'|trans }}
+      </a>
+      {{ upload.filesize|default('0')|formatBytes }} · {{ upload.created_at }}
+    </p>
+    {% include 'upload-comment.html' %}
+    {% include 'upload-more-info.html' %}
+    {% if not tableLayout %}{% include 'upload-replace-form.html' %}{% endif %}
+  </template>
+{% endset %}
+{% if tableLayout %}
+  {% include 'upload-table-row.html' %}
+{% else %}
+  {% include 'upload-grid-card.html' %}
+{% endif %}

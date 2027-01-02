@@ -11,10 +11,10 @@
 
 {# TAB 1 MEMBERS #}
 <div data-tabcontent='1' hidden>
-  <h2 class='p-2 pl-3 mb-3 section-title'>{{ App.Teams.teamArr.name }}</h2>
+  <h2 class='p-2 ps-3 mb-3 section-title'>{{ App.Teams.teamArr.name }}</h2>
     {{ 'Members'|trans }}: {{ teamsStats.active_users_count }} &ndash; {% trans %}Experiment{% plural teamsStats.totxp %}Experiments{% endtrans %}: {{ teamsStats.totxp }} ({{ teamsStats.totxpts }} timestamped) &ndash; {% trans %}Resource{% plural teamStats.totdb %}Resources{% endtrans %}: {{ teamsStats.totdb }}
 
-  <h2 class='p-2 pl-3 mb-3 mt-3 section-title'>{{ 'Members'|trans }}</h2>
+  <h2 class='p-2 ps-3 mb-3 mt-3 section-title'>{{ 'Members'|trans }}</h2>
   {% include 'filter-input-snippet.html' with {'target': 'teamTable'} %}
   <div class='table-container'>
     <table class='table' aria-describedby='pageTitle' data-table-sort='true'>
@@ -50,8 +50,8 @@
 
 {# TAB 2 EMAIL #}
 <div data-tabcontent='2' hidden>
-  <h2 class='p-2 pl-3 mb-3 section-title'>{{ 'Send an email to users'|trans }}</h2>
-  <form class='pl-3' id='emailTeamForm' aria-label='{{ 'Mass email form'|trans }}'>
+  <h2 class='p-2 ps-3 mb-3 section-title'>{{ 'Send an email to users'|trans }}</h2>
+  <form class='ps-3' id='emailTeamForm' aria-label='{{ 'Mass email form'|trans }}'>
     <label>{{ 'Send to'|trans }}</label>
     <div class='form-check'>
       <input class='form-check-input' type='radio' name='target' value='team' id='targetTeam' checked> <label class='form-check-label' for='targetTeam'>{{ 'Members of team %s'|trans|format(App.Teams.teamArr.name) }}</label>
@@ -61,10 +61,10 @@
         <input class='form-check-input' type='radio' name='target' value='teamgroup_{{ teamgroup.id }}' id='targetTeamgroup_{{ teamgroup.id }}'> <label class='form-check-label' for='targetTeamgroup_{{ teamgroup.id }}'>{{ 'Members of teamgroup %s'|trans|format(teamgroup.name) }}</label>
       </div>
     {% endfor %}
-    <div class='form-group'>
-      <label for='emailSubject'>{{ 'Subject'|trans }}</label>
+    <div class='mb-3'>
+      <label class='form-label' for='emailSubject'>{{ 'Subject'|trans }}</label>
       <input type='text' id='emailSubject' name='subject' class='form-control' required />
-      <label for='emailBody'>{{ 'Content'|trans }}</label>
+      <label class='form-label' for='emailBody'>{{ 'Content'|trans }}</label>
       <textarea id='emailBody' name='body' class='form-control' rows='10' required></textarea>
     </div>
     <div class='mt-4 text-center'>
@@ -75,13 +75,13 @@
 
 {# TAB 3 PROCUREMENT REQUESTS #}
 <div data-tabcontent='3' hidden>
-  <h2 class='p-2 pl-3 section-title'>{{ 'Procurement requests'|trans }}</h2>
-  <div class='pl-3 my-2'>
+  <h2 class='p-2 ps-3 section-title'>{{ 'Procurement requests'|trans }}</h2>
+  <div class='ps-3 my-2'>
     {% if teamProcurementRequestsArr %}
       {# DOWNLOAD as CSV #}
       <div class='mb-4 d-flex flex-row-reverse'>
         <a href='/api/v2/teams/current/procurement_requests?format=csv'><button type='button' class='btn btn-secondary'>{{ 'Download'|trans }} (.csv)</button></a>
-        <a class='btn btn-ghost ml-auto mr-2 external-link' href='https://doc.elabftw.net/docs/usage/user-guide/resources#making-a-resource-procurable' target='_blank' rel='noopener'>{{ 'Documentation'|trans }}</a>
+        <a class='btn btn-ghost ms-auto me-2 external-link' href='https://doc.elabftw.net/docs/usage/user-guide/resources#making-a-resource-procurable' target='_blank' rel='noopener'>{{ 'Documentation'|trans }}</a>
       </div>
       {% include 'filter-input-snippet.html' with {'target': 'procurementRequestsTable'} %}
 
@@ -99,7 +99,7 @@
               <th scope='col'>{{ 'Comment'|trans }}</th>
               <!--th scope='col'>{{ 'Quote'|trans }}</th-->
               <th scope='col'>{{ 'State'|trans }}</th>
-              <th scope='col'><span class='sr-only'>{{ 'Actions'|trans }}</span></th>
+              <th scope='col'><span class='visually-hidden'>{{ 'Actions'|trans }}</span></th>
             </tr>
           </thead>
           {# this is the element to reload after a change, don't use the full div so we keep the js working in table headers #}
@@ -107,7 +107,7 @@
             {% for req in teamProcurementRequestsArr %}
               <tr>
                 <td class='no-wrap' data-label='{{ 'Resource'|trans }}'>
-                  <a href='/database.php?mode=view&amp;id={{ req.entity_id }}' class='btn btn-ghost mr-2'>
+                  <a href='/database.php?mode=view&amp;id={{ req.entity_id }}' class='btn btn-ghost me-2'>
                     <i class='fas fa-eye'></i>
                   </a>{{ req.entity_title }}</td>
                 {# REQUESTER #}
@@ -119,10 +119,10 @@
                 {# TOTAL #}
                 <td data-label='{{ 'Total'|trans }}'>{{ req.total }} {{ req.symbol }}</td>
                 <td data-label='{{ 'Quantity received'|trans }}'><span class='hl-hover p-1 rounded malleableColumn' data-endpoint='teams/current/procurement_requests' data-target='qty_received' data-input-type='number' data-id='{{ req.id }}'>{{ req.qty_received }}</span></td>
-                <td data-label='{{ 'Comment'|trans }}'><span class='hl-hover p-1 rounded malleableColumn {{ not req.body ? 'font-italic' }}' data-endpoint='teams/current/procurement_requests' data-target='body' data-id='{{ req.id }}'>{{ req.body|default('unset'|trans) }}</span></td>
+                <td data-label='{{ 'Comment'|trans }}'><span class='hl-hover p-1 rounded malleableColumn {{ not req.body ? 'fst-italic' }}' data-endpoint='teams/current/procurement_requests' data-target='body' data-id='{{ req.id }}'>{{ req.body|default('unset'|trans) }}</span></td>
                 <td data-label='{{ 'State'|trans }}'><span class='hl-hover p-1 rounded malleableState' data-id='{{ req.id }}'>{{ req.state_human }}</span></td>
                 {# delete will actually cancel it #}
-                <td><span class='sr-only'>{{ 'Actions'|trans }}</span>
+                <td><span class='visually-hidden'>{{ 'Actions'|trans }}</span>
                   {% if req.state != enum('Elabftw\\Enums\\ProcurementState').Cancelled.value %}
                     <button class='btn btn-danger-ghost' title='{{ 'Cancel order'|trans }}' data-action='cancel-procurement-request' aria-label='{{ 'Cancel order'|trans }}' type='button' data-id='{{ req.id }}'>
                       <i class='fas fa-trash-alt'></i>

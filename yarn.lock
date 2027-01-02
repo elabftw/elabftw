@@ -5,15 +5,15 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
-"3dmol@npm:^2.5.5":
-  version: 2.5.5
-  resolution: "3dmol@npm:2.5.5"
+"3dmol@npm:^3.0.0":
+  version: 3.0.0
+  resolution: "3dmol@npm:3.0.0"
   dependencies:
     iobuffer: "npm:^5.0.0"
     netcdfjs: "npm:^3.0.0"
     pako: "npm:^2.1.0"
     upng-js: "npm:^2.1.0"
-  checksum: 10c0/ce4dc449fd7b3ce17efac88bbb3eec5e3d822d66258db663306c122b9e8fd7100069c1682b4b4b750eb3f1bd9f0e57e640ede08acac4c2e33d98095a098dd025
+  checksum: 10c0/28bea82cf82110c0532cfa41129bbcf896e14f713a7062b2536fd8df93d5311517454d786582e9b7c6ed290e8c398f4d2cc7824dc618215186e8dd903842a9a6
   languageName: node
   linkType: hard
 
@@ -2125,12 +2125,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@fullcalendar/bootstrap@npm:^6.1.22":
+"@fullcalendar/bootstrap5@npm:^6.1.22":
   version: 6.1.22
-  resolution: "@fullcalendar/bootstrap@npm:6.1.22"
+  resolution: "@fullcalendar/bootstrap5@npm:6.1.22"
   peerDependencies:
     "@fullcalendar/core": ~6.1.22
-  checksum: 10c0/c2561d2d67a997e848c7ee8ca0be31136e3efc10ae0df7292298e57ba7af7236943d69e49e5f061d3d81f33ccbae1cfc8afd46a08f11a73e896e308223df6514
+  checksum: 10c0/2843067bcdb773ddcd6c3339fd3bcb2a69fdb34b7e67d8f3a9803fd2865f4253892397ea5afcd72021f9ca8c5ea2403b9a8c9ecace97fd9881be0419879563c0
   languageName: node
   linkType: hard
 
@@ -4785,20 +4785,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bootstrap-markdown-fa5@npm:^2.10.2":
-  version: 2.10.2
-  resolution: "bootstrap-markdown-fa5@npm:2.10.2"
-  checksum: 10c0/347fbbb64f916e8baf8d8e56cc1b851d702afe29928c030c42721afd8a6d6902ae85027718c6680cf06b783e7c72d37ab86e0d8b07b777d75450fd064f06f59e
-  languageName: node
-  linkType: hard
-
-"bootstrap@npm:^4.6.2":
-  version: 4.6.2
-  resolution: "bootstrap@npm:4.6.2"
+"bootstrap@npm:^5.3.9":
+  version: 5.3.9
+  resolution: "bootstrap@npm:5.3.9"
   peerDependencies:
-    jquery: 1.9.1 - 3
-    popper.js: ^1.16.1
-  checksum: 10c0/aae7178a306cd9376d10302bf557e00ba7e3bffffb4c0533687c1e0de90f9d30d8883a9b0ac629a2e64131954eca4e03ee06ee665e52b8c44ca66b3599024e8a
+    "@popperjs/core": ^2.11.8
+  checksum: 10c0/6c707349e7db52b44f72c7b5e1e7973c9518adf3843748186d79fc6c38dd956cf0164be15192e3a1dfa8b2151cc6cb5dc13e74d1241e5666009bf651a631c0be
   languageName: node
   linkType: hard
 
@@ -6475,7 +6467,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "elabftw@workspace:."
   dependencies:
-    3dmol: "npm:^2.5.5"
+    3dmol: "npm:^3.0.0"
     "@babel/core": "npm:^8.1.0"
     "@babel/preset-env": "npm:^8.0.7"
     "@babel/preset-react": "npm:^8.0.1"
@@ -6487,7 +6479,7 @@ __metadata:
     "@eslint/eslintrc": "npm:^3.3.7"
     "@eslint/js": "npm:^10.0.1"
     "@fancyapps/fancybox": "npm:^3.5.7"
-    "@fullcalendar/bootstrap": "npm:^6.1.22"
+    "@fullcalendar/bootstrap5": "npm:^6.1.22"
     "@fullcalendar/core": "npm:^6.1.22"
     "@fullcalendar/daygrid": "npm:^6.1.22"
     "@fullcalendar/interaction": "npm:^6.1.22"
@@ -6500,6 +6492,7 @@ __metadata:
     "@mathjax/src": "npm:^4.1.3"
     "@opencloning/tg-oss-bio-parsers": "npm:^1.0.1"
     "@opencloning/tg-oss-ove": "npm:^1.0.1"
+    "@popperjs/core": "npm:^2.11.8"
     "@types/bootstrap": "npm:^5.2.11"
     "@types/dropzone": "npm:^5.7.9"
     "@types/fancybox": "npm:^3.5.7"
@@ -6514,8 +6507,7 @@ __metadata:
     ag-grid-react: "npm:^36.3.0"
     assert: "npm:^2.1.0"
     babel-loader: "npm:^10.1.1"
-    bootstrap: "npm:^4.6.2"
-    bootstrap-markdown-fa5: "npm:^2.10.2"
+    bootstrap: "npm:^5.3.9"
     copy-webpack-plugin: "npm:^14.0.0"
     css-loader: "npm:^7.1.5"
     cssnano: "npm:^8.0.10"
@@ -6541,7 +6533,6 @@ __metadata:
     minimizer-webpack-plugin: "npm:^5.14.0"
     peggy: "npm:^5.1.1"
     phpeggy: "npm:^3.0.0"
-    popper.js: "npm:^1.16.1"
     postcss: "npm:^8.5.32"
     postcss-scss: "npm:^4.0.9"
     prismjs: "npm:^1.30.0"
@@ -6558,7 +6549,7 @@ __metadata:
     svelte-loader: "npm:^3.2.4"
     svelte-preprocess: "npm:^6.0.5"
     terser: "npm:^5.51.2"
-    tinymce: "npm:^6.8.6"
+    tinymce: "patch:tinymce@npm%3A8.12.0#~/src/patches/tinymce-split-menu.patch"
     tom-select: "npm:^2.7.0"
     ts-loader: "npm:^9.6.2"
     typescript: "npm:5.9.3"
@@ -13803,10 +13794,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tinymce@npm:^6.8.6":
-  version: 6.8.6
-  resolution: "tinymce@npm:6.8.6"
-  checksum: 10c0/69d48677366fa95dc7126f8474db92f2903ebc8b1f287541ac0c3a19e9fcd0eee8515278d6424a4a4c9fb7e6313de985c00dc37fcaa01ae676139634d793e2ee
+"tinymce@npm:8.12.0":
+  version: 8.12.0
+  resolution: "tinymce@npm:8.12.0"
+  checksum: 10c0/bb302a575087792a49e3f179caf24ddc6978865672d6de9936cce26addbfd2c08247075b9b587d58a4e96be27a07944f576ede03ccceaadbd7deecee863c3788
+  languageName: node
+  linkType: hard
+
+"tinymce@patch:tinymce@npm%3A8.12.0#~/src/patches/tinymce-split-menu.patch":
+  version: 8.12.0
+  resolution: "tinymce@patch:tinymce@npm%3A8.12.0#~/src/patches/tinymce-split-menu.patch::version=8.12.0&hash=2407cb"
+  checksum: 10c0/7cb7a30a7ff9fb7bfaebd8e18c995a5eb1904e20fa490165b3875403790c4b0941b1184e16e54a9a56e483028c0d54c35fb9d5f595094ea16f9e01d4095982ce
   languageName: node
   linkType: hard
 

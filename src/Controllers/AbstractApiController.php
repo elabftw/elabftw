@@ -18,6 +18,7 @@ use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\InvalidEndpointException;
 use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Services\Check;
+use Elabftw\Services\Filter;
 use Symfony\Component\HttpFoundation\Request;
 
 use function explode;
@@ -72,11 +73,9 @@ abstract class AbstractApiController extends AbstractController
         $req = explode('/', rtrim($this->Request->getPathInfo(), '/'));
 
         // now parse the query string (part after ?)
-        if ($this->Request->query->has('limit')) {
-            $this->limit = $this->Request->query->getInt('limit');
-        }
+        $this->limit = Filter::intFromBag($this->Request->query, 'limit', $this->limit);
         if ($this->Request->query->has('offset')) {
-            $this->offset = $this->Request->query->getInt('offset');
+            $this->offset = Filter::intFromBag($this->Request->query, 'offset');
         }
         if ($this->Request->query->has('search')) {
             $this->search = trim($this->Request->query->getString('search'));

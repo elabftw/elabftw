@@ -35,6 +35,7 @@ final class ReportsHandler extends AbstractRest
 {
     public function __construct(private Users $requester) {}
 
+    /** @param InputBag<*>|null $query */
     public function getResponse(ReportScopes $scope, ?InputBag $query = null): Response
     {
         $httpGetter = new HttpGetter(new Client(), verifyTls: !Env::asBool('DEV_MODE'));
@@ -72,6 +73,7 @@ final class ReportsHandler extends AbstractRest
         return 'api/v2/reports/';
     }
 
+    /** @param InputBag<*>|null $query */
     private static function extractDateFromQuery(?InputBag $query, string $param, string $defaultMoment): DateTimeImmutable
     {
         if ($query !== null && $query->has($param)) {

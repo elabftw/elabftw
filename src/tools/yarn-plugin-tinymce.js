@@ -16,12 +16,17 @@ module.exports = {
     const { PosixFS } = require('@yarnpkg/fslib');
     const { ZipOpenFS } = require('@yarnpkg/libzip');
     const libzip = require('@yarnpkg/libzip').getLibzipSync();
-    const { structUtils, Cache } = require('@yarnpkg/core');
+    const { structUtils, Cache, InstallMode } = require('@yarnpkg/core');
 
     return {
       default: {
         hooks: {
-          async afterAllInstalled(project) {
+          async afterAllInstalled(project, { mode }) {
+            // Lockfile-only installs may not have fetched the TinyMCE archive.
+            if (mode === InstallMode.UpdateLockfile) {
+              return;
+            }
+
             const zipOpenFs = new ZipOpenFS({ libzip });
             const crossFs = new PosixFS(zipOpenFs);
 

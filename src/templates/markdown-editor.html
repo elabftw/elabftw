@@ -1,0 +1,20 @@
+<div id='markdownToolbar' class='btn-toolbar mb-1' role='group' aria-label='{{ 'Markdown'|trans }}' hidden>
+  {% for group in [
+    {bold: ['Bold'|trans, 'bold'], italic: ['Italic'|trans, 'italic'], heading: ['Heading'|trans, 'heading']},
+    {link: ['Insert link'|trans, 'link'], image: ['Insert image'|trans, 'image']},
+    {list: ['Bulleted list'|trans, 'list-ul'], ordered: ['Numbered list'|trans, 'list-ol'], code: ['Code'|trans, 'code'], quote: ['Quote'|trans, 'quote-left']},
+  ] %}
+    <div class='btn-group me-2'>
+      {% for command, item in group %}
+        <button type='button' class='btn btn-sm btn-ghost' data-markdown='{{ command }}' data-cy='markdown-{{ command }}' title='{{ item[0] }}' aria-label='{{ item[0] }}'>
+          <i class='fas fa-{{ item[1] }} fa-fw' aria-hidden='true'></i>
+        </button>
+      {% endfor %}
+    </div>
+  {% endfor %}
+  <button type='button' class='btn btn-sm btn-primary' data-cy='markdown-preview' aria-pressed='false' aria-controls='markdownPreview'>
+    <i class='fas fa-eye' aria-hidden='true'></i> {{ 'Preview'|trans }}
+  </button>
+</div>
+<textarea aria-label='{{ 'Main content'|trans }}' id='body_area' data-cy='markdown-body' class='markdown-textarea' name='body'>{{ Entity.entityData.body }}</textarea>
+<div id='markdownPreview' data-cy='markdown-rendered' class='text-break' hidden></div>

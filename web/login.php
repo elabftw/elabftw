@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Elabftw;
 
+use Elabftw\Auth\SamlSession;
 use Elabftw\Auth\SelectableTeamsProvider;
 use Elabftw\Auth\TosAcceptancePolicy;
 use Elabftw\Auth\TotpEnrollmentProof;
@@ -42,7 +43,7 @@ try {
     // if we are not in https, die saying we work only in https
     if (!$App->Request->isSecure() && !$App->Request->server->has('HTTP_X_FORWARDED_PROTO')) {
         // get the url to display a link to click
-        $url = Env::asString('SITE_URL');
+        $url = Tools::eLabHtmlspecialchars(Env::asUrl('SITE_URL'));
         $message = "eLabFTW works only in HTTPS. Please enable HTTPS on your server or ensure X-Forwarded-Proto header is correctly sent by the load balancer. Or follow this link : <a href='" .
             $url . "'>$url</a>";
         throw new ImproperActionException($message);
@@ -128,11 +129,17 @@ try {
         setcookie('token_team', '', $cookieOptions);
 
         $loggedInUser = new Users($App->Session->get('userid'));
-
-        $authService = $loggedInUser->userData['auth_service'] ?? throw new UnauthorizedException();
-        $authMethod = AuthMethod::tryFrom($authService) ?? throw new UnauthorizedException();
-
         $teams = new SelectableTeamsProvider()->getForUser($loggedInUser->getUserid());
+
+        // Another login may have changed users.auth_service since this session started.
+        $binding = $App->Session->remove(SamlSession::ACTIVE);
+        if ($binding !== null) {
+            $App->Session->set(SamlSession::PENDING, $binding);
+            $authMethod = AuthMethod::Saml;
+        } else {
+            $authService = $loggedInUser->userData['auth_service'] ?? throw new UnauthorizedException();
+            $authMethod = AuthMethod::tryFrom($authService) ?? throw new UnauthorizedException();
+        }
 
         $App->Session->set('team_selection_required', true);
         $App->Session->set('team_selection', $teams->all());

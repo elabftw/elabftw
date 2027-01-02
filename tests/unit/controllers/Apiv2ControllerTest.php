@@ -17,20 +17,25 @@ use Elabftw\Elabftw\CreateUploadFromLocalFile;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
+use Elabftw\Enums\State;
 use Elabftw\Exceptions\ResourceNotFoundException;
 use Elabftw\Models\ApiKeys;
 use Elabftw\Models\BodyRevisions;
 use Elabftw\Models\Comments;
 use Elabftw\Models\Config;
+use Elabftw\Models\Experiments;
 use Elabftw\Models\Links\Containers2ItemsLinks;
 use Elabftw\Models\OntologyProviders;
 use Elabftw\Models\Scheduler;
 use Elabftw\Models\StorageUnits;
+use Elabftw\Models\Uploads;
 use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
+use Elabftw\Storage\Tmp;
 use Elabftw\Traits\TestsUtilsTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -75,6 +80,42 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         $Controller = new Apiv2Controller($user, Request::create('/api/v2/teams/curent', 'GET'));
         $res = $Controller->getResponse();
         $this->assertEquals(Response::HTTP_OK, $res->getStatusCode());
+    }
+
+    public function testEmptyAndInvalidIntParams(): void
+    {
+        $user = $this->getRandomUserInTeam(1);
+        // an empty value is the same as no value
+        $res = new Apiv2Controller($user, Request::create('/api/v2/experiments_templates/?fastq&scope=&limit=&offset=&related=', 'GET'))->getResponse();
+        $this->assertSame(Response::HTTP_OK, $res->getStatusCode());
+        // an invalid one is an error of the client
+        foreach (array('nope', '42') as $scope) {
+            $res = new Apiv2Controller($user, Request::create('/api/v2/experiments_templates/?scope=' . $scope, 'GET'))->getResponse();
+            $this->assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
+        }
+    }
+
+    #[TestWith(array('/api/v2/events?category=&eventOwner=&userid=&approver='))]
+    #[TestWith(array('/api/v2/extra_fields_keys?limit='))]
+    public function testEmptyIntParamsAreIgnored(string $uri): void
+    {
+        $res = new Apiv2Controller($this->getRandomUserInTeam(1), Request::create($uri, 'GET'))->getResponse();
+        $this->assertSame(Response::HTTP_OK, $res->getStatusCode());
+    }
+
+    public function testImportWithEmptyOwner(): void
+    {
+        new Tmp()->getFs()->write('import-empty-owner.csv', "title,body\nImported without an owner,Hello\n");
+        $Controller = new Apiv2Controller($this->getRandomUserInTeam(1), Request::create(
+            '/api/v2/import',
+            Request::METHOD_POST,
+            // the clear button of the owner select sends an empty value: the requester is the owner
+            array('owner' => '', 'entity_type' => EntityType::Experiments->value, 'canread_base' => '30', 'canwrite_base' => '20'),
+            files: array('file' => new UploadedFile(Tmp::getFolder() . '/import-empty-owner.csv', 'import.csv', test: true)),
+            server: array('CONTENT_TYPE' => 'multipart/form-data; boundary=test'),
+        ));
+        $Controller->canWrite = true;
+        $this->assertSame(Response::HTTP_CREATED, $Controller->getResponse()->getStatusCode());
     }
 
     public function testDeleteEntityWithContainers(): void
@@ -764,6 +805,54 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         $Controller = new Apiv2Controller($Item->Users, Request::create($uri, 'GET', array('eventOwner' => $Item->Users->userid + 1)));
         $ids = array_map('intval', array_column(json_decode((string) $Controller->getResponse()->getContent(), true), 'id'));
         self::assertNotContains($eventId, $ids);
+    }
+
+    #[TestWith(array(array(), State::Archived))]
+    #[TestWith(array(array('action' => 'replace'), State::Archived))]
+    #[TestWith(array(array('action' => 'create'), State::Normal))]
+    public function testPostFileToExistingUpload(array $params, State $expectedState): void
+    {
+        $Experiment = $this->getFreshExperiment();
+        $filePath = dirname(__DIR__, 2) . '/_data/example.png';
+        $oldId = new Uploads($Experiment)->create(new CreateUploadFromLocalFile('old.png', $filePath));
+
+        $newId = $this->postFile($Experiment, sprintf('/%d', $oldId), $params);
+
+        self::assertNotSame($oldId, $newId);
+        self::assertSame($expectedState->value, new Uploads($Experiment, $oldId)->uploadData['state']);
+        self::assertSame(State::Normal->value, new Uploads($Experiment, $newId)->uploadData['state']);
+    }
+
+    public function testPostFileWithoutUploadIdCreates(): void
+    {
+        $Experiment = $this->getFreshExperiment();
+        $firstId = $this->postFile($Experiment);
+        $secondId = $this->postFile($Experiment);
+
+        self::assertNotSame($firstId, $secondId);
+        self::assertSame(State::Normal->value, new Uploads($Experiment, $firstId)->uploadData['state']);
+        self::assertSame(State::Normal->value, new Uploads($Experiment, $secondId)->uploadData['state']);
+    }
+
+    private function postFile(Experiments $Experiment, string $uploadPath = '', array $params = array()): int
+    {
+        // uploaded files are read from the tmp folder
+        new Tmp()->getFs()->write('api-upload.txt', 'new content');
+        $file = new UploadedFile(Tmp::getFolder() . '/api-upload.txt', 'new.txt', test: true);
+        $Controller = new Apiv2Controller(
+            $Experiment->Users,
+            Request::create(
+                sprintf('/api/v2/experiments/%d/uploads%s', $Experiment->id, $uploadPath),
+                Request::METHOD_POST,
+                $params,
+                files: array('file' => $file),
+                server: array('CONTENT_TYPE' => 'multipart/form-data'),
+            ),
+        );
+        $Controller->canWrite = true;
+        $res = $Controller->getResponse();
+        self::assertSame(Response::HTTP_CREATED, $res->getStatusCode(), (string) $res->getContent());
+        return (int) basename((string) $res->headers->get('Location'));
     }
 
     private function getUserAs(Users $requester, int $userid): array

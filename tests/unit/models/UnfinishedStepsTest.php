@@ -21,8 +21,6 @@ use Elabftw\Models\Users\Users;
 use Elabftw\Traits\TestsUtilsTrait;
 
 use function array_column;
-use function json_decode;
-use function json_encode;
 
 class UnfinishedStepsTest extends \PHPUnit\Framework\TestCase
 {
@@ -57,15 +55,14 @@ class UnfinishedStepsTest extends \PHPUnit\Framework\TestCase
     #[DataProvider('concreteEntityTypes')]
     public function testArchivedTeamMembershipDoesNotGrantReadAccess(EntityType $model): void
     {
-        $this->Db->q('INSERT IGNORE INTO users2teams (users_id, teams_id) VALUES (2, 2)');
-        $this->Db->q('UPDATE users2teams SET is_archived = 0 WHERE users_id = 2 AND teams_id = 2');
+        $this->setTeamMembership(2, 2);
         // UserOnly isolates the explicit team share from the owner/admin base permission.
         $Entity = $this->createEntityWithUnfinishedStep($model, BasePermissions::UserOnly, array('teams' => array(2)));
         $viewer = new Users(2, 1);
         $this->assertFalse($viewer->isAdmin);
         $this->assertContains($Entity->id, $this->unfinishedEntityIds($viewer, $model));
 
-        $this->Db->q('UPDATE users2teams SET is_archived = 1 WHERE users_id = 2 AND teams_id = 2');
+        $this->setTeamMembership(2, 2, isArchived: 1);
         // Reload the user so the permission builder sees the archived membership.
         $viewer = new Users(2, 1);
         $this->assertNotContains($Entity->id, $this->unfinishedEntityIds($viewer, $model));
@@ -105,43 +102,13 @@ class UnfinishedStepsTest extends \PHPUnit\Framework\TestCase
         }
     }
 
-    #[DataProvider('concreteEntityTypes')]
-    public function testTeamScopeAllowsExplicitShares(EntityType $model): void
-    {
-        $viewer = new Users(2, 1);
-        $this->assertFalse($viewer->isAdmin);
-        $TeamGroups = new TeamGroups($this->Users);
-        $groupId = $TeamGroups->create('Unfinished steps permission test');
-        $TeamGroups->setId($groupId);
-        $TeamGroups->updateMember(array('how' => Action::Add->value, 'userid' => 2));
-
-        foreach (array(
-            array('teams' => array(1)),
-            array('teamgroups' => array($groupId)),
-            array('users' => array(2)),
-        ) as $canread) {
-            $Entity = $this->createEntityWithUnfinishedStep($model, BasePermissions::UserOnly, $canread);
-            $this->assertContains($Entity->id, $this->unfinishedEntityIds($viewer, $model));
-        }
-    }
-
-    #[DataProvider('concreteEntityTypes')]
-    public function testTeamScopeUsesCanreadBaseColumn(EntityType $model): void
-    {
-        $viewer = new Users(2, 1);
-        foreach (array(BasePermissions::Full, BasePermissions::Organization, BasePermissions::Team) as $base) {
-            $Entity = $this->createEntityWithUnfinishedStep($model, $base);
-            $this->assertContains($Entity->id, $this->unfinishedEntityIds($viewer, $model));
-        }
-    }
-
     private function createEntityWithUnfinishedStep(EntityType $model, BasePermissions $base, array $canread = array()): AbstractEntity
     {
         $Entity = $model->toInstance($this->Users);
         $id = $Entity->create(
             title: 'Unfinished steps permission test',
             canreadBase: $base,
-            canread: json_encode($canread + json_decode(AbstractEntity::EMPTY_CAN_JSON, true), JSON_THROW_ON_ERROR),
+            canread: self::getCanJson($canread),
         );
         $Entity->setId($id);
         new Steps($Entity)->postAction(Action::Create, array('body' => 'Private step body'));

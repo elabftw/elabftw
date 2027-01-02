@@ -13,10 +13,9 @@ import tinymce from 'tinymce/tinymce';
 import { getEditor } from './Editor.class';
 import { notify } from './notify';
 import { ApiC } from './api';
-import $ from 'jquery';
+import { hideModal, showModal, showModalAndFocusFirstInput } from './modal';
 import { SemverCompare } from './SemverCompare.class';
 import { on } from './handlers';
-import { showModalAndFocusFirstInput } from './common';
 import TomSelect from 'tom-select/base';
 
 
@@ -179,17 +178,17 @@ function checkForUpdate() {
       chevron.classList.add('fas', 'fa-chevron-right', 'color-warning', 'fa-fw');
       warningDiv.appendChild(chevron);
       const text = document.createElement('span');
-      text.classList.add('ml-1');
+      text.classList.add('ms-1');
       text.innerText = `${data.date} - ${i18next.t('new-version')}`;
       warningDiv.appendChild(text);
       const updateButton = document.createElement('button');
       updateButton.type = 'button';
-      updateButton.classList.add('btn', 'btn-primary', 'ml-2', 'external-link');
+      updateButton.classList.add('btn', 'btn-primary', 'ms-2', 'external-link');
       updateButton.innerText = i18next.t('view-upgrade-guide');
       updateButton.addEventListener('click', () => window.open('https://doc.elabftw.net/docs/install/upgrade/update', '_blank'));
       const changelogButton = document.createElement('button');
       changelogButton.type = 'button';
-      changelogButton.classList.add('btn', 'btn-primary', 'ml-2', 'external-link');
+      changelogButton.classList.add('btn', 'btn-primary', 'ms-2', 'external-link');
       changelogButton.innerText = i18next.t('read-release-notes');
       changelogButton.addEventListener('click', () => window.open('https://github.com/elabftw/elabftw/releases', '_blank'));
 
@@ -200,7 +199,7 @@ function checkForUpdate() {
       // show a little green check if we have latest version
       const successIcon = document.createElement('i');
       successIcon.style.color = 'green';
-      successIcon.classList.add('fas', 'fa-check', 'fa-lg', 'ml-1');
+      successIcon.classList.add('fas', 'fa-check', 'fa-lg', 'ms-1');
       latestVersionDiv.appendChild(successIcon);
     }
   }).catch(error => latestVersionDiv.append(error));
@@ -358,7 +357,7 @@ if (window.location.pathname === '/sysconfig.php') {
     const params = collectForm(form);
     const content = String(params['name'] ?? '').trim();
     ApiC.post(Model.Team, {name: content}).then(() => {
-      $('#createTeamModal').modal('hide');
+      hideModal('#createTeamModal');
       form.reset();
       reloadElements(['teamsDiv', 'create-user-team']);
     });
@@ -446,7 +445,7 @@ if (window.location.pathname === '/sysconfig.php') {
         deleteACertificateToggleBtn.setAttribute('disabled', 'disabled');
         deleteACertificateToggleBtn.nextElementSibling.setAttribute('hidden', 'hidden');
       }
-      $('#idpModal_certs').modal('show');
+      showModal('#idpModal_certs', { keepInPlace: true });
     });
   });
 
@@ -461,7 +460,7 @@ if (window.location.pathname === '/sysconfig.php') {
         deleteAnEndpointToggleBtn.setAttribute('disabled', 'disabled');
         deleteAnEndpointToggleBtn.nextElementSibling.setAttribute('hidden', 'hidden');
       }
-      $('#idpModal_endpoints').modal('show');
+      showModal('#idpModal_endpoints', { keepInPlace: true });
     });
   });
 
@@ -490,7 +489,7 @@ if (window.location.pathname === '/sysconfig.php') {
   });
 
   on('save-idps-source', (el: HTMLElement) => {
-    const url = el.parentElement.parentElement.querySelector('input').value.trim();
+    const url = el.closest('.input-group').querySelector('input').value.trim();
     ApiC.post(`${Model.IdpsSources}`, {url: url}).then(() => reloadElements(['idpsSourcesDiv']));
   });
 
@@ -502,7 +501,7 @@ if (window.location.pathname === '/sysconfig.php') {
       const params = collectForm(form);
       ApiC.post(`${Model.Idp}/${el.dataset.idp}/${submodel}`, params).then(() => {
         clearForm(form);
-        $(`#idpModal_${submodel}`).modal('hide');
+        hideModal(`#idpModal_${submodel}`);
       });
     } catch (e) {
       notify.error(e);
@@ -516,7 +515,7 @@ if (window.location.pathname === '/sysconfig.php') {
     try {
       const form = document.getElementById(`idpDeleteForm_${submodel}`);
       const params = collectForm(form);
-      ApiC.delete(`${Model.Idp}/${el.dataset.idp}/${submodel}/${params[submodel.slice(0, -1)]}`).then(() => $(`#idpModal_${submodel}`).modal('hide'));
+      ApiC.delete(`${Model.Idp}/${el.dataset.idp}/${submodel}/${params[submodel.slice(0, -1)]}`).then(() => hideModal(`#idpModal_${submodel}`));
     } catch (e) {
       notify.error(e);
       return;

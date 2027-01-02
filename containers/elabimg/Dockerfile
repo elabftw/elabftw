@@ -528,11 +528,19 @@ RUN if [ "$BUILD_ALL" = "1" ]; then \
     fi
 
 # YARN
+# Keep the container caches outside the checkout without imposing these paths on Dependabot.
+ENV YARN_CACHE_FOLDER=/var/cache/elabftw/yarn/cache \
+    YARN_GLOBAL_FOLDER=/var/cache/elabftw/yarn/global \
+    YARN_INSTALL_STATE_PATH=/var/cache/elabftw/yarn/install-state.gz \
+    YARN_PNP_UNPLUGGED_FOLDER=/var/cache/elabftw/yarn/unplugged \
+    YARN_VIRTUAL_FOLDER=/var/cache/elabftw/yarn/__virtual__
+
 # copy JS dependency manifests and the files required by the custom yarn plugin
 COPY ./package.json /elabftw
 COPY ./yarn.lock /elabftw
 COPY ./.yarnrc.yml /elabftw
 COPY ./src/tools/yarn-plugin-tinymce.js /elabftw/src/tools/yarn-plugin-tinymce.js
+COPY ./src/tools/yarn-plugin-itk.js /elabftw/src/tools/yarn-plugin-itk.js
 COPY ./src/scss/_tinymce.scss /elabftw/src/scss/_tinymce.scss
 RUN mkdir -p /elabftw/web/assets
 COPY ./src/patches /elabftw/src/patches

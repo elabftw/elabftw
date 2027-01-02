@@ -5,12 +5,12 @@
 {% set query = '?mode=view&' %}
 <a href='{{ Entity.entityType.toPage ~ query }}id={{ Entity.id }}'>
   <button type='button' class='btn btn-ghost'>
-    <i class='fas fa-chevron-left mr-1 fa-fw'></i>{{ 'Go back'|trans }}
+    <i class='fas fa-chevron-left me-1 fa-fw'></i>{{ 'Go back'|trans }}
   </button>
 </a>
 
-<h3 class='my-3 p-2 pl-3 section-title' id='pageSubTitle'>{{ 'Changelog'|trans }}</h3>
-<div class='pl-3 table-container'>
+<h3 class='my-3 p-2 ps-3 section-title' id='pageSubTitle'>{{ 'Changelog'|trans }}</h3>
+<div class='ps-3 table-container'>
   <table class='table' aria-describedby='pageSubTitle' data-table-sort='true' id='changelogTable'>
     {% include 'changelog-table.html' %}
   </table>

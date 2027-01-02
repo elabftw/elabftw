@@ -264,8 +264,8 @@ export function initSidebarNavigation(userId: number, teamId: number): boolean {
     close.focus();
     restoreScroll();
   }
-  hamburger.removeAttribute('data-toggle');
-  hamburger.removeAttribute('data-target');
+  hamburger.removeAttribute('data-bs-toggle');
+  hamburger.removeAttribute('data-bs-target');
   hamburger.setAttribute('aria-controls', drawer.id);
   hamburger.addEventListener('click', () => drawer.open ? closeDrawer() : openDrawer());
   close.addEventListener('click', () => closeDrawer());

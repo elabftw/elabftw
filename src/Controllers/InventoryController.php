@@ -14,6 +14,7 @@ namespace Elabftw\Controllers;
 
 use Elabftw\Models\Config;
 use Elabftw\Models\StorageUnits;
+use Elabftw\Services\Filter;
 use Override;
 
 use function array_merge;
@@ -82,7 +83,7 @@ final class InventoryController extends AbstractHtmlController
             $containersArr = $StorageUnits->readAll($StorageUnits->getQueryParams($this->app->Request->query));
         }
         if ($this->app->Request->query->has('storage_unit')) {
-            $containersArr = $StorageUnits->readAllFromStorage($this->app->Request->query->getInt('storage_unit'));
+            $containersArr = $StorageUnits->readAllFromStorage(Filter::intFromBag($this->app->Request->query, 'storage_unit'));
         }
         return array_merge(
             parent::getData(),

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Elabftw\Models;
 
+use Elabftw\Elabftw\Db;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BinaryValue;
 use Elabftw\Enums\State;
@@ -399,7 +400,7 @@ final class Teams extends AbstractRest
 
     public function update(TeamParam $params): bool
     {
-        $sql = 'UPDATE teams SET ' . $params->getColumn() . ' = :content WHERE id = :id';
+        $sql = 'UPDATE teams SET ' . Db::quoteIdentifier($params->getColumn()) . ' = :content WHERE id = :id';
         $req = $this->Db->prepare($sql);
         $req->bindValue(':content', $params->getContent());
         $req->bindParam(':id', $this->id, PDO::PARAM_INT);

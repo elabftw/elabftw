@@ -1,11 +1,9 @@
 <form id='createFavTagForm' class='input-group mb-3' aria-label='{{ 'Add a tag as favorite'|trans }}'>
   <input id='createFavTagInput' data-autocomplete='tags' type='text' class='form-control' autocomplete='off' aria-label='{{ 'Add a tag as favorite'|trans }}' placeholder='{{ 'Add a tag as favorite'|trans }}' required>
-  <div class='input-group-append'>
-    <button class='btn btn-primary' type='submit' title='{{ 'Add'|trans }}' aria-label='{{ 'Add'|trans }}'><i class='fas fa-plus fa-fw' aria-hidden='true'></i></button>
-  </div>
+  <button class='btn btn-primary' type='submit' title='{{ 'Add'|trans }}' aria-label='{{ 'Add'|trans }}'><i class='fas fa-plus fa-fw' aria-hidden='true'></i></button>
 </form>
 <input id='filterFavTags' type='search' class='form-control mb-2' placeholder='{{ 'Filter'|trans }}' aria-label='{{ 'Filter'|trans }}'>
-<p id='favtagsStatus' class='small text-muted mb-2' role='status' data-loading='{{ 'Loading'|trans }}' data-empty='{{ 'No favorite tags yet.'|trans }}' data-error='{{ 'Error'|trans }}'></p>
+<p id='favtagsStatus' class='small text-body-secondary mb-2' role='status' data-loading='{{ 'Loading'|trans }}' data-empty='{{ 'No favorite tags yet.'|trans }}' data-error='{{ 'Error'|trans }}'></p>
 <ul id='favtagsTagsDiv' class='list-unstyled mb-0'></ul>
 <template id='favtagRow'>
   <li>

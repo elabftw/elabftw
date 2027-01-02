@@ -17,7 +17,6 @@ use Elabftw\Enums\BasePermissions;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\Scope;
 use Elabftw\Exceptions\ForbiddenException;
-use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\Experiments;
 use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\AuthenticatedUser;
@@ -33,8 +32,6 @@ use function array_merge;
 use function array_unique;
 use function bin2hex;
 use function count;
-use function json_decode;
-use function json_encode;
 use function random_bytes;
 use function sprintf;
 
@@ -71,17 +68,12 @@ class EntitySqlBuilderTest extends \PHPUnit\Framework\TestCase
         $this->assertFalse(new TeamsHelper(1)->isAdminInTeam($viewers['admin of another team']->getUserid()));
         $this->assertCount(count($viewers), array_unique(array_column($viewers, 'userid')));
 
-        $canwriteUsers = json_decode(AbstractEntity::EMPTY_CAN_JSON, true, 3, JSON_THROW_ON_ERROR);
-        $canwriteUsers['users'] = array($viewers['team member']->getUserid());
-        $canwriteTeams = json_decode(AbstractEntity::EMPTY_CAN_JSON, true, 3, JSON_THROW_ON_ERROR);
-        $canwriteTeams['teams'] = array(2);
-
         // everyone can read these entities, so they are listed for all viewers
         $Entity = $entityType->toInstance($owner);
         $create = static fn(BasePermissions $canwriteBase, array $canwrite = array()): int => $Entity->create(
             canreadBase: BasePermissions::Organization,
             canwriteBase: $canwriteBase,
-            canwrite: $canwrite === array() ? AbstractEntity::EMPTY_CAN_JSON : json_encode($canwrite, JSON_THROW_ON_ERROR),
+            canwrite: self::getCanJson($canwrite),
         );
         $lockedId = $create(BasePermissions::Team);
         $Entity->setId($lockedId);
@@ -92,8 +84,8 @@ class EntitySqlBuilderTest extends \PHPUnit\Framework\TestCase
             'team' => array($create(BasePermissions::Team), array(1, 1, 1, 0, 0)),
             'owner only' => array($create(BasePermissions::UserOnly), array(1, 0, 0, 0, 0)),
             'organization' => array($create(BasePermissions::Organization), array(1, 1, 1, 1, 1)),
-            'shared with a user' => array($create(BasePermissions::UserOnly, $canwriteUsers), array(1, 1, 0, 0, 0)),
-            'shared with a team' => array($create(BasePermissions::UserOnly, $canwriteTeams), array(1, null, null, 1, 1)),
+            'shared with a user' => array($create(BasePermissions::UserOnly, array('users' => array($viewers['team member']->getUserid()))), array(1, 1, 0, 0, 0)),
+            'shared with a team' => array($create(BasePermissions::UserOnly, array('teams' => array(2))), array(1, null, null, 1, 1)),
             // only the locker and the Admins of the entity team can write to a locked entity
             'locked' => array($lockedId, array(1, 0, 1, 0, 0)),
         );
@@ -142,6 +134,28 @@ class EntitySqlBuilderTest extends \PHPUnit\Framework\TestCase
             $this->assertArrayHasKey($id, $writeAccess);
             $this->assertSame(0, $writeAccess[$id]);
             $this->assertFalse($this->canWrite(EntityType::Experiments, $anon, $id));
+        } finally {
+            $Experiments->destroy();
+        }
+    }
+
+    /**
+     * The entries of the user from another team are only listed with the always_show_owned setting
+     */
+    public function testAlwaysShowOwnedInListing(): void
+    {
+        $Experiments = new Experiments(new AuthenticatedUser(2, 1));
+        $id = $Experiments->create(canreadBase: BasePermissions::Team);
+        $Experiments->setId($id);
+        try {
+            foreach (self::LISTING_QUERIES as $queryName => $query) {
+                foreach (array(0, 1) as $setting) {
+                    $ownerInOtherTeam = new AuthenticatedUser(2, 2);
+                    $ownerInOtherTeam->userData['always_show_owned'] = $setting;
+                    $listed = $this->getWriteAccessFromListing(EntityType::Experiments, $ownerInOtherTeam, $ownerInOtherTeam, $query);
+                    $this->assertSame($setting === 1, isset($listed[$id]), sprintf('always_show_owned %d with %s query', $setting, $queryName));
+                }
+            }
         } finally {
             $Experiments->destroy();
         }

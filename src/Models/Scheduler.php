@@ -20,6 +20,7 @@ use Elabftw\Elabftw\Tools;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\BookingApprovalStatus;
 use Elabftw\Enums\Scope;
+use Elabftw\Enums\Weekday;
 use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnprocessableContentException;
@@ -39,6 +40,7 @@ use function ksort;
 use function _;
 use function array_filter;
 use function array_key_exists;
+use function array_pop;
 use function array_map;
 use function array_unique;
 use function count;
@@ -251,23 +253,25 @@ final class Scheduler extends AbstractRest
         $this->filterSqlParts = array();
         $this->filterBindings = array();
         $query = $queryParams?->getQuery();
-        $statuses = $query?->getString('approval_status') ?? '';
-        if ($statuses !== '' && array_diff(explode(',', $statuses), array_column(BookingApprovalStatus::cases(), 'value'))) {
+        $filter = $query?->getString('approval_status') ?? '';
+        $statuses = $filter === '' ? array() : explode(',', $filter);
+        if (array_diff($statuses, array_column(BookingApprovalStatus::cases(), 'value'))) {
             throw new ImproperActionException('Invalid approval_status filter.');
         }
-        $userid = $query?->getInt('userid') ?? 0;
-        $approver = $query?->getInt('approver') ?? 0;
-        $isRequestList = $statuses !== '' || $userid > 0 || $approver > 0;
+        $userid = $query === null ? 0 : Filter::intFromBag($query, 'userid');
+        $approver = $query === null ? 0 : Filter::intFromBag($query, 'approver');
+        $isRequestList = $statuses !== array() || $userid > 0 || $approver > 0;
         // By default exclude rejected bookings from the calendar.
-        $this->filterSqlParts[] = 'AND team_events.approval_status IN (' . ($statuses !== '' ? $statuses : BookingApprovalStatus::slotBlockingSqlList()) . ')';
+        $statusList = $statuses === array() ? BookingApprovalStatus::slotBlockingSqlList() : implode(',', array_map('intval', $statuses));
+        $this->filterSqlParts[] = 'AND team_events.approval_status IN (' . $statusList . ')';
         $this->appendFilterSql('team_events.userid', 'booking_userid', $userid);
         if ($approver > 0) {
             $this->filterBindings['approver'] = $approver;
         }
         $itemParams = $query?->all('items') ?? array();
         if ($query !== null) {
-            $this->appendFilterSql('items.category', 'category', $query->getInt('category'));
-            $this->appendFilterSql('team_events.userid', 'ownerid', $query->getInt('eventOwner'));
+            $this->appendFilterSql('items.category', 'category', Filter::intFromBag($query, 'category'));
+            $this->appendFilterSql('team_events.userid', 'ownerid', Filter::intFromBag($query, 'eventOwner'));
             $this->appendItemsIdsToSql(array_filter(array_map('intval', $itemParams)));
         }
         // if an item is selected, we force the events scope to 'Everything'
@@ -519,6 +523,7 @@ final class Scheduler extends AbstractRest
         $this->checkSlotTime($start, $end);
         $this->checkEndAfterStart($start, $end);
         $this->checkBookingWindow($start);
+        $this->checkBookingHours($start, $end);
     }
 
     public function formatDate(string $input): DateTimeImmutable
@@ -695,7 +700,7 @@ final class Scheduler extends AbstractRest
             return;
         }
         $placeholders = array();
-        foreach ($itemsIds as $index => $id) {
+        foreach (array_values($itemsIds) as $index => $id) {
             $key = "itemid$index";
             $placeholders[] = ":$key";
             $this->filterBindings[$key] = $id;
@@ -709,7 +714,7 @@ final class Scheduler extends AbstractRest
      */
     private function read(?QueryParamsInterface $queryParams = null): array
     {
-        $eventOwner = $queryParams?->getQuery()->getInt('eventOwner') ?? 0;
+        $eventOwner = $queryParams === null ? 0 : Filter::intFromBag($queryParams->getQuery(), 'eventOwner');
         // the title of the event is title + Firstname Lastname of the user who booked it
         // the color is used by fullcalendar for the bg color of the event
         $boundSelects = $this->getBoundSelects();
@@ -929,6 +934,49 @@ final class Scheduler extends AbstractRest
         if ($startDate > $maxAllowed) {
             throw new ImproperActionException(sprintf(_('Booking is limited to %d day(s) in advance.'), $maxDays));
         }
+    }
+
+    // A resource can be restricted to time slots, see Check::bookingHours()
+    private function checkBookingHours(string $start, string $end): void
+    {
+        /** @var list<array{day: int, start: string, end: string}> $slots sorted by day and start, see Items::decodeBookingSettings() */
+        $slots = $this->Items->entityData['booking_hours'] ?? array();
+        if ($slots === array()) {
+            return;
+        }
+        $startDate = $this->formatDate($start);
+        $endDate = $this->formatDate($end);
+        $weekday = Weekday::from((int) $startDate->format('N'));
+        // touching slots merge, so 08:00-12:00 and 12:00-14:00 accept a booking from 11:00 to 13:00
+        /** @var list<array{start: string, end: string}> $ranges */
+        $ranges = array();
+        foreach ($slots as $slot) {
+            if ($slot['day'] !== $weekday->value) {
+                continue;
+            }
+            $previous = array_pop($ranges);
+            if ($previous !== null && $previous['end'] !== $slot['start']) {
+                $ranges[] = $previous;
+                $previous = null;
+            }
+            $ranges[] = array('start' => $previous['start'] ?? $slot['start'], 'end' => $slot['end']);
+        }
+        if ($ranges === array()) {
+            throw new ImproperActionException(sprintf(_('This resource cannot be booked on %s.'), $weekday->toHuman()));
+        }
+        // a slot cannot span two days: a booking that ends on another day fits in none
+        $from = $startDate->format('H:i:s');
+        $to = $endDate->format('Y-m-d') === $startDate->format('Y-m-d') ? $endDate->format('H:i:s') : '24:00:00';
+        foreach ($ranges as $range) {
+            if ($from >= $range['start'] . ':00' && $to <= $range['end'] . ':00') {
+                return;
+            }
+        }
+        throw new ImproperActionException(sprintf(
+            _('On %1$s, bookings must fit within: %2$s.'),
+            $weekday->toHuman(),
+            implode(', ', array_map(static fn(array $range): string => $range['start'] . '–' . $range['end'], $ranges)),
+        ));
     }
 
     /**

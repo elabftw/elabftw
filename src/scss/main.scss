@@ -11,21 +11,28 @@
   $fa-font-path: $fa-font-path,
 );
 
-/* import this first to be able to modify bootstrap theme */
+// Preserve Bootstrap's complete color map. The neutral button is defined in _buttons.scss.
 @include meta.load-css('bootstrap/scss/bootstrap', $with: (
-  'theme-colors': (
-    'primary': $elabblue,
-    'secondary': $medium,
-    'danger': $dangerred,
-    'neutral': $medium,
-  ),
+  'enable-negative-margins': true,
+  // The theme supplies the rule color and paints zebra stripes on rows.
+  'hr-opacity': 1,
+  // Makes Bootstrap cancel the a:hover underline on buttons, menu items and nav links.
+  'link-hover-decoration': underline,
+  'table-bg': transparent,
+  'table-cell-padding-x': 0.75rem,
+  'table-cell-padding-y': 0.75rem,
+  'alert-padding-x': 1.25rem,
+  'alert-padding-y': 0.75rem,
+  'primary': $elabblue,
+  'secondary': $medium,
+  'danger': $dangerred,
   'dropdown-link-active-bg': var(--primary),
   // Make the non-active link in the navbar have slightly more contrast.
   'navbar-dark-color': var(--chrome-fg),
-  'text-muted': var(--medium),
+  // The toggler SVG cannot resolve custom properties from the page.
+  'navbar-dark-icon-color': $white,
 ));
 @include meta.load-css('prismjs/themes/prism');
-@include meta.load-css('@deltablot/dropzone/src/dropzone');
 @include meta.load-css('@fancyapps/fancybox/dist/jquery.fancybox');
 @include meta.load-css('jquery-ui/themes/base/core');
 @include meta.load-css('jquery-ui/themes/base/sortable');
@@ -78,6 +85,13 @@
 }
 
 :root {
+  --bs-body-bg: var(--white);
+  --bs-body-color: var(--mediumstrong);
+  --bs-border-color: var(--secondary-muted);
+  // Focus ring of the buttons that are not a Bootstrap variant, same color as the focused inputs
+  --bs-btn-focus-shadow-rgb: 41, 174, 185;
+  --bs-secondary-color: var(--medium);
+  --bs-tertiary-bg: var(--superlight);
   --navbar-height: 0;
   --toolbar-height: 0;
 }
@@ -122,9 +136,9 @@ body::before {
   margin: auto;
   margin-top: 20px;
   padding: 0 5%;
-  /* reduce padding for small screen sizes */
+  // Offset the negative margins of Bootstrap rows on narrow screens.
   @media (max-width: 992px) {
-    padding: 1%;
+    padding: 1% calc(var(--bs-gutter-x) * 0.5);
   }
 }
 
@@ -160,17 +174,16 @@ a,
   vertical-align: text-top;
 }
 
-select:not([multiple]) {
-  appearance: none;
-  background: var(--white) url('images/ico-arrow.png') no-repeat 97% 56%;
-  border: 1px solid var(--firstlevel);
-  color: var(--mediumstrong);
-}
-
+.form-select,
 .form-control {
   background-color: var(--white);
   border: 1px solid var(--thirdlevel);
   color: var(--strongest);
+
+  // Bootstrap only grays out disabled controls
+  &[readonly] {
+    background-color: var(--superlight);
+  }
 
   &:focus {
     background-color: var(--white);
@@ -185,7 +198,8 @@ select:not([multiple]) {
 
 :is(.dark-mode, .midnight) {
   :where(input, textarea).form-control:read-only,
-  .form-control:disabled {
+  .form-control:disabled,
+  .form-select:disabled {
     background-color: var(--firstlevel);
     color: var(--strongest);
   }
@@ -199,7 +213,6 @@ select:not([multiple]) {
     border-color: var(--secondary-muted);
   }
 
-  .close,
   .form-control-plaintext,
   pre {
     color: var(--mediumstrong);
@@ -213,10 +226,14 @@ select:not([multiple]) {
   .logo-light { display: none; }
 }
 
-/* prevent the caret from being too close from text */
-/* stylelint-disable-next-line selector-no-qualifying-type */
-select.form-control {
-  padding-right: 31px;
+// Bootstrap 5 sets width: 100% after the grid rules. Keep controls sized
+// by their column when the grid class is on the control itself.
+@media (min-width: 768px) {
+  @each $columns in 2, 3, 4, 6 {
+    :is(.form-control, .form-select, .input-group).col-md-#{$columns} {
+      max-width: calc(100% * $columns / 12);
+    }
+  }
 }
 
 /* textarea for metadata (extra fields) */
@@ -241,6 +258,8 @@ select.form-control {
   }
 
   &:hover {
+    --bs-btn-active-bg: var(--superlight);
+    --bs-btn-active-color: var(--strongest);
     background-color: var(--superlight);
     color: var(--strongest);
   }
@@ -323,6 +342,27 @@ h5 {
   }
 }
 
+/* smaller tabs, for modals: the unselected tabs get no underline as they are not on the page background */
+.entity-body-tabs-sm {
+  border-bottom-color: var(--secondary-muted);
+  font-size: 0.85rem;
+  line-height: 170%;
+
+  li {
+    button {
+      border-color: transparent;
+      border-width: 0 0 3px;
+      text-transform: none;
+    }
+
+    .selected {
+      border-bottom-color: var(--primary);
+      border-bottom-width: 3px;
+      color: var(--primary);
+    }
+  }
+}
+
 /* inactive pane or collapsed section of .entity-body-tabs, see tabbed-sections.ts for why it is not display: none */
 .entity-body-pane-inactive {
   height: 0;
@@ -342,16 +382,6 @@ h5 {
     border-color: var(--dark#{$color});
     color: var(--dark#{$color});
 
-    .close {
-      color: var(--dark#{$color});
-      opacity: 1;
-      text-decoration: none;
-
-      &:hover {
-        color: var(--strongest);
-      }
-    }
-
     a {
       color: var(--strongest);
       text-decoration: underline;
@@ -364,6 +394,9 @@ h5 {
 }
 
 .hover-danger:hover {
+  --bs-btn-active-bg: var(--lightred);
+  --bs-btn-active-border-color: var(--darkred);
+  --bs-btn-active-color: var(--strongest);
   background-color: var(--lightred);
   border-color: var(--darkred);
   color: var(--strongest);
@@ -736,11 +769,26 @@ tr:first-child td {
 }
 
 /* EXPERIMENT STEPS */
-/* this is a hack to make the steps that are long work fine in multiline
-the form-control fails to do that so we do the border ourselves */
-.step-static {
-  border: 1px solid var(--secondary);
-  border-radius: 0 4px 4px 0;
+.steps-panel {
+  max-width: 47.5rem;
+}
+
+.step-title {
+  flex: 1 1 12rem;
+  min-width: 0;
+
+  &.finished {
+    text-decoration: line-through;
+  }
+}
+
+.step-actions {
+  gap: 0.25rem;
+}
+
+.step-progress {
+  accent-color: var(--primary);
+  width: 4rem;
 }
 
 .step-group-card {
@@ -782,29 +830,17 @@ the form-control fails to do that so we do the border ourselves */
   min-height: 3rem;
 }
 
-.upload-group.step-group-card {
-  // Attachment action dropdowns need to escape the group card boundaries.
-  overflow: visible;
-}
-
-.upload-group-drop-target {
-  min-height: 3rem;
-}
-
-/* dashed outline for empty groups, drop targets and sortable placeholders */
-/* keep it after .step-group-card: sortable placeholders copy the classes of the dragged element */
+// Sortable placeholders copy the classes of the dragged element.
 .step-group-steps:empty,
 .add-step-group-toggle,
 .step-sortable-placeholder,
-.step-group-sortable-placeholder,
-.upload-group-drop-target {
+.step-group-sortable-placeholder {
   border: 1px dashed var(--secondary);
   border-radius: 4px;
 }
 
-tr.upload-group-drop-target td {
-  height: 3rem;
-}
+// Load after shared group styles so upload drop targets can override them.
+@include meta.load-css('upload');
 
 .finished {
   color: var(--green);
@@ -823,45 +859,11 @@ tr.upload-group-drop-target td {
   touch-action: none;
 }
 
-/* fix for bootstrap's thumbnail class */
-.thumbnail {
-  overflow: hidden;
-  overflow-wrap: break-word;
-
-  .dropdown button {
-    position: relative;
-    z-index: 10;
-  }
-}
-
-.upload-grid-card {
-  overflow: visible;
-
-  &.is-archived {
-    background-color: var(--superlight);
-  }
-}
-
-.thumb {
-  font-size: 100px !important;
-  height: 100px;
-  min-height: 50px;
-  min-width: 50px;
-  width: 100px;
-}
-
 /* highlight on hover: for editable/malleable elements
  * it's $primary but less opaque
  */
 .hl-hover:hover {
   background-color: rgba(41, 174, 185, 0.5);
-}
-
-/* make it obvious that a step date (deadline, completion time) can be clicked to be modified */
-.step-datetime {
-  border: 1px dashed rgba(127, 127, 127, 0.6);
-  cursor: pointer;
-  white-space: nowrap;
 }
 
 .hl-hover-superlight:hover {
@@ -1202,6 +1204,8 @@ tr.upload-group-drop-target td {
 
 /* TAGS */
 .tag {
+  --bs-btn-hover-bg: var(--firstlevel);
+  --bs-btn-hover-color: var(--mediumstrong);
   background-color: var(--firstlevel);
   /* selected tag will get orange border */
   border: 1px solid transparent;
@@ -1211,6 +1215,7 @@ tr.upload-group-drop-target td {
   padding: 2px 5px;
 
   &:hover {
+    --bs-btn-active-bg: var(--mediumstrong);
     background-color: var(--mediumstrong);
     color: var(--white) !important;
   }
@@ -1276,7 +1281,6 @@ tr.upload-group-drop-target td {
   nav,
   footer,
   #menu,
-  #filesDiv,
   #commentsDiv,
   #withSelected,
   .real-container > span,
@@ -1358,53 +1362,6 @@ tr.upload-group-drop-target td {
 
   #body_view {
     border: 0;
-  }
-}
-
-/* icon overlay for uploaded file icons */
-.icon-overlay {
-  display: block;
-  position: relative;
-
-  &:hover::after {
-    background-color: var(--medium);
-    color: var(--white);
-    display: block;
-    font-family: 'Font Awesome 6 Free';
-    font-size: 3em;
-    font-weight: 900;
-    left: 50%;
-    position: absolute;
-    text-align: center;
-    top: 37px;
-    transform: translateX(-50%);
-    width: 66px;
-  }
-
-  &.edit-overlay:hover::after {
-    content: '\f304'; // pen
-  }
-
-  &.eye-overlay:hover::after {
-    content: '\f06e'; // eye
-  }
-}
-
-/* fix the canvas for 3Dmoljs uploaded files */
-/* stylelint-disable-next-line selector-class-pattern */
-.viewer_3Dmoljs {
-  height: 250px;
-  position: relative;
-  width: 100%;
-}
-
-/* Dropzone is the file uploader */
-.dropzone {
-  background-color: var(--white);
-  border: 3px dashed var(--secondlevel);
-
-  &:hover {
-    border: 3px dashed var(--medium);
   }
 }
 
@@ -1494,6 +1451,58 @@ input[type='color'] {
   padding: 4px 8px;
 }
 
+.admin-badge {
+  background-color: color-mix(in srgb, $dangerred 17%, var(--chrome-fg));
+  border-color: color-mix(in srgb, $dangerred 45%, var(--chrome-fg));
+  color: var(--chrome-bg);
+}
+
+.admin-badge.color-disabled {
+  color: color-mix(in srgb, var(--chrome-bg) 55%, var(--disabled)) !important;
+}
+
+/* the global .fas color is too close to these light backgrounds in dark themes: icons follow the badge text instead */
+.admin-badge .fas {
+  color: inherit;
+}
+
+// Match the adjacent Bootstrap buttons and let the footer handle spacing.
+#editUserUnsavedChanges .alert {
+  margin: 0;
+  padding: 0.375rem 0.75rem;
+}
+
+/* icon tile and title with a subtitle in a modal header, see edit-user-modal.html */
+.modal-header-icon {
+  align-items: center;
+  background-color: color-mix(in srgb, var(--primary) 10%, var(--white));
+  border-radius: 7px;
+  color: var(--primary);
+  display: flex;
+  flex: none;
+  height: 38px;
+  justify-content: center;
+  width: 38px;
+}
+
+/* min-width lets a long name be truncated instead of pushing the close button out */
+.modal-header-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* a tab holding changes that are not saved yet, see editusers.ts */
+.entity-body-tabs li .has-unsaved-changes::after {
+  background-color: var(--gold);
+  border-radius: 50%;
+  content: '';
+  display: inline-block;
+  height: 6px;
+  margin-left: 4px;
+  vertical-align: middle;
+  width: 6px;
+}
+
 .increased-spacing {
   letter-spacing: 0.1rem;
 }
@@ -1555,18 +1564,6 @@ input[type='color'] {
 
 .fa-2x {
   font-size: 1.6em;
-}
-
-/* fix border radius for custom-select. brl = border radius left */
-.brl-none {
-  border-bottom-left-radius: 0;
-  border-top-left-radius: 0;
-}
-
-/* fix border radius for custom-select. brr = border radius right */
-.brr-none {
-  border-bottom-right-radius: 0;
-  border-top-right-radius: 0;
 }
 
 /* notifications */
@@ -1805,6 +1802,11 @@ input:user-invalid {
 
 .color-input {
   min-width: 116px;
+
+  // as tall as the other inputs: Bootstrap no longer sets the height of form controls
+  &.form-control {
+    height: calc(1.5em + 0.75rem + 2px);
+  }
 }
 
 .infotip {
@@ -2020,6 +2022,10 @@ div > .sticky-navbar {
 .ag-grid-table-wrapper {
   position: relative;
 
+  .ag-row.sysadmin-row:not(.ag-row-selected, .ag-row-hover) {
+    background-color: color-mix(in srgb, $dangerred 8%, var(--ag-background-color));
+  }
+
   .ag-paging-panel {
     // reserve room for the gear on small screens too
     padding-left: 48px;
@@ -2069,4 +2075,211 @@ div > .sticky-navbar {
   // reserve room for the gear (~56px with its caret) and the custom fields button with its badge:
   // both are icon only, so this width doesn't depend on the language
   padding-left: 136px;
+}
+
+/* BOOKING MODALS: booking settings of a resource and booking a slot of the scheduler, see booking-params-modal.html and scheduler-pick-items-modal.html */
+.booking-modal {
+  .booking-modal-icon {
+    align-items: center;
+    background-color: color-mix(in srgb, var(--primary) 10%, var(--white));
+    border-radius: 7px;
+    color: var(--primary);
+    display: flex;
+    flex: none;
+    height: 38px;
+    justify-content: center;
+    width: 38px;
+  }
+
+  .booking-master-switch {
+    background-color: color-mix(in srgb, var(--primary) 5%, var(--white));
+  }
+
+  .booking-cards {
+    align-items: start;
+    display: grid;
+    gap: 0 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    @media (max-width: 768px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .booking-approval-card {
+    overflow: visible;
+  }
+
+  /* the weekly schedule needs the whole width of the modal */
+  .booking-hours-card {
+    grid-column: 1 / -1;
+  }
+
+  /* one row per day: switch, name, time slots or "Unavailable all day", actions */
+  .booking-weekday {
+    align-items: start;
+    border-top: 1px solid var(--secondlevel);
+    display: grid;
+    gap: 6px 12px;
+    grid-template-columns: auto 3rem minmax(0, 1fr) auto;
+    padding: 6px 0;
+
+    /* align with the first time slot, which is as high as a small input */
+    > .switch {
+      margin-top: 5px;
+    }
+
+    @media (max-width: 576px) {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+
+      .booking-weekday-slots,
+      .booking-weekday-closed {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  .booking-weekday-name,
+  .booking-weekday-closed {
+    align-items: center;
+    display: flex;
+    font-weight: bold;
+    min-height: 31px;
+  }
+
+  .booking-weekday-closed {
+    font-weight: normal;
+  }
+
+  .booking-weekday-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .booking-slot {
+    align-items: center;
+    display: flex;
+    gap: 6px;
+
+    input {
+      width: 7.5rem;
+    }
+  }
+
+  .booking-days {
+    display: grid;
+    gap: 4px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .booking-note {
+    border-left: 2px solid color-mix(in srgb, var(--primary) 50%, var(--white));
+    margin-top: 10px;
+    padding-left: 8px;
+  }
+
+  .booking-chip {
+    align-items: center;
+    background-color: var(--white);
+    border: 1px solid var(--firstlevel);
+    border-radius: 5px;
+    display: inline-flex;
+    margin: 0 6px 6px 0;
+    padding: 3px 6px 3px 8px;
+  }
+
+  .booking-interval,
+  .booking-count {
+    width: 6rem;
+  }
+
+  .booking-frequency,
+  .booking-end-mode,
+  .booking-until {
+    width: auto;
+  }
+}
+
+/* the checkbox covers its day: the day is the visible part, and clicking it toggles the checkbox */
+.booking-day {
+  position: relative;
+
+  input {
+    cursor: pointer;
+    height: 100%;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    position: absolute;
+    width: 100%;
+  }
+
+  span {
+    align-items: center;
+    border: 1px solid var(--secondlevel);
+    border-radius: 5px;
+    display: flex;
+    font-size: 0.75rem;
+    font-weight: bold;
+    height: 31px;
+    justify-content: center;
+  }
+
+  input:checked + span {
+    background-color: color-mix(in srgb, var(--primary) 10%, var(--white));
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  input:focus-visible + span {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  input:disabled + span {
+    opacity: 0.5;
+  }
+
+  /* the day of the slot being booked: always part of the series */
+  &.booking-day-anchor input + span {
+    background-color: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-fg);
+    opacity: 1;
+  }
+}
+
+/* resource search and category filter in one bar */
+.booking-picker-bar {
+  align-items: stretch;
+  border: 1px solid var(--secondlevel);
+  border-radius: 0.25rem;
+  display: flex;
+
+  &:focus-within {
+    border-color: var(--primary);
+  }
+
+  .ts-wrapper {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ts-control {
+    border: 0;
+  }
+
+  /* the selected resources are shown as chips above the bar */
+  .ts-control > .item {
+    display: none;
+  }
+
+  > .form-select {
+    border: 0;
+    border-left: 1px solid var(--secondlevel);
+    border-radius: 0;
+    flex: none;
+    width: 35%;
+  }
 }

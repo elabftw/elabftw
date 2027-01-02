@@ -8,22 +8,22 @@
     <form class='modal-content' id='chemSaveAttachmentForm' data-endpoint='{{ Entity.entityType.value }}/{{ Entity.id }}/uploads' data-extensions='{{ constant('Elabftw\\Elabftw\\Extensions::CHEM_EDITOR')|json_encode|e('html_attr') }}'>
       <div class='modal-header'>
         <h5 class='modal-title' id='chemSaveAttachmentModalLabel'>{{ 'Save as attachment'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+        <button type='button' class='btn-close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'></button>
       </div>
       <div class='modal-body'>
-        <div class='form-group'>
-          <label for='chemAttachmentFilename'>{{ 'Filename'|trans }}</label>
+        <div class='mb-3'>
+          <label class='form-label' for='chemAttachmentFilename'>{{ 'Filename'|trans }}</label>
           <input type='text' class='form-control' id='chemAttachmentFilename' name='filename' value='structure' maxlength='128' required data-cy='chem-attachment-filename'>
         </div>
-        <div class='form-group'>
-          <label for='chemAttachmentFormat'>{{ 'Format'|trans }}</label>
-          <select class='form-control' id='chemAttachmentFormat' name='format' required data-cy='chem-attachment-format'></select>
+        <div class='mb-3'>
+          <label class='form-label' for='chemAttachmentFormat'>{{ 'Format'|trans }}</label>
+          <select class='form-select' id='chemAttachmentFormat' name='format' required data-cy='chem-attachment-format'></select>
         </div>
-        <p class='text-muted'>{{ 'Use KET to keep an editable copy of the drawing.'|trans }}</p>
+        <p class='text-body-secondary'>{{ 'Use KET to keep an editable copy of the drawing.'|trans }}</p>
         <p class='alert alert-danger' id='chemSaveAttachmentError' role='alert' hidden></p>
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
         <button type='submit' class='btn btn-primary' data-cy='chem-save-attachment-submit'>{{ 'Save as attachment'|trans }}</button>
       </div>
     </form>

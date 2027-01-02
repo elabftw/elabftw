@@ -12,7 +12,14 @@ describe('Experiments', () => {
     // create Tag
     cy.get('#createTagInput').type('some tag').blur();
     cy.get('.overlay').first().should('be.visible').should('contain', 'Saved');
-    cy.get('div.tags').contains('some tag').should('exist');
+    // A full-width input would wrap below even a single short tag.
+    cy.contains('[data-cy="attached-tag"]', 'some tag').should('be.visible');
+    cy.get('[data-cy="tag-input"]').should(input => {
+      const tag = input[0].ownerDocument.querySelector('[data-cy="attached-tag"]').getBoundingClientRect();
+      const field = input[0].getBoundingClientRect();
+      expect(field.left).to.be.at.least(tag.right);
+      expect(field.top).to.be.lessThan(tag.bottom);
+    });
 
     // open suggested tags
     cy.get('[data-cy="tagsMenu"] > summary').click();
@@ -34,17 +41,39 @@ describe('Experiments', () => {
         .type('some step');
       cy.get('[data-action="create-step"]').click();
     });
-    cy.get('.step-static').should('contain', 'some step');
+    cy.contains('[data-cy="step-title"]', 'some step').should('be.visible');
 
-    // complete step
-    cy.get('.stepbox').click();
-    cy.get('.text-muted').should('contain', 'completed');
+    cy.get('[data-cy="edit-step-title"]').click();
+    cy.get('[data-cy="step-title-input"]').should('be.visible').and('have.value', 'some step').clear().type('updated step');
+    cy.get('[data-cy="save-step"]').click();
+    cy.contains('[data-cy="step-title"]', 'updated step').should('be.visible');
 
-    //cy.htmlvalidate();
+    // Schedule a deadline and reminder together.
+    cy.intercept('PATCH', '**/api/v2/*/*/steps/*').as('saveDeadline');
+    cy.get('[data-cy="edit-step-reminder"]').should('not.exist');
+    cy.get('[data-cy="edit-step-deadline"]').click();
+    cy.get('[data-cy="step-date-input"]').should('be.visible').type('2099-07-01T09:30');
+    cy.get('[data-cy="step-reminder-input"]').should('be.checked');
+    cy.get('[data-cy="save-step"]').click();
+    cy.wait('@saveDeadline').its('request.body').should('include', {deadline_notif: 1}).and('have.property', 'deadline');
+    cy.get('[data-cy="step-row"]').should('have.attr', 'data-deadline-notif', '1');
 
-    // delete step
-    cy.get('[data-action="destroy-step"]').click();
-    cy.contains('some step').should('not.exist');
+    // The bell opens the same form and can remove the reminder without removing the deadline.
+    cy.get('[data-cy="edit-step-reminder"]').click();
+    cy.get('[data-cy="step-date-input"]').should('have.value', '2099-07-01T09:30');
+    cy.get('[data-cy="step-reminder-input"]').should('be.checked').uncheck();
+    cy.get('[data-cy="save-step"]').click();
+    cy.wait('@saveDeadline').its('request.body').should('include', {deadline_notif: 0}).and('have.property', 'deadline');
+    cy.get('[data-cy="step-row"]').should('have.attr', 'data-deadline-notif', '0');
+    cy.get('[data-cy="edit-step-reminder"]').should('be.visible');
+
+    // Complete the step and refresh its progress.
+    cy.get('[data-cy="toggle-step-completion"]').check();
+    cy.get('[data-cy="step-progress"]').should('have.attr', 'value', '1');
+
+    // Delete the step directly from its row.
+    cy.get('[data-cy="delete-step"]').click();
+    cy.contains('[data-cy="step-title"]', 'updated step').should('not.exist');
     cy.get('#stepsDiv').should('not.contain.text', 'Default group');
   };
 
@@ -104,9 +133,8 @@ describe('Experiments', () => {
     const catname = 'Justice';
     cy.visit('/resources-categories.php');
     cy.htmlvalidate();
-    cy.get('[data-target="createCatStatModal"]').click();
-    // the wait is necessary or it doesn't have the time to type all
-    cy.get('#createCatStatName').wait(500).type(catname);
+    cy.openModal('[data-target="createCatStatModal"]', '#createCatStatModal');
+    cy.get('#createCatStatName').should('have.focus').type(catname);
     cy.get('[data-action="create-catstat"]').click();
     //cy.get('#catStatDiv').should('contain', catname);
   });
@@ -115,8 +143,8 @@ describe('Experiments', () => {
     const catname = `Cypress preview ${Date.now()}`;
     cy.visit('/resources-categories.php');
     // create our own category so this test can run standalone
-    cy.get('[data-target="createCatStatModal"]').click();
-    cy.get('#createCatStatName').should('be.visible').type(catname);
+    cy.openModal('[data-target="createCatStatModal"]', '#createCatStatModal');
+    cy.get('#createCatStatName').should('have.focus').type(catname);
     cy.get('[data-action="create-catstat"]').click();
 
     cy.get(`[data-cy="expcatName"][value="${catname}"]`)
@@ -138,6 +166,34 @@ describe('Experiments', () => {
     // cleanup
     cy.on('window:confirm', () => true);
     cy.get('@categoryRow').find('[data-action="destroy-catstat"]').click();
+  });
+
+  it('keeps the editor open after a failed save and retries without fetching the page', () => {
+    cy.request('POST', '/api/v2/experiments', { title: 'Cypress toolbar save' }).then(response => {
+      cy.extractIdFromLocation(response).then(id => {
+        const endpoint = `/api/v2/experiments/${id}`;
+        cy.visit(`/experiments.php?mode=edit&id=${id}`);
+        cy.get('#body_area_ifr').should('be.visible');
+        cy.document().then(doc => {
+          cy.intercept({ method: 'PATCH', url: endpoint, times: 1 }, {
+            statusCode: 500, body: { message: 'Save rejected' },
+          }).as('rejected');
+          cy.get('[data-action="update-entity-body"][data-redirect="view"]').click();
+          cy.wait('@rejected');
+          cy.get('.overlay-error').should('contain.text', 'Save rejected');
+          cy.document().should('equal', doc);
+
+          cy.intercept('GET', '**/experiments.php?*').as('reloadPage');
+          cy.intercept('PATCH', endpoint).as('retry');
+          cy.get('[data-action="update-entity-body"]:not([data-redirect])').click();
+          cy.wait('@retry').its('response.statusCode').should('eq', 200);
+          cy.get('.overlay-success').should('contain.text', 'Saved');
+          cy.get('@reloadPage.all').should('have.length', 0);
+          cy.document().should('equal', doc);
+        });
+        cy.request('DELETE', endpoint);
+      });
+    });
   });
 
   it('Create and edit an experiment', () => {

@@ -124,6 +124,9 @@ use function preg_replace_callback;
 use function rawurlencode;
 use function is_scalar;
 use function array_values;
+use function addcslashes;
+use function array_keys;
+use function preg_split;
 
 use const JSON_HEX_APOS;
 use const JSON_THROW_ON_ERROR;
@@ -222,7 +225,7 @@ abstract class AbstractEntity extends AbstractRest
                     $metadata = null;
                     if (!empty($reqBody['metadata'])) {
                         $metadata = is_string($reqBody['metadata'])
-                            ? $reqBody['metadata'] ?? '{}'
+                            ? $reqBody['metadata']
                             : json_encode($reqBody['metadata'], JSON_THROW_ON_ERROR);
                     }
 
@@ -554,7 +557,7 @@ abstract class AbstractEntity extends AbstractRest
                 WHERE tags2entity.item_type = :type
                     AND tags2entity.item_id IN (%s)
                 ORDER by tag',
-            implode(',', array_column($items, 'id'))
+            implode(',', array_map('intval', array_column($items, 'id')))
         );
         $req = $this->Db->prepare($sql);
         $req->bindValue(':type', $this->entityType->value);
@@ -1067,7 +1070,7 @@ abstract class AbstractEntity extends AbstractRest
         $Changelog = new Changelog($this);
         $Changelog->create($params);
         // getColumn cannot be malicious here because of the previous switch
-        $sql = 'UPDATE ' . $this->entityType->value . ' SET ' . $params->getColumn() . ' = :content, lastchangeby = :userid WHERE id = :id';
+        $sql = 'UPDATE ' . $this->entityType->value . ' SET ' . Db::quoteIdentifier($params->getColumn()) . ' = :content, lastchangeby = :userid WHERE id = :id';
         $req = $this->Db->prepare($sql);
         $req->bindValue(':content', $content);
         $req->bindParam(':id', $this->id, PDO::PARAM_INT);
@@ -1703,6 +1706,12 @@ abstract class AbstractEntity extends AbstractRest
             'param' => ':simpleQueryFulltext',
             'value' => $this->toBooleanFulltextQuery($query),
         );
+        foreach ($this->getMixedLengthWords($query) as $index => $word) {
+            $this->extendedValues[] = array(
+                'param' => ':simpleQueryWord' . $index,
+                'value' => '%' . addcslashes($word, '\\%_') . '%',
+            );
+        }
     }
 
     /**
@@ -1758,6 +1767,18 @@ abstract class AbstractEntity extends AbstractRest
                 AGAINST (:simpleQueryFulltext IN BOOLEAN MODE)',
             $table,
         );
+        // the short parts of a word like 12658384-3 are left out of the fulltext query (see toBooleanFulltextQuery),
+        // so the whole word is checked here instead. The MATCH above already narrowed the rows to the few containing
+        // the long parts, so this LIKE on the body stays cheap (#7912).
+        foreach (array_keys($this->getMixedLengthWords($query)) as $index) {
+            $sql .= sprintf(
+                ' AND (search_entity.title LIKE :simpleQueryWord%1$d
+                    OR search_entity.body LIKE :simpleQueryWord%1$d
+                    OR search_entity.elabid LIKE :simpleQueryWord%1$d
+                    OR search_entity.metadata_search LIKE :simpleQueryWord%1$d)',
+                $index,
+            );
+        }
 
         // only look at custom_id for integer queries: MySQL casts a string like "81-30-1" (a CAS number) to 81
         if (ctype_digit($query)) {
@@ -2046,12 +2067,11 @@ abstract class AbstractEntity extends AbstractRest
 
     private function hasShortFulltextToken(string $value): bool
     {
-        $value = preg_replace('/[+\-><()~*"@]+/', ' ', $value) ?? '';
-        $tokens = array_filter(explode(' ', trim($value)));
-
-        foreach ($tokens as $token) {
-            if (strlen($token) < 3) {
-                return true;
+        foreach ($this->getWords($value) as $word) {
+            foreach ($this->splitFulltextWord($word) as $part) {
+                if ($this->isShortFulltextToken($part)) {
+                    return true;
+                }
             }
         }
 
@@ -2060,10 +2080,68 @@ abstract class AbstractEntity extends AbstractRest
 
     private function toBooleanFulltextQuery(string $value): string
     {
-        $value = preg_replace('/[+\-><()~*"@]+/', ' ', $value) ?? '';
-        $tokens = array_filter(explode(' ', trim($value)));
+        $tokens = array();
+        foreach ($this->getWords($value) as $word) {
+            $parts = $this->splitFulltextWord($word);
+            // a word like 12658384-3 is indexed as 12658384 and 3, but 3 is below innodb_ft_min_token_size so it is not
+            // in the index: requiring it would only match entries that happen to have another word starting with 3.
+            // Keep the long parts only; getEntitySimpleQuerySql() then checks the whole word (#7912).
+            if ($this->hasMixedLengthParts($parts)) {
+                $parts = array_filter($parts, fn(string $part): bool => !$this->isShortFulltextToken($part));
+            }
+            $tokens = array_merge($tokens, $parts);
+        }
 
         return implode(' ', array_map(static fn(string $token): string => '+' . $token . '*', $tokens));
+    }
+
+    /**
+     * Words of the query that the fulltext index splits into long and short parts, like 12658384-3
+     *
+     * @return list<string>
+     */
+    private function getMixedLengthWords(string $value): array
+    {
+        $words = array();
+        foreach ($this->getWords($value) as $word) {
+            // Ignore surrounding fulltext operators but keep separators inside identifiers like 12658384-3.
+            $word = trim($word, '+-><()~*"@');
+            if ($this->hasMixedLengthParts($this->splitFulltextWord($word)) && !in_array($word, $words, true)) {
+                $words[] = $word;
+            }
+        }
+        return $words;
+    }
+
+    /**
+     * @param list<string> $parts
+     */
+    private function hasMixedLengthParts(array $parts): bool
+    {
+        $shortParts = array_filter($parts, fn(string $part): bool => $this->isShortFulltextToken($part));
+        return $shortParts !== array() && count($shortParts) < count($parts);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function getWords(string $value): array
+    {
+        return array_values(array_filter(preg_split('/\s+/', trim($value)) ?: array(), static fn(string $word): bool => $word !== ''));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function splitFulltextWord(string $word): array
+    {
+        $word = preg_replace('/[+\-><()~*"@]+/', ' ', $word) ?? '';
+        return array_values(array_filter(explode(' ', trim($word)), static fn(string $part): bool => $part !== ''));
+    }
+
+    private function isShortFulltextToken(string $token): bool
+    {
+        return strlen($token) < 3;
     }
 
     private function processExtendedQuery(string $extendedQuery): void

@@ -16,7 +16,6 @@ use Elabftw\Elabftw\Compound;
 use JsonException;
 
 use function usleep;
-use function rawurlencode;
 use function json_decode;
 use function sprintf;
 
@@ -44,14 +43,14 @@ final class PubChemImporter
     public function getCidFromCas(string $cas): array
     {
         usleep(self::REQ_DELAY);
-        $json = $this->httpGetter->get(sprintf('%s/compound/xref/RegistryID/%s/cids/json', $this->pugUrl, rawurlencode($cas)))->getBody()->getContents();
+        $json = $this->httpGetter->get(sprintf('%s/compound/xref/RegistryID/%s/cids/json', $this->pugUrl, HttpGetter::encodeComponent($cas)))->getBody()->getContents();
         return $this->decodeCidList($json);
     }
 
     public function getCidFromName(string $name): array
     {
         usleep(self::REQ_DELAY);
-        $json = $this->httpGetter->get(sprintf('%s/compound/name/%s/cids/json', $this->pugUrl, rawurlencode($name)))->getBody()->getContents();
+        $json = $this->httpGetter->get(sprintf('%s/compound/name/%s/cids/json', $this->pugUrl, HttpGetter::encodeComponent($name)))->getBody()->getContents();
         return $this->decodeCidList($json);
     }
 

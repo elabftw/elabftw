@@ -17,6 +17,7 @@ import {
   PaginationModule,
   QuickFilterModule,
   RowSelectionModule,
+  RowStyleModule,
   TextFilterModule,
   provideGlobalGridOptions,
 } from 'ag-grid-community';
@@ -26,11 +27,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiC } from './api';
 import { DEFAULT_AG_GRID_PAGINATION, populateUserModal } from './misc';
+import { showTab } from './tabbed-sections';
 import { notify } from './notify';
 import i18next from './i18n';
-import $ from 'jquery';
+import { toggleModal } from './modal';
 import { getAgGridTheme } from './theme';
 import AgGridTableOptions from './ag-grid-table-options';
+import { core } from './core';
 
 const COLUMN_STATE_STORAGE_KEY = 'persistent_users_table_column_state_v1';
 
@@ -39,22 +42,33 @@ const yesNo = v => v === 1 ? i18next.t('yes') : i18next.t('no');
 const enabledDisabled = v => v === 1 ? i18next.t('enabled') : i18next.t('disabled');
 const lastLoginText = v => v === null ? i18next.t('never') : v;
 const validUntilText = v => v === null ? i18next.t('forever') : v;
-// allow filtering for "admin" as well as team name
-const teamsText = teams => teams?.map(t => `${t.name} ${t.is_admin ? i18next.t('admin') : i18next.t('user')}${t.is_restricted ? ` ${i18next.t('is-restricted')}` : ''}`).join(' ') ?? '';
+const teamsText = teams => teams?.map(team => `${team.name} ${i18next.t(team.is_admin ? 'admin' : 'user')}${team.is_restricted ? ` ${i18next.t('is-restricted')}` : ''}`).join(' ') ?? '';
 
 async function toggleUserModal(user) {
   const textParams = ['userid', 'firstname', 'lastname', 'email', 'valid_until', 'orgid'];
   textParams.forEach(param => {
-    (document.getElementById(`userInput-${param}`)).value = user[param];
+    const input = document.getElementById(`userInput-${param}`);
+    input.value = user[param] ?? '';
+    input.defaultValue = input.value;
   });
   const binaryParams = ['is_sysadmin', 'can_manage_users2teams', 'can_manage_compounds', 'can_manage_inventory_locations'];
   binaryParams.forEach(param => {
     const input = (document.getElementById(`userInput-${param}`));
     input.checked = user[param] === 1;
+    input.defaultChecked = input.checked;
+    if (param === 'is_sysadmin') {
+      // Keep the instance-wide role switch locked when a Sysadmin edits their own account.
+      input.disabled = input.dataset.canEdit !== '1' || user.userid === core.currentUserid;
+      input.parentElement.classList.toggle('disabled', input.disabled);
+    }
   });
-  document.getElementById('editUserModalSaveBtn').dataset.userid = user.userid;
-  populateUserModal(user);
-  $('#editUserModal').modal('toggle');
+  // keep who is being edited in sight whatever the tab, like the resource in the booking settings modal
+  const name = user.fullname || `${user.firstname ?? ''} ${user.lastname ?? ''}`.trim() || user.email;
+  document.getElementById('editUserModalSubtitle').textContent = `${i18next.t('user-number', { num: user.userid })} · ${name}`;
+  // every user opens on the first tab, not on the one left open for the previous user
+  showTab('edituser-profile');
+  await populateUserModal(user);
+  toggleModal('#editUserModal');
 }
 
 provideGlobalGridOptions({ theme: 'legacy' });
@@ -63,6 +77,7 @@ ModuleRegistry.registerModules([
   ColumnAutoSizeModule,
   ColumnApiModule,
   RowSelectionModule,
+  RowStyleModule,
   PaginationModule,
   TextFilterModule,
   QuickFilterModule,
@@ -124,37 +139,42 @@ const GridExample = () => {
   // renderer for teams column
   const TeamsRenderer = ({ value }) => {
     return (
-      <span>{value.map(team => (
-        <span key={team.id} data-id={team.id} className={`mr-2 ${team.is_admin ? 'admin' : 'user'}-badge ${team.is_archived ? 'color-disabled' : ''}`}>
-          {team.name}
-          {team.is_restricted ? <i className='fas fa-user-lock ml-1' title={i18next.t('is-restricted')} aria-label={i18next.t('is-restricted')}></i> : null}
-        </span>))}
+      <span>{value?.map(team => {
+        const role = team.is_admin ? i18next.t('admin') : '';
+        const badge = team.is_admin ? 'admin-badge' : '';
+        return (
+          <span key={team.id} data-id={team.id} className={`me-2 user-badge ${badge} ${team.is_archived ? 'color-disabled' : ''}`} title={role ? `${team.name} · ${role}` : team.name}>
+            {team.name}{role && <> · <strong>{role}</strong></>}
+            {team.is_restricted ? <i className='fas fa-user-lock ms-1' title={i18next.t('is-restricted')} aria-label={i18next.t('is-restricted')}></i> : null}
+          </span>
+        );
+      })}
       </span>
     );
   };
 
   const PastDateRenderer = ({ value }) => {
     return value === i18next.t('never')
-      ? <span className='font-italic'>{value}</span>
+      ? <span className='fst-italic'>{value}</span>
       : <span>{value}</span>;
   };
 
   const ValidUntilRenderer = ({ value }) => {
     return value === i18next.t('forever')
-      ? <span className='font-italic'>{value}</span>
+      ? <span className='fst-italic'>{value}</span>
       : <span>{value}</span>;
   };
 
   const HasMfaEnabledRenderer = ({ value }) => {
     return value === i18next.t('enabled')
-      ? <span title={value}><i className='fas fa-user-shield mr-2'></i>{value}</span>
-      : <span className='font-italic' title={value}>{value}</span>;
+      ? <span title={value}><i className='fas fa-user-shield me-2'></i>{value}</span>
+      : <span className='fst-italic' title={value}>{value}</span>;
   };
 
   const BinaryRenderer = ({ value }) => {
     return value === i18next.t('yes')
-      ? <span title={value}><i className='fas fa-circle-check mr-2'></i>{value}</span>
-      : <span title={value}><i className='fas fa-circle-xmark mr-2'></i>{value}</span>;
+      ? <span title={value}><i className='fas fa-circle-check me-2'></i>{value}</span>
+      : <span title={value}><i className='fas fa-circle-xmark me-2'></i>{value}</span>;
   };
 
   const [columnDefs] = useState([
@@ -164,7 +184,7 @@ const GridExample = () => {
     { field: 'lastname', headerName: i18next.t('lastname') },
     { field: 'email', headerName: i18next.t('email') },
     { field: 'last_login', headerName: i18next.t('last-login'), valueGetter: p => lastLoginText(p.data.last_login), filterValueGetter: p => lastLoginText(p.data.last_login), cellRenderer: PastDateRenderer},
-    { field: 'is_sysadmin', headerName: i18next.t('is-sysadmin'), valueGetter: p => yesNo(p.data.is_sysadmin), filterValueGetter: p => yesNo(p.data.is_sysadmin), cellRenderer: BinaryRenderer },
+    { field: 'is_sysadmin', headerName: i18next.t('is-sysadmin'), valueGetter: p => yesNo(p.data.is_sysadmin), getQuickFilterText: p => p.data.is_sysadmin === 1 ? `${p.value} ${i18next.t('sysadmin')}` : p.value, cellRenderer: BinaryRenderer },
     { field: 'has_mfa_enabled', headerName: i18next.t('2FA'), valueGetter: p => enabledDisabled(p.data.has_mfa_enabled), filterValueGetter: p => enabledDisabled(p.data.has_mfa_enabled), cellRenderer: HasMfaEnabledRenderer },
     { field: 'valid_until', headerName: i18next.t('Valid until'), valueGetter: p => validUntilText(p.data.valid_until), filterValueGetter: p => validUntilText(p.data.valid_until), cellRenderer: ValidUntilRenderer },
     { field: 'validated', headerName: i18next.t('Validated'), valueGetter: p => yesNo(p.data.validated), filterValueGetter: p => yesNo(p.data.validated), cellRenderer: BinaryRenderer },
@@ -195,7 +215,7 @@ const GridExample = () => {
       teamParam = 0;
       currentTeam = 0;
     }
-    const queryParams = `&onlyArchived=${params.get('onlyArchived')}&team=${teamParam}&currentTeam=${currentTeam}`;
+    const queryParams = `&onlyArchived=${params.get('onlyArchived') || 0}&team=${teamParam || 0}&currentTeam=${currentTeam}`;
     try {
       const users = await ApiC.getJson(`users?limit=999999${queryParams}`);
       setRowData(users);
@@ -252,6 +272,7 @@ const GridExample = () => {
       >
         <AgGridReact
           rowData={rowData}
+          rowClassRules={{ 'sysadmin-row': p => p.data?.is_sysadmin === 1 }}
           columnDefs={columnDefs}
           defaultColDef={defaultColDef}
           onColumnResized={columnStateChanged}

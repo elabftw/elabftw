@@ -22,12 +22,12 @@
 
 <section class='permissions-section' aria-labelledby='{{ modalId }}Label {{ groupTitleId ? groupTitleId ~ ' ' }}{{ idPrefix }}permissionsTitle-{{ rw }}' data-param='{{ param }}' data-base-param='{{ baseParam }}' {%- if baseValue is not null %} data-base-value='{{ baseValue }}' data-default-base='{{ baseValue }}'{% endif %}>
   <div class='d-flex justify-content-between align-items-center flex-wrap'>
-    <h6 class='permissions-section-title' id='{{ idPrefix }}permissionsTitle-{{ rw }}'><i class='fas fa-fw fa-{{ perm.text(rw, 'icon') }} mr-2' aria-hidden='true'></i>{{ perm.text(rw, 'label') }}</h6>
+    <h6 class='permissions-section-title' id='{{ idPrefix }}permissionsTitle-{{ rw }}'><i class='fas fa-fw fa-{{ perm.text(rw, 'icon') }} me-2' aria-hidden='true'></i>{{ perm.text(rw, 'label') }}</h6>
     {% if isEditable %}
       {# GENERAL ACCESS (base permission): same dropdown look as the scope buttons #}
       <div class='btn-group' id='{{ idPrefix }}permissionsBase-{{ rw }}'>
-        <button class='btn btn-transparent dropdown-toggle' type='button' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'General access'|trans }}' data-cy='{{ idPrefix }}permissions-base-{{ rw }}'>
-          <i class='fas fa-user-shield fa-fw mr-1' aria-hidden='true'></i><span class='sr-only'>{{ 'General access'|trans }}:</span>
+        <button class='btn btn-transparent dropdown-toggle' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'General access'|trans }}' data-cy='{{ idPrefix }}permissions-base-{{ rw }}'>
+          <i class='fas fa-user-shield fa-fw me-1' aria-hidden='true'></i><span class='visually-hidden'>{{ 'General access'|trans }}:</span>
           <span data-base-label>
             {%- if baseValue is null -%}
               {{ 'Unchanged'|trans }}
@@ -36,7 +36,7 @@
             {%- endif -%}
           </span>
         </button>
-        <div class='dropdown-menu dropdown-menu-right'>
+        <div class='dropdown-menu dropdown-menu-end'>
           <h6 class='dropdown-header'>{{ 'General access'|trans }}</h6>
           {% for key, value in visibilityArr %}
             <button type='button' class='btn btn-dropdown-item dropdown-item {{ baseValue is not null and baseValue == key ? 'active' }}' data-action='set-permission-base' data-value='{{ key }}'>{{ value|trans }}</button>
@@ -45,7 +45,7 @@
       </div>
     {% elseif not isReadOnly %}
       <button type='button' class='btn btn-sm btn-ghost' disabled aria-describedby='{{ idPrefix }}permissionsLocked-{{ rw }}'>
-        <i class='fas fa-fw fa-lock mr-1' aria-hidden='true'></i>{{ 'Locked'|trans }}
+        <i class='fas fa-fw fa-lock me-1' aria-hidden='true'></i>{{ 'Locked'|trans }}
       </button>
     {% endif %}
   </div>
@@ -57,7 +57,7 @@
     {% set selectedTeamgroups = can.teamgroups|column('id') %}
     <div class='ts-wrapper permissions-edit-only'>
       {% if App.devMode -%}<!-- [html-validate-disable-block prefer-native-element] -->{%- endif %}
-      <select id='{{ idPrefix }}{{ rw }}_permissions_search' multiple class='form-control' autocomplete='off'
+      <select id='{{ idPrefix }}{{ rw }}_permissions_search' multiple class='form-select' autocomplete='off'
         aria-label='{{ 'Search for teams, user groups or users'|trans }}'
         data-permissions-search='1'
         data-label-team='{{ 'Team'|trans }}'
@@ -91,21 +91,19 @@
   {% endif %}
 
   {% if isLocked %}
-    <p class='smallgray mt-2 mb-0' id='{{ idPrefix }}permissionsLocked-{{ rw }}'><i class='fas fa-fw fa-lock mr-1' aria-hidden='true'></i>{{ 'Locked down by the template: only an Admin can change it.'|trans }}</p>
+    <p class='smallgray mt-2 mb-0' id='{{ idPrefix }}permissionsLocked-{{ rw }}'><i class='fas fa-fw fa-lock me-1' aria-hidden='true'></i>{{ 'Locked down by the template: only an Admin can change it.'|trans }}</p>
   {% endif %}
 
   {# ANONYMOUS SHARING LINK #}
   {% if endpointIsEntity and withAnonymousLink|default(false) and isEditable and App.Config.configArr.anon_users %}
     <div class='mt-3'>
-      <div class='custom-control custom-checkbox'>
-        <input type='checkbox' class='custom-control-input' id='readAccessCheckbox' data-action='toggle-anonymous-access' autocomplete='off' {{ Entity.entityData.access_key ? 'checked' }}>
-        <label class='custom-control-label' for='readAccessCheckbox'>{{ 'Allow read access for anonymous users'|trans }}</label>
+      <div class='form-check'>
+        <input type='checkbox' class='form-check-input' id='readAccessCheckbox' data-action='toggle-anonymous-access' autocomplete='off' {{ Entity.entityData.access_key ? 'checked' }}>
+        <label class='form-check-label' for='readAccessCheckbox'>{{ 'Allow read access for anonymous users'|trans }}</label>
       </div>
       <div {{ not Entity.entityData.access_key ? 'hidden' }} id='anonymousAccessUrlDiv' class='mt-2'>
         <div class='input-group'>
-          <div class='input-group-prepend'>
-            <button title='{{ 'Copy to clipboard'|trans }}' aria-label='{{ 'Copy to clipboard'|trans }}' class='btn btn-ghost' type='button' data-action='copy-to-clipboard' data-target='anonymousAccessUrlInput'><i class='fas fa-clone' aria-hidden='true'></i></button>
-          </div>
+          <button title='{{ 'Copy to clipboard'|trans }}' aria-label='{{ 'Copy to clipboard'|trans }}' class='btn btn-ghost' type='button' data-action='copy-to-clipboard' data-target='anonymousAccessUrlInput'><i class='fas fa-clone' aria-hidden='true'></i></button>
           <input type='url' class='form-control' readonly id='anonymousAccessUrlInput' value='{{ Entity.entityData.sharelink }}' aria-label='{{ 'Anonymous access link'|trans }}'>
         </div>
         <p class='smallgray mb-0'>{{ 'Anyone following this link can access this entry.'|trans }}</p>
@@ -119,7 +117,7 @@
         <input type='checkbox' autocomplete='off' data-trigger='change' data-model='{{ Entity.entityType.value ~ '/' ~ Entity.id }}' data-target='{{ lockdown }}' {{ Entity.entityData[lockdown] ? 'checked="checked"' }} id='{{ lockdown }}'>
         <span class='slider'></span>
       </label>
-      <label for='{{ lockdown }}' class='col-form-label ml-2 smallgray'>{{ perm.text(rw, 'lockdownLabel') }}</label>
+      <label for='{{ lockdown }}' class='col-form-label ms-2 smallgray'>{{ perm.text(rw, 'lockdownLabel') }}</label>
     </div>
   {% endif %}
 </section>

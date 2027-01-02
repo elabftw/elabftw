@@ -6,7 +6,7 @@
  * @package elabftw
  */
 
-import $ from 'jquery';
+import { hideModal, showModal } from './modal';
 import { ApiC } from './api';
 import { on } from './handlers';
 import { Model } from './interfaces';
@@ -73,7 +73,7 @@ export default class Heartbeat {
 
       if (status.expires_at === null) {
         this.clearTimers();
-        $('#sessionExpirationModal').modal('hide');
+        hideModal('#sessionExpirationModal');
         return;
       }
 
@@ -93,7 +93,7 @@ export default class Heartbeat {
 
   private scheduleSessionWarning(expiresAt: number): void {
     this.clearTimers();
-    $('#sessionExpirationModal').modal('hide');
+    hideModal('#sessionExpirationModal');
 
     const delay = Math.max(
       0,
@@ -147,7 +147,7 @@ export default class Heartbeat {
       1000,
     );
 
-    $('#sessionExpirationModal').modal('show');
+    showModal('#sessionExpirationModal', { keepInPlace: true });
 
     let permission = Notification.permission;
     if (Notification.permission === 'default') {

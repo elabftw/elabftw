@@ -19,6 +19,7 @@ use Elabftw\Enums\State;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Interfaces\QueryParamsInterface;
 use Elabftw\Services\Check;
+use Elabftw\Services\Filter;
 use Symfony\Component\HttpFoundation\InputBag;
 use Override;
 use PDOStatement;
@@ -33,6 +34,7 @@ use function sprintf;
  */
 class BaseQueryParams implements QueryParamsInterface
 {
+    /** @param InputBag<*>|null $query */
     public function __construct(
         protected ?InputBag $query = null,
         public Orderby $orderby = Orderby::Date,
@@ -44,10 +46,10 @@ class BaseQueryParams implements QueryParamsInterface
     ) {
         if ($query !== null) {
             if ($query->has('limit')) {
-                $this->limit = Check::limit($query->getInt('limit'));
+                $this->limit = Check::limit(Filter::intFromBag($query, 'limit', $this->limit));
             }
-            if ($query->has('offset') && Check::id($query->getInt('offset')) !== false) {
-                $this->offset = $query->getInt('offset');
+            if ($query->has('offset') && Check::id(Filter::intFromBag($query, 'offset')) !== false) {
+                $this->offset = Filter::intFromBag($query, 'offset');
             }
             $this->sort = Sort::tryFrom($query->getAlpha('sort')) ?? $this->sort;
             $this->orderby = Orderby::tryFrom($query->getAlpha('order')) ?? $this->orderby;

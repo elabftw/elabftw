@@ -4,7 +4,7 @@
 - optional btnId: to change the id attr of main div
 - optional setQueryParam: to add scope=X in query params upon change through a data attribute
 #}
-{% set scopeValue = App.Request.query.has('scope') ? App.Request.query.getInt('scope') : App.Users.userData[target] %}
+{% set scopeValue = App.Request.query.get('scope') is not empty ? App.Request.query.getInt('scope') : App.Users.userData[target] %}
 {% set setQueryParam = setQueryParam|default(0) %}
 {% set withLabel = withLabel|default('') %}
 {% set scopeLabels = {
@@ -18,19 +18,19 @@
   {% set scopeValue = 2 %}
 {% endif %}
 <div id='{{ btnId|default('scopeBtn') }}' class='btn-group'>
-  <button class='btn btn-transparent dropdown-toggle' type='button' data-toggle='dropdown' aria-haspopup='true' aria-label='{{ 'Scope'|trans }}' title='{{ 'Scope'|trans }}' aria-expanded='false'>{{ withLabel == 1 ? 'Scope'|trans : '' }}<i class='fas fa-{{ scopeValue|toIcon }} fa-fw mx-1'></i></button>
+  <button class='btn btn-transparent dropdown-toggle' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-label='{{ 'Scope'|trans }}' title='{{ 'Scope'|trans }}' aria-expanded='false'>{{ withLabel == 1 ? 'Scope'|trans : '' }}<i class='fas fa-{{ scopeValue|toIcon }} fa-fw mx-1'></i></button>
   <div class='dropdown-menu'>
     <h6 class='dropdown-header'>{{ 'Scope'|trans }}</h6>
     <button type='button' data-target='{{ target }}' data-action='scope-change' data-reload='{{ reload }}' data-value='1' data-set-query-param='{{ setQueryParam }}' class='btn btn-dropdown-item dropdown-item {{ scopeValue == 1 ? 'active' }}'>
-      <i class='fas fa-user fa-fw mr-1'></i>{{ labels[0] }}
+      <i class='fas fa-user fa-fw me-1'></i>{{ labels[0] }}
     </button>
 
     <button type='button' data-target='{{ target }}' data-action='scope-change' data-reload='{{ reload }}'  data-value='2' data-set-query-param='{{ setQueryParam }}' class='btn btn-dropdown-item dropdown-item {{ scopeValue == 2 ? 'active' }}'>
-      <i class='fas fa-users fa-fw mr-1'></i>{{ labels[1] }}
+      <i class='fas fa-users fa-fw me-1'></i>{{ labels[1] }}
     </button>
 
     <button type='button' data-target='{{ target }}' data-action='scope-change' data-reload='{{ reload }}' data-value='3' data-set-query-param='{{ setQueryParam }}' class='btn btn-dropdown-item dropdown-item {{ scopeValue == 3 ? 'active' }}'>
-      <i class='fas fa-globe fa-fw mr-1'></i>{{ labels[2] }}
+      <i class='fas fa-globe fa-fw me-1'></i>{{ labels[2] }}
     </button>
   </div>
 </div>

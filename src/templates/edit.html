@@ -6,12 +6,12 @@
   {% block createnew %}
   {% include 'catstat-view-edit.html' %}
     <div class='d-flex'>
-      <div class='align-self-center flex-grow-1 mr-2'>
+      <div class='align-self-center flex-grow-1 me-2'>
         {# CUSTOM ID #}
         {# TITLE #}
         <h1 class='entity-title'>
           {% if Entity.entityData.custom_id %}
-            <span class='custom-id-badge mr-2' title='{{ 'Custom ID'|trans }}'>{{ Entity.entityData.custom_id }}</span>
+            <span class='custom-id-badge me-2' title='{{ 'Custom ID'|trans }}'>{{ Entity.entityData.custom_id }}</span>
           {% endif %}
            <!-- [html-validate-disable-block prefer-native-element: suppress error from malle] -->
           <span id='documentTitle' class='breakable malleable-title malleable rounded py-1' data-target='title' data-endpoint='{{ Entity.entityType.value }}' data-id='{{ Entity.id }}'>{{ Entity.entityData.title }}</span>
@@ -31,18 +31,16 @@
   {# DATE #}
   <div class='d-flex mb-2 justify-content-between '>
     {% if Entity.entityType.value != 'experiments_templates' and Entity.entityType.value != 'items_types' %}
-      <div class='form-inline'>
-        <label for='date_input' class='col-form-label mr-3 edit-mode-label justify-content-start d-sm-block d-none'>{{ 'Started on'|trans }}</label>
+      <div class='d-flex flex-wrap align-items-center'>
+        <label for='date_input' class='col-form-label me-3 edit-mode-label justify-content-start d-sm-block d-none'>{{ 'Started on'|trans }}</label>
         {# the input expects date in YYYY-MM-DD format, and it will be displayed according to the browser's locale #}
-        <input id='date_input' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.entityData.id }}' data-target='date' type='date' value='{{ Entity.entityData.date|date('Y-m-d') }}' class='form-control' />
+        <input id='date_input' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.entityData.id }}' data-target='date' type='date' value='{{ Entity.entityData.date|date('Y-m-d') }}' class='form-control w-auto' />
       </div>
     {# CUSTOM ID #}
-    <div class='d-flex ml-2 d-inline-flex flex-nowrap align-items-center'>
-      <label for='custom_id_input' class='col-form-label mr-3 edit-mode-label d-sm-block d-none'>{{ 'Custom ID'|trans }}</label>
+    <div class='d-flex ms-2 d-inline-flex flex-nowrap align-items-center'>
+      <label for='custom_id_input' class='col-form-label me-3 edit-mode-label d-sm-block d-none'>{{ 'Custom ID'|trans }}</label>
       <div class='input-group'>
-        <div class='input-group-prepend'>
-          <button class='btn btn-secondary' type='button' data-action='get-next-custom-id' data-endpoint='{{ Entity.entityType.value }}'>{{ 'Get next'|trans }}</button>
-        </div>
+        <button class='btn btn-secondary' type='button' data-action='get-next-custom-id' data-endpoint='{{ Entity.entityType.value }}'>{{ 'Get next'|trans }}</button>
         <input id='custom_id_input' class='form-control' data-trigger='change' data-model='{{ Entity.entityType.value }}/{{ Entity.entityData.id }}' data-target='custom_id' type='number' min='0' value='{{ Entity.entityData.custom_id }}' />
       </div>
     </div>
@@ -56,7 +54,7 @@
   <hr>
   {# main text and chemical editor/reactions share this spot: tabs switch between them, see tabbed-sections.ts #}
   {# not a toggle-next: collapsing must not use the hidden attribute, see tabbed-sections.ts #}
-  <h3 id='entityBodyToggle' data-action='toggle-tabbed-section' data-storage-key='entityBodyDiv-isHidden' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='entityBodyDiv' data-cy='body-section-toggle'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Main'|trans }}</h3>
+  <h3 id='entityBodyToggle' data-action='toggle-tabbed-section' data-storage-key='entityBodyDiv-isHidden' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true' aria-controls='entityBodyDiv' data-cy='body-section-toggle'><i class='fas fa-caret-down fa-fw me-2'></i>{{ 'Main'|trans }}</h3>
   <div id='entityBodyDiv' class='mt-2'>
     <div class='d-flex justify-content-between align-items-end'>
       <ul class='entity-body-tabs flex-grow-1 mb-0' id='entityBodyTabs' role='tablist' data-storage-key='persistent_editBodyTab' aria-label='{{ 'Text editor or chemistry'|trans }}'>
@@ -65,17 +63,17 @@
       </ul>
       {% if not Entity.entityData.hide_main_text %}
       <div class='dropdown' id='mainTextEllipsis' data-shown-with-tab='main'>
-        <button class='btn btn-ghost' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'Main text options'|trans }}' aria-label='{{ 'Main text options'|trans }}' type='button'>
+        <button class='btn btn-ghost' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'Main text options'|trans }}' aria-label='{{ 'Main text options'|trans }}' type='button'>
           <i class='fas fa-ellipsis-v fa-fw'></i>
         </button>
-        <div class='dropdown-menu dropdown-menu-right'>
+        <div class='dropdown-menu dropdown-menu-end'>
           {# SWITCH EDITOR #}
           {# markdown and html are not interchangeable, so only allow switching on an empty entry. See #7583 #}
           {% set canSwitchEditor = Entity.entityData.body is empty %}
           {# wrapper holds the tooltip because a disabled dropdown-item has pointer-events: none #}
           <span class='d-block' title='{{ canSwitchEditor ? '' : 'Switching editor can only be done on an empty entry.'|trans }}'>
             <button type='button' class='btn btn-dropdown-item dropdown-item' {{ canSwitchEditor ? "data-action='switch-editor'" : "disabled aria-disabled='true'" }}>
-              <i class='mr-1 fas fa-pencil-alt fa-fw'></i> {{ Entity.entityData.content_type == 1 ? 'Switch to markdown editor'|trans : 'Switch to rich text editor'|trans }}
+              <i class='me-1 fas fa-pencil-alt fa-fw'></i> {{ Entity.entityData.content_type == 1 ? 'Switch to markdown editor'|trans : 'Switch to rich text editor'|trans }}
             </button>
           </span>
         </div>
@@ -86,10 +84,10 @@
     <div id='mainTextPane' class='mt-2' role='tabpanel' aria-labelledby='mainTextTab'>
     {% if Entity.entityData.hide_main_text %}
       <div>
-        <h3 class='d-inline togglable-section-title color-disabled'><i class='fas fa-caret-right color-disabled fa-fw mr-2'></i>{{ 'Main text'|trans }}</h3>
+        <h3 class='d-inline togglable-section-title color-disabled'><i class='fas fa-caret-right color-disabled fa-fw me-2'></i>{{ 'Main text'|trans }}</h3>
         {% set text = 'The Main Text feature has been disabled. Click the eye icon to re-enable it.'|trans %}
         {% set label = Entity.entityData.hide_main_text ? 'Show main text'|trans : 'Hide main text'|trans %}
-        <span class='ml-1 infotip' aria-label='{{ label }}' data-trigger='click' data-reload='page' data-model='{{ Entity.entityType.value ~ '/' ~ Entity.id }}' data-target='hide_main_text' data-value='0'>
+        <span class='ms-1 infotip' aria-label='{{ label }}' data-trigger='click' data-reload='page' data-model='{{ Entity.entityType.value ~ '/' ~ Entity.id }}' data-target='hide_main_text' data-value='0'>
         {% include 'infotip.html' with {icon: 'fa-eye-slash', text} %}
       </span>
       </div>
@@ -98,7 +96,7 @@
         <div class='mt-2' id='entityBodyEditorDiv' data-content-type='{{ Entity.entityData.content_type }}'{% if Entity.entityType.value == 'experiments_templates' or Entity.entityType.value == 'items_types' %} data-watermark='{{ 'Template'|trans }}'{% endif %}>{# << this div is important around the textarea to fix an issue on mobile editor. See #3107 #}
           {# tinymce or markdown? #}
           {% if Entity.entityData.content_type == '2' %}
-            <textarea aria-label='{{ 'Main content'|trans }}' id='body_area' class='markdown-textarea' data-cy='markdown-body' data-language='{{ App.getJsLang }}' name='body'>{{ Entity.entityData.body }}</textarea>
+            {% include 'markdown-editor.html' %}
           {% else %}
           {# do not display body if set in metadata, done via css to avoid delayed disappearance after JS is executed #}
             {% if App.devMode -%}
@@ -116,11 +114,11 @@
             data-scroll-btn-top-label='{{ 'Top of text'|trans }}'
             data-scroll-btn-bottom-label='{{ 'Bottom of text'|trans }}'
           {% endif %}
-          data-scroll-btn-y='42' class='d-flex ml-1'>
+          data-scroll-btn-y='42' class='d-flex ms-1'>
           {# LAST SAVED #}
           <div>
             <span class='smallgray'>{{ 'Last saved:'|trans }}</span>
-            <span id='lastSavedAt' class='ml-1 relative-moment smallgray' title='{{ Entity.entityData.modified_at }}'></span>
+            <span id='lastSavedAt' class='ms-1 relative-moment smallgray' title='{{ Entity.entityData.modified_at }}'></span>
           </div>
         </div>
     </div>
@@ -137,13 +135,13 @@
 <hr>
 {# EXTRA FIELDS #}
 {% include('field-builder-modal.html') %}
-<h3 data-action='toggle-next' data-scroll-btn='fa-rectangle-list' data-scroll-btn-label='{{ 'Custom fields'|trans }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true'><i class='fas fa-caret-down fa-fw mr-2'></i>{{ 'Custom fields'|trans }}</h3>
+<h3 data-action='toggle-next' data-scroll-btn='fa-rectangle-list' data-scroll-btn-label='{{ 'Custom fields'|trans }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='true'><i class='fas fa-caret-down fa-fw me-2'></i>{{ 'Custom fields'|trans }}</h3>
 <div data-save-hidden='metadataDiv' class='col-md-8 mt-4'>
   {# this div is filled in JS by Metadata.class.ts edit() #}
   <div id='metadataDiv'></div>
-  <div class='mt-3 row'>
+  <div class='d-flex flex-wrap gap-3 mt-3'>
     <button type='button' data-action='toggle-modal' data-target='fieldBuilderModal' class='btn btn-secondary' data-cy='addMetadataField'>{{ 'Add field'|trans }}</button>
-    <button type='button' data-action='toggle-modal' data-target='fieldLoaderModal' class='ml-3 btn btn-ghost' data-cy='loadMetadataFields'>{{ 'Load fields'|trans }}</button>
+    <button type='button' data-action='toggle-modal' data-target='fieldLoaderModal' class='btn btn-ghost' data-cy='loadMetadataFields'>{{ 'Load fields'|trans }}</button>
   </div>
 </div>
 <hr>
@@ -160,7 +158,7 @@
 {# spreadsheet, image and json editors share this spot: tabs switch between them, see tabbed-sections.ts #}
 {# collapsed by default like they were as separate sections, the remembered state is restored in js #}
 <section id='editorsSection' aria-labelledby='editorsToggle'>
-  <h3 id='editorsToggle' data-action='toggle-tabbed-section' data-storage-key='editorsDiv-isHidden' data-scroll-btn='fa-screwdriver-wrench' data-scroll-btn-label='{{ 'Editors'|trans }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='false' aria-controls='editorsDiv' data-cy='editors-section-toggle'><i class='fas fa-caret-right fa-fw mr-2'></i>{{ 'Editors'|trans }}</h3>
+  <h3 id='editorsToggle' data-action='toggle-tabbed-section' data-storage-key='editorsDiv-isHidden' data-scroll-btn='fa-screwdriver-wrench' data-scroll-btn-label='{{ 'Editors'|trans }}' data-opened-icon='fa-caret-down' data-closed-icon='fa-caret-right' class='d-inline togglable-section-title' tabindex='0' role='button' aria-expanded='false' aria-controls='editorsDiv' data-cy='editors-section-toggle'><i class='fas fa-caret-right fa-fw me-2'></i>{{ 'Editors'|trans }}</h3>
   <div id='editorsDiv' class='mt-2 entity-body-pane-inactive'>
     <ul class='entity-body-tabs mb-0' id='editorsTabs' role='tablist' data-storage-key='persistent_editEditorsTab' aria-label='{{ 'Editors'|trans }}'>
       <li role='presentation'><button type='button' class='btn btn-transparent selected' role='tab' id='spreadsheetTab' aria-controls='spreadsheetPane' aria-selected='true' data-action='switch-tab-pane' data-tab='spreadsheet' data-cy='editors-tab-spreadsheet'>{{ 'Spreadsheet'|trans }}</button></li>
@@ -177,25 +175,25 @@
       <div id='doodleDiv' data-confirm-replace='{{ 'Replace the current drawing?'|trans }}' data-error='{{ 'Could not load this image.'|trans }}' data-extensions='{{ doodleExtensions|json_encode|e('html_attr') }}'>
         {# TOOLBAR: the tools one after the other above the canvas, wrapping on narrow screens #}
         <div class='d-flex flex-wrap align-items-center mb-2 doodle-toolbar' role='toolbar' aria-label='{{ 'Image editor'|trans }}'>
-          <button type='button' class='btn btn-secondary mr-2' data-action='doodle-load-attachment' data-cy='doodle-load-attachment'><i class='fas fa-folder-open fa-fw mr-1'></i>{{ 'Load attachment'|trans }}</button>
-          <button type='button' class='btn btn-secondary' data-action='doodle-upload-image' data-cy='doodle-upload-image'><i class='fas fa-upload fa-fw mr-1'></i>{{ 'Upload image'|trans }}</button>
+          <button type='button' class='btn btn-secondary me-2' data-action='doodle-load-attachment' data-cy='doodle-load-attachment'><i class='fas fa-folder-open fa-fw me-1'></i>{{ 'Load attachment'|trans }}</button>
+          <button type='button' class='btn btn-secondary' data-action='doodle-upload-image' data-cy='doodle-upload-image'><i class='fas fa-upload fa-fw me-1'></i>{{ 'Upload image'|trans }}</button>
           {# the file is uploaded as a normal attachment, then loaded in the editor #}
           <input type='file' id='doodleUploadInput' class='d-none' accept='.{{ doodleExtensions|join(',.') }}' aria-label='{{ 'Upload image'|trans }}' data-cy='doodle-upload-input'>
 
           <div class='vertical-separator'></div>
 
-          <label for='doodleStrokeStyle' class='mb-0 mr-2'>{{ 'Color'|trans }}</label>
-          <input type='color' name='strokeStyle' value='#29aeb9' id='doodleStrokeStyle' class='mr-3' />
+          <label for='doodleStrokeStyle' class='mb-0 me-2'>{{ 'Color'|trans }}</label>
+          <input type='color' name='strokeStyle' value='#29aeb9' id='doodleStrokeStyle' class='me-3' />
 
-          <label for='doodleStrokeWidth' class='mb-0 mr-2'>{{ 'Stroke width'|trans }}</label>
-          <input type='range' min='1' max='20' name='strokeWidth' value='5' id='doodleStrokeWidth' class='mr-3' />
+          <label for='doodleStrokeWidth' class='mb-0 me-2'>{{ 'Stroke width'|trans }}</label>
+          <input type='range' min='1' max='20' name='strokeWidth' value='5' id='doodleStrokeWidth' class='me-3' />
 
-          <input type='checkbox' id='doodleEraser' class='mr-1' />
+          <input type='checkbox' id='doodleEraser' class='me-1' />
           <label for='doodleEraser' class='mb-0'>{{ 'Eraser'|trans }}</label>
 
           <div class='vertical-separator'></div>
 
-          <button type='button' id='clearCanvas' class='btn btn-danger mr-2'>{{ 'Clear'|trans }}</button>
+          <button type='button' id='clearCanvas' class='btn btn-danger me-2'>{{ 'Clear'|trans }}</button>
           <button type='button' id='saveCanvas' class='btn btn-primary'>{{ 'Save'|trans }}</button>
         </div>
 

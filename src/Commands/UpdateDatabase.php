@@ -49,7 +49,7 @@ final class UpdateDatabase extends Command
     }
 
     #[Override]
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         /** @psalm-suppress PossiblyNullReference */
         $command = $this->getApplication()->find('db:check');

@@ -8,7 +8,7 @@
  */
 
 @use 'sass:meta';
-@include meta.load-css('tom-select/dist/css/tom-select.bootstrap4');
+@include meta.load-css('tom-select/dist/css/tom-select.bootstrap5');
 
 .ts-control .item {
   background-color: var(--firstlevel);
@@ -166,8 +166,7 @@
 
 // the input is a two-lined tomSelect, allowing it to behave same as tags input. But we have a Select so this is needed.
 // behavior inspired from https://tom-select.js.org/plugins/no-backspace-delete/
-#itemSelectWrapper,
-#itemSelectWrapperModal {
+#itemSelectWrapper {
   .ts-control,
   .ts-wrapper {
     display: none;

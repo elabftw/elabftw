@@ -5,6 +5,7 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import { hideModal } from './modal';
 import {
   getNewIdFromPostRequest,
   reloadUploads,
@@ -15,7 +16,7 @@ import { Target, Model, Action } from './interfaces';
 import './doodle';
 import './tabbed-sections';
 import { initReactionsList } from './reaction-summary';
-import { getEditor } from './Editor.class';
+import { getEditor, stepLink } from './Editor.class';
 import tinymce from 'tinymce/tinymce';
 import DOMPurify from 'dompurify';
 import { ApiC } from './api';
@@ -23,6 +24,7 @@ import { Uploader } from './uploader';
 import { getRecoveryData, removeRecoveryData } from './recovery';
 import { entity } from './getEntity';
 import { on } from './handlers';
+import { initMarkdownToolbar } from './markdown-editor';
 import { enableMarkdownImagePaste } from './pasteImage';
 
 initReactionsList();
@@ -60,6 +62,7 @@ if (editor.type === 'md') {
     }
   });
   if (bodyArea) {
+    initMarkdownToolbar(bodyArea);
     enableMarkdownImagePaste(bodyArea);
   }
 }
@@ -159,12 +162,7 @@ on('import-link-body', (el: HTMLElement) => {
 });
 on('import-step-body', (el: HTMLElement) => {
   ApiC.getJson(`${entity.type}/${entity.id}/${Model.Step}/${el.dataset.stepid}`).then(json => {
-    let content = `<a href='?mode=view&id=${entity.id}&highlightstep=${el.dataset.stepid}#step_view_${el.dataset.stepid}'>${json.body}</a>`;
-    // markdown
-    if (editor.type === 'md') {
-      content = `[${json.body}](?mode=view&id=${entity.id}&highlightstep=${el.dataset.stepid}#step_view_${el.dataset.stepid})`;
-    }
-    return editor.setContent(content);
+    editor.setContent(stepLink(entity.id, Number(el.dataset.stepid), json.body, editor.type === 'md'));
   });
 });
 
@@ -234,7 +232,7 @@ on('insert-in-body', (el: HTMLElement) => {
 
 // REPLACE UPLOADED FILE
 // this should be in uploads but there is no good way so far to interact with the two editors there
-document.getElementById('filesDiv')?.addEventListener('submit', event => {
+document.getElementById('container')?.addEventListener('submit', event => {
   const el = event.target as HTMLElement;
   if (el.matches('[data-action="replace-uploaded-file"]')) {
     event.preventDefault();
@@ -245,6 +243,9 @@ document.getElementById('filesDiv')?.addEventListener('submit', event => {
     formData.set('extraParam', 'noRedirect');
     formData.append('action', Action.Replace);
     ApiC.post(`${entity.type}/${entity.id}/${Model.Upload}/${el.dataset.uploadid}`, formData).then(resp => {
+      // The old version can still be visible when showing archived files.
+      // Only dismiss the form that submitted this replacement.
+      if (el.isConnected && el.closest('#uploadGridModal')) hideModal('#uploadGridModal');
       return ApiC.getJson(`${entity.type}/${entity.id}/${Model.Upload}/${getNewIdFromPostRequest(resp)}`);
     }).then(newUpload => {
       // the server already pointed the stored body to the new file, but the editor can hold unsaved changes

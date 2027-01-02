@@ -45,7 +45,7 @@ final class FingerprintCompounds extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $Fingerprints = new CompoundsFingerprints();
-        $compounds = $Fingerprints->getSmilesMissingFp((bool) $input->getOption('force'));
+        $compounds = $Fingerprints->getSmilesMissingFp($input->getOption('force'));
         $output->writeln(sprintf('Found %d compounds to process...', count($compounds)));
         if (count($compounds) === 0) {
             $output->writeln('All compounds have a fingerprint. Nothing to do! :)');

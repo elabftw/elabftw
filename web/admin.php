@@ -44,7 +44,7 @@ try {
         throw new ForbiddenException('Non admin user tried to access admin controller.');
     }
 
-    $ItemsTypes = new ItemsTypes($App->Users, Filter::intOrNull($Request->query->getInt('templateid')));
+    $ItemsTypes = new ItemsTypes($App->Users, Filter::intOrNull(Filter::intFromBag($Request->query, 'templateid')));
     $TeamTags = new TeamTags($App->Users);
     $TeamGroups = new TeamGroups($App->Users);
     $PermissionsHelper = new PermissionsHelper();
@@ -53,7 +53,7 @@ try {
     $favTagsArr = $FavTags->readAll();
 
     if ($App->Request->query->has('templateid')) {
-        $ItemsTypes->setId($App->Request->query->getInt('templateid'));
+        $ItemsTypes->setId(Filter::intFromBag($App->Request->query, 'templateid'));
         $ItemsTypes->canOrExplode(AccessType::Write);
         $ContainersLinks = LinksFactory::getContainersLinks($ItemsTypes);
         $ItemsTypes->entityData['containers'] = $ContainersLinks->readAll();
@@ -70,7 +70,7 @@ try {
     if ($App->Request->query->has('q')) {
         $usersArr = $App->Users->readFromQuery(
             $App->Request->query->getString('q'),
-            $App->Request->query->getInt('team'),
+            Filter::intFromBag($App->Request->query, 'team'),
             $App->Request->query->getBoolean('onlyAdmins'),
             $App->Request->query->getBoolean('onlyArchived'),
         );

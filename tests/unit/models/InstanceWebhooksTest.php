@@ -188,6 +188,29 @@ class InstanceWebhooksTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testInvalidEventsRollBackNameAndUrlChanges(): void
+    {
+        $id = $this->InstanceWebhooks->postAction(Action::Create, array(
+            'name' => 'Original',
+            'url' => 'https://192.0.2.10/hook',
+            'events' => array(WebhookEvent::ExperimentUpdated->value),
+        ));
+        $Webhook = new InstanceWebhooks(true, $id);
+        $before = $Webhook->readOne();
+        try {
+            $Webhook->patch(Action::Update, array(
+                'name' => 'Changed',
+                'url' => 'https://192.0.2.10/changed',
+                'events' => array(),
+            ));
+            $this->fail('An empty event list should have been rejected.');
+        } catch (ImproperActionException) {
+            $this->assertSame($before, $Webhook->readOne());
+        } finally {
+            $Webhook->destroy();
+        }
+    }
+
     public function testUpdateWithUnknownParameter(): void
     {
         $id = $this->InstanceWebhooks->postAction(Action::Create, array(

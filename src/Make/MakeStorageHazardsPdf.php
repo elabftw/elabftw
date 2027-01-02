@@ -58,7 +58,7 @@ final class MakeStorageHazardsPdf extends AbstractMakePdf
             'hazards' => $this->hazards,
             'url' => $this->getUrl(),
             'ghsImagesPath' => dirname(__DIR__, 2) . '/web/assets/images/ghs',
-            'useCjk' => $this->storageUnits->requester->userData['cjk_fonts'],
+            'cjkFont' => $this->setCjkFont($this->storageUnits->requester->userData['lang']),
         );
         $html = $this->getTwig(Env::asBool('DEV_MODE'))->render('storage-hazards-pdf.html', $renderArr);
         $this->mpdf->SetTitle(sprintf('%s - %s', _('Hazards'), $this->hazards['location']['full_path']));

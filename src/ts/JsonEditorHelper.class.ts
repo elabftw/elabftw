@@ -7,7 +7,6 @@
  */
 import { Metadata } from './Metadata.class';
 import JSONEditor from 'jsoneditor';
-import $ from 'jquery';
 import i18next from './i18n';
 import { askFileName, reloadElements } from './misc';
 import { showTab } from './tabbed-sections';
@@ -129,13 +128,6 @@ export default class JsonEditorHelper {
 
     if (this.editorDiv.dataset.what === 'metadata') {
       this.saveMetadata();
-    }
-
-    // toggle save menu so user can select what to save: file or metadata
-    if (this.editorDiv.dataset.what === '') {
-      if ($('#json-save-dropdown').next('div').is(':hidden')) {
-        $('#json-save-dropdown').dropdown('toggle');
-      }
     }
   }
 

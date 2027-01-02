@@ -22,7 +22,9 @@ describe('Workspace sidebar', () => {
       cy.get('a[href="/dashboard.php"], a[href="/profile.php?tab=3"], a[href="/profile.php?tab=4"]').should('not.exist');
       cy.get('a[href="admin.php"], a[href="sysconfig.php"], [data-target="todolist"]').should('not.exist');
     });
-    cy.get('#main-navbar #navbarDropdown').click();
+    cy.get('#main-navbar a[href="/profile.php"]').focus().trigger('keydown', { key: 'Escape' });
+    cy.get('#navbarDropdown').should('have.focus').and('have.attr', 'aria-expanded', 'false');
+    cy.get('#navbarDropdown + .dropdown-menu').should('not.be.visible');
     cy.viewport(390, 844);
     cy.get('#main-navbar #navbarDropdown').should('be.visible').click();
     cy.get('#main-navbar a[href="/profile.php"]').should('be.visible');
@@ -400,7 +402,7 @@ describe('Workspace sidebar', () => {
       ['/resources-templates.php', 'items_types'],
     ]) {
       cy.visit(page);
-      cy.get('h1#pageTitle').should('have.class', 'sr-only');
+      cy.get('h1#pageTitle').should('have.class', 'visually-hidden');
       if (page !== '/dashboard.php') {
         cy.get('[data-action="toggle-create-modal"]').should('have.length', 1);
       }
@@ -414,7 +416,7 @@ describe('Workspace sidebar', () => {
       cy.get('#createTplToggleBtn').should('be.visible').and(disabled ? 'be.disabled' : 'not.be.disabled');
       cy.get('#createModal .modal-body hr').should('be.visible');
       cy.get('#createNewFormTitle').should('be.focused');
-      cy.get('#createModal [data-dismiss="modal"]').last().click();
+      cy.get('#createModal [data-bs-dismiss="modal"]').last().click();
       cy.get('#createModal').should('not.be.visible');
     }
   });
@@ -454,6 +456,8 @@ describe('Workspace sidebar', () => {
     cy.get('#workspace-drawer').should('not.have.attr', 'open');
     cy.get('#main-navbar .navbar-toggler').click();
     cy.get('#workspace-drawer').should('have.attr', 'open');
+    // Only the drawer should respond to the hamburger, never Bootstrap's collapse.
+    cy.get('#main-nav').should('not.have.class', 'collapsing').and('not.have.class', 'show');
     cy.get('.sidebar-close').should('be.focused').click();
     cy.get('#workspace-drawer').should('not.have.attr', 'open');
     cy.get('#main-navbar .navbar-toggler').should('be.focused');

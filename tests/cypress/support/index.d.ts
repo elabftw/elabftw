@@ -9,5 +9,7 @@ declare namespace Cypress {
      * @return csrf-token
      */
     login(email?: string, password?: string): Cypress.Chainable;
+    openModal(trigger: string, modal: string): Cypress.Chainable<JQuery<HTMLElement>>;
+    extractIdFromLocation(response: Cypress.Response<unknown>): Cypress.Chainable<number>;
   }
 }

@@ -2,6 +2,7 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import type { Marked, Token } from 'marked';
 
 // A vertical bar marks the insertion point for commands with arguments.
 const commands = [
@@ -16,40 +17,27 @@ const commands = [
   ...['align', 'cases', 'matrix', 'pmatrix', 'bmatrix'].map(env => 'begin{' + env + '}\n|\n\\end{' + env + '}'),
 ];
 
-// Track open delimiters up to the command. Ignore escaped dollars, inline
-// code and fenced blocks, where examples should stay literal.
-function inMath(text: string): boolean {
-  let fence = '';
-  let fenceDepth = 0;
+// Include the unfinished command so the last block always contains the caret.
+// Let the preview lexer handle fences, containers and standalone display delimiters.
+function inMath(markdown: Marked, before: string): boolean {
+  const lexer = new markdown.Lexer({ ...markdown.defaults });
+  return inMathBlock(lexer.blockTokens(before).at(-1));
+}
+
+function inMathBlock(block: Token | undefined): boolean {
+  if (!block) return false;
+  if (block.type === 'list') return inMathBlock(block.items.at(-1)?.tokens.at(-1));
+  if (block.type === 'blockquote') return inMathBlock(block.tokens.at(-1));
+  if (block.type === 'displayMath') return true;
+  if (!['paragraph', 'text', 'heading'].includes(block.type)) return false;
+
+  // MathJax also accepts same-line display formulas. Only a standalone
+  // opener above can carry display math onto the next line.
   let code = '';
   let closing = '';
-  for (const line of text.split('\n')) {
-    if (closing === '$') closing = '';
-    // Fences may start inside nested blockquotes and list items.
-    let content = line;
-    let depth = 0;
-    let prefix: RegExpExecArray | null;
-    while ((prefix = /^ {0,3}(>|(?:[-+*]|\d{1,9}[.)])[ \t])[ \t]?/.exec(content))) {
-      if (prefix[1] === '>') depth++;
-      content = content.slice(prefix[0].length);
-    }
-    if (depth < fenceDepth) fence = '';
-    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(content)?.[1];
-    if (fence) {
-      if (depth === fenceDepth && marker?.startsWith(fence) && content.trim() === marker) fence = '';
-      continue;
-    }
-    if (marker) {
-      fence = marker;
-      fenceDepth = depth;
-      closing = code = '';
-      continue;
-    }
-    if (!line.trim()) {
-      code = '';
-      if (closing === '\\)') closing = '';
-    }
-    for (const [token] of line.matchAll(/`+|\\.|\\$|\${1,2}/g)) {
+  for (const line of block.raw.split('\n')) {
+    closing = '';
+    for (const [token] of line.matchAll(/`+|\\.|\${1,2}/g)) {
       if (code) {
         if (token === code) code = '';
       } else if (closing) {
@@ -90,7 +78,11 @@ function positionMenu(menu: HTMLElement, textarea: HTMLTextAreaElement, before: 
   menu.style.top = (bottom + menu.offsetHeight < window.innerHeight ? bottom : Math.max(0, y - menu.offsetHeight)) + 'px';
 }
 
-export function enableMarkdownTexCompletion(textarea: HTMLTextAreaElement): void {
+export function enableMarkdownTexCompletion(
+  textarea: HTMLTextAreaElement,
+  markdown: Marked,
+  insert: (start: number, end: number, text: string, caret: number) => void,
+): void {
   const menu = document.createElement('ul');
   menu.className = 'elab-autocomplete';
   menu.id = 'markdown-tex-completion';
@@ -102,13 +94,18 @@ export function enableMarkdownTexCompletion(textarea: HTMLTextAreaElement): void
   let end = 0;
   let active = 0;
   let matches: string[] = [];
-  let acceptedWithTab = false;
+  let scrollTop = 0;
+
+  function onScroll(event: Event): void {
+    // Typing can queue a scroll event before we measure the caret.
+    if (event.target !== textarea || textarea.scrollTop !== scrollTop) close();
+  }
 
   function close(): void {
     menu.remove();
     textarea.removeAttribute('aria-controls');
     textarea.removeAttribute('aria-activedescendant');
-    window.removeEventListener('scroll', close, true);
+    window.removeEventListener('scroll', onScroll, true);
     window.removeEventListener('resize', close);
   }
 
@@ -123,13 +120,7 @@ export function enableMarkdownTexCompletion(textarea: HTMLTextAreaElement): void
     const command = matches[index];
     const marker = command.indexOf('|');
     const replacement = command.replaceAll('|', '') + (marker === -1 ? ' ' : '');
-    textarea.setSelectionRange(start, end);
-    // Preserve the browser undo history when native replacement is supported.
-    if (!document.execCommand('insertText', false, replacement)) {
-      textarea.setRangeText(replacement, start, end, 'end');
-      textarea.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    if (marker !== -1) textarea.setSelectionRange(start + marker, start + marker);
+    insert(start, end, replacement, marker === -1 ? replacement.length : marker);
   }
 
   textarea.addEventListener('input', (event: InputEvent) => {
@@ -145,7 +136,7 @@ export function enableMarkdownTexCompletion(textarea: HTMLTextAreaElement): void
     while (before[runStart - 1] === '\\') runStart--;
     if ((start - runStart) % 2 === 0) return;
     matches = commands.filter(command => command.startsWith(query)).slice(0, 6);
-    if (!matches.length || !inMath(before.slice(0, start - 1))) return;
+    if (!matches.length || !inMath(markdown, before)) return;
 
     menu.replaceChildren(...matches.map((command, index) => {
       const option = document.createElement('li');
@@ -162,20 +153,17 @@ export function enableMarkdownTexCompletion(textarea: HTMLTextAreaElement): void
     document.body.append(menu);
     textarea.setAttribute('aria-controls', menu.id);
     highlight(0);
+    scrollTop = textarea.scrollTop;
     positionMenu(menu, textarea, before);
-    window.addEventListener('scroll', close, true);
+    window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', close);
   });
 
-  textarea.addEventListener('blur', () => {
-    acceptedWithTab = false;
-    close();
-  });
+  textarea.addEventListener('blur', close);
   textarea.addEventListener('compositionstart', close);
   textarea.addEventListener('selectionchange', () => {
     if (textarea.selectionStart !== end || textarea.selectionEnd !== end) close();
   });
-  // Handle only menu keys, before the Markdown editor handles indentation.
   textarea.addEventListener('keydown', event => {
     if (!menu.isConnected || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     switch (event.key) {
@@ -184,19 +172,11 @@ export function enableMarkdownTexCompletion(textarea: HTMLTextAreaElement): void
     case 'Escape': close(); break;
     case 'Enter':
     case 'Tab':
-      acceptedWithTab = event.key === 'Tab';
       choose(active);
       break;
     default: return;
     }
     event.preventDefault();
-    event.stopImmediatePropagation();
-  }, true);
-  // The Markdown editor also handles Tab on keyup and moves the caret to the end.
-  textarea.addEventListener('keyup', event => {
-    if (event.key === 'Tab' && acceptedWithTab) {
-      acceptedWithTab = false;
-      event.stopImmediatePropagation();
-    }
-  }, true);
+    event.stopPropagation();
+  });
 }

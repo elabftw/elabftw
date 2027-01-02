@@ -15,13 +15,11 @@
     <div class='nav-item dropdown'>
       {{ nav.disclosure(group.id, group.id ~ '-items', group.label, group.glyph, groupActive) }}
       <div class='sidebar-menu' id='{{ group.id }}-items' data-compact-href='{{ group.page }}'{% if not groupActive %} hidden{% endif %}>
-        <form class='sidebar-search form-inline' action='{{ group.page }}' aria-label='{{ group.t.quick }}'>
-          <label for='nav-search-{{ group.type }}' class='sr-only'>{{ group.t.search }}</label>
+        <form class='sidebar-search' action='{{ group.page }}' aria-label='{{ group.t.quick }}'>
+          <label for='nav-search-{{ group.type }}' class='visually-hidden'>{{ group.t.search }}</label>
           <div class='input-group'>
             <input id='nav-search-{{ group.type }}' class='form-control' type='search' name='q' placeholder='{{ 'Search'|trans }}' aria-label='{{ 'Search'|trans }}' />
-            <div class='input-group-append'>
-              <button type='submit' class='btn btn-sm btn-primary' aria-label='{{ 'Search'|trans }}'><i class='fas fa-magnifying-glass' aria-hidden='true'></i></button>
-            </div>
+            <button type='submit' class='btn btn-sm btn-primary' aria-label='{{ 'Search'|trans }}'><i class='fas fa-magnifying-glass' aria-hidden='true'></i></button>
           </div>
         </form>
         {% for scope, link in {1: [group.t.mine, 'fa-user'], 2: [group.t.team, 'fa-users'], 3: [group.t.all, 'fa-globe']} %}
@@ -71,7 +69,7 @@
           {{ nav.disclosure(key ~ 'PanelOpener', key ~ 'Panel', panel[0], panel[1], false) }}
           <div class='sidebar-inline-panel sidebar-menu' id='{{ key }}Panel' hidden>
             <div class='p-3'>
-              <h3 class='font-weight-bold mb-2'>{{ panel[0] }}</h3>
+              <h3 class='fw-bold mb-2'>{{ panel[0] }}</h3>
               {# todolist-panel & favtags-panel and steps are all included here #}
               {% include key ~ '-panel.html' %}
             </div>

@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace Elabftw\Elabftw;
 
 use Elabftw\Enums\AccessType;
-use Elabftw\Enums\BasePermissions;
+use Elabftw\Enums\CanScope;
 use Elabftw\Enums\EntityType;
 use Elabftw\Enums\State;
 use Elabftw\Exceptions\ImproperActionException;
@@ -208,15 +208,7 @@ final class EntitySqlBuilder implements SqlBuilderInterface
     #[Override]
     public function getCanFilter(string $can, bool $withDeleted = true): string
     {
-        $sql = '';
-        if ($this->entity->Users instanceof AnonymousUser) {
-            $sql .= ' AND ' . $this->canAnon();
-        }
-        $sql .= sprintf(
-            ' AND (%s %s)',
-            $this->getCanSql($can),
-            $this->entity->alwaysShowOwned ? 'OR entity.userid = :userid' : '',
-        );
+        $sql = $this->getCanSqlBuilder(AccessType::from($can), $this->entity->alwaysShowOwned)->getCanFilter();
         if ($withDeleted && $can === AccessType::Read->value) {
             $sql .= $this->canSeeDeleted();
         }
@@ -237,8 +229,8 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 $this->selectSql[] = 'NULL AS access_key';
             } else {
                 $this->selectSql[] = sprintf(
-                    'CASE WHEN (%s OR entity.userid = :userid) THEN entity.access_key ELSE NULL END AS access_key',
-                    $this->getCanSql(AccessType::Write->value),
+                    'CASE WHEN %s THEN entity.access_key ELSE NULL END AS access_key',
+                    $this->getCanSqlBuilder(AccessType::Write, withOwner: true)->getCanCondition(),
                 );
             }
             // add a literal string for the page that can be used by the mention tinymce plugin code
@@ -274,8 +266,11 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 entity.timestamped,
                 entity.timestampedby';
             // only include columns (created_at, locked_at, timestamped_at, entity.metadata) if actually searching for it
-            if (!empty(array_column($this->entity->extendedValues, 'additional_columns'))) {
-                $this->selectSql[] = implode(', ', array_unique(array_column($this->entity->extendedValues, 'additional_columns')));
+            // QueryBuilderVisitor sets these to fixed columns or timestamp enum values, separate from bound values.
+            /** @psalm-taint-escape sql */
+            $columns = array_column($this->entity->extendedValues, 'additional_columns');
+            if ($columns !== array()) {
+                $this->selectSql[] = implode(', ', array_unique($columns));
             }
         }
         $this->selectSql[] = sprintf('(pin_%s2users.entity_id IS NOT NULL) AS is_pinned', $this->entity->entityType->value);
@@ -364,161 +359,16 @@ final class EntitySqlBuilder implements SqlBuilderInterface
     }
 
     /**
-     * anon filter
+     * The listing shows the entries of the team the user is logged in, so it relies on the users2teams join from userTeamMembership()
      */
-    protected function canAnon(): string
+    private function getCanSqlBuilder(AccessType $accessType, bool $withOwner): CanSqlBuilder
     {
-        return sprintf(
-            'entity.canread_base = %d',
-            BasePermissions::Full->value,
+        return new CanSqlBuilder(
+            $this->entity->Users,
+            PermissionColumns::fromAlias($accessType),
+            CanScope::Listing,
+            $withOwner,
         );
-    }
-
-    /**
-     * base pub filter
-     */
-    protected function canBasePub(string $can): string
-    {
-        return sprintf(
-            'entity.%s_base = %d',
-            $can,
-            BasePermissions::Full->value,
-        );
-    }
-
-    /**
-     * base org filter
-     */
-    protected function canBaseOrg(string $can): string
-    {
-        return sprintf(
-            'entity.%s_base = %d',
-            $can,
-            BasePermissions::Organization->value,
-        );
-    }
-
-    /**
-     * base team filter
-     */
-    protected function canBaseTeam(string $can): string
-    {
-        return sprintf(
-            '(entity.%s_base = %d
-                AND users2teams.teams_id = entity.team)',
-            $can,
-            BasePermissions::Team->value,
-        );
-    }
-
-    /**
-     * base user filter
-     * entities are accessible for admins too
-     */
-    protected function canBaseUser(string $can): string
-    {
-        return sprintf(
-            '(entity.%s_base = %d
-                AND entity.userid = %s
-                AND users2teams.teams_id = entity.team)',
-            $can,
-            BasePermissions::User->value,
-            $this->entity->Users->isAdmin
-                ? 'users2teams.users_id'
-                : ':userid',
-        );
-    }
-
-    /**
-     * base user only filter
-     * entities are listed only if we own them
-     */
-    protected function canBaseUserOnly(string $can): string
-    {
-        return sprintf(
-            '(entity.%s_base = %d
-                AND entity.userid = :userid
-                AND users2teams.teams_id = entity.team)',
-            $can,
-            BasePermissions::UserOnly->value,
-        );
-    }
-
-    /**
-     * teams filter
-     */
-    protected function canTeams(string $can): string
-    {
-        // cross-team permissions must only consider active memberships where the user is not restricted
-        $teamsOfUser = $this->entity->Users->getTeamIdsForSharing();
-        // UltraAdmin used by cli exports has no regular team membership data
-        // so preserve the current team as a fallback for that special case
-        if ($this->entity->Users->userid === null && $this->entity->Users->team !== null) {
-            $teamsOfUser = array($this->entity->Users->team);
-        }
-
-        if (!empty($teamsOfUser)) {
-            // JSON_OVERLAPS checks for the intersection of two arrays
-            // for instance [4,5,6] vs [2,6] has 6 in common -> 1 (true)
-            return sprintf(
-                "JSON_OVERLAPS(entity.%s->'$.teams', CAST('[%s]' AS JSON))",
-                $can,
-                implode(', ', $teamsOfUser),
-            );
-        }
-        // no active team membership = no explicit cross-team permission
-        return '0';
-    }
-
-    /**
-     * teamgroups filter
-     */
-    protected function canTeamGroups(string $can): string
-    {
-        $teamgroupsOfUser = $this->entity->Users->getTeamGroupIds();
-        if (!empty($teamgroupsOfUser)) {
-            // JSON_OVERLAPS checks for the intersection of two arrays
-            // for instance [4,5,6] vs [2,6] has 6 in common -> 1 (true)
-            return sprintf(
-                "JSON_OVERLAPS(entity.%s->'$.teamgroups', CAST('[%s]' AS JSON))",
-                $can,
-                implode(', ', $teamgroupsOfUser),
-            );
-        }
-        return '0';
-    }
-
-    /**
-     * users filter
-     */
-    protected function canUsers(string $can): string
-    {
-        return ":userid MEMBER OF (entity.$can->>'$.users')";
-    }
-
-    /**
-     * Get the conditions granting an access type (canread, canwrite, canbook) on the entity
-     */
-    private function getCanSql(string $can): string
-    {
-        // a restricted user only gets access through ownership or explicit sharing with them or one of their teamgroups
-        if ($this->entity->Users->isRestricted()) {
-            return implode(' OR ', array(
-                'entity.userid = :userid',
-                $this->canTeamGroups($can),
-                $this->canUsers($can),
-            ));
-        }
-        return implode(' OR ', array(
-            $this->canBasePub($can),
-            $this->canBaseOrg($can),
-            $this->canBaseTeam($can),
-            $this->canBaseUser($can),
-            $this->canBaseUserOnly($can),
-            $this->canTeams($can),
-            $this->canTeamGroups($can),
-            $this->canUsers($can),
-        ));
     }
 
     /**
@@ -534,9 +384,9 @@ final class EntitySqlBuilder implements SqlBuilderInterface
             return;
         }
         $this->selectSql[] = sprintf(
-            'CASE WHEN (%s) AND (%s OR entity.userid = :userid) THEN 1 ELSE 0 END AS has_write_access',
+            'CASE WHEN (%s) AND %s THEN 1 ELSE 0 END AS has_write_access',
             $this->canWriteIfLocked(),
-            $this->getCanSql(AccessType::Write->value),
+            $this->getCanSqlBuilder(AccessType::Write, withOwner: true)->getCanCondition(),
         );
     }
 
@@ -568,10 +418,10 @@ final class EntitySqlBuilder implements SqlBuilderInterface
             return sprintf(' AND entity.state != %d', State::Deleted->value);
         }
         return sprintf(
-            ' AND (entity.state != %d OR entity.userid = :userid OR ((%s) AND (%s)))',
+            ' AND (entity.state != %d OR entity.userid = :userid OR ((%s) AND %s))',
             State::Deleted->value,
             $this->canWriteIfLocked(),
-            $this->getCanSql(AccessType::Write->value),
+            $this->getCanSqlBuilder(AccessType::Write, withOwner: true)->getCanCondition(),
         );
     }
 
@@ -601,6 +451,12 @@ final class EntitySqlBuilder implements SqlBuilderInterface
                 FROM items_booking_approvers
                 WHERE entity_id = entity.id
             ), JSON_ARRAY()) AS approvers';
+            // LEFT() turns the TIME into HH:MM, as Check::bookingHours() expects it, without a % that would trip the sprintf() of getReadSqlBeforeWhere()
+            $this->selectSql[] = "COALESCE((
+                SELECT JSON_ARRAYAGG(JSON_OBJECT('day', weekday, 'start', LEFT(start_time, 5), 'end', LEFT(end_time, 5)))
+                FROM items_booking_hours
+                WHERE entity_id = entity.id
+            ), JSON_ARRAY()) AS booking_hours";
             $eventsColumn = 'item_link = entity.id OR team_events.item';
         } elseif ($this->entity instanceof AbstractTemplateEntity) {
             return;

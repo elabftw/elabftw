@@ -19,6 +19,7 @@ use Psr\Http\Message\ResponseInterface;
 
 use function array_merge;
 use function in_array;
+use function rawurlencode;
 use function sprintf;
 
 /**
@@ -34,6 +35,16 @@ class HttpGetter
     private const int SUCCESS_NO_CONTENT = 204;
 
     public function __construct(public Client $client, private string $proxy = '', private bool $verifyTls = true) {}
+
+    /**
+     * Encode a path segment or query value after the fixed URL authority.
+     *
+     * @psalm-taint-escape ssrf
+     */
+    public static function encodeComponent(string $value): string
+    {
+        return rawurlencode($value);
+    }
 
     public function get(string $url, ?array $headers = array()): ResponseInterface
     {

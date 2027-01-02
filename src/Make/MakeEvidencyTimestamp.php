@@ -14,6 +14,7 @@ namespace Elabftw\Make;
 
 use Elabftw\Elabftw\TimestampResponse;
 use Elabftw\Services\EvidencyTimestampUtils;
+use Elabftw\Services\HttpGetter;
 use GuzzleHttp\Client;
 use Override;
 
@@ -44,6 +45,6 @@ class MakeEvidencyTimestamp extends AbstractMakeAuthenticatedTimestamp
     protected function getUrl(): string
     {
         // we use the project id (ts_login) in the URL
-        return sprintf(static::TS_URL, $this->configArr['ts_login']);
+        return sprintf(static::TS_URL, HttpGetter::encodeComponent($this->configArr['ts_login']));
     }
 }

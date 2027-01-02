@@ -5,11 +5,10 @@
  * @license AGPL-3.0
  * @package elabftw
  */
-import $ from 'jquery';
+import { hideModal, isModalShown, onDelegatedModalEvent, onModalEvent, onModalEventOnce, showModal, showModalAndFocusFirstInput, toggleModal } from './modal';
 import { initAutocompletes } from './autocomplete';
 import { ApiC } from './api';
 import { Malle } from '@deltablot/malle';
-import 'bootstrap/js/src/modal.js';
 import FavTag from './FavTag.class';
 import Heartbeat from './Heartbeat.class';
 import ScrollButtons from './ScrollButtons.class';
@@ -57,20 +56,6 @@ import { DateTime } from 'luxon';
 import { Action, EntityType, Model, LinkSubModel, SingularEntityType } from './interfaces';
 import type { MathJaxObject } from '@mathjax/src/js/components/startup.js';
 declare const MathJax: MathJaxObject;
-import 'bootstrap-markdown-fa5/js/bootstrap-markdown';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.de.js';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.es.js';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.fr.js';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.it.js';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.ja.js';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.kr.js';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.nl.js';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.pl.js';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.ptBR.js';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.ru.js';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.sl.js';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.sv.js';
-import 'bootstrap-markdown-fa5/locale/bootstrap-markdown.zh.js';
 import { notify } from './notify';
 import TableSorting from './TableSorting.class';
 import { KeyboardShortcuts } from './KeyboardShortcuts.class';
@@ -145,11 +130,13 @@ const exportOptions = new Map<string, string[]>([
     'links',
     'pdfa',
     'classification',
+    'cjk_font',
   ]],
   ['zip', [
     'changelog',
     'pdfa',
     'json',
+    'cjk_font',
   ]],
   ['eln', [
     'changelog',
@@ -434,10 +421,14 @@ if (isSafari() && !isDismissedSafari) {
 // END SAFARI DETECTION
 
 // generic announcement/admin announcement messages
-document.querySelectorAll('[data-dismiss-key]').forEach((msg: HTMLElement) => {
-  if (readStorage(`dismiss_${msg.dataset.dismissKey}`) !== '1') {
-    msg.parentElement.removeAttribute('hidden');
+document.querySelectorAll<HTMLElement>('[data-dismiss-key]').forEach(msg => {
+  const key = `dismiss_${msg.dataset.dismissKey}`;
+  if (readStorage(key) === '1') {
+    return;
   }
+  msg.hidden = false;
+  // Bootstrap removes the alert from the DOM before firing this event.
+  msg.addEventListener('closed.bs.alert', () => writeStorage(key, '1'), { once: true });
 });
 
 makeMalleableColumnsGreatAgain();
@@ -479,7 +470,7 @@ if (entity.type !== EntityType.Other && (pageMode === 'view' || pageMode === 'ed
     onEdit: (original, _, input) => {
       if (original.innerText === 'unset') {
         input.value = '';
-        original.classList.remove('font-italic');
+        original.classList.remove('fst-italic');
       }
       return true;
     },
@@ -508,9 +499,12 @@ if (entity.type !== EntityType.Other && (pageMode === 'view' || pageMode === 'ed
 document.querySelectorAll('input[data-filter-target]').forEach((input: HTMLInputElement) => {
   const target = document.getElementById(input.dataset.filterTarget);
   const targetType = input.dataset.targetType;
+  // a row can contain another table: its rows are shown or hidden along with the row they are in
+  const getRows = () => Array.from(target.querySelectorAll<HTMLElement>(`#${input.dataset.filterTarget} ${targetType}`))
+    .filter(row => !target.contains(row.parentElement.closest('tr')));
   // FIRST LISTENER is to filter the rows
   input.addEventListener('keyup', () => {
-    target.querySelectorAll(`#${input.dataset.filterTarget} ${targetType}`).forEach((row: HTMLTableRowElement|HTMLUListElement) => {
+    getRows().forEach(row => {
       // show or hide the row if it matches the query
       if (row.innerText.toLowerCase().includes(input.value.toLowerCase())) {
         row.removeAttribute('hidden');
@@ -523,7 +517,7 @@ document.querySelectorAll('input[data-filter-target]').forEach((input: HTMLInput
   input.nextElementSibling.addEventListener('click', () => {
     input.value = '';
     input.focus();
-    target.querySelectorAll(`#${input.dataset.filterTarget} ${targetType}`).forEach((row: HTMLTableRowElement) => {
+    getRows().forEach(row => {
       row.removeAttribute('hidden');
     });
   });
@@ -586,8 +580,7 @@ on('show-policy', (el: HTMLElement) => {
     }
     (document.getElementById('policiesModalLabel') as HTMLHeadElement).innerText = title;
     (document.getElementById('policiesModalBody') as HTMLDivElement).innerHTML = policy;
-    // modal plugin requires jquery
-    $('#policiesModal').modal('toggle');
+    toggleModal('#policiesModal');
   });
 });
 
@@ -606,13 +599,6 @@ on('insert-param-and-reload', async (el: HTMLElement) => {
   }
   window.history.replaceState({}, '', `?${params.toString()}`);
   await handleReloads(el.dataset.reload);
-});
-
-// used on displayMessage divs: we save the fact that it was closed
-on('save-dismiss', (el: HTMLElement) => {
-  if (el.dataset.dismissKey) {
-    writeStorage(`dismiss_${el.dataset.dismissKey}`, '1');
-  }
 });
 
 on('add-query-filter', (el: HTMLElement) => {
@@ -642,46 +628,160 @@ on('toggle-pin', (el: HTMLElement) => {
   });
 });
 
-/*
- * Enable/disable dependent container based on its toggle
- * example usage:
- * <input type='checkbox' data-action='toggle-dependent' data-target-toggle='divToDisable' />
- * <div id='divToDisable'><input type='text' value='abcd'></div>
- */
-on('toggle-dependent', (el: HTMLInputElement) => {
-  const targetId = el.dataset.targetToggle;
-  if (!targetId) return;
-  const container = document.getElementById(targetId);
-  if (!container) return;
-  const disabled = !el.checked;
-  container.style.opacity = disabled ? '0.5' : '';
-  container
-    .querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea')
-    .forEach(input => {
-      input.disabled = disabled;
-    });
-});
-
 // The approvers select is a regular users TomSelect (see initPermissionsTomSelects).
 // Keep its enabled state in sync with the booking switches: selections are preserved when disabled.
 function getBookingApproversSelect(): (HTMLSelectElement & { tomselect?: TomSelect }) | null {
   return document.getElementById('bookingApprovers_select_users') as (HTMLSelectElement & { tomselect?: TomSelect }) | null;
 }
 
-function syncBookingApproversState(): void {
-  const select = getBookingApproversSelect();
-  if (!select?.tomselect) return;
-  const required = document.getElementById('requiresApprovalSwitch') as HTMLInputElement | null;
-  const bookable = document.getElementById('isBookableSwitch') as HTMLInputElement | null;
-  if (required?.checked && bookable?.checked) {
-    select.tomselect.enable();
+// hidden parts keep their values, and disabled inputs are not saved: see collectForm() and getBookingHours()
+function setBookingPart(id: string, shown: boolean, enabled: boolean = shown): void {
+  const part = document.getElementById(id);
+  part.hidden = !shown;
+  part.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input:not(.ts-wrapper input), select:not([data-tom-select])').forEach(input => {
+    input.disabled = !enabled;
+  });
+}
+
+// Show and enable the parts of the booking settings modal that depend on a switch
+function syncBookingSettingsState(): void {
+  const bookable = getInput('isBookableSwitch').checked;
+  const approval = getInput('requiresApprovalSwitch').checked;
+  const restrict = getInput('restrictBookingHoursSwitch').checked;
+  const cancellable = getInput('isCancellableSwitch').checked;
+  // the other tabs stay visible, with their inputs disabled, so the values can be seen before making the resource bookable
+  setBookingPart('bookingLimitsPane', true, bookable);
+  setBookingPart('bookingCostsPane', true, bookable);
+  document.querySelectorAll<HTMLElement>('#bookingParamsModal [data-shown-when-not-bookable]').forEach(note => {
+    note.hidden = bookable;
+  });
+  setBookingPart('bookingOptionsDiv', bookable);
+  // the approval switch is always saved (see save-booking-settings), so it is left enabled
+  getInput('requiresApprovalSwitch').disabled = false;
+  setBookingPart('bookingHoursDiv', restrict, bookable && restrict);
+  syncBookingWeekdays(bookable && restrict);
+  setBookingPart('bookingApproversDiv', approval, bookable && approval);
+  setBookingPart('bookCancelMinutesDiv', cancellable, bookable && cancellable);
+  // Scheduler ignores overlapping slots while approval is required: keep the stored value, but don't let it look active
+  getInput('canOverlapSwitch').disabled = !bookable || approval;
+  document.getElementById('canOverlapNote').hidden = !approval;
+  const approvers = getBookingApproversSelect()?.tomselect;
+  if (bookable && approval) {
+    approvers?.enable();
   } else {
-    select.tomselect.disable();
+    approvers?.disable();
   }
 }
 
-$(document).on('shown.bs.modal', '#bookingParamsModal', syncBookingApproversState);
-$(document).on('change', '#requiresApprovalSwitch, #isBookableSwitch', syncBookingApproversState);
+// A closed day keeps its time slots, hidden and not saved, for when it is opened again
+function syncBookingWeekdays(enabled: boolean): void {
+  document.querySelectorAll<HTMLElement>('#bookingHoursDiv .booking-weekday').forEach(row => {
+    const daySwitch = row.querySelector<HTMLInputElement>('.booking-weekday-switch');
+    daySwitch.disabled = !enabled;
+    const isOpen = daySwitch.checked;
+    row.querySelector<HTMLElement>('.booking-weekday-slots').hidden = !isOpen;
+    row.querySelector<HTMLElement>('.booking-weekday-actions').hidden = !isOpen;
+    row.querySelector<HTMLElement>('.booking-weekday-closed').hidden = isOpen;
+    row.querySelectorAll<HTMLInputElement>('.booking-slot input').forEach(input => {
+      input.disabled = !enabled || !isOpen;
+    });
+  });
+}
+
+interface BookingSlot {
+  day: number;
+  start: string;
+  end: string;
+}
+
+// The time slots of the open days, see Check::bookingHours(). Returns null to keep the stored slots, and an empty list to remove the restriction
+function getBookingHours(): BookingSlot[] | null {
+  const restrict = getInput('restrictBookingHoursSwitch');
+  // like collectForm(), skip disabled inputs: the switch is disabled while the resource is not bookable
+  if (restrict.disabled) return null;
+  if (!restrict.checked) return [];
+  return Array.from(document.querySelectorAll<HTMLElement>('#bookingHoursDiv .booking-weekday'))
+    .filter(row => row.querySelector<HTMLInputElement>('.booking-weekday-switch').checked)
+    .flatMap(row => Array.from(row.querySelectorAll<HTMLElement>('.booking-slot'), slot => ({
+      day: Number(row.dataset.weekday),
+      start: slot.querySelector<HTMLInputElement>('[data-slot="start"]').value,
+      end: slot.querySelector<HTMLInputElement>('[data-slot="end"]').value,
+    })));
+}
+
+on('booking-hours-add-slot', (el: HTMLElement) => {
+  const slots = el.closest('.booking-weekday').querySelector('.booking-weekday-slots');
+  // a clone keeps the inputs, and the new slot starts when the previous one ends
+  const slot = slots.lastElementChild.cloneNode(true) as HTMLElement;
+  const start = slot.querySelector<HTMLInputElement>('[data-slot="start"]');
+  const end = slot.querySelector<HTMLInputElement>('[data-slot="end"]');
+  start.value = end.value;
+  end.value = '';
+  slots.append(slot);
+  end.focus();
+});
+
+on('booking-hours-remove-slot', (el: HTMLElement) => {
+  const row = el.closest('.booking-weekday');
+  // the last slot of a day stays for when it is opened again: removing it closes the day
+  if (row.querySelectorAll('.booking-slot').length === 1) {
+    row.querySelector<HTMLInputElement>('.booking-weekday-switch').checked = false;
+    syncBookingSettingsState();
+    return;
+  }
+  el.closest('.booking-slot').remove();
+});
+
+// copy the time slots of a day to the other open days
+on('booking-hours-copy', (el: HTMLElement) => {
+  const row = el.closest('.booking-weekday');
+  const slots = row.querySelector('.booking-weekday-slots');
+  document.querySelectorAll<HTMLElement>('#bookingHoursDiv .booking-weekday').forEach(other => {
+    if (other !== row && other.querySelector<HTMLInputElement>('.booking-weekday-switch').checked) {
+      // cloned inputs keep their current value
+      other.querySelector('.booking-weekday-slots').replaceWith(slots.cloneNode(true));
+    }
+  });
+});
+
+// A native reset cannot restore removed time slots or TomSelect selections.
+function snapshotBookingSettings(form: HTMLFormElement): () => void {
+  const inputs = Array.from(form.querySelectorAll<HTMLInputElement>('input[type="checkbox"], input[type="number"]'),
+    input => ({ input, checked: input.checked, value: input.value }));
+  const currency = form.querySelector<HTMLSelectElement>('#booking_hourly_rate_currency');
+  const currencyValue = currency.value;
+  const slots = Array.from(form.querySelectorAll('.booking-weekday-slots'), row => row.cloneNode(true));
+  const select = getBookingApproversSelect()?.tomselect;
+  const approvers = select?.items.slice() ?? [];
+  return () => {
+    inputs.forEach(({ input, checked, value }) => {
+      if (input.type === 'checkbox') input.checked = checked;
+      else input.value = value;
+    });
+    currency.value = currencyValue;
+    form.querySelectorAll('.booking-weekday-slots').forEach((row, i) => row.replaceWith(slots[i].cloneNode(true)));
+    select?.setValue(approvers, true);
+    select?.setTextboxValue('');
+    form.querySelectorAll('.border-danger').forEach(el => el.classList.remove('border-danger'));
+  };
+}
+
+let restoreBookingSettings: (() => void) | undefined;
+onDelegatedModalEvent('#bookingParamsModal', 'show', () => {
+  if (restoreBookingSettings) {
+    restoreBookingSettings();
+  } else {
+    restoreBookingSettings = snapshotBookingSettings(document.getElementById('editBookingParamsForm') as HTMLFormElement);
+  }
+  // always open on the first tab, see tabbed-sections.ts
+  document.getElementById('bookingMainTab')?.click();
+  syncBookingSettingsState();
+});
+document.getElementById('bookingParamsModal')?.addEventListener('change', event => {
+  if ((event.target as HTMLInputElement).type === 'checkbox') {
+    syncBookingSettingsState();
+  }
+});
 
 on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
   e.preventDefault();
@@ -698,13 +798,30 @@ on('save-booking-settings', async (_, e:Event): Promise<void | Response> => {
     notify.error('error-approver-required');
     return;
   }
+  const bookingHours = getBookingHours();
+  // an empty list removes the restriction, which is not what a checked switch means
+  if (getInput('restrictBookingHoursSwitch').checked && bookingHours?.length === 0) {
+    notify.error('error-booking-day-required');
+    return;
+  }
+  // collectForm() reports the first invalid input: show its tab first, an inactive pane cannot display it
+  const invalidPane = form.querySelector<HTMLElement>('input:invalid:enabled')?.closest<HTMLElement>('[role="tabpanel"]');
+  if (invalidPane) {
+    document.querySelector<HTMLElement>(`[role="tab"][aria-controls="${invalidPane.id}"]`)?.click();
+  }
   const params = collectForm(form);
   if (requiredInput) {
     Object.assign(params, { requires_booking_approval: requiredInput.checked ? 1 : 0, approvers });
   }
+  if (bookingHours !== null) {
+    Object.assign(params, { booking_hours: bookingHours });
+  }
+  // The modal may be dismissed while saving. Only commit the submitted snapshot on success.
+  const submitted = snapshotBookingSettings(form);
   await ApiC.patch(`items/${form.dataset.itemId}`, params);
+  restoreBookingSettings = submitted;
   reloadElements(['topToolbar', 'permissionsDiv']);
-  $('#bookingParamsModal').modal('hide');
+  hideModal('#bookingParamsModal');
 });
 
 on('transfer-ownership', async (_, e:Event) => {
@@ -827,7 +944,7 @@ on('compound-permissions', async (el: HTMLElement) => {
     notify.error(error);
     return;
   }
-  // one modal at a time: bootstrap 4 does not stack them
+  // one modal at a time: Bootstrap does not stack them
   modal.dataset.switching = '1';
   onModalEventOnce(from, 'hidden', () => {
     delete modal.dataset.switching;
@@ -970,7 +1087,7 @@ async function loadLazyStorageTree(): Promise<void> {
 
 /** The lazy tree only needs a refresh while it is on screen: it is read again on every opening. */
 const reloadLazyStorageTreeIfShown = (): Promise<void> =>
-  document.getElementById('storageModal')?.classList.contains('show') ? loadLazyStorageTree() : Promise.resolve();
+  isModalShown('#storageModal') ? loadLazyStorageTree() : Promise.resolve();
 
 // a re-render restores each stepper's max to the raw free-slot count, so the per-entry
 // ceilings are re-applied here rather than at every call site
@@ -1210,7 +1327,7 @@ function buildReportItem(result: BatchResult): HTMLLIElement {
   const item = document.createElement('li');
   item.className = 'list-group-item py-2';
   const label = document.createElement('p');
-  label.className = 'mb-1 font-weight-bold';
+  label.className = 'mb-1 fw-bold';
   label.textContent = entityLabel(result.id);
   const counts = document.createElement('p');
   counts.className = 'mb-1';
@@ -1294,7 +1411,7 @@ async function storeContainersForSelection(
     // as on the partial path: a selection left standing invites a second, duplicating batch
     clearEntitiesSelection();
     notify.success();
-    $('#storageModal').modal('hide');
+    hideModal('#storageModal');
     return;
   }
   // a partial failure ends the batch: the entries that did get their containers are still
@@ -1349,7 +1466,7 @@ on('store-containers-distributed', () => {
       // stay open on a partial failure, so what was refused can be redistributed. Hidden
       // first: the tree of a closed modal is not read again until it reopens
       if (!results.some(result => result.status === 'rejected')) {
-        $('#storageModal').modal('hide');
+        hideModal('#storageModal');
       }
       // when still open, this redraws the tree, which resets the steppers to fresh counts
       reloadStorageAndContainers().then(() => refreshContainerDistribution());
@@ -1374,7 +1491,7 @@ if (storageModalEl) {
       reclampAllSteppers();
     }
   });
-  $('#storageModal').on('show.bs.modal', () => {
+  onModalEvent('#storageModal', 'show', () => {
     // the report of a previous batch would otherwise still stand in for the controls
     document.getElementById('containerBatchReport')?.setAttribute('hidden', 'hidden');
     document.getElementById('containerDistributeSection')?.removeAttribute('hidden');
@@ -1413,7 +1530,7 @@ on('destroy-container', (el: HTMLElement) => {
     return;
   }
   containerDeletionModal.dataset.containerId = el.dataset.id;
-  $('#containerDeletionReasonModal').modal('show');
+  showModal('#containerDeletionReasonModal', { keepInPlace: true });
 });
 
 if (containerDeletionModal) {
@@ -1428,7 +1545,7 @@ if (containerDeletionModal) {
   };
   reasonSelect.addEventListener('change', refreshConfirmBtn);
   commentInput.addEventListener('input', refreshConfirmBtn);
-  $('#containerDeletionReasonModal').on('show.bs.modal', () => {
+  onModalEvent('#containerDeletionReasonModal', 'show', () => {
     reasonSelect.value = '';
     commentInput.value = '';
     refreshConfirmBtn();
@@ -1438,7 +1555,7 @@ if (containerDeletionModal) {
     destroyContainerWithReason(containerDeletionModal.dataset.containerId, {
       deletion_reason: Number(reasonSelect.value),
       deletion_comment: commentInput.value,
-    }).then(() => $('#containerDeletionReasonModal').modal('hide'));
+    }).then(() => hideModal('#containerDeletionReasonModal'));
   });
 }
 
@@ -1451,7 +1568,7 @@ on('move-container', (el: HTMLElement) => {
   modal.querySelectorAll('button[data-action="move-container-target"]').forEach((btn: HTMLButtonElement) => {
     btn.disabled = btn.dataset.storageFull === '1' && btn.dataset.id !== el.dataset.currentStorageId;
   });
-  $('#moveStorageModal').modal('show');
+  showModal('#moveStorageModal', { keepInPlace: true });
 });
 
 on('move-storage', (el: HTMLElement) => {
@@ -1476,7 +1593,7 @@ on('move-storage', (el: HTMLElement) => {
       if (rootBtn) rootBtn.disabled = true;
     }
   }
-  $('#moveStorageUnitModal').modal('show');
+  showModal('#moveStorageUnitModal', { keepInPlace: true });
 });
 
 on('move-storage-target', (el: HTMLElement) => {
@@ -1521,94 +1638,23 @@ on('replace-with-next', (el: HTMLElement) => {
   // hide clicked element
   el.toggleAttribute('hidden');
 });
-// TODO this requires jquery for now. Not in BS5.
 on('toggle-modal', (el: HTMLElement) => {
   const modalSelector = `#${el.dataset.target}`;
   showModalAndFocusFirstInput(modalSelector);
 });
 
-// autofocus the first input of a modal
-function focusFirstTextInputOnShown(modalSelector: string) {
-  const modal = document.querySelector<HTMLElement>(modalSelector);
-  if (!modal) return;
-  $(modal).one('shown.bs.modal', () => {
-    modal.querySelector<HTMLElement>(
-      'input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"], [type="number"]):not([disabled]):not([readonly]):not(.ts-wrapper input), ' +
-      'input:not([type]):not([disabled]):not([readonly]):not(.ts-wrapper input), ' +
-      'textarea:not([disabled]):not([readonly])',
-    )?.focus();
-  });
-}
-
-function ensureModalIsContainerChild(modal: HTMLElement): void {
-  // we do that to avoid issues with sticky navbar/z-index
-  if (modal.parentElement !== container) {
-    container.appendChild(modal);
-  }
-}
-
-export function showModal(modalSelector: string) {
-  const modal = document.querySelector<HTMLElement>(modalSelector);
-  if (!modal) return;
-
-  ensureModalIsContainerChild(modal);
-  $(modal).modal('show');
-}
-
-export function showModalAndFocusFirstInput(modalSelector: string) {
-  focusFirstTextInputOnShown(modalSelector);
-  showModal(modalSelector);
-}
-
-export function hideModal(modalSelector: string): void {
-  const modal = document.querySelector<HTMLElement>(modalSelector);
-  if (!modal) return;
-  // bootstrap 4 ignores hide while the modal is still fading in, and it would stay open: hide it once it is shown
-  const instance = $(modal).data('bs.modal') as { _isShown?: boolean; _isTransitioning?: boolean } | undefined;
-  if (instance?._isShown && instance._isTransitioning) {
-    $(modal).one('shown.bs.modal', () => $(modal).modal('hide'));
-    return;
-  }
-  $(modal).modal('hide');
-}
-
-export function isModalShown(modalSelector: string): boolean {
-  return document.querySelector(modalSelector)?.classList.contains('show') ?? false;
-}
-
-// bootstrap 4 fires its modal events through jquery only, so native listeners never see them
-export function onModalEvent(
-  modalSelector: string,
-  event: 'show' | 'shown' | 'hide' | 'hidden',
-  handler: (event: JQuery.TriggeredEvent) => void,
-): void {
-  const modal = document.querySelector<HTMLElement>(modalSelector);
-  if (!modal) return;
-  $(modal).on(`${event}.bs.modal`, handler);
-}
-
-export function onModalEventOnce(
-  modalSelector: string,
-  event: 'show' | 'shown' | 'hide' | 'hidden',
-  handler: (event: JQuery.TriggeredEvent) => void,
-): void {
-  const modal = document.querySelector<HTMLElement>(modalSelector);
-  if (!modal) return;
-  $(modal).one(`${event}.bs.modal`, handler);
-}
-
 on('update-entity-body', async (el: HTMLElement) => {
   const redirect = el.dataset.redirect === 'view';
-  await updateEntityBody(redirect);
+  const saved = await updateEntityBody(redirect);
   // SAVE AND GO BACK BUTTON
-  if (redirect) {
+  if (saved && redirect) {
     sessionStorage.setItem('flash_saved', i18next.t('saved'));
     window.location.replace('?mode=view&id=' + entity.id);
   }
 });
 
 on('search-pubchem', (el: HTMLElement) => {
-  const inputEl = el.parentElement.parentElement.querySelector('input') as HTMLInputElement;
+  const inputEl = el.closest('.input-group').querySelector('input') as HTMLInputElement;
   if (!inputEl.checkValidity()) {
     inputEl.reportValidity();
     return;
@@ -1806,7 +1852,7 @@ on('save-compound', (el: HTMLElement, event: Event) => {
       const params = collectForm(form);
       ApiC.patch(`compounds/${el.dataset.compoundId}`, params).then(() => {
         document.dispatchEvent(new CustomEvent('dataReload'));
-        $('#editCompoundModal').modal('hide');
+        hideModal('#editCompoundModal');
         form.reset();
       });
     } else { // create
@@ -1819,7 +1865,7 @@ on('save-compound', (el: HTMLElement, event: Event) => {
             toggleEditCompound(json);
           }, 500);
           document.dispatchEvent(new CustomEvent('dataReload'));
-          $('#createCompoundModal').modal('hide');
+          hideModal('#createCompoundModal');
           form.reset();
         });
       });
@@ -1853,7 +1899,7 @@ on('toggle-password', (el: HTMLElement) => {
   icon.classList.toggle('fa-eye-slash');
 
   // toggle input type
-  const input = el.parentElement.parentElement.querySelector('input');
+  const input = el.closest('.input-group').querySelector('input');
 
   let attribute = 'password';
   if (input.getAttribute('type') === 'password') {
@@ -1954,7 +2000,7 @@ on('create-catstat', (el: HTMLElement, e: Event) => {
   try {
     const params = collectForm(form);
     ApiC.post(`${Model.Team}/current/${el.dataset.endpoint}`, params).then(() => {
-      $(`#${modalId}`).modal('toggle');
+      toggleModal(`#${modalId}`);
       reloadElements(['catStatDiv']);
       clearForm(form);
       // assign a new random color after clearing the form
@@ -2088,7 +2134,7 @@ on(Action.EmailBookers, (el: HTMLElement, event: Event) => {
   button.innerText = i18next.t('please-wait');
   ApiC.post('instance', params).then(() => {
     form.reset();
-    $('#sendBookingsEmailModal').modal('hide');
+    hideModal('#sendBookingsEmailModal');
     button.innerText = buttonText;
   }).catch(() => {
     button.innerText = i18next.t('error');
@@ -2106,19 +2152,16 @@ on('delete-compounds', (el: HTMLElement) => {
   document.dispatchEvent(new CustomEvent('dataReload'));
 });
 
+// Show more / Show less of the scheduled bookings of the dashboard and of a resource
 on('toggle-scheduled-bookings', (el: HTMLElement) => {
   const scheduledBookings = el.closest('#scheduledBookings');
-  if (!scheduledBookings) {
-    return;
-  }
-  const expanded = el.dataset.expanded === 'true';
+  const expanded = el.getAttribute('aria-expanded') === 'true';
   scheduledBookings.querySelectorAll<HTMLElement>('.scheduled-booking-extra')
     .forEach(booking => booking.classList.toggle('d-none', expanded));
   scheduledBookings.querySelector<HTMLElement>('.scheduled-booking-limit')
     ?.classList.toggle('rounded-bottom', expanded);
   el.querySelector('[data-role="show-more"]')?.classList.toggle('d-none', !expanded);
   el.querySelector('[data-role="show-less"]')?.classList.toggle('d-none', expanded);
-  el.dataset.expanded = String(!expanded);
   el.setAttribute('aria-expanded', String(!expanded));
 });
 
@@ -2191,7 +2234,7 @@ function updateCatStatPreview(input: HTMLInputElement): void {
   if (!backgroundInput || !foregroundInput || !contrastElement) return;
 
   const contrast = getContrastResult(backgroundInput.value, foregroundInput.value);
-  contrastElement.className = `small ml-2 ${contrast.className}`;
+  contrastElement.className = `small ms-2 ${contrast.className}`;
   contrastElement.textContent = `${contrast.icon} ${contrast.level} ${contrast.ratio.toFixed(1)}:1`;
   contrastElement.title = contrast.description;
 }

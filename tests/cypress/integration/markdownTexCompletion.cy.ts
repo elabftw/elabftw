@@ -2,11 +2,23 @@ const body = '[data-cy="markdown-body"]';
 const menu = '[data-cy="tex-completion"]';
 
 describe('Complete TeX commands in Markdown', () => {
+  let endpoint: string;
+
   beforeEach(() => {
+    endpoint = '';
     cy.login();
     cy.request('POST', '/api/v2/experiments', { title: 'TeX completion', content_type: 2 })
       .then(response => cy.extractIdFromLocation(response))
-      .then(id => cy.visit('/experiments.php?mode=edit&id=' + id));
+      .then(id => {
+        endpoint = '/api/v2/experiments/' + id;
+        cy.visit('/experiments.php?mode=edit&id=' + id);
+      });
+    cy.get('[data-cy="markdown-preview"]').should('be.visible');
+    cy.get(body).clear();
+  });
+
+  afterEach(() => {
+    if (endpoint) cy.request('DELETE', endpoint);
   });
 
   it('inserts a fraction at the cursor and moves inside its first argument', () => {
@@ -54,6 +66,24 @@ describe('Complete TeX commands in Markdown', () => {
     cy.get(body).clear().type('1. > ~~~tex\n   > $\\fr');
     cy.get(menu).should('not.exist');
     cy.get(body).type('\n\n$\\fr');
+    cy.get(menu).should('be.visible');
+  });
+
+  it('keeps literal list markers inside fenced code', () => {
+    cy.get(body).type('```tex\n- ```\n$\\fr');
+    cy.get(menu).should('not.exist');
+    cy.get(body).type('\n```\n$\\fr');
+    cy.get(menu).should('be.visible');
+  });
+
+  it('only carries standalone display delimiters across lines', () => {
+    for (const opener of ['$$', '\\[']) {
+      cy.get(body).clear().type(opener + ' costs\n\nSome \\fr');
+      cy.get(menu).should('not.exist');
+      cy.get(body).clear().type('prefix ' + opener + '\n\\fr');
+      cy.get(menu).should('not.exist');
+    }
+    cy.get(body).clear().type('$$\n$$ text\n\\fr');
     cy.get(menu).should('be.visible');
   });
 

@@ -1,4 +1,7 @@
-<div><i class='fas fa-fw fa-hdd mr-1'></i>{{ 'Storage:'|trans }} {% if upload.storage == '1' %} {{ 'Local filesystem'|trans }} {% endif %} {% if upload.storage == '2' %} S3 bucket {% endif %}</div>
-<div style='word-break: break-all;'><i class='fas fa-fw fa-fingerprint mr-1'></i>{{ upload.hash_algorithm }}: {{ upload.hash|default('Not calculated'|trans) }}</div>
-<div><i class='fas fa-user mr-1'></i>{{ 'Uploaded by %s'|trans|format(upload.fullname) }}</div>
-<div><i class='fas fa-hashtag mr-1'></i>{{ 'ID'|trans }} <a href='/api/v2/{{ Entity.entityType.value }}/{{ Entity.id }}/uploads/{{ upload.id }}'>{{ upload.id }}</a></div>
+<div class='upload-metadata'>
+  <span><i class='fas fa-user fa-fw me-1' aria-hidden='true'></i>{{ 'Uploaded by %s'|trans|format(upload.fullname) }}</span>
+  <span><i class='fas fa-hdd fa-fw me-1' aria-hidden='true'></i>{{ 'Storage:'|trans }} {% if upload.storage == '1' %}{{ 'Local filesystem'|trans }}{% elseif upload.storage == '2' %}S3 bucket{% endif %}</span>
+  <a class='ms-auto text-nowrap' data-cy='upload-api-link' href='/api/v2/{{ Entity.entityType.value }}/{{ Entity.id }}/uploads/{{ upload.id }}'>
+    <i class='fas fa-hashtag fa-fw' aria-hidden='true'></i><span class='visually-hidden'>{{ 'ID'|trans }} </span>{{ upload.id }}
+  </a>
+</div>

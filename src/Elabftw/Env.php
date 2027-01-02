@@ -47,6 +47,13 @@ final class Env
         return strtolower($val) === 'true';
     }
 
+    /**
+     * HTTP(S) endpoints are configured by the operator and validated before use.
+     *
+     * @psalm-taint-escape url_scheme
+     * @psalm-taint-escape header
+     * @psalm-taint-escape ssrf
+     */
     public static function asUrl(string $key): string
     {
         $val = self::asString($key);

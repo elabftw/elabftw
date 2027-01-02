@@ -5,8 +5,9 @@
  * @license AGPL-3.0
  * @package elabftw
  */
+import { toggleModal } from './modal';
 import 'jquery-ui/ui/widgets/sortable';
-import { Action, EntityType, Model, Target, FileType } from './interfaces';
+import { EntityType, Model, Target, FileType } from './interfaces';
 import type { CheckableItem, Entity } from './interfaces';
 import { DateTime } from 'luxon';
 import type { MathJaxObject } from '@mathjax/src/js/components/startup.js';
@@ -20,7 +21,7 @@ import $ from 'jquery';
 import i18next from './i18n';
 import { ApiC } from './api';
 import { getEditor } from './Editor.class';
-import { storeRecoveryData } from './recovery';
+import { getRecoveryData, removeRecoveryData, storeRecoveryData } from './recovery';
 import { readStorage } from './localStorage';
 import TomSelect from 'tom-select/base';
 import TomSelectCheckboxOptions from 'tom-select/dist/esm/plugins/checkbox_options/plugin.js';
@@ -65,6 +66,16 @@ export const getInput = (id: string): HTMLInputElement => {
   return element;
 };
 
+export const getSelect = (id: string): HTMLSelectElement => {
+  const element = getSafeElementById(id);
+
+  if (!(element instanceof HTMLSelectElement)) {
+    throw new Error(`Select element not found: ${id}`);
+  }
+
+  return element;
+};
+
 // DISPLAY TIME RELATIVE TO NOW
 // the datetime is taken from the title of the element so mouse hover will show raw datetime
 export function relativeMoment(): void {
@@ -87,6 +98,24 @@ export function toRelative(title: string, locale: string, timezone = document.ge
       .fromFormat(title, 'yyyy-MM-dd HH:mm:ss', {'locale': locale, 'zone': timezone})
       .toRelative() ?? ''
   );
+}
+
+export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly';
+
+// Returns the recurrence frequency and interval, e.g. "Every week" or "Every 2 months"
+export function getRecurrenceCadence(frequency: RecurrenceFrequency, interval: number, locale: string): string {
+  const unit = { daily: 'day', weekly: 'week', monthly: 'month' }[frequency];
+  if (interval === 1) {
+    return i18next.t(`booking-every-${unit}`);
+  }
+  const duration = new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(interval);
+  return i18next.t('booking-repeats-every', { interval: duration });
+}
+
+// Returns the number of occurrences and recurrence cadence, e.g. "Occurrences: 3 · Every week"
+export function getBookingRecurrenceSummary(occurrences: number, frequency: RecurrenceFrequency | null, interval: number | null, locale: string): string {
+  const count = i18next.t('booking-occurrences', { num: occurrences });
+  return frequency ? `${count} · ${getRecurrenceCadence(frequency, interval || 1, locale)}` : count;
 }
 
 export const SQL_DATETIME_FORMAT = 'yyyy-MM-dd HH:mm:ss';
@@ -142,8 +171,6 @@ async function triggerHandler(event: Event, el: HTMLInputElement): Promise<void>
   // for a checkbox element, look at the checked attribute, not the value
   let value: string | number = isCheckbox ? (el.checked ? '1' : '0') : el.value;
 
-  const userid = document.getElementById('editUserModal')?.dataset.userid ?? el.dataset.userid;
-
   // CUSTOM ACTIONS not doing API calls
   // Idea: maybe have a data-dispatch with the custom event name in data-target
   if (el.dataset.customAction === 'show-all-users') {
@@ -161,18 +188,6 @@ async function triggerHandler(event: Event, el: HTMLInputElement): Promise<void>
 
   // use a run function to be able to have a single error handler
   const run = async () => {
-    if (el.dataset.customAction === 'patch-user2team-is') {
-      await ApiC.patch(`${Model.User}/${userid}`, {
-        action: Action.PatchUser2Team,
-        team: el.dataset.team,
-        target: el.dataset.target,
-        content: value,
-      });
-      // success side-effect for this path
-      document.dispatchEvent(new CustomEvent('dataReload'));
-      return;
-    }
-
     const params: Record<string, unknown> = {};
     params[el.dataset.target as string] = value;
 
@@ -376,7 +391,7 @@ export function makeMalleableColumnsGreatAgain() {
     onEdit: (original, _, input) => {
       if (original.innerText === 'unset') {
         input.value = '';
-        original.classList.remove('font-italic');
+        original.classList.remove('fst-italic');
       }
       if (original.dataset.inputType === 'number') {
         // use setAttribute here because type is readonly property
@@ -385,7 +400,7 @@ export function makeMalleableColumnsGreatAgain() {
       return true;
     },
     cancel : i18next.t('cancel'),
-    cancelClasses: ['btn', 'btn-danger', 'mt-2', 'ml-1'],
+    cancelClasses: ['btn', 'btn-danger', 'mt-2', 'ms-1'],
     inputClasses: ['form-control'],
     fun: (value, original) => {
       const params = {};
@@ -412,8 +427,8 @@ export function makeMalleableColumnsGreatAgain() {
     : [];
   new Malle({
     cancel : i18next.t('cancel'),
-    cancelClasses: ['btn', 'btn-danger', 'mt-2', 'ml-1'],
-    inputClasses: ['form-control'],
+    cancelClasses: ['btn', 'btn-danger', 'mt-2', 'ms-1'],
+    inputClasses: ['form-select'],
     inputType: InputType.Select,
     selectOptions: qtyUnitOptions,
     fun: (value, original) => {
@@ -633,7 +648,7 @@ function permissionKindLabel(select: HTMLSelectElement, kind: PermissionKind): s
 
 function renderPermissionEntry(select: HTMLSelectElement, data: { [key: string]: unknown }, escape: (s: string) => string): string {
   const kind = permissionKind(String(data.value));
-  return `<div><span class='badge permissions-kind permissions-kind-${kind} mr-2'>${escape(permissionKindLabel(select, kind))}</span>${escape(String(data.text))}</div>`;
+  return `<div><span class='badge permissions-kind permissions-kind-${kind} me-2'>${escape(permissionKindLabel(select, kind))}</span>${escape(String(data.text))}</div>`;
 }
 
 // a team, user group or user given access, in the list of a section of the permissions modal
@@ -645,7 +660,7 @@ function makePermissionChip(select: HTMLSelectElement, value: string, text: stri
   li.dataset.text = text;
   // same kind tag as in the search, see renderPermissionEntry
   const kindLabel = document.createElement('span');
-  kindLabel.classList.add('badge', 'permissions-kind', `permissions-kind-${kind}`, 'mr-2');
+  kindLabel.classList.add('badge', 'permissions-kind', `permissions-kind-${kind}`, 'me-2');
   kindLabel.textContent = permissionKindLabel(select, kind);
   const removeBtn = document.createElement('button');
   removeBtn.type = 'button';
@@ -867,18 +882,23 @@ function reloadTomSelects(ts: Element): void {
   }
 }
 
-export async function reloadElements(elementIds: string[]): Promise<void> {
-  elementIds = elementIds.filter((elementId: string): boolean => {
-    if (!document.getElementById(elementId)) {
-      console.warn(`Could not find element with id ${elementId} to reload!`);
-      return false;
-    }
-    return true;
-  });
+// Independent fragments can refresh concurrently. Only the newest request for
+// each element may replace its contents, even if an earlier fetch finishes last.
+const latestReload = new WeakMap<HTMLElement, symbol>();
 
-  if (elementIds.length === 0) {
-    return;
+export async function reloadElements(elementIds: string[]): Promise<void> {
+  const request = Symbol();
+  const elements: HTMLElement[] = [];
+  for (const id of elementIds) {
+    const element = document.getElementById(id);
+    if (!element) {
+      console.warn(`Could not find element with id ${id} to reload!`);
+      continue;
+    }
+    latestReload.set(element, request);
+    elements.push(element);
   }
+  if (!elements.length) return;
 
   let html: Document;
   try {
@@ -890,8 +910,12 @@ export async function reloadElements(elementIds: string[]): Promise<void> {
     }
     throw error;
   }
-  elementIds.forEach(elementId => {
-    const currentElement = document.getElementById(elementId);
+  const current = elements.filter(el => el.isConnected && latestReload.get(el) === request);
+  if (!current.length) return;
+  current.forEach(currentElement => {
+    // Replacing a parent (e.g. uploadsDiv) also replaces its nested controls.
+    if (!currentElement.isConnected) return;
+    const elementId = currentElement.id;
     const newElement = html.getElementById(elementId);
     if (!newElement) {
       console.warn(`Could not find element with id ${elementId} anymore, removing it`);
@@ -1171,33 +1195,47 @@ export async function saveStringAsFile(filename: string, content: string|Promise
 }
 
 // Shared function to UPDATE ENTITY BODY via save shortcut and/or save button, or autosave
-export async function updateEntityBody(redirect = true): Promise<void> {
-  // the main text can be hidden (hide_main_text): there is no editor on the page, so there is no body to save
+export async function updateEntityBody(redirect = true): Promise<boolean> {
+  // With the main text hidden there is nothing to save, but Save and view can still navigate.
   if (!document.getElementById('entityBodyEditorDiv')) {
-    return;
+    return true;
   }
   const editor = getEditor();
   const entity = getEntity();
-
-  return ApiC.patch(`${entity.type}/${entity.id}`, {body: editor.getContent(), notifOnSaved: redirect ? 0 : 1}).then(response => response.json()).then(json => {
-    if (editor.type === 'tiny') {
-      // set the editor as non dirty so we can navigate out without a warning to clear
-      tinymce.activeEditor.setDirty(false);
-    }
-    if (!redirect) {
-      const lastSavedAt = document.getElementById('lastSavedAt');
-      if (lastSavedAt) {
-        lastSavedAt.title = json.modified_at;
-        reloadElements(['lastSavedAt']);
-      }
-    }
-  }).catch(() => {
-    // detect if the session timedout (Session expired error is thrown)
-    // store the modifications in local storage to prevent any data loss
+  const body = editor.getContent();
+  let saved: { modified_at: string };
+  let response: Response;
+  try {
+    response = await ApiC.patch(`${entity.type}/${entity.id}`, { body, notifOnSaved: 0, notifOnError: 0 });
+    saved = await response.json();
+  } catch (error) {
     storeRecoveryData(entity.type, entity.id, editor.getContent());
-    // reload the page so user gets redirected to the login page
-    location.reload();
-  });
+    // An expired session can also return an empty response with an authentication header.
+    if (error?.status === 401 || response?.headers.get('X-Elab-Need-Auth') === '1') {
+      location.reload();
+    } else {
+      notify.error(errorMessage(error));
+    }
+    return false;
+  }
+
+  // A retry can save the draft without ever leaving the editor.
+  if (getRecoveryData(entity.type, entity.id)?.body === body) {
+    removeRecoveryData(entity.type, entity.id);
+  }
+  if (editor.type === 'tiny' && editor.getContent() === body) {
+    tinymce.get('body_area')?.setDirty(false);
+  }
+  if (!redirect) {
+    notify.success();
+    const lastSavedAt = document.getElementById('lastSavedAt');
+    if (lastSavedAt && saved?.modified_at) {
+      lastSavedAt.title = saved.modified_at;
+      lastSavedAt.textContent = '';
+      relativeMoment();
+    }
+  }
+  return true;
 }
 
 // bind used plugins to TomSelect
@@ -1330,7 +1368,7 @@ export function toggleEditCompound(json: object): void {
     signalWordSelect.value = json['ghs_signal_word'] ?? '';
   }
   renderCompoundGhsStatements(json['ghs_statements'] ?? [], json['has_write_access'] === 1);
-  $('#editCompoundModal').modal('toggle');
+  toggleModal('#editCompoundModal');
 }
 
 export interface GhsStatement {
@@ -1453,7 +1491,7 @@ export function delayConfirmation(button: HTMLButtonElement, delay = 2000): void
   }, delay));
 }
 
-export async function populateUserModal(user: Record<string, string|number>) {
+export async function populateUserModal(user: Record<string, string|number>, preserveTeamEdits = false) {
   const manageTeamsDiv = document.getElementById('manageTeamsDiv');
   if (!manageTeamsDiv) {
     return;
@@ -1462,8 +1500,20 @@ export async function populateUserModal(user: Record<string, string|number>) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const userTeams = user.teams as any;
   const canRemoveFromTeam = Boolean(requester.is_sysadmin) || Boolean(requester.can_manage_users2teams);
+  // Sysadmins can drop their own team Admin role because their management access is independent.
+  const isSelf = user.userid === requester.userid;
+  const selfDemotionMessage = isSelf && !requester.is_sysadmin
+    ? i18next.t('cannot-demote-yourself')
+    : undefined;
   // set a dataset.userid on the modal, that's where all js code will fetch current user, instead of having to set it on every elementel.dataset.
   document.getElementById('editUserModal').dataset.userid = String(user.userid);
+  const pending = new Map<string, boolean>();
+  if (preserveTeamEdits) {
+    // Preserve other teams' staged switches when an explicit membership action refreshes the list.
+    manageTeamsDiv.querySelectorAll<HTMLInputElement>('input[data-team]').forEach(input => {
+      if (input.checked !== input.defaultChecked) pending.set(input.id, input.checked);
+    });
+  }
   // manage teams block
   // remove previous content
   manageTeamsDiv.innerHTML = '';
@@ -1477,7 +1527,7 @@ export async function populateUserModal(user: Record<string, string|number>) {
     if (canRemoveFromTeam && userTeams.length > 1 && (team.id !== requester.team || user.userid !== requester.userid)) {
       const removeTeamBtn = document.createElement('button');
       removeTeamBtn.type = 'button';
-      removeTeamBtn.classList.add('btn', 'btn-danger-ghost', 'btn-sm', 'ml-2');
+      removeTeamBtn.classList.add('btn', 'btn-danger-ghost', 'btn-sm', 'ms-2');
       removeTeamBtn.title = i18next.t('delete');
       removeTeamBtn.setAttribute('aria-label', i18next.t('delete'));
       removeTeamBtn.dataset.action = 'open-destroy-user2team-modal';
@@ -1490,31 +1540,41 @@ export async function populateUserModal(user: Record<string, string|number>) {
       teamBadge.appendChild(removeTeamBtn);
     }
 
-    teamBadge.appendChild(generateIsSomethingElement('owner', team, Boolean(requester.is_sysadmin)));
-    teamBadge.appendChild(generateIsSomethingElement('admin', team));
-    teamBadge.appendChild(generateIsSomethingElement('archived', team));
+    // Only Sysadmins can change the Owner switch.
+    teamBadge.appendChild(generateIsSomethingElement('owner', team, requester.is_sysadmin ? undefined : i18next.t('only-a-sysadmin')));
+    const adminSwitch = generateIsSomethingElement('admin', team, team.is_admin === 1 ? selfDemotionMessage : undefined);
+    // Carry the lock reason if self-promotion succeeds but another change fails to save.
+    adminSwitch.querySelector('input').dataset.selfDemotionMessage = selfDemotionMessage ?? '';
+    teamBadge.appendChild(adminSwitch);
+    const currentTeam = isSelf && team.id === requester.team;
+    const archiveReason = currentTeam ? i18next.t('cannot-archive-current-team') : undefined;
+    teamBadge.appendChild(generateIsSomethingElement('archived', team, archiveReason));
     teamBadge.appendChild(generateIsSomethingElement('restricted', team));
 
     manageTeamsDiv.appendChild(teamBadge);
   });
-  listenTrigger(manageTeamsDiv.id);
-  // add team section
-  // we need to generate the teams that are addable for this user
-  const teams = await ApiC.getJson('teams');
-  const userTeamIds = new Set(userTeams.map(t => t.id));
-  const addTeamSelect = document.getElementById('addTeamSelect');
-  addTeamSelect.innerHTML = '';
-  const available = teams.filter((team: Record<string, string|number>) => !userTeamIds.has(team.id));
-  available
-    .forEach(({ id, name }) => {
-      const opt = document.createElement('option');
-      opt.value = id;
-      opt.textContent = name;
-      addTeamSelect.appendChild(opt);
-    });
-  // don't show it if empty
+  manageTeamsDiv.querySelectorAll<HTMLInputElement>('input[data-team]').forEach(input => {
+    if (!input.disabled) input.checked = pending.get(input.id) ?? input.defaultChecked;
+  });
+  // add team section: only rendered for Sysadmins and users who can manage users/teams associations
   const addTeamDiv = document.getElementById('addTeamDiv');
-  addTeamDiv.hidden = available.length === 0;
+  if (addTeamDiv) {
+    // we need to generate the teams that are addable for this user
+    const teams = await ApiC.getJson('teams');
+    const userTeamIds = new Set(userTeams.map(t => t.id));
+    const addTeamSelect = document.getElementById('addTeamSelect');
+    addTeamSelect.innerHTML = '';
+    const available = teams.filter((team: Record<string, string|number>) => !userTeamIds.has(team.id));
+    available
+      .forEach(({ id, name }) => {
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = name;
+        addTeamSelect.appendChild(opt);
+      });
+    // don't show it if empty
+    addTeamDiv.hidden = available.length === 0;
+  }
 
   // actions
   const disable2faBtn = document.getElementById('disable2faBtn');
@@ -1548,7 +1608,7 @@ export async function populateUserModal(user: Record<string, string|number>) {
 }
 
 // generate the slider element to toggle isAdmin, isOwner, isArchived or isRestricted for a given user in a given team
-function generateIsSomethingElement(what: string, team: Record<string, string|number>, isSysadmin: boolean = false) {
+function generateIsSomethingElement(what: string, team: Record<string, string|number>, disabledReason?: string) {
   const isSomething = document.createElement('div');
   isSomething.classList.add('d-flex', 'justify-content-between');
   const isSomethingLabel = document.createElement('label');
@@ -1561,18 +1621,16 @@ function generateIsSomethingElement(what: string, team: Record<string, string|nu
   const isSomethingInput = document.createElement('input');
   isSomethingInput.type = 'checkbox';
   isSomethingInput.autocomplete = 'off';
-  // the is_owner checkbox is disabled if we are not sysadmin
-  if (what === 'owner' && !isSysadmin) {
+  if (disabledReason) {
     isSomethingInput.disabled = true;
     isSomethingSwitch.classList.add('disabled');
-    isSomethingSwitch.title = i18next.t('only-a-sysadmin');
+    isSomethingSwitch.title = disabledReason;
   }
-  isSomethingInput.dataset.trigger = 'change';
-  isSomethingInput.dataset.customAction = 'patch-user2team-is';
   isSomethingInput.dataset.target= `is_${what}`;
   isSomethingInput.dataset.team = String(team.id);
-  isSomethingInput.checked = team[`is_${what}`] === 1;
+  isSomethingInput.defaultChecked = team[`is_${what}`] === 1;
   isSomethingInput.id = `is${what}Team_${team.id}`;
+  isSomethingInput.name = isSomethingInput.id;
   const slider = document.createElement('span');
   slider.classList.add('slider');
   isSomethingSwitch.appendChild(isSomethingInput);

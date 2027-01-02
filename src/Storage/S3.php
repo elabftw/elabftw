@@ -40,14 +40,32 @@ class S3 extends AbstractStorage
     #[Override]
     public function getPath(string $relativePath = ''): string
     {
-        return $this->config->pathPrefix . ($relativePath !== '' ? '/' . $relativePath : '');
+        /**
+         * Only the sysadmin controls the S3 prefix, independently of the caller's path.
+         *
+         * @psalm-taint-escape file
+         * @psalm-taint-escape ssrf
+         * @psalm-taint-escape url_component
+         * @psalm-taint-escape url_path
+         */
+        $prefix = $this->config->pathPrefix;
+        return $prefix . ($relativePath !== '' ? '/' . $relativePath : '');
     }
 
     #[Override]
     public function getAbsoluteUri(string $path): string
     {
         // https://maennchen.dev/ZipStream-PHP/guide/StreamOutput.html#stream-to-s3-bucket
-        return 's3://' . $this->config->bucketName . '/' . $this->getPath($path);
+        /**
+         * Only the sysadmin controls the S3 bucket, independently of the caller's path.
+         *
+         * @psalm-taint-escape file
+         * @psalm-taint-escape ssrf
+         * @psalm-taint-escape url_component
+         * @psalm-taint-escape url_path
+         */
+        $bucket = $this->config->bucketName;
+        return 's3://' . $bucket . '/' . $this->getPath($path);
     }
 
     #[Override]

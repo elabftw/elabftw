@@ -18,6 +18,7 @@ use Symfony\Component\HttpFoundation\InputBag;
 
 trait QueryParamsTrait
 {
+    /** @param InputBag<*>|null $query */
     public function getQueryParams(?InputBag $query = null): QueryParamsInterface
     {
         return new BaseQueryParams(query: $query);

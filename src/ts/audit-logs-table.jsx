@@ -179,7 +179,7 @@ const AuditLogsTable = () => {
           type='text'
           placeholder={i18next.t('search')}
           onChange={onQuickFilterChange}
-          className='form-control mr-2'
+          className='form-control me-2'
           aria-label={i18next.t('search')}
         />
         <button
@@ -189,7 +189,7 @@ const AuditLogsTable = () => {
           disabled={isLoading}
           aria-label={i18next.t('refresh')}
         >
-          <i className={`fas fa-rotate mr-1 ${isLoading ? 'fa-spin' : ''}`}></i>{i18next.t('refresh')}
+          <i className={`fas fa-rotate me-1 ${isLoading ? 'fa-spin' : ''}`}></i>{i18next.t('refresh')}
         </button>
       </div>
       <div
@@ -225,7 +225,7 @@ const AuditLogsTable = () => {
             onClick={() => fetchData(true)}
             disabled={isLoading}
           >
-            <i className={`fas ${isLoading ? 'fa-spinner fa-spin' : 'fa-download'} mr-2`}></i>
+            <i className={`fas ${isLoading ? 'fa-spinner fa-spin' : 'fa-download'} me-2`}></i>
             {i18next.t('load-all-events')}
           </button>
         </div>

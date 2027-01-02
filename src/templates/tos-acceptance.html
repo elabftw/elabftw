@@ -9,7 +9,7 @@
   <div class='logo logo-dark'>
      <img src='/api/v2/instance/branding/{{ constant('Elabftw\\Enums\\Branding::Dark').value }}?format=binary' alt='eLabFTW'>
   </div>
-  <h1 class='mt-4'><i class='mr-2 fas fa-file-signature'></i>{{ App.Config.configArr.terms_of_service_name }}</h1>
+  <h1 class='mt-4'><i class='me-2 fas fa-file-signature'></i>{{ App.Config.configArr.terms_of_service_name }}</h1>
 </div>
 
 <form method='post' action='app/controllers/LoginController.php' autocomplete='off'>
@@ -17,7 +17,7 @@
   <input type='hidden' name='tos_hash' value='{{ tosHash }}'>
   {{ App.Session.get('csrf')|csrf }}
   <div class='col-md-8 mx-auto my-4'>
-    <p class='text-muted'>{{ 'Please read the terms of service of this instance. You must accept them before accessing the application.'|trans }}</p>
+    <p class='text-body-secondary'>{{ 'Please read the terms of service of this instance. You must accept them before accessing the application.'|trans }}</p>
     {# the terms are written by a sysadmin in the policies settings and displayed as is, like in the footer link #}
     <div class='border rounded p-3 overflow-auto' style='max-height: 50vh;' id='tosContent' tabindex='0' aria-label='{{ App.Config.configArr.terms_of_service_name }}'>
       {{ App.Config.configArr.terms_of_service|raw }}
@@ -30,7 +30,7 @@
   <div class='text-center'>
     <button type='submit' class='btn btn-primary' name='Submit' value='submit'>{{ 'Accept and continue'|trans }}</button>
     {# IMPORTANT: set decline button after submit button so Enter key submits the form; formnovalidate lets it bypass the required checkbox #}
-    <button type='submit' class='btn btn-danger mr-2' name='Decline' value='decline' formnovalidate>{{ 'Decline'|trans }}</button>
+    <button type='submit' class='btn btn-danger me-2' name='Decline' value='decline' formnovalidate>{{ 'Decline'|trans }}</button>
   </div>
 </form>
 {% endblock body %}

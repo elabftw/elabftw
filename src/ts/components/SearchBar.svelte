@@ -103,19 +103,17 @@
     />
   </div>
 
-  <div class='input-group-append'>
-    <button
-      class='btn btn-secondary'
-      type='submit'
-      aria-label={buttonLabel}
-      title={buttonLabel}
-      aria-busy={$isPending}
-    >
-      {#if $isPending}
-        <i class='fas fa-spinner fa-spin'></i>
-      {:else}
-        <i class='fas fa-magnifying-glass'></i>
-      {/if}
-    </button>
-  </div>
+  <button
+    class='btn btn-secondary'
+    type='submit'
+    aria-label={buttonLabel}
+    title={buttonLabel}
+    aria-busy={$isPending}
+  >
+    {#if $isPending}
+      <i class='fas fa-spinner fa-spin'></i>
+    {:else}
+      <i class='fas fa-magnifying-glass'></i>
+    {/if}
+  </button>
 </div>

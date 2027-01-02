@@ -31,6 +31,7 @@ use Elabftw\Models\ResourcesCategories;
 use Elabftw\Models\Notifications\UserNotifications;
 use Elabftw\Models\Teams;
 use Elabftw\Models\Users\Users;
+use Elabftw\Services\Filter;
 use Elabftw\Services\TeamsHelper;
 use Elabftw\Traits\TwigTrait;
 use Exception;
@@ -38,9 +39,11 @@ use Monolog\Handler\ErrorLogHandler;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
+use Twig\Error\RuntimeError;
 
 use function basename;
 use function bindtextdomain;
@@ -200,7 +203,7 @@ final class App
             );
         } catch (RuntimeException $e) {
             echo '<h1>Error writing to twig cache directory. Check folder permissions.</h1>';
-            echo '<h2>Error message: ' . $e->getMessage() . '</h2>';
+            echo '<h2>Error message: ' . Tools::eLabHtmlspecialchars($e->getMessage()) . '</h2>';
             exit;
         }
     }
@@ -268,6 +271,13 @@ final class App
             return $this->getErrorResponse($message, $e->getHttpCode(), $requestId);
         }
 
+        // thrown by InputBag when a parameter doesn't have the expected type
+        // Twig wraps the exceptions thrown while rendering a template
+        $cause = $e instanceof RuntimeError ? $e->getPrevious() : $e;
+        if ($cause instanceof BadRequestException) {
+            return $this->getErrorResponse($cause->getMessage(), Response::HTTP_BAD_REQUEST, $requestId);
+        }
+
         $this->Log->error('', array(
             array('userid' => $userid),
             array('Exception' => $e),
@@ -285,7 +295,7 @@ final class App
                 ?? ThemeVariant::Auto;
         }
         // 2. anon & guest preference (cookie)
-        $cookie = $this->Request->cookies->getInt('theme_variant');
+        $cookie = Filter::intFromCookies($this->Request->cookies, 'theme_variant');
         return ThemeVariant::tryFrom($cookie) ?? ThemeVariant::Auto;
     }
 

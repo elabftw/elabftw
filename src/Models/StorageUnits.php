@@ -14,6 +14,7 @@ namespace Elabftw\Models;
 
 use Elabftw\Elabftw\CanSqlBuilder;
 use Elabftw\Elabftw\CompoundPermissions;
+use Elabftw\Elabftw\PermissionColumns;
 use Elabftw\Enums\AccessType;
 use Elabftw\Enums\Action;
 use Elabftw\Enums\GhsSignalWord;
@@ -195,12 +196,7 @@ final class StorageUnits extends AbstractRest
         if ($queryParams->getLimit() > 0) {
             $sql .= sprintf(' LIMIT %d', $queryParams->getLimit());
         }
-        $req = $this->Db->prepare($sql);
-        $req->bindValue(':query', '%' . $queryParams->getQuery()->getString('q') . '%');
-        $req->bindValue(':userid', $this->requester->userid, PDO::PARAM_INT);
-        $this->Db->execute($req);
-
-        return $req->fetchAll();
+        return $this->search($sql, $queryParams->getQuery()->getString('q'));
     }
 
     public function readEverythingWithNoLimit(): array
@@ -592,6 +588,21 @@ final class StorageUnits extends AbstractRest
     }
 
     /**
+     * The recursive CTE only reads inventory rows.
+     *
+     * @psalm-database-query $sql rows readonly
+     */
+    private function search(string $sql, string $query): array
+    {
+        $req = $this->Db->prepare($sql);
+        $req->bindValue(':query', '%' . $query . '%');
+        $req->bindValue(':userid', $this->requester->userid, PDO::PARAM_INT);
+        $this->Db->execute($req);
+
+        return $req->fetchAll();
+    }
+
+    /**
      * SQL expression counting the containers stored directly in the unit designated by
      * $idExpression. Shared so the occupancy displayed in the tree and the occupancy the
      * capacity guard enforces are the same number by construction, not by coincidence.
@@ -920,7 +931,7 @@ final class StorageUnits extends AbstractRest
         string $discriminator,
         bool $includeStorageDescendants = false,
     ): string {
-        $CanSqlBuilder = new CanSqlBuilder($this->requester, AccessType::Read);
+        $CanSqlBuilder = new CanSqlBuilder($this->requester, PermissionColumns::fromAlias(AccessType::Read));
         $canFilter = $CanSqlBuilder->getCanFilter();
         // a compound has its own permissions: reading the entry is not enough to read the compounds linked to it.
         // In the join, so the container is still listed, without the compound (and the search cannot match it)

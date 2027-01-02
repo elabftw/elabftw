@@ -34,6 +34,7 @@ use Elabftw\Interfaces\RestInterface;
 use Elabftw\Make\ReportsHandler;
 use Elabftw\Make\Exports;
 use Elabftw\Make\MakeStorageHazardsPdf;
+use Elabftw\Make\MakeUploadGroupZip;
 use Elabftw\Models\AbstractEntity;
 use Elabftw\Models\ApiKeys;
 use Elabftw\Models\AuditLogs;
@@ -93,13 +94,17 @@ use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
 use Elabftw\Models\UserUploads;
 use Elabftw\Services\Email;
+use Elabftw\Services\Filter;
 use Elabftw\Services\HttpGetter;
 use Elabftw\Services\MpdfProvider;
 use Elabftw\Services\Ols4Client;
 use Elabftw\Services\OpenBabelFingerprinter;
+use Elabftw\Services\UnifiedLinks;
 use Exception;
 use GuzzleHttp\Client;
 use JsonException;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -107,6 +112,7 @@ use ValueError;
 use Override;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mailer\Transport;
+use ZipStream\ZipStream;
 
 use function array_filter;
 use function array_map;
@@ -180,6 +186,14 @@ final class Apiv2Controller extends AbstractApiController
                 'description' => $e->getDescription(),
             );
             return new JsonResponse($error, $e->getHttpCode());
+        } catch (BadRequestException $e) {
+            // thrown by InputBag when a parameter doesn't have the expected type
+            $error = array(
+                'code' => Response::HTTP_BAD_REQUEST,
+                'message' => 'Invalid parameter',
+                'description' => $e->getMessage(),
+            );
+            return new JsonResponse($error, $error['code']);
         } catch (Exception $e) {
             $message = $e->getMessage();
             if ($e->getPrevious() !== null) {
@@ -231,6 +245,12 @@ final class Apiv2Controller extends AbstractApiController
                     sprintf('Incorrect value for format parameter. Available values are: %s.', ExportFormat::toCsList())
                 );
             }
+            if ($this->Model instanceof UploadGroups && $this->format === ExportFormat::Zip && $this->Request->isMethod(Request::METHOD_GET)) {
+                // Only an explicit 0 selects ungrouped uploads. The normalized subIdString loses '0'.
+                if ($subIdString !== (string) ($this->subId ?? 0) || isset($req[7])) {
+                    throw new ImproperActionException('Expected a non-negative upload group id.');
+                }
+            }
             // fit the request with what makecontroller expects
             if ($this->Model instanceof AbstractEntity) {
                 $this->Request->query->set('type', $this->Model->entityType->value);
@@ -259,9 +279,7 @@ final class Apiv2Controller extends AbstractApiController
         // special case for POST/uploads where we get the information from the "files" attribute
         if (($this->Model instanceof Uploads || $this->Model instanceof ImportHandler) && $this->action === Action::Create) {
             $file = $this->Request->files->get('file');
-            // this was added to prevent: Uncaught Error: Call to a member function getClientOriginalName() on null
-            // not sure what triggers it though
-            if ($file === null) {
+            if (!$file instanceof UploadedFile) {
                 throw new ImproperActionException('Error reading file!');
             }
             $this->reqBody['real_name'] = $file->getClientOriginalName();
@@ -272,7 +290,7 @@ final class Apiv2Controller extends AbstractApiController
             $this->reqBody['group_id'] = $this->Request->request->get('group_id');
             $this->reqBody['entity_type'] = $this->Request->request->get('entity_type'); // can be null
             $this->reqBody['category'] = $this->Request->request->get('category'); // can be null
-            $this->reqBody['owner'] = $this->Request->request->getInt('owner');
+            $this->reqBody['owner'] = Filter::intFromBag($this->Request->request, 'owner');
             $this->reqBody['template'] = $this->Request->request->get('template'); // can be null
             // not sent when the permissions of the .eln are kept
             $this->reqBody['canread_base'] = $this->Request->request->get('canread_base'); // can be null
@@ -282,7 +300,9 @@ final class Apiv2Controller extends AbstractApiController
             $this->reqBody['canwrite'] = $this->Request->request->get('canwrite'); // can be null
             $this->reqBody['canbook_base'] = $this->Request->request->get('canbook_base'); // can be null
             $this->reqBody['canbook'] = $this->Request->request->get('canbook'); // can be null
-            $this->action = Action::tryFrom($this->Request->request->getString('action')) ?? Action::Create;
+            // posting a file to an existing upload replaces it: clients generated from the openapi spec don't send an action
+            $defaultAction = $this->Model instanceof Uploads && $this->subId !== null ? Action::Replace : Action::Create;
+            $this->action = Action::tryFrom($this->Request->request->getString('action', $defaultAction->value)) ?? Action::Create;
         }
 
         if (
@@ -312,7 +332,12 @@ final class Apiv2Controller extends AbstractApiController
             return new OntologyLookupController($this->requester, $this->Request, $this->Model)->getResults();
         }
         if (($this->id !== null && !$this->hasSubmodel) || ($this->subId !== null && $this->hasSubmodel)) {
-            return $this->Model->readOne();
+            $data = $this->Model->readOne();
+            // done here and not in readOne(): it is only for API consumers, the rest of the app reads the entity too
+            if ($this->Model instanceof AbstractEntity && !$this->hasSubmodel) {
+                $data['links'] = UnifiedLinks::fromEntityData($data);
+            }
+            return $data;
         }
         if ($this->Model instanceof AbstractContainersLinks && $this->Request->query->getBoolean('has_any')) {
             $containersCount = $this->Model->countContainersForEntity();
@@ -354,8 +379,11 @@ final class Apiv2Controller extends AbstractApiController
             ExportFormat::QrPng,
             ExportFormat::QrSvg,
             ExportFormat::PdfA,
-            ExportFormat::ZipA,
-            ExportFormat::Zip => (new MakeController($this->requester, $this->Request))->getResponse(),
+            ExportFormat::ZipA => (new MakeController($this->requester, $this->Request))->getResponse(),
+            // GET {entity}/{id}/upload_groups/{groupId}?format=zip: all files of one group
+            ExportFormat::Zip => $this->Model instanceof UploadGroups
+                ? new MakeUploadGroupZip(new ZipStream(sendHttpHeaders: false), $this->Model)->getResponse()
+                : (new MakeController($this->requester, $this->Request))->getResponse(),
             default => new JsonResponse($this->getArray()),
         };
     }
@@ -401,6 +429,8 @@ final class Apiv2Controller extends AbstractApiController
                     $Config = Config::getConfig();
                     $proxy = Env::asBool('DSPACE_USE_PROXY') ? $Config->configArr['proxy'] : '';
                     $httpGetter = new HttpGetter(new Client(), $proxy, !Env::asBool('DEV_MODE'));
+                    // Repository endpoint configured by the sysadmin.
+                    /** @psalm-taint-escape ssrf */
                     $host = $Config->configArr['dspace_host'] ?? '';
                     $user = $Config->configArr['dspace_user'] ?? '';
                     $password = $Config->configArr['dspace_password'] ?? '';
@@ -411,6 +441,8 @@ final class Apiv2Controller extends AbstractApiController
                 function () {
                     $Config = Config::getConfig();
                     $httpGetter = new HttpGetter(new Client(), $Config->configArr['proxy'], !Env::asBool('DEV_MODE'));
+                    // Repository endpoint configured by the sysadmin.
+                    /** @psalm-taint-escape ssrf */
                     $host = $Config->configArr['inveniordm_host'] ?? '';
                     return new InvenioRdm($this->requester, $httpGetter, $host);
                 }
@@ -436,7 +468,7 @@ final class Apiv2Controller extends AbstractApiController
             ApiEndpoint::ExtraFieldsKeys => new ExtraFieldsKeys(
                 $this->requester,
                 trim($this->Request->query->getString('q')),
-                $this->Request->query->getInt('limit'),
+                Filter::intFromBag($this->Request->query, 'limit'),
                 $this->getExtraFieldsKeysEntityType(),
             ),
             ApiEndpoint::FavTags => new FavTags($this->requester, $this->id),
@@ -445,7 +477,7 @@ final class Apiv2Controller extends AbstractApiController
                 $this->requester,
                 $this->getPathSegment(4),
                 trim($this->Request->query->getString('q')),
-                $this->Request->query->getInt('limit'),
+                Filter::intFromBag($this->Request->query, 'limit'),
                 $this->getOntologyProviderId(),
             ),
             ApiEndpoint::OntologyProviders => new OntologyProviders($this->requester, $this->id),
@@ -455,7 +487,7 @@ final class Apiv2Controller extends AbstractApiController
                 $this->getOntologyIds(),
                 $this->getNullableQueryString('root'),
                 $this->getNullableQueryString('iri'),
-                $this->Request->query->getInt('limit', Ols4Client::DEFAULT_LIMIT),
+                Filter::intFromBag($this->Request->query, 'limit', Ols4Client::DEFAULT_LIMIT),
                 $this->getOntologyProviderId(),
             ),
             ApiEndpoint::Reports => new ReportsHandler($this->requester),
@@ -521,7 +553,7 @@ final class Apiv2Controller extends AbstractApiController
 
     private function getOntologyProviderId(): ?int
     {
-        $provider = $this->Request->query->getInt('provider');
+        $provider = Filter::intFromBag($this->Request->query, 'provider');
         return $provider > 0 ? $provider : null;
     }
 

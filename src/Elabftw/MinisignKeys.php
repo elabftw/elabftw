@@ -126,8 +126,8 @@ final readonly class MinisignKeys
             // Note: this error message is not translated because unless you're a cryptogeek, this means nothing in any language
             throw new ImproperActionException('Something went wrong while decrypting your private key: error unpacking ops or mem limits for key derivation function');
         }
-        $kdfOpsLimit = (int) $unpackedOpsLimit[1];
-        $kdfMemLimit = (int) $unpackedMemLimit[1];
+        $kdfOpsLimit = $unpackedOpsLimit[1];
+        $kdfMemLimit = $unpackedMemLimit[1];
         $derivedKey = self::kdf($passphrase, $salt, $kdfOpsLimit, $kdfMemLimit);
         $remainder = Binary::safeSubstr($decoded, 54, 136) ^ $derivedKey;
         // Note: had to change second arg from 2 to 0 here to make checksum work! (from php impl)

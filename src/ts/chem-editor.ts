@@ -6,9 +6,9 @@
  * @package elabftw
  */
 
+import { showModal } from './modal';
 import { Ketcher } from 'ketcher-core';
 import './ketcher-editor';
-import { showModal } from './common';
 import { notify } from './notify';
 import { on } from './handlers';
 

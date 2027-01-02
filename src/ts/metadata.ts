@@ -14,7 +14,7 @@ import { JsonEditorActions } from './JsonEditorActions.class';
 import { ApiC } from './api';
 import i18next from './i18n';
 import { merge } from 'lodash-es';
-import $ from 'jquery';
+import { onModalEvent, toggleModal } from './modal';
 import { notify } from './notify';
 import { entity } from './getEntity';
 import {
@@ -93,7 +93,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
   document.querySelector('.real-container').addEventListener('click', event => {
     const el = (event.target as HTMLElement);
     if (el.matches('[data-action="metadata-edit-field"]')) {
-      $('#' + el.dataset.target).modal('toggle');
+      toggleModal(`#${el.dataset.target}`);
       // toggle buttons for edit modal
       saveButton.setAttribute('hidden', 'hidden');
       editButton.removeAttribute('hidden');
@@ -163,14 +163,10 @@ if (document.getElementById('metadataDiv') && entity.id) {
               input.classList.add('form-control', 'is-extra-input');
               input.type = 'text';
               input.value = item;
-              // Create button append div
-              const appendDiv = document.createElement('div');
-              appendDiv.classList.add('input-group-append');
               // Create self-remove button
               const btn = createButton('remove-self', 'btn-secondary', '-');
-              appendDiv.appendChild(btn);
               // Assemble elements
-              newGroup.append(input, appendDiv);
+              newGroup.append(input, btn);
               fieldValueInputDiv.append(newGroup);
             });
           }
@@ -210,7 +206,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
   if (document.getElementById('fieldBuilderModal')) {
     initOntologyFieldBuilder();
 
-    $('#fieldBuilderModal').on('hidden.bs.modal', () => {
+    onModalEvent('#fieldBuilderModal', 'hidden', () => {
       // reset to default state on close
       if (!editButton.hasAttribute('hidden') && saveButton.hasAttribute('hidden')) {
         editButton.setAttribute('hidden', 'hidden');
@@ -378,7 +374,6 @@ if (document.getElementById('metadataDiv') && entity.id) {
 
           json['extra_fields'][fieldKey] = field;
 
-          // jQuery selector required for .modal()
           MetadataC.update(json as ValidMetadata).then(() => {
             // store the currently selected group before reset, to maintain selection when adding a new input
             const selectedGroup = grpSel.value;
@@ -386,7 +381,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
             // restore original value
             grpSel.value = selectedGroup;
             // and finally close the modal
-            $('#fieldBuilderModal').modal('toggle');
+            toggleModal('#fieldBuilderModal');
             // focus on the newly added element
             document.querySelector(`#metadataDiv [data-name="${CSS.escape(fieldKey)}"]`)?.scrollIntoView({
               behavior: 'smooth',
@@ -513,7 +508,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
           json['extra_fields'][newFieldKey] = field;
 
           MetadataC.update(json as ValidMetadata).then(() => {
-            $('#fieldBuilderModal').modal('toggle');
+            toggleModal('#fieldBuilderModal');
             // focus on the newly added element
             document.querySelector(`#metadataDiv [data-name="${CSS.escape(newFieldKey)}"]`)?.scrollIntoView({
               behavior: 'smooth',
@@ -529,17 +524,13 @@ if (document.getElementById('metadataDiv') && entity.id) {
         newInput.setAttribute('aria-labelledby', 'choicesInputLabel');
         // the is-extra-input class is used to remove them upon save
         newInput.classList.add('form-control', 'is-extra-input');
-        const appendDiv = document.createElement('div');
-        appendDiv.classList.add('input-group-append');
         const btn = createButton('remove-self','btn-secondary','-');
-        appendDiv.appendChild(btn);
 
-        newGroup.appendChild(newInput);
-        newGroup.appendChild(appendDiv);
+        newGroup.append(newInput, btn);
         el.parentElement.querySelector('div').append(newGroup);
       // REMOVE INPUT FROM MULTI INPUT TYPES (DROPDOWN, RADIO)
       } else if (el.matches('[data-action="remove-self"]')) {
-        el.parentElement.parentElement.remove();
+        el.closest('.input-group').remove();
       // SAVE NEW GROUP
       } else if (el.matches('[data-action="save-new-fields-group"]')) {
         const nameInput = (document.getElementById('newFieldsGroupKeyInput') as HTMLInputElement);
@@ -585,9 +576,6 @@ if (document.getElementById('metadataDiv') && entity.id) {
             inputEl.setAttribute('value', grpOption.text);
             inputEl.setAttribute('data-target', 'group-item');
 
-            const appendDiv = document.createElement('div');
-            appendDiv.classList.add('input-group-append');
-
             const updateButton = createButton('update-fields-group', 'btn-primary');
             const deleteButton = createButton('remove-fields-group', 'btn-secondary');
             const saveIcon = document.createElement('i');
@@ -596,12 +584,7 @@ if (document.getElementById('metadataDiv') && entity.id) {
             const deleteIcon = document.createElement('i');
             deleteIcon.classList.add('fas', 'fa-trash-alt');
             deleteButton.appendChild(deleteIcon);
-            // Append buttons to the appendDiv
-            appendDiv.appendChild(updateButton);
-            appendDiv.appendChild(deleteButton);
-            // Append input and appendDiv to the main groupDiv
-            newInputGroup.appendChild(inputEl);
-            newInputGroup.appendChild(appendDiv);
+            newInputGroup.append(inputEl, updateButton, deleteButton);
             // Append the groupDiv to the parent container
             fieldsGroup.appendChild(newInputGroup);
           });

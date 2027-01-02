@@ -35,7 +35,7 @@ export const renderCatStatOption = (
 ): string => {
   const rawColor = String(data['color'] ?? '');
   const color = /^[a-f0-9]{6}$/i.test(rawColor) ? rawColor : 'bdbdbd';
-  return `<div><span class="round-spot mr-1" style="background-color: #${color}"></span>${escape(String(data['text'] ?? ''))}</div>`;
+  return `<div><span class="round-spot me-1" style="background-color: #${color}"></span>${escape(String(data['text'] ?? ''))}</div>`;
 };
 
 function getEndpoint(target: CatStatTarget, entityType: EntityType): string {
@@ -102,7 +102,7 @@ function renderCreateOption(target: CatStatTarget, canCreate: boolean) {
       name: `"${String(data['input'] ?? '')}"`,
       interpolation: { escapeValue: false },
     }));
-    const icon = '<i class="fas fa-plus ml-auto pl-2" aria-hidden="true"></i>';
+    const icon = '<i class="fas fa-plus ms-auto ps-2" aria-hidden="true"></i>';
     if (canCreate) {
       return `<div class="create d-flex align-items-center">${label}${icon}</div>`;
     }
@@ -236,7 +236,7 @@ function appendManageLink(ts: TomSelect, btn: HTMLElement, target: CatStatTarget
   }
   const icon = document.createElement('i');
   // same icons as in the main menu
-  icon.classList.add('fas', target === 'category' ? 'fa-rectangle-list' : 'fa-list-check', 'fa-fw', 'mr-1');
+  icon.classList.add('fas', target === 'category' ? 'fa-rectangle-list' : 'fa-list-check', 'fa-fw', 'me-1');
   icon.setAttribute('aria-hidden', 'true');
   link.append(icon, i18next.t(target === 'category' ? 'manage-categories' : 'manage-status'));
   footer.append(link);

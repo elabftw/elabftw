@@ -1398,7 +1398,6 @@ CREATE TABLE `users` (
   `default_write_base` TINYINT UNSIGNED NOT NULL DEFAULT 20,
   `default_read` JSON NOT NULL,
   `default_write` JSON NOT NULL,
-  `cjk_fonts` tinyint UNSIGNED NOT NULL DEFAULT 0,
   `orderby` varchar(255) NOT NULL DEFAULT 'lastchange',
   `sort` varchar(255) NOT NULL DEFAULT 'desc',
   `use_markdown` tinyint UNSIGNED NOT NULL DEFAULT 0,
@@ -1529,6 +1528,19 @@ CREATE TABLE `items_booking_approvers` (
   INDEX `idx_items_booking_approvers_userid` (`userid`),
   CONSTRAINT `fk_items_booking_approvers_item` FOREIGN KEY (`entity_id`) REFERENCES `items` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_items_booking_approvers_user` FOREIGN KEY (`userid`) REFERENCES `users` (`userid`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+-- Time slots during which a resource can be booked: a resource without any slot has no restriction. See Check::bookingHours()
+CREATE TABLE `items_booking_hours` (
+  `entity_id` INT UNSIGNED NOT NULL,
+  -- ISO weekday, from 1 (Monday) to 7 (Sunday), see the Weekday enum
+  `weekday` TINYINT UNSIGNED NOT NULL,
+  `start_time` TIME NOT NULL,
+  `end_time` TIME NOT NULL,
+  PRIMARY KEY (`entity_id`, `weekday`, `start_time`),
+  CONSTRAINT `fk_items_booking_hours_item` FOREIGN KEY (`entity_id`) REFERENCES `items` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `chk_items_booking_hours_weekday` CHECK (`weekday` BETWEEN 1 AND 7),
+  CONSTRAINT `chk_items_booking_hours_end_after_start` CHECK (`end_time` > `start_time`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
 -- --------------------------------------------------------
@@ -3345,6 +3357,18 @@ CREATE TABLE `ontology_cache` (
   PRIMARY KEY (`cache_key`),
   KEY `idx_ontology_cache_expires_at` (`expires_at`),
   CONSTRAINT `fk_ontology_cache_provider_id` FOREIGN KEY (`provider_id`) REFERENCES `ontology_providers` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+
+CREATE TABLE `saml_sessions` (
+  `id` CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `binding_hash` BINARY(32) NOT NULL,
+  `token_hash` BINARY(32) DEFAULT NULL,
+  `revoked` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `last_seen` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_saml_sessions_binding` (`binding_hash`),
+  UNIQUE KEY `idx_saml_sessions_token` (`token_hash`),
+  KEY `idx_saml_sessions_seen` (`last_seen`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 
 COMMIT;

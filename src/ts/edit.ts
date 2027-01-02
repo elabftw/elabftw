@@ -24,6 +24,7 @@ import { Uploader } from './uploader';
 import { getRecoveryData, removeRecoveryData } from './recovery';
 import { entity } from './getEntity';
 import { on } from './handlers';
+import { initMarkdownToolbar } from './markdown-editor';
 import { enableMarkdownImagePaste } from './pasteImage';
 
 initReactionsList();
@@ -61,6 +62,7 @@ if (editor.type === 'md') {
     }
   });
   if (bodyArea) {
+    initMarkdownToolbar(bodyArea);
     enableMarkdownImagePaste(bodyArea);
   }
 }

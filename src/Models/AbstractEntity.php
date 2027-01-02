@@ -796,7 +796,9 @@ abstract class AbstractEntity extends AbstractRest
         if (isset($this->entityData['canbook_base'])) {
             $this->entityData['canbook_base_human'] = BasePermissions::from($this->entityData['canbook_base'])->toHuman();
         }
-        $this->entityData['surrounding_bookers'] = $this->getSurroundingBookers();
+        if (!$this->Users instanceof AnonymousUser) {
+            $this->entityData['surrounding_bookers'] = $this->getSurroundingBookers();
+        }
 
         $this->entityData = $this->hydrateTag($this->entityData);
 

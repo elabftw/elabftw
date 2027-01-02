@@ -28,6 +28,7 @@ use Elabftw\Models\Links\Containers2ItemsLinks;
 use Elabftw\Models\OntologyProviders;
 use Elabftw\Models\Scheduler;
 use Elabftw\Models\StorageUnits;
+use Elabftw\Models\Tags;
 use Elabftw\Models\Uploads;
 use Elabftw\Models\Users\AnonymousUser;
 use Elabftw\Models\Users\Users;
@@ -299,6 +300,44 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         $res = $Controller->getResponse();
         self::assertSame(Response::HTTP_OK, $res->getStatusCode());
         self::assertSame(array(), json_decode((string) $res->getContent(), true)['comments']);
+    }
+
+    #[DataProvider('concreteEntityTypes')]
+    public function testAnonymousEntryOmitsBookingData(EntityType $entityType): void
+    {
+        $Entity = $entityType->toInstance($this->getRandomUserInTeam(1));
+        $Entity->setId($Entity->create(canreadBase: BasePermissions::Full));
+        $authenticated = $Entity->readOne();
+        $uri = sprintf('/%s%d', $Entity->getApiPath(), $Entity->id);
+        $res = new Apiv2Controller(new AnonymousUser(1), Request::create($uri))->getResponse();
+        self::assertSame(Response::HTTP_OK, $res->getStatusCode());
+        $anonymous = json_decode((string) $res->getContent(), true);
+        foreach (array('events_start', 'events_start_itemid', 'surrounding_bookers') as $key) {
+            self::assertArrayHasKey($key, $authenticated);
+            self::assertArrayNotHasKey($key, $anonymous);
+        }
+    }
+
+    #[DataProvider('concreteEntityTypes')]
+    public function testAnonymousTagLookupIsScopedToEntry(EntityType $entityType): void
+    {
+        $User = $this->getRandomUserInTeam(1, admin: 1);
+        $PublicEntry = $entityType->toInstance($User);
+        $PublicEntry->setId($PublicEntry->create(canreadBase: BasePermissions::Full));
+        $OtherEntry = $entityType->toInstance($User);
+        $OtherEntry->setId($OtherEntry->create(canreadBase: BasePermissions::UserOnly));
+        $tagId = new Tags($OtherEntry)->postAction(Action::Create, array('tag' => 'shared tag'));
+        $uri = sprintf('/%s%d/tags/%d', $PublicEntry->getApiPath(), $PublicEntry->id, $tagId);
+        $res = new Apiv2Controller(new AnonymousUser(1), Request::create($uri))->getResponse();
+        self::assertSame(Response::HTTP_NOT_FOUND, $res->getStatusCode());
+
+        new Tags($PublicEntry)->postAction(Action::Create, array('tag' => 'shared tag'));
+        $res = new Apiv2Controller(new AnonymousUser(1), Request::create($uri))->getResponse();
+        self::assertSame(Response::HTTP_OK, $res->getStatusCode());
+        $tag = json_decode((string) $res->getContent(), true);
+        self::assertSame($tagId, $tag['id']);
+        self::assertSame('shared tag', $tag['tag']);
+        self::assertArrayNotHasKey('item_count', $tag);
     }
 
     public function testAnonymousUserOnlyGetsNormalUploads(): void

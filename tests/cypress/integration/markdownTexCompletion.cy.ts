@@ -127,6 +127,26 @@ describe('Complete TeX commands in Markdown', () => {
     cy.get(menu).should('be.visible');
   });
 
+  it('ignores HTML code in paragraphs and table cells', () => {
+    for (const prefix of ['', '| A |\n| --- |\n| ']) {
+      cy.get(body).clear().type(prefix + '<code>$5</code> \\fr');
+      cy.get(menu).should('not.exist');
+      cy.get(body).clear().type(prefix + '<CODE class="tex">$\\fr');
+      cy.get(menu).should('not.exist');
+      cy.get(body).type('</CODE> $\\fr');
+      cy.get(menu).should('be.visible');
+    }
+  });
+
+  it('keeps literal backticks and subsequent display formulas in display math', () => {
+    cy.get(body).type('$$\n\\text{`x}+\\fr', { parseSpecialCharSequences: false });
+    cy.get(menu).should('be.visible');
+    for (const text of ['$$\nx\n$$ text\n\\[\n', '\\[\nx\\] text\n$$\n']) {
+      cy.get(body).clear().type(text + '\\fr');
+      cy.get(menu).should('be.visible');
+    }
+  });
+
   it('only accepts the primary mouse button', () => {
     cy.get(body).type('$\\fr');
     for (const button of [1, 2]) {

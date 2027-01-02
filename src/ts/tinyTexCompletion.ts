@@ -23,7 +23,7 @@ export function enableTinyTexCompletion(editor: Editor): void {
       prefix.selectNodeContents(block);
       prefix.setEnd(range.startContainer, range.startOffset);
       // Math cannot span ignored content. Keep ordinary inline formatting in the range.
-      block.querySelectorAll(ignored).forEach(element => {
+      editor.dom.select(ignored, block).forEach(element => {
         if (prefix.intersectsNode(element)) prefix.setStartAfter(element);
       });
       const before = prefix.toString();

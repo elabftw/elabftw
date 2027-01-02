@@ -1,6 +1,6 @@
 describe('Complete TeX commands in the rich text editor', () => {
   let endpoint: string;
-  const body = () => cy.get<HTMLIFrameElement>('#body_area_ifr')
+  const body = () => cy.get<HTMLIFrameElement>('[data-cy="entity-body-editor"] iframe')
     .its('0.contentDocument.body').should('exist').then(el => cy.wrap(el));
 
   beforeEach(() => {

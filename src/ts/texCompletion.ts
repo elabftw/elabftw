@@ -40,18 +40,21 @@ export function texInsertion(command: string): { text: string; caret: number } {
 export function inTexFormula(text: string, context: 'markdown' | 'displayMath' | 'table' | 'html'): boolean {
   let code = '';
   let closing = '';
-  // Marked only ends a display block on a standalone closer. MathJax also
-  // recognizes the matching delimiter in the middle of a line.
-  let display = context === 'displayMath';
+  // The display renderer escapes the entire block without parsing inline Markdown.
+  const inlineMarkdown = context === 'markdown' || context === 'table';
   const environments: string[] = [];
-  for (const token of text.matchAll(/`+|\\(begin|end)\{([^{}\n]+)\}|\\.|\${1,2}|\||\n/g)) {
+  for (const token of text.matchAll(/<\/?code(?:\s[^<>]*)?>|`+|\\(begin|end)\{([^{}\n]+)\}|\\.|\${1,2}|\||\n/gi)) {
     const [value, action, name] = token;
     if (context === 'table' && (value === '|' || value === '\n')) {
       code = closing = '';
       environments.length = 0;
     } else if (code) {
-      if (value === code) code = '';
-    } else if (context !== 'html' && value.startsWith('`')) {
+      if (code === 'html' ? value.startsWith('</') : value === code) code = '';
+    } else if (inlineMarkdown && value.startsWith('<')) {
+      closing = '';
+      environments.length = 0;
+      if (!value.startsWith('</')) code = 'html';
+    } else if (inlineMarkdown && value.startsWith('`')) {
       code = value;
     } else if (closing) {
       if (action === 'begin') {
@@ -60,10 +63,11 @@ export function inTexFormula(text: string, context: 'markdown' | 'displayMath' |
         environments.pop();
       } else if (value === closing) {
         closing = '';
-        display = false;
         environments.length = 0;
-      } else if (value === '\n' && context !== 'html' && !display && !environments.length) {
-        closing = '';
+      } else if (value === '\n' && context !== 'html' && !environments.length) {
+        // A single Marked block can contain several MathJax formulas.
+        const display = context === 'displayMath' && (closing === '$$' || closing === '\\]');
+        if (!display) closing = '';
       }
     } else if (value === '$' || value === '$$') {
       closing = value;

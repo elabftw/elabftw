@@ -162,6 +162,34 @@ describe('Experiments', () => {
     cy.get('@categoryRow').find('[data-action="destroy-catstat"]').click();
   });
 
+  it('keeps the editor open after a failed save and retries without fetching the page', () => {
+    cy.request('POST', '/api/v2/experiments', { title: 'Cypress toolbar save' }).then(response => {
+      cy.extractIdFromLocation(response).then(id => {
+        const endpoint = `/api/v2/experiments/${id}`;
+        cy.visit(`/experiments.php?mode=edit&id=${id}`);
+        cy.get('#body_area_ifr').should('be.visible');
+        cy.document().then(doc => {
+          cy.intercept({ method: 'PATCH', url: endpoint, times: 1 }, {
+            statusCode: 500, body: { message: 'Save rejected' },
+          }).as('rejected');
+          cy.get('[data-action="update-entity-body"][data-redirect="view"]').click();
+          cy.wait('@rejected');
+          cy.get('.overlay-error').should('contain.text', 'Save rejected');
+          cy.document().should('equal', doc);
+
+          cy.intercept('GET', '**/experiments.php?*').as('reloadPage');
+          cy.intercept('PATCH', endpoint).as('retry');
+          cy.get('[data-action="update-entity-body"]:not([data-redirect])').click();
+          cy.wait('@retry').its('response.statusCode').should('eq', 200);
+          cy.get('.overlay-success').should('contain.text', 'Saved');
+          cy.get('@reloadPage.all').should('have.length', 0);
+          cy.document().should('equal', doc);
+        });
+        cy.request('DELETE', endpoint);
+      });
+    });
+  });
+
   it('Create and edit an experiment', () => {
     cy.createEntity('experiment', 'Cypress created experiment').then(() => {
       cy.get('[data-cy="entity-type-label"]').should('be.visible').invoke('text').should('match', /^Experiment #\d+$/);

@@ -1735,9 +1735,9 @@ export function onModalEventOnce(
 
 on('update-entity-body', async (el: HTMLElement) => {
   const redirect = el.dataset.redirect === 'view';
-  await updateEntityBody(redirect);
+  const saved = await updateEntityBody(redirect);
   // SAVE AND GO BACK BUTTON
-  if (redirect) {
+  if (saved && redirect) {
     sessionStorage.setItem('flash_saved', i18next.t('saved'));
     window.location.replace('?mode=view&id=' + entity.id);
   }

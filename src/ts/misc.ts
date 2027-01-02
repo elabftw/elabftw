@@ -20,7 +20,7 @@ import $ from 'jquery';
 import i18next from './i18n';
 import { ApiC } from './api';
 import { getEditor } from './Editor.class';
-import { storeRecoveryData } from './recovery';
+import { getRecoveryData, removeRecoveryData, storeRecoveryData } from './recovery';
 import { readStorage } from './localStorage';
 import TomSelect from 'tom-select/base';
 import TomSelectCheckboxOptions from 'tom-select/dist/esm/plugins/checkbox_options/plugin.js';
@@ -1194,33 +1194,47 @@ export async function saveStringAsFile(filename: string, content: string|Promise
 }
 
 // Shared function to UPDATE ENTITY BODY via save shortcut and/or save button, or autosave
-export async function updateEntityBody(redirect = true): Promise<void> {
-  // the main text can be hidden (hide_main_text): there is no editor on the page, so there is no body to save
+export async function updateEntityBody(redirect = true): Promise<boolean> {
+  // With the main text hidden there is nothing to save, but Save and view can still navigate.
   if (!document.getElementById('entityBodyEditorDiv')) {
-    return;
+    return true;
   }
   const editor = getEditor();
   const entity = getEntity();
-
-  return ApiC.patch(`${entity.type}/${entity.id}`, {body: editor.getContent(), notifOnSaved: redirect ? 0 : 1}).then(response => response.json()).then(json => {
-    if (editor.type === 'tiny') {
-      // set the editor as non dirty so we can navigate out without a warning to clear
-      tinymce.activeEditor.setDirty(false);
-    }
-    if (!redirect) {
-      const lastSavedAt = document.getElementById('lastSavedAt');
-      if (lastSavedAt) {
-        lastSavedAt.title = json.modified_at;
-        reloadElements(['lastSavedAt']);
-      }
-    }
-  }).catch(() => {
-    // detect if the session timedout (Session expired error is thrown)
-    // store the modifications in local storage to prevent any data loss
+  const body = editor.getContent();
+  let saved: { modified_at: string };
+  let response: Response;
+  try {
+    response = await ApiC.patch(`${entity.type}/${entity.id}`, { body, notifOnSaved: 0, notifOnError: 0 });
+    saved = await response.json();
+  } catch (error) {
     storeRecoveryData(entity.type, entity.id, editor.getContent());
-    // reload the page so user gets redirected to the login page
-    location.reload();
-  });
+    // An expired session can also return an empty response with an authentication header.
+    if (error?.status === 401 || response?.headers.get('X-Elab-Need-Auth') === '1') {
+      location.reload();
+    } else {
+      notify.error(errorMessage(error));
+    }
+    return false;
+  }
+
+  // A retry can save the draft without ever leaving the editor.
+  if (getRecoveryData(entity.type, entity.id)?.body === body) {
+    removeRecoveryData(entity.type, entity.id);
+  }
+  if (editor.type === 'tiny' && editor.getContent() === body) {
+    tinymce.get('body_area')?.setDirty(false);
+  }
+  if (!redirect) {
+    notify.success();
+    const lastSavedAt = document.getElementById('lastSavedAt');
+    if (lastSavedAt && saved?.modified_at) {
+      lastSavedAt.title = saved.modified_at;
+      lastSavedAt.textContent = '';
+      relativeMoment();
+    }
+  }
+  return true;
 }
 
 // bind used plugins to TomSelect

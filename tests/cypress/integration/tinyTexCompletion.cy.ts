@@ -26,6 +26,26 @@ describe('Complete TeX commands in the rich text editor', () => {
     body().type('{enter}1').should('have.text', '$x=\\frac{1}{}$');
   });
 
+  it('does not inherit math from or across ignored content', () => {
+    cy.clock();
+    for (const prefix of ['<code>$5</code>', '<span class="mathjax-ignore">$5</span>', '$<code>x</code>']) {
+      body().invoke('html', '<p>' + prefix + ' prose</p>');
+      body().type('{moveToEnd} \\fr');
+      // Let TinyMCE run its debounced lookup before checking for an absent menu.
+      cy.tick(100);
+      cy.contains('[role="menu"]', '\\frac{}{}').should('not.exist');
+      body().type('{enter}');
+      body().find('p').should('have.length', 2);
+    }
+  });
+
+  it('keeps math across inline formatting after ignored content', () => {
+    body().invoke('html', '<p><code>$5</code> <strong>$x</strong>=</p>');
+    body().type('{moveToEnd}\\fr');
+    cy.contains('[role="menu"]', '\\frac{}{}').should('be.visible');
+    body().type('{enter}1').should('have.text', '$5 $x=\\frac{1}{}');
+  });
+
   it('inserts a matrix in the same paragraph by mouse', () => {
     body().type('\\[\\beg');
     cy.contains('[role="menuitem"]', '\\begin{matrix}').click();

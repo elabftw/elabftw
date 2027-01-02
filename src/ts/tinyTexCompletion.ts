@@ -5,6 +5,8 @@
 import type { Editor } from 'tinymce/tinymce';
 import { inTexFormula, isTexTrigger, texInsertion, texLabel, texSuggestions } from './texCompletion';
 
+const ignored = 'pre, code, .mathjax-ignore';
+
 export function enableTinyTexCompletion(editor: Editor): void {
   editor.ui.registry.addAutocompleter('tex', {
     trigger: '\\',
@@ -12,7 +14,7 @@ export function enableTinyTexCompletion(editor: Editor): void {
     columns: 1,
     matches: (range, _text, pattern) => {
       if (editor.composing || !editor.selection.isCollapsed() || !texSuggestions(pattern).length) return false;
-      if (editor.dom.getParent(range.startContainer, 'pre, code, .mathjax-ignore')) return false;
+      if (editor.dom.getParent(range.startContainer, ignored)) return false;
 
       // Include surrounding inline formatting, but never inherit math from another paragraph or cell.
       const block = editor.dom.getParent(range.startContainer, editor.dom.isBlock);
@@ -20,6 +22,10 @@ export function enableTinyTexCompletion(editor: Editor): void {
       const prefix = range.cloneRange();
       prefix.selectNodeContents(block);
       prefix.setEnd(range.startContainer, range.startOffset);
+      // Math cannot span ignored content. Keep ordinary inline formatting in the range.
+      block.querySelectorAll(ignored).forEach(element => {
+        if (prefix.intersectsNode(element)) prefix.setStartAfter(element);
+      });
       const before = prefix.toString();
       return isTexTrigger(before) && inTexFormula(before, 'html');
     },

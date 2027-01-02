@@ -14,12 +14,7 @@ describe('Chemical editor attachments', () => {
 
   const openAttachmentModal = (action: 'save' | 'load') => {
     const selector = action === 'save' ? '#chemSaveAttachmentModal' : '#loadAttachmentModal';
-    cy.get(selector).then(modal => {
-      modal[0].addEventListener('shown.bs.modal', cy.stub().as('attachmentModalShown'), { once: true });
-    });
-    cy.get(`[data-cy="chem-${action}-attachment"]`).click();
-    // Bootstrap ignores dismissals while the opening fade is still running.
-    cy.get('@attachmentModalShown').should('have.been.calledOnce');
+    cy.openModal(`[data-cy="chem-${action}-attachment"]`, selector);
   };
 
   const attach = (name: string, content: string) => cy.request({

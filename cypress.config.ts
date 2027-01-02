@@ -20,6 +20,7 @@ export default defineConfig({
   viewportWidth: 1440,
   viewportHeight: 900,
   e2e: {
+    experimentalRunAllSpecs: true,
     setupNodeEvents(on, config) {
       installLogsPrinter(on, { printLogsToConsole: 'onFail' });
       htmlvalidate.install(

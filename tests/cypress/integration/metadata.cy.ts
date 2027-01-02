@@ -208,12 +208,19 @@ describe('Metadata Extra fields', () => {
   it('Creates a dropdown field with an empty value from the builder', () => {
     const fieldName = 'Empty dropdown';
     cy.createEntity();
-    cy.get('[data-cy="addMetadataField"]').first().click();
-    cy.get('#fieldBuilderModal').should('be.visible');
+    cy.openModal('[data-cy="addMetadataField"]', '#fieldBuilderModal');
     cy.get('#newFieldTypeSelect').select('select');
-    cy.get('#newFieldKeyInput').wait(500).type(fieldName);
+    cy.get('#newFieldKeyInput').type(fieldName);
     cy.get('#choicesInputDiv input').eq(0).type('x');
     cy.get('#choicesInputDiv input').eq(1).type('y');
+    cy.get('[data-cy="add-field-choice"]').click();
+    cy.get('[data-cy="field-choices"]').within(() => {
+      cy.get('input').should('have.length', 3).last().type('temporary');
+      cy.get('[data-action="remove-self"]').click();
+      cy.get('input').should('have.length', 2);
+      cy.get('input').first().should('have.value', 'x');
+      cy.get('input').last().should('have.value', 'y');
+    });
     // the switch input is visually hidden by the slider
     cy.get('#newFieldEmptyValueCheckbox').check({ force: true });
     cy.get('[data-action="save-new-field"]').click();

@@ -17,12 +17,7 @@ describe('Permissions modal search', () => {
 
     cy.intercept({ method: 'GET', pathname: '/api/v2/users/' }).as('searchUsers');
     cy.createEntity();
-    cy.get('#permissionsModal').then(modal => {
-      modal[0].addEventListener('shown.bs.modal', cy.stub().as('permissionsShown'), { once: true });
-    });
-    cy.get('[data-cy="permissions-button"]').click();
-    // wait for the end of the fade: Bootstrap moves the focus then, which would close the search dropdown
-    cy.get('@permissionsShown').should('have.been.calledOnce');
+    cy.openModal('[data-cy="permissions-button"]', '#permissionsModal');
     cy.get('#canread-permissions-search-input').type(token);
     cy.wait('@searchUsers').its('request.query.onlyActive').should('eq', '1');
     cy.get('#canread_permissions_search-wrapper .ts-dropdown')

@@ -129,12 +129,12 @@
           {# SELECT, RADIO #}
           <div id='newFieldContentDiv_selectradio' hidden>
             <label id='choicesInputLabel'>{{ 'Choices'|trans }}</label>
-            <div id='choicesInputDiv'>
+            <div id='choicesInputDiv' data-cy='field-choices'>
               {# show two inputs at first #}
               <input aria-labelledby='choicesInputLabel' type='text' class='form-control mb-1' autocomplete='off'>
               <input aria-labelledby='choicesInputLabel' type='text' class='form-control mb-1' autocomplete='off'>
             </div>
-            <button type='button' class='btn btn-secondary btn-sm' data-action='new-field-add-option'>{{ 'Add another choice'|trans }}</button>
+            <button type='button' class='btn btn-secondary btn-sm' data-action='new-field-add-option' data-cy='add-field-choice'>{{ 'Add another choice'|trans }}</button>
             {# choices from an ontology #}
             <div class='ontology-form mt-2'>
               {{ _self.providerFilter('newOptionsProvider') }}

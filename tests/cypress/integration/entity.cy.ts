@@ -12,7 +12,14 @@ describe('Experiments', () => {
     // create Tag
     cy.get('#createTagInput').type('some tag').blur();
     cy.get('.overlay').first().should('be.visible').should('contain', 'Saved');
-    cy.get('div.tags').contains('some tag').should('exist');
+    // A full-width input would wrap below even a single short tag.
+    cy.contains('[data-cy="attached-tag"]', 'some tag').should('be.visible');
+    cy.get('[data-cy="tag-input"]').should(input => {
+      const tag = input[0].ownerDocument.querySelector('[data-cy="attached-tag"]').getBoundingClientRect();
+      const field = input[0].getBoundingClientRect();
+      expect(field.left).to.be.at.least(tag.right);
+      expect(field.top).to.be.lessThan(tag.bottom);
+    });
 
     // open suggested tags
     cy.get('[data-cy="tagsMenu"] > summary').click();
@@ -126,9 +133,8 @@ describe('Experiments', () => {
     const catname = 'Justice';
     cy.visit('/resources-categories.php');
     cy.htmlvalidate();
-    cy.get('[data-target="createCatStatModal"]').click();
-    // the wait is necessary or it doesn't have the time to type all
-    cy.get('#createCatStatName').wait(500).type(catname);
+    cy.openModal('[data-target="createCatStatModal"]', '#createCatStatModal');
+    cy.get('#createCatStatName').should('have.focus').type(catname);
     cy.get('[data-action="create-catstat"]').click();
     //cy.get('#catStatDiv').should('contain', catname);
   });
@@ -137,8 +143,8 @@ describe('Experiments', () => {
     const catname = `Cypress preview ${Date.now()}`;
     cy.visit('/resources-categories.php');
     // create our own category so this test can run standalone
-    cy.get('[data-target="createCatStatModal"]').click();
-    cy.get('#createCatStatName').should('be.visible').type(catname);
+    cy.openModal('[data-target="createCatStatModal"]', '#createCatStatModal');
+    cy.get('#createCatStatName').should('have.focus').type(catname);
     cy.get('[data-action="create-catstat"]').click();
 
     cy.get(`[data-cy="expcatName"][value="${catname}"]`)

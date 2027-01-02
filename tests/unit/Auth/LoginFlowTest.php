@@ -14,11 +14,14 @@ namespace Elabftw\Auth;
 
 use Elabftw\Elabftw\Authentication;
 use Elabftw\Elabftw\Db;
+use Elabftw\Enums\Action;
 use Elabftw\Enums\AuditCategory;
 use Elabftw\Enums\AuthMethod;
 use Elabftw\Enums\EnforceMfa;
+use Elabftw\Exceptions\ForbiddenException;
 use Elabftw\Exceptions\ImproperActionException;
 use Elabftw\Exceptions\UnauthorizedException;
+use Elabftw\Models\Users\Users;
 use PDO;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -37,7 +40,7 @@ final class LoginFlowTest extends TestCase
         $this->Db->beginTransaction();
         $this->Db->execute(
             $this->Db->prepare(
-                'UPDATE users SET mfa_secret = NULL, tos_accepted_hash = NULL, tos_accepted_at = NULL WHERE userid = 1',
+                'UPDATE users SET default_team = NULL, mfa_secret = NULL, tos_accepted_hash = NULL, tos_accepted_at = NULL WHERE userid = 1',
             ),
         );
     }
@@ -268,6 +271,41 @@ final class LoginFlowTest extends TestCase
 
         self::assertInstanceOf(TeamSelectionRequired::class, $step);
         self::assertSame(2, $step->teams->count());
+    }
+
+    public function testDefaultTeamCanBeSetAndCleared(): void
+    {
+        $this->replaceMemberships(array(1, 2));
+        $user = new Users(1, 1);
+        $flow = $this->createFlow();
+        $authentication = new Authentication(1, AuthMethod::Local);
+
+        $user->patch(Action::Update, array('default_team' => '2'));
+        $step = $flow->afterPasswordRenewal($authentication);
+        self::assertInstanceOf(UserLoginContext::class, $step);
+        self::assertSame(2, $step->getTeam());
+        self::assertSame(1, $flow->selectTeam($authentication, 1)->getTeam());
+
+        $user->patch(Action::Update, array('default_team' => '0'));
+        self::assertInstanceOf(TeamSelectionRequired::class, $flow->afterPasswordRenewal($authentication));
+    }
+
+    public function testArchivedDefaultTeamFallsBackToSelection(): void
+    {
+        $this->replaceMemberships(array(1, 2, 3));
+        new Users(1, 1)->patch(Action::Update, array('default_team' => '3'));
+        $this->replaceMemberships(array(1, 2));
+
+        $step = $this->createFlow()->afterPasswordRenewal(new Authentication(1, AuthMethod::Saml));
+        self::assertInstanceOf(TeamSelectionRequired::class, $step);
+        self::assertFalse($step->teams->contains(3));
+    }
+
+    public function testCannotSetUnavailableDefaultTeam(): void
+    {
+        $this->replaceMemberships(array(1, 2));
+        $this->expectException(ForbiddenException::class);
+        new Users(1, 1)->patch(Action::Update, array('default_team' => '3'));
     }
 
     public function testSelectTeamRejectsTeamOutsideSelectableSet(): void

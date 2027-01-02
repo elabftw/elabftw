@@ -108,6 +108,20 @@
         <option value='3' {{ App.Users.userData.entrypoint == '3' ? ' selected' }}>{{ 'Scheduler'|trans }}</option>
       </select>
     </div>
+
+    {% set activeTeams = App.Users.userData.teams|filter(team => not team.is_archived) %}
+    {% if activeTeams|length > 1 %}
+      <hr>
+      <div class='d-flex justify-content-between'>
+        <label for='default_team' class='col-form-label'>{{ 'Default team at login'|trans }}</label>
+        <select id='default_team' data-trigger='change' data-model='users/me' data-target='default_team' class='form-select col-md-3'>
+          <option value='0'>{{ 'Ask every time'|trans }}</option>
+          {% for team in activeTeams|sort((a, b) => a.name|lower <=> b.name|lower) %}
+            <option value='{{ team.id }}' {{ App.Users.userData.default_team == team.id ? ' selected' }}>{{ team.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
   </div>
 
   {# TRAINING MODE #}

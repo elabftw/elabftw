@@ -89,8 +89,10 @@ class Apiv2ControllerTest extends \PHPUnit\Framework\TestCase
         $res = new Apiv2Controller($user, Request::create('/api/v2/experiments_templates/?fastq&scope=&limit=&offset=&related=', 'GET'))->getResponse();
         $this->assertSame(Response::HTTP_OK, $res->getStatusCode());
         // an invalid one is an error of the client
-        $res = new Apiv2Controller($user, Request::create('/api/v2/experiments_templates/?scope=nope', 'GET'))->getResponse();
-        $this->assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
+        foreach (array('nope', '42') as $scope) {
+            $res = new Apiv2Controller($user, Request::create('/api/v2/experiments_templates/?scope=' . $scope, 'GET'))->getResponse();
+            $this->assertSame(Response::HTTP_BAD_REQUEST, $res->getStatusCode());
+        }
     }
 
     #[TestWith(array('/api/v2/events?category=&eventOwner=&userid=&approver='))]

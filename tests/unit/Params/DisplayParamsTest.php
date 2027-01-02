@@ -25,6 +25,14 @@ class DisplayParamsTest extends \PHPUnit\Framework\TestCase
 {
     use TestsUtilsTrait;
 
+    public function testEmptyLimitPreservesDefault(): void
+    {
+        $params = new BaseQueryParams(new InputBag(array('limit' => '')), limit: 25);
+        $this->assertSame(25, $params->getLimit());
+        $params = new BaseQueryParams(new InputBag(array('limit' => '0')), limit: 25);
+        $this->assertSame(0, $params->getLimit());
+    }
+
     public function testParams(): void
     {
         $user = $this->getRandomUserInTeam(1);

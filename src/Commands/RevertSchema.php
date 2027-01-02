@@ -24,6 +24,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Override;
 
 use function ctype_digit;
+use function is_int;
 use function sprintf;
 
 /**
@@ -49,7 +50,12 @@ final class RevertSchema extends Command
     #[Override]
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        // ArrayInput may supply a legacy schema number as an integer.
+        /** @var int|string|null $identifier */
         $identifier = $input->getArgument('migration');
+        if (is_int($identifier)) {
+            $identifier = (string) $identifier;
+        }
         $Sql = new Sql($this->fs, $output);
 
         if ($identifier !== null && ctype_digit($identifier)) {

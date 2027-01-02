@@ -73,9 +73,7 @@ abstract class AbstractApiController extends AbstractController
         $req = explode('/', rtrim($this->Request->getPathInfo(), '/'));
 
         // now parse the query string (part after ?)
-        if ($this->Request->query->has('limit')) {
-            $this->limit = Filter::intFromBag($this->Request->query, 'limit');
-        }
+        $this->limit = Filter::intFromBag($this->Request->query, 'limit', $this->limit);
         if ($this->Request->query->has('offset')) {
             $this->offset = Filter::intFromBag($this->Request->query, 'offset');
         }

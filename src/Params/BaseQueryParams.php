@@ -46,7 +46,7 @@ class BaseQueryParams implements QueryParamsInterface
     ) {
         if ($query !== null) {
             if ($query->has('limit')) {
-                $this->limit = Check::limit(Filter::intFromBag($query, 'limit'));
+                $this->limit = Check::limit(Filter::intFromBag($query, 'limit', $this->limit));
             }
             if ($query->has('offset') && Check::id(Filter::intFromBag($query, 'offset')) !== false) {
                 $this->offset = Filter::intFromBag($query, 'offset');

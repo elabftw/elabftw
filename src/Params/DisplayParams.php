@@ -27,6 +27,7 @@ use Elabftw\Services\Filter;
 use Elabftw\Services\ReactionSearch;
 use Override;
 use PDOStatement;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\InputBag;
 
 use function explode;
@@ -205,10 +206,9 @@ final class DisplayParams extends BaseQueryParams
         // SCOPE FILTER
         // default scope is the user setting, but can be overridden by query param
         $scopeInt = $this->requester->userData['scope_' . $this->entityType->value] ?? Scope::Everything->value;
-        if (Check::id(Filter::intFromBag($query, 'scope')) !== false) {
-            $scopeInt = Filter::intFromBag($query, 'scope');
-        }
-        $scope = Scope::from($scopeInt);
+        $requestedScope = Filter::intFromBag($query, 'scope');
+        $scope = Scope::tryFrom($requestedScope > 0 ? $requestedScope : $scopeInt)
+            ?? throw new BadRequestException('Invalid scope.');
 
         // filter by user if we don't want to show the rest of the team
         // looking for an owner will bypass the user preference

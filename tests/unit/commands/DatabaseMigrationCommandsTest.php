@@ -63,6 +63,13 @@ class DatabaseMigrationCommandsTest extends TestCase
         }
     }
 
+    public function testRevertAcceptsIntegerSchemaNumber(): void
+    {
+        $this->fs->write('schema42-down.sql', 'SELECT 1;');
+        $tester = new CommandTester(new RevertSchema($this->fs, useBuildInfo: false));
+        $this->assertSame(Command::SUCCESS, $tester->execute(array('migration' => 42)));
+    }
+
     public function testRevertRejectsInvalidIdentifier(): void
     {
         $tester = new CommandTester(new RevertSchema($this->fs, useBuildInfo: false));

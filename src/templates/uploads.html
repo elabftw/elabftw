@@ -61,7 +61,7 @@
       <div class='modal-header'>
         {# "placeholder" will be replaced with real file name by js upon data-action='toggle-modal' #}
         <h5 class='modal-title' id='plainTextModalLabel'>placeholder</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -69,7 +69,7 @@
         <div id='plainTextContentDiv'></div>
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
       </div>
     </div>
   </div>
@@ -80,7 +80,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title breakable' id='uploadGridModalTitle'>{{ 'Attached files'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
       </div>
       <div class='modal-body' id='uploadGridModalBody'></div>
     </div>
@@ -139,8 +139,8 @@
           <div class='d-flex flex-wrap align-items-center'>
             {% if not Entity.isReadOnly %}
               <div class='dropdown mr-2' data-upload-batch-menu>
-                <button class='btn btn-sm btn-secondary dropdown-toggle' type='button' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>{{ 'Actions'|trans }}</button>
-                <div class='dropdown-menu dropdown-menu-right'>
+                <button class='btn btn-sm btn-secondary dropdown-toggle' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>{{ 'Actions'|trans }}</button>
+                <div class='dropdown-menu dropdown-menu-end'>
                   <button class='dropdown-item' type='button' data-action='set-selected-uploads-state' data-upload-state='{{ enum('Elabftw\\Enums\\State').Archived.value }}'>
                     <i class='fas fa-box-archive fa-fw mr-1' aria-hidden='true'></i>{{ 'Archive'|trans }}
                   </button>
@@ -157,8 +157,8 @@
             {% endif %}
             {% if uploadGroups is not empty %}
               <div class='dropdown'>
-                <button class='btn btn-sm btn-secondary dropdown-toggle' type='button' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>{{ 'Move to…'|trans }}</button>
-                <div class='dropdown-menu dropdown-menu-right'>
+                <button class='btn btn-sm btn-secondary dropdown-toggle' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false'>{{ 'Move to…'|trans }}</button>
+                <div class='dropdown-menu dropdown-menu-end'>
                   <button class='dropdown-item' type='button' data-action='move-upload-selection' data-groupid=''>{{ 'Default group'|trans }}</button>
                   {% for group in uploadGroups %}
                     <button class='dropdown-item' type='button' data-action='move-upload-selection' data-groupid='{{ group.id }}'>{{ group.title }}</button>

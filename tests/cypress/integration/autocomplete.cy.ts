@@ -204,7 +204,7 @@ describe('Autocomplete initialization', () => {
     });
     openRequestAction();
     selectCollaborator();
-    cy.get('#requestActionModal [data-dismiss="modal"]').last().click();
+    cy.get('#requestActionModal [data-bs-dismiss="modal"]').last().click();
     cy.get('#requestActionModal').should('not.be.visible');
     openRequestAction();
     selectCollaborator();
@@ -231,8 +231,8 @@ describe('Autocomplete initialization', () => {
   });
 
   it('Initializes tags, compounds and field names inserted after page load', () => {
-    cy.window().its('jQuery').then(($: JQueryStatic) => {
-      $('#fieldBuilderModal').one('shown.bs.modal', cy.stub().as('fieldBuilderShown'));
+    cy.get('#fieldBuilderModal').then(modal => {
+      modal[0].addEventListener('shown.bs.modal', cy.stub().as('fieldBuilderShown'), { once: true });
     });
     cy.get('[data-cy="addMetadataField"]').first().click();
     // Visibility precedes Bootstrap's final focus change at the end of the fade.

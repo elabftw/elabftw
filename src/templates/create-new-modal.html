@@ -8,7 +8,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='createModalLabel'>{{ 'Create a new entry'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -54,7 +54,7 @@
             <p class='smallgray'>{{ 'Adjust the scope and select a category to filter results.'|trans }}</p>
               <div class='d-flex flex-row justify-content-between mb-2'>
                 <div id='createNewScopeSelect' class='btn-group mr-1'>
-                  <button class='btn btn-ghost dropdown-toggle' type='button' data-toggle='dropdown' aria-haspopup='true' aria-label='{{ 'Scope'|trans }}' title='{{ 'Scope'|trans }}' aria-expanded='false'>{{ 'Scope'|trans }}<i class='fas fa-user fa-fw mx-1'></i></button>
+                  <button class='btn btn-ghost dropdown-toggle' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-label='{{ 'Scope'|trans }}' title='{{ 'Scope'|trans }}' aria-expanded='false'>{{ 'Scope'|trans }}<i class='fas fa-user fa-fw mx-1'></i></button>
                   <div class='dropdown-menu'>
                     <h6 class='dropdown-header'>{{ 'Scope'|trans }}</h6>
                     <button type='button' data-value='1' class='btn btn-dropdown-item dropdown-item createNewScopeBtn active'>
@@ -122,7 +122,7 @@
           </div>
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='button' class='btn btn-ghost' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
           {# only submit button of the form, so pressing Enter in the form triggers it #}
           <button type='submit' data-cy='create-entity' data-action='create-entity' data-type='' class='btn btn-primary' id='createNewSubmitBtn'>{{ 'Create experiment'|trans }}</button>
         </div>

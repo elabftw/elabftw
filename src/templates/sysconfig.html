@@ -84,7 +84,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h4 class='modal-title' id='createTeamModalLabel'>{{ 'Create team'|trans }}</h4>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -94,7 +94,7 @@
           <input type='text' required placeholder='{{ 'Enter team name'|trans }}' name='name' id='newTeamName' class='form-control' aria-label='{{ 'Enter team name'|trans }}'>
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='button' class='btn btn-ghost' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
           <button type='submit' data-action='create-team' class='btn btn-primary'>{{ 'Create'|trans }}</button>
         </div>
       </form>

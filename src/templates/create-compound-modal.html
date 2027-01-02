@@ -5,7 +5,7 @@
       <div class='modal-header'>
         <h5 class='modal-title' id='createCompoundModalTitle'><i class='fas fa-fw fa-plus'></i> {{ 'Add compound'|trans }}</h5>
         {# the clear-form action is repeated on the x icon or it would only work when clicking just next to the x, on the button element #}
-        <button type='button' class='close' data-dismiss='modal' data-action='clear-form' data-target='createCompoundInputs' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' data-action='clear-form' data-target='createCompoundInputs' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true' data-action='clear-form' data-target='createCompoundInputs'>&times;</span>
         </button>
       </div>
@@ -26,7 +26,7 @@
           <button type='button' title='{{ 'Permissions'|trans }}' aria-label='{{ 'Permissions'|trans }}' class='btn btn-ghost mr-auto' data-action='compound-permissions' data-from='createCompoundModal' data-cy='compound-permissions-create'>
             <i class='fas fa-share-nodes fa-fw mr-1' aria-hidden='true'></i>{{ 'Permissions'|trans }}
           </button>
-          <button type='button' class='btn btn-ghost' data-action='clear-form' data-target='createCompoundInputs' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='button' class='btn btn-ghost' data-action='clear-form' data-target='createCompoundInputs' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
           <button type='submit' class='btn btn-primary' id='createCompoundModalSaveBtn' data-action='save-compound'>{{ 'Continue'|trans }}</button>
         </div>
       </form>

@@ -3,7 +3,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='advancedSearchModalLabel'>{{ 'Search help'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -176,7 +176,7 @@
         <p>{{ 'Date fields ending with %s only accept dates between %s and %s.'|trans|format(kw|format('_at'), ex|format(spn|format('1970') ~ spp|format('-') ~ spn|format('01') ~ spp|format('-') ~ spn|format('02')), ex|format(spn|format('2038') ~ spp|format('-') ~ spn|format('01') ~ spp|format('-') ~ spn|format('18')))|raw }}</p>
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
       </div>
     </div>
   </div>

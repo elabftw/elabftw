@@ -39,7 +39,7 @@ const AgGridTableOptions = ({ gridApi, storageKey }) => {
       <button
         type='button'
         className='btn btn-transparent dropdown-toggle'
-        data-toggle='dropdown'
+        data-bs-toggle='dropdown'
         aria-haspopup='true'
         aria-expanded='false'
         aria-label={i18next.t('table-options')}

@@ -3,7 +3,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='exportModalLabel'><i class='fas fa-fw fa-box-archive mr-1'></i>{{ 'Export'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -119,8 +119,8 @@
       </div>
 
       <div class='modal-footer'>
-        <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' class='btn btn-primary' data-dismiss='modal' data-action='export-to' data-type='{{ Entity.entityType.value }}' data-id='{{ Entity.id }}'>{{ 'Export'|trans }}</button>
+        <button type='button' class='btn btn-ghost' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' class='btn btn-primary' data-bs-dismiss='modal' data-action='export-to' data-type='{{ Entity.entityType.value }}' data-id='{{ Entity.id }}'>{{ 'Export'|trans }}</button>
       </div>
     </div>
   </div>

@@ -947,7 +947,7 @@ on('compound-permissions', async (el: HTMLElement) => {
     notify.error(error);
     return;
   }
-  // one modal at a time: bootstrap 4 does not stack them
+  // one modal at a time: Bootstrap does not stack them
   modal.dataset.switching = '1';
   onModalEventOnce(from, 'hidden', () => {
     delete modal.dataset.switching;

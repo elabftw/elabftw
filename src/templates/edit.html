@@ -65,10 +65,10 @@
       </ul>
       {% if not Entity.entityData.hide_main_text %}
       <div class='dropdown' id='mainTextEllipsis' data-shown-with-tab='main'>
-        <button class='btn btn-ghost' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'Main text options'|trans }}' aria-label='{{ 'Main text options'|trans }}' type='button'>
+        <button class='btn btn-ghost' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'Main text options'|trans }}' aria-label='{{ 'Main text options'|trans }}' type='button'>
           <i class='fas fa-ellipsis-v fa-fw'></i>
         </button>
-        <div class='dropdown-menu dropdown-menu-right'>
+        <div class='dropdown-menu dropdown-menu-end'>
           {# SWITCH EDITOR #}
           {# markdown and html are not interchangeable, so only allow switching on an empty entry. See #7583 #}
           {% set canSwitchEditor = Entity.entityData.body is empty %}

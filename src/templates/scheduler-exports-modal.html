@@ -3,7 +3,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h4 class='modal-title' id='schedulerExportsModalLabel'><i class='fas fa-fw fa-calendar-days'></i>{{ 'Export bookings'|trans }}</h4>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -22,7 +22,7 @@
         <p class='smallgray pl-3 mt-4'>{{ 'Note: the export reflects the current scheduler view, including all active filters.'|trans }}</p>
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
         <button type='button' class='btn btn-primary' data-action='export-scheduler' data-cy='exportScheduler' aria-label='{{ 'Export'|trans }}'>{{ 'Export'|trans }}</button>
       </div>
     </div>

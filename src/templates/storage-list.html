@@ -46,10 +46,10 @@
             <summary>{{ item.name }} {% if item.children_count > 0 %}({{ item.children_count }}){% endif %}{{ _self.render_occupancy(item, is_full) }}</summary>
             <div class='mb-1'>
               {% if is_move_storage %}
-                <button type='button' class='btn btn-primary btn-sm' data-id='{{ item.id }}' data-dismiss='modal' data-action='move-storage-target'><i class='fas fa-location-dot mr-1'></i>{{ 'Move here: %s'|trans|format(item.name) }}</button>
+                <button type='button' class='btn btn-primary btn-sm' data-id='{{ item.id }}' data-bs-dismiss='modal' data-action='move-storage-target'><i class='fas fa-location-dot mr-1'></i>{{ 'Move here: %s'|trans|format(item.name) }}</button>
               {% elseif is_entity and is_move %}
                 {# the js disables full destinations on open, bar the container's own location #}
-                <button type='button' class='btn btn-primary btn-sm' data-id='{{ item.id }}' {% if is_full %}data-storage-full='1'{% endif %} data-dismiss='modal' data-action='move-container-target'><i class='fas fa-location-dot mr-1'></i>{{ 'Move here: %s'|trans|format(item.name) }}</button>
+                <button type='button' class='btn btn-primary btn-sm' data-id='{{ item.id }}' {% if is_full %}data-storage-full='1'{% endif %} data-bs-dismiss='modal' data-action='move-container-target'><i class='fas fa-location-dot mr-1'></i>{{ 'Move here: %s'|trans|format(item.name) }}</button>
               {% else %}
                 <a class='btn btn-secondary btn-sm' href='?storage_unit={{ item.id }}'><i class='fas fa-magnifying-glass mr-1'></i>{{ 'Display content'|trans }}</a>
               {% endif %}
@@ -99,11 +99,11 @@
         {% endif %}
         {% if is_move_storage %}
           <div class='ml-auto'>
-            <button type='button' class='btn btn-primary btn-sm' data-id='{{ root.id }}' data-dismiss='modal' data-action='move-storage-target'><i class='fas fa-location-dot mr-1'></i>{{ 'Move here: %s'|trans|format(root.name) }}</button>
+            <button type='button' class='btn btn-primary btn-sm' data-id='{{ root.id }}' data-bs-dismiss='modal' data-action='move-storage-target'><i class='fas fa-location-dot mr-1'></i>{{ 'Move here: %s'|trans|format(root.name) }}</button>
           </div>
         {% elseif is_entity and is_move %}
           <div class='ml-auto'>
-            <button type='button' class='btn btn-primary btn-sm' data-id='{{ root.id }}' {% if is_full %}data-storage-full='1'{% endif %} data-dismiss='modal' data-action='move-container-target'><i class='fas fa-location-dot mr-1'></i>{{ 'Move here: %s'|trans|format(root.name) }}</button>
+            <button type='button' class='btn btn-primary btn-sm' data-id='{{ root.id }}' {% if is_full %}data-storage-full='1'{% endif %} data-bs-dismiss='modal' data-action='move-container-target'><i class='fas fa-location-dot mr-1'></i>{{ 'Move here: %s'|trans|format(root.name) }}</button>
           </div>
         {% endif %}
       </div>

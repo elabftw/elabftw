@@ -414,7 +414,7 @@ describe('Workspace sidebar', () => {
       cy.get('#createTplToggleBtn').should('be.visible').and(disabled ? 'be.disabled' : 'not.be.disabled');
       cy.get('#createModal .modal-body hr').should('be.visible');
       cy.get('#createNewFormTitle').should('be.focused');
-      cy.get('#createModal [data-dismiss="modal"]').last().click();
+      cy.get('#createModal [data-bs-dismiss="modal"]').last().click();
       cy.get('#createModal').should('not.be.visible');
     }
   });

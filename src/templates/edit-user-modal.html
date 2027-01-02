@@ -10,7 +10,7 @@
           {# filled when the modal opens, see users-table.jsx: it stays visible on every tab #}
           <div class='smallgray text-truncate' id='editUserModalSubtitle'></div>
         </div>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -150,7 +150,7 @@
       <div class='modal-footer'>
         {# a div: the msg filter renders a div, which a span cannot contain #}
         <div hidden id='editUserUnsavedChanges' role='status'>{{ 'You have unsaved changes'|trans|msg('warning', false) }}</div>
-        <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' class='btn btn-ghost' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
         <button type='submit' form='editUserInputs' class='btn btn-primary' id='editUserModalSaveBtn'>{{ 'Save'|trans }}</button>
       </div>
     </div>

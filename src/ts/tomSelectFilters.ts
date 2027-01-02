@@ -7,7 +7,6 @@
  */
 import { get } from 'svelte/store';
 import type { Writable } from 'svelte/store';
-import $ from 'jquery';
 import i18next from './i18n';
 import { ApiC } from './api';
 import { Model } from './interfaces';
@@ -192,24 +191,17 @@ export function initTomSelectFilters({
     const dropdownRoot = document.getElementById(dropdownId);
     const menu = document.getElementById(menuId);
 
-    if (dropdownRoot) {
-      $(dropdownRoot).on('shown.bs.dropdown', () => {
-        control.open();
-        window.requestAnimationFrame(() => {
-          (menu?.querySelector('.ts-control input') as HTMLInputElement | null)?.focus();
-        });
+    dropdownRoot?.addEventListener('shown.bs.dropdown', () => {
+      control.open();
+      window.requestAnimationFrame(() => {
+        if (menu?.classList.contains('show')) menu.querySelector<HTMLInputElement>('.ts-control input')?.focus();
       });
+    });
 
-      $(dropdownRoot).on('hide.bs.dropdown', () => {
-        control.close();
-        control.blur();
-      });
-    }
-
-    // clicking inside the control must not close the Bootstrap dropdown
-    if (menu) {
-      $(menu).on('click', event => event.stopPropagation());
-    }
+    dropdownRoot?.addEventListener('hidden.bs.dropdown', () => {
+      control.close();
+      control.blur();
+    });
   }
 
   // every filter control shows its selection as chips, starts from the URL and lives in a Bootstrap dropdown

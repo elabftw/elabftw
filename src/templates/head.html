@@ -42,7 +42,7 @@
   <script defer src='/assets/main.bundle.js?v={{ v }}'></script>
 </head>
 
-<body>
+<body data-bs-no-jquery>
 {# skip link for accessibility: RGAA 4.0 12.7 link goes to content directly, skipping menu/header/nav #}
 <a class='sr-only' aria-label='{{ 'Skip to content'|trans }}' href='#content-start'></a>
 {# when this disappears from the viewport, scroll to top button appears #}
@@ -98,8 +98,8 @@
         {# Notification bell #}
         <div class='nav-item dropdown' id='navbarNotifDiv'>
           {% set hasUnread = App.notifsArr|filter(n => n.is_ack == 0)|length > 0 %}
-          <button class='btn nav-link {{ hasUnread ? 'notif-active' }}' id='navbarNotifDropdown' type='button' aria-label='{{ 'Notifications'|trans }}' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><i class='far fa-bell fa-2x'></i></button>
-          <div class='dropdown-menu dropdown-menu-right' id='navbar-notif-dropdown'><span class='dropdown-header'>{{ 'Notifications'|trans }}</span>
+          <button class='btn nav-link {{ hasUnread ? 'notif-active' }}' id='navbarNotifDropdown' type='button' aria-label='{{ 'Notifications'|trans }}' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><i class='far fa-bell fa-2x'></i></button>
+          <div class='dropdown-menu dropdown-menu-end' id='navbar-notif-dropdown'><span class='dropdown-header'>{{ 'Notifications'|trans }}</span>
             {% if App.notifsArr %}
               {% for notif in App.notifsArr %}
                 <div class='notification p-3' data-ack='{{ notif.is_ack }}'>{{ notif|notifWeb }}</div>
@@ -117,8 +117,8 @@
 
         {# Help/Community dropdown #}
         <div class='nav-item dropdown'>
-          <button class='btn nav-link border-0' id='navbarDropdownHelp' type='button' aria-label='{{ 'Help menu'|trans }}' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><i class='fas fa-circle-question fa-2x'></i></button>
-          <div class='dropdown-menu dropdown-menu-right'>
+          <button class='btn nav-link border-0' id='navbarDropdownHelp' type='button' aria-label='{{ 'Help menu'|trans }}' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><i class='fas fa-circle-question fa-2x'></i></button>
+          <div class='dropdown-menu dropdown-menu-end'>
             <a class='dropdown-item' href='{{ App.getWhatsnewLink(constant('Elabftw\\Elabftw\\BuildInfo::VERSION_INT')) }}' target='_blank' rel='noopener'><i class='fas fa-newspaper fa-fw'></i> {{ "What's new"|trans }}</a>
             <a class='dropdown-item' href='https://doc.elabftw.net' target='_blank' rel='noopener'><i class='fas fa-book fa-fw'></i> {{ 'Documentation'|trans }}</a>
             <a class='dropdown-item' href='https://doc.elabftw.net/docs/usage/api' target='_blank' rel='noopener'><i class='fas fa-book fa-fw'></i> API {{ 'Documentation'|trans }}</a>
@@ -136,8 +136,8 @@
 
         {# User dropdown #}
         <div class='nav-item dropdown'>
-          <button class='btn nav-link border-0' id='navbarDropdown' type='button' aria-label='{{ 'User menu'|trans }}' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><span class='initials'>{{ App.Users.userData.initials|default('A') }}</span></button>
-          <div class='dropdown-menu dropdown-menu-right'>
+          <button class='btn nav-link border-0' id='navbarDropdown' type='button' aria-label='{{ 'User menu'|trans }}' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false'><span class='initials'>{{ App.Users.userData.initials|default('A') }}</span></button>
+          <div class='dropdown-menu dropdown-menu-end'>
             <div class='dropdown-header profile-menu-header d-flex align-items-center'>
               <span class='profile-menu-avatar rounded-circle d-flex align-items-center justify-content-center font-weight-bold mr-2' aria-hidden='true'>{{ App.Users.userData.initials|default('A') }}</span>
               <div>

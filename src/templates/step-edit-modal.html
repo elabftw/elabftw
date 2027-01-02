@@ -3,7 +3,7 @@
     <form class='modal-content' id='stepEditorForm'>
       <div class='modal-header'>
         <h5 class='modal-title' id='stepEditorTitle'>{{ 'Steps'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'><span aria-hidden='true'>&times;</span></button>
       </div>
       <div class='modal-body'>
         <div id='stepEditorBody'>
@@ -31,7 +31,7 @@
       </div>
       <div class='modal-footer'>
         <button type='button' class='btn btn-danger-ghost mr-auto' id='stepEditorClear' data-action='step-clear-deadline'>{{ 'Clear deadline'|trans }}</button>
-        <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' class='btn btn-ghost' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
         <button type='submit' class='btn btn-primary' data-cy='save-step'>{{ 'Save'|trans }}</button>
       </div>
     </form>

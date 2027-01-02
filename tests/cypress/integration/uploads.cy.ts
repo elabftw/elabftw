@@ -70,7 +70,7 @@ describe('Uploads', () => {
       const header = `[data-upload-drop-group="${id}"]`;
       cy.get(`${body} input[type="file"]`).selectFile('tests/_data/example.png', {force: true});
       cy.get(`${body} [data-upload-item]`).should('contain.text', 'example.png');
-      cy.get(`${body} [data-toggle="dropdown"]`).click();
+      cy.get(`${body} [data-bs-toggle="dropdown"]`).click();
       cy.get(`${body} [data-action="duplicate-upload"]`).should('be.visible').click();
       cy.get(`${body} [data-upload-item]`).should('have.length', 2);
 
@@ -276,12 +276,12 @@ describe('Uploads', () => {
 
   it('renames an archived upload without including the icon or template whitespace', () => {
     cy.contains('[data-upload-filename]', 'first.json').closest('[data-upload-item]').within(() => {
-      cy.get('[data-toggle="dropdown"]').click();
+      cy.get('[data-bs-toggle="dropdown"]').click();
       cy.get('[data-action="archive-upload"]').click();
     });
     cy.get('[data-upload-item]').should('have.length', 1);
     cy.get('[data-action="toggle-uploads-show-archived"]').click();
-    cy.get('.is-archived [data-toggle="dropdown"]').click();
+    cy.get('.is-archived [data-bs-toggle="dropdown"]').click();
     cy.get('.is-archived [data-action="rename-upload"]').click();
     cy.get('.is-archived .upload-tile-caption input').should('have.value', 'first.json').clear().type('changed.json{enter}');
     cy.get('.is-archived [data-upload-filename]').should('have.text', 'changed.json');

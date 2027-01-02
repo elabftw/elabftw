@@ -302,7 +302,7 @@ function openUploadGridModal(el: HTMLElement): void {
     document.getElementById('replaceUploadForm_' + openUploadId).hidden = false;
   }
 
-  const trigger = el.closest('.dropdown')?.querySelector<HTMLElement>('[data-toggle="dropdown"]') ?? el;
+  const trigger = el.closest('.dropdown')?.querySelector<HTMLElement>('[data-bs-toggle="dropdown"]') ?? el;
   onModalEventOnce(gridModal, 'shown', () => {
     if (el.matches('.upload-tile-comment')) body.querySelector<HTMLElement>('.file-comment.editable')?.click();
     // Canvas viewers need the final dimensions of the visible modal.

@@ -18,7 +18,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='regenerateSigkeysModalLabel'>{{ 'Regenerate signature keys'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -34,7 +34,7 @@
           </div>
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
           <button type='submit' class='btn btn-primary' data-action='regenerate-sigkeys'>{{ 'Regenerate signature keys'|trans }}</button>
         </div>
       </form>
@@ -465,10 +465,10 @@
   <h2 class='p-2 pl-3 section-title mt-4'>{{ 'Signature keys'|trans }}</h2>
   <div class='pl-3 mt-2 mb-5' id='ucp-sigkeys'>
     <div class='dropdown float-right'>
-      <button class='btn btn-ghost' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}' type='button'>
+      <button class='btn btn-ghost' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}' type='button'>
         <i class='fas fa-ellipsis-v fa-fw'></i>
       </button>
-      <div class='dropdown-menu dropdown-menu-right'>
+      <div class='dropdown-menu dropdown-menu-end'>
         <button type='button' data-action='download-sigkey' data-target='sig_privkey' class='btn btn-dropdown-item dropdown-item'>
           <i class='mr-1 fas fa-download fa-fw'></i>{{ 'Download private key'|trans }}
         </button>

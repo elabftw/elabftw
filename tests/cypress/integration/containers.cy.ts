@@ -63,7 +63,7 @@ describe('Containers', () => {
   };
 
   const closeBatchContainerModal = (): void => {
-    cy.get('#storageModal .modal-footer button[data-dismiss="modal"]').click();
+    cy.get('#storageModal .modal-footer button[data-bs-dismiss="modal"]').click();
     cy.get('#storageModal').should('not.be.visible');
   };
 

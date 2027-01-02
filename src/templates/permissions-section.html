@@ -26,7 +26,7 @@
     {% if isEditable %}
       {# GENERAL ACCESS (base permission): same dropdown look as the scope buttons #}
       <div class='btn-group' id='{{ idPrefix }}permissionsBase-{{ rw }}'>
-        <button class='btn btn-transparent dropdown-toggle' type='button' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'General access'|trans }}' data-cy='{{ idPrefix }}permissions-base-{{ rw }}'>
+        <button class='btn btn-transparent dropdown-toggle' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'General access'|trans }}' data-cy='{{ idPrefix }}permissions-base-{{ rw }}'>
           <i class='fas fa-user-shield fa-fw mr-1' aria-hidden='true'></i><span class='sr-only'>{{ 'General access'|trans }}:</span>
           <span data-base-label>
             {%- if baseValue is null -%}
@@ -36,7 +36,7 @@
             {%- endif -%}
           </span>
         </button>
-        <div class='dropdown-menu dropdown-menu-right'>
+        <div class='dropdown-menu dropdown-menu-end'>
           <h6 class='dropdown-header'>{{ 'General access'|trans }}</h6>
           {% for key, value in visibilityArr %}
             <button type='button' class='btn btn-dropdown-item dropdown-item {{ baseValue is not null and baseValue == key ? 'active' }}' data-action='set-permission-base' data-value='{{ key }}'>{{ value|trans }}</button>

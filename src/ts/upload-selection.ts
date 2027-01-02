@@ -86,7 +86,7 @@ export function initUploadSelection(root: HTMLElement, endpoint: string, reload:
   });
 
   root.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || selected.size === 0 || root.querySelector('.dropdown.show')) return;
+    if (event.key !== 'Escape' || selected.size === 0 || root.querySelector('.dropdown-menu.show')) return;
     selected.clear();
     render();
   });

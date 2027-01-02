@@ -46,7 +46,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='{{ modalId }}Label'><i class='fas fa-share-nodes fa-fw mr-1' aria-hidden='true'></i>{{ modalTitle }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -108,7 +108,7 @@
         {% endif %}
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
         {% if context == 'selected' %}
           <button type='button' class='btn btn-primary' data-action='apply-permissions-selected'>{{ 'Apply to the selected entries'|trans }}</button>
         {% endif %}

@@ -4,7 +4,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h4 class='modal-title' id='moveStorageUnitModalLabel'><i class='fas fa-fw fa-warehouse'></i> {{ 'Move storage unit'|trans }}</h4>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -12,13 +12,13 @@
         <div class='mb-2'>
           <h5>{{ 'Pick a new parent location'|trans }}</h5>
           <div class='mb-2'>
-            <button type='button' class='btn btn-ghost btn-sm' data-action='move-storage-to-root' data-dismiss='modal'><i class='fas fa-arrow-up mr-1'></i>{{ 'Move to root'|trans }}</button>
+            <button type='button' class='btn btn-ghost btn-sm' data-action='move-storage-to-root' data-bs-dismiss='modal'><i class='fas fa-arrow-up mr-1'></i>{{ 'Move to root'|trans }}</button>
           </div>
           {% include 'storage-list.html' with {'storage_editable': false, 'is_entity': false, 'is_move_storage': true, 'dom_id': 'moveStorageUnitStorageDiv'} %}
         </div>
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+        <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
       </div>
     </div>
   </div>

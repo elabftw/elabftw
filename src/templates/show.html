@@ -321,7 +321,8 @@
         type='button'
         class='btn btn-ghost dropdown-toggle'
         id='categoryFilterPlaceholder'
-        data-toggle='dropdown'
+        data-bs-toggle='dropdown'
+        data-bs-auto-close='outside'
         aria-haspopup='true'
         aria-expanded='false'
       >
@@ -329,7 +330,7 @@
       </button>
 
       <div
-        class='dropdown-menu dropdown-menu-right p-2 filter-menu'
+        class='dropdown-menu dropdown-menu-end p-2 filter-menu'
         id='categoryFilterMenu'
       >
         {% if App.devMode -%}
@@ -375,7 +376,8 @@
         type='button'
         class='btn btn-ghost dropdown-toggle'
         id='statusFilterPlaceholder'
-        data-toggle='dropdown'
+        data-bs-toggle='dropdown'
+        data-bs-auto-close='outside'
         aria-haspopup='true'
         aria-expanded='false'
       >
@@ -383,7 +385,7 @@
       </button>
 
       <div
-        class='dropdown-menu dropdown-menu-right p-2 filter-menu'
+        class='dropdown-menu dropdown-menu-end p-2 filter-menu'
         id='statusFilterMenu'
       >
         {% if App.devMode -%}
@@ -429,7 +431,8 @@
         type='button'
         class='btn btn-ghost dropdown-toggle'
         id='ownerFilterPlaceholder'
-        data-toggle='dropdown'
+        data-bs-toggle='dropdown'
+        data-bs-auto-close='outside'
         aria-haspopup='true'
         aria-expanded='false'
       >
@@ -437,7 +440,7 @@
       </button>
 
       <div
-        class='dropdown-menu dropdown-menu-right p-2 filter-menu'
+        class='dropdown-menu dropdown-menu-end p-2 filter-menu'
         id='filterOwnerMenu'
       >
         {% if App.devMode -%}
@@ -469,7 +472,8 @@
         type='button'
         class='btn btn-ghost dropdown-toggle'
         id='tagFilterPlaceholder'
-        data-toggle='dropdown'
+        data-bs-toggle='dropdown'
+        data-bs-auto-close='outside'
         aria-haspopup='true'
         aria-expanded='false'
       >
@@ -477,7 +481,7 @@
       </button>
 
       <div
-        class='dropdown-menu dropdown-menu-right p-2'
+        class='dropdown-menu dropdown-menu-end p-2'
         id='tagFilterMenu'
       >
         {% if App.devMode -%}
@@ -522,8 +526,8 @@
     <div class='d-flex'>
       {# ORDER (Sort) #}
       <div class='btn-group'>
-        <button class='btn btn-sm dropdown-toggle btn-transparent' type='button' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'Sort'|trans }}' title='{{ 'Sort'|trans }}'><i class='fas fa-arrow-down-wide-short fa-fw mr-1'></i></button>
-        <div class='dropdown-menu dropdown-menu-right'>
+        <button class='btn btn-sm dropdown-toggle btn-transparent' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'Sort'|trans }}' title='{{ 'Sort'|trans }}'><i class='fas fa-arrow-down-wide-short fa-fw mr-1'></i></button>
+        <div class='dropdown-menu dropdown-menu-end'>
           <h6 class='dropdown-header'>{{ 'Sort'|trans }}</h6>
           <button type='button' class='btn btn-dropdown-item dropdown-item {{- (App.Request.query.get('order') == 'date' and App.Request.query.get('sort') == 'desc') ? ' active' }}' data-action='query' data-target='date-desc'>{{ 'Newest'|trans }}</button>
           <button type='button' class='btn btn-dropdown-item dropdown-item {{- (App.Request.query.get('order') == 'date' and App.Request.query.get('sort') == 'asc') ? ' active' }}' data-action='query' data-target='date-asc'>{{ 'Oldest'|trans }}</button>
@@ -548,8 +552,8 @@
       </div>
       {# LIMIT if there is nothing in the query params, take the user configured one #}
       <div class='btn-group'>
-        <button class='btn btn-sm dropdown-toggle btn-transparent' type='button' data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'Results per page'|trans }}' title='{{ 'Results per page'|trans }}'><i class='fas fa-list-ol fa-fw mr-1'></i></button>
-        <div class='dropdown-menu dropdown-menu-right'>
+        <button class='btn btn-sm dropdown-toggle btn-transparent' type='button' data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' aria-label='{{ 'Results per page'|trans }}' title='{{ 'Results per page'|trans }}'><i class='fas fa-list-ol fa-fw mr-1'></i></button>
+        <div class='dropdown-menu dropdown-menu-end'>
           <h6 class='dropdown-header'>{{ 'Results per page'|trans }}</h6>
         {% for option in limitOptions(DisplayParams.limit) %}
           <button type='button' class='btn btn-dropdown-item dropdown-item' data-action='insert-param-and-reload' data-target='limit' data-reload='reloadEntitiesShow' value='{{ option }}'>{{ option }}</button>

@@ -17,8 +17,8 @@ describe('Permissions modal search', () => {
 
     cy.intercept({ method: 'GET', pathname: '/api/v2/users/' }).as('searchUsers');
     cy.createEntity();
-    cy.window().its('jQuery').then(($: JQueryStatic) => {
-      $('#permissionsModal').one('shown.bs.modal', cy.stub().as('permissionsShown'));
+    cy.get('#permissionsModal').then(modal => {
+      modal[0].addEventListener('shown.bs.modal', cy.stub().as('permissionsShown'), { once: true });
     });
     cy.get('[data-cy="permissions-button"]').click();
     // wait for the end of the fade: Bootstrap moves the focus then, which would close the search dropdown

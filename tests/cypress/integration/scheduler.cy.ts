@@ -23,7 +23,7 @@ describe('Scheduler', () => {
       cy.get(`${monday} [data-action="booking-hours-add-slot"]`).click();
       cy.get(`${monday} .booking-slot`).should('have.length', 2);
       cy.get('#requiresApprovalSwitch').check({ force: true });
-      cy.get('#bookingParamsModal .modal-footer [data-dismiss="modal"]').click();
+      cy.get('#bookingParamsModal .modal-footer [data-bs-dismiss="modal"]').click();
       cy.get('#bookingParamsModal').should('not.be.visible');
       cy.get('[data-cy="booking-settings-btn"]').click();
       cy.get('#requiresApprovalSwitch').should('not.be.checked');

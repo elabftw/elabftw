@@ -8,7 +8,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='requestActionModalLabel'>{{ 'Request action'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -30,7 +30,7 @@
           <div id='autocompleteAnchorDiv_requestActionUserSelect'></div>
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-secondary' data-dismiss='modal'>{{ 'Close'|trans }}</button>
+          <button type='button' class='btn btn-secondary' data-bs-dismiss='modal'>{{ 'Close'|trans }}</button>
           <button type='submit' class='btn btn-primary' data-action='requestaction'>{{ 'Save'|trans }}</button>
         </div>
       </form>
@@ -45,7 +45,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='timestampModalLabel'>{{ 'Timestamp Entry'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -64,8 +64,8 @@
       </div>
       <div class='timestamp-error'></div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-transparent' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' data-action='timestamp' data-dismiss='modal' class='btn btn-primary'>{{ 'Timestamp'|trans }}</button>
+        <button type='button' class='btn btn-transparent' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' data-action='timestamp' data-bs-dismiss='modal' class='btn btn-primary'>{{ 'Timestamp'|trans }}</button>
       </div>
     </div>
   </div>
@@ -81,7 +81,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='blocktimestampModalLabel'>{{ 'Timestamp Entry'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -92,8 +92,8 @@
       </div>
       <div class='timestamp-error'></div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-transparent' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' data-action='bloxberg' data-dismiss='modal' class='btn btn-primary'>{{ 'Timestamp'|trans }}</button>
+        <button type='button' class='btn btn-transparent' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' data-action='bloxberg' data-bs-dismiss='modal' class='btn btn-primary'>{{ 'Timestamp'|trans }}</button>
       </div>
     </div>
   </div>
@@ -105,7 +105,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='addSignatureModalLabel'>{{ 'Add signature'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -134,7 +134,7 @@
           {% endif %}
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-transparent' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='button' class='btn btn-transparent' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
           {% if App.Users.userData.sig_privkey %}
             <button type='submit' data-action='sign' {{ not App.Users.userData.sig_privkey ? 'disabled' }} class='btn btn-primary'>{{ 'Add your signature'|trans }}</button>
           {% else %}
@@ -155,7 +155,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='procurementRequestModalLabel'>{{ 'Create procurement request'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -165,8 +165,8 @@
         <input class='form-control' type='number' min='0' value='1' id='procurementRequestQtyInput' />
       </div>
       <div class='modal-footer'>
-        <button type='button' class='btn btn-transparent' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
-        <button type='button' data-action='createprocurementrequest' data-dismiss='modal' class='btn btn-primary'>{{ 'Place order'|trans }}</button>
+        <button type='button' class='btn btn-transparent' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+        <button type='button' data-action='createprocurementrequest' data-bs-dismiss='modal' class='btn btn-primary'>{{ 'Place order'|trans }}</button>
       </div>
     </div>
   </div>
@@ -321,11 +321,11 @@
 
       {# MORE OPTIONS #}
       <div class='dropdown'>
-        <button data-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}' type='button' class='btn btn-transparent'>
+        <button data-bs-toggle='dropdown' aria-haspopup='true' aria-expanded='false' title='{{ 'More options'|trans }}' aria-label='{{ 'More options'|trans }}' type='button' class='btn btn-transparent'>
           <i class='fas fa-fw fa-ellipsis-v'></i>
         </button>
 
-        <div class='dropdown-menu dropdown-menu-right'>
+        <div class='dropdown-menu dropdown-menu-end'>
           {% if Entity.entityType.value == 'items' %}
             {# PROCUREMENT #}
             <button type='button' class='dropdown-item' data-action='toggle-modal' data-target='procurementParamsModal'><i class='fas fa-cart-shopping fa-fw' title='{{ 'Modify procurement parameters'|trans }}'></i> {{ 'Modify procurement parameters'|trans }}</button>

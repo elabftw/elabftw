@@ -3,7 +3,7 @@
     <div class='modal-content'>
       <div class='modal-header'>
         <h5 class='modal-title' id='sendBookingsEmailModalLabel'><i class='fas fa-fw fa-envelope'></i>{{ 'Send an email to users who booked this resource'|trans }}</h5>
-        <button type='button' class='close' data-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
+        <button type='button' class='close' data-bs-dismiss='modal' aria-label='{{ 'Close'|trans }}'>
           <span aria-hidden='true'>&times;</span>
         </button>
       </div>
@@ -23,7 +23,7 @@
           <textarea class='form-control' {{ Entity.entityData.surrounding_bookers|length == 0 ? 'disabled' }} name='body' id='bookingsEmailBody' maxlength='9000'></textarea>
         </div>
         <div class='modal-footer'>
-          <button type='button' class='btn btn-ghost' data-dismiss='modal'>{{ 'Cancel'|trans }}</button>
+          <button type='button' class='btn btn-ghost' data-bs-dismiss='modal'>{{ 'Cancel'|trans }}</button>
           <button type='submit' {{ Entity.entityData.surrounding_bookers|length == 0 ? 'disabled' }} class='btn btn-primary' data-action='{{ enum('Elabftw\\Enums\\Action').EmailBookers.value }}'>{{ 'Send'|trans }}</button>
         </div>
       </form>
